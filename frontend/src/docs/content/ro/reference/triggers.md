@@ -13,6 +13,8 @@ Noduri de start (fără muchii de intrare) care inițiază execuția:
 | [Telegram Trigger](../nodes/telegram-trigger-node.md) | Pornește când Telegram trimite o actualizare webhook de bot către URL-ul webhook specific nodului. |
 | [Discord Trigger](../nodes/discord-trigger-node.md) | Pornește când Discord trimite un webhook Interactions API către endpoint-ul specific nodului. |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | Interoghează periodic o căsuță poștală IMAP și pornește o dată pentru fiecare e-mail nou detectat. With **Download attachments to Drive** on, it downloads each attachment to Heym Drive and outputs `attachments` and `file_ids`. |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md) | Interogează o cutie poștală, un tab sau o etichetă Gmail prin Gmail API și pornește o dată pentru fiecare e-mail nou. |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md) | Interogează o cutie poștală Outlook sau Microsoft 365, Inboxul concentrat sau un folder prin Microsoft Graph și pornește o dată pentru fiecare e-mail nou sau marcat. |
 | [Heym Trigger](../nodes/heym-trigger-node.md) | Pornește când Heym publică un eveniment de platformă. Evenimentele dintr-o fereastră de dispatch sosesc împreună ca un array. |
 | [WebSocket Trigger](../nodes/websocket-trigger-node.md) | Deschide o conexiune client de ieșire către un socket extern și pornește la evenimentele de socket selectate. |
 | [File Upload Trigger](../nodes/file-upload-trigger-node.md) | Generează un URL de încărcare de unică folosință și pornește când un apelant trimite un fișier multipart de dimensiuni mari. |
@@ -26,9 +28,11 @@ Noduri de start (fără muchii de intrare) care inițiază execuția:
 | **Webhook/API** | `POST /api/workflows/{id}/execute` | `anonymous` / `jwt` / `header_auth` |
 | **MCP** | `POST /api/mcp/tools/call`, `/message`, `/sse` | Header `X-MCP-Key` sau `Authorization: Bearer` (doar headers) |
 | **Portal** | `POST /api/portal/{slug}/execute` | Token de sesiune Portal |
-| **Board** | [Board](../tabs/board-tab.md) mutare card / rulare de continuare într-o coloană cu un lanț de workflow-uri (`trigger_source="board"`) | JWT (proprietar board) |
+| **Board** | [Board](../tabs/board-tab.md) mutare card / rulare de continuare într-o coloană cu un lanț de workflow-uri (`trigger_source="board"`) | JWT (rulează ca utilizatorul care a mutat, rulat sau răspuns la card) |
 | **Cron** | Planificator cron (rulează la fiecare 60s, evaluează expresii cron) | N/A |
 | **IMAP** | Manager trigger IMAP (worker lider, interval de interogare per nod) | Nume utilizator/parolă IMAP |
+| **Gmail** | Manager de triggere Gmail (worker lider, interval de interogare per nod) | Acreditare OAuth2 Gmail |
+| **Outlook** | Manager de triggere Outlook (worker lider, interval de interogare per nod) | Acreditare OAuth2 Outlook Mail |
 | **WebSocket** | Manager trigger WebSocket de ieșire (worker lider, conexiuni client persistente) | Headers opționale per nod |
 | **File Upload** | `POST /api/file-intake/u/{token}` după ce un slot este generat | Token de capacitate de unică folosință |
 | **RabbitMQ** | Consumator RabbitMQ (worker lider) | N/A |
@@ -60,7 +64,15 @@ Planificatorul cron rulează la fiecare 60 de secunde, găsește workflow-urile 
 
 ### IMAP
 
-Managerul trigger IMAP rulează în worker-ul lider și verifică nodurile `imapTrigger` active conform `pollIntervalMinutes` configurat. Fiecare nod stochează un cursor IMAP (`UIDVALIDITY` + ultimul UID văzut). Input-ul include `email`, `triggered_by: "imap"`, `trigger_node_id` și `triggered_at`.
+Managerul trigger IMAP rulează în worker-ul lider și verifică nodurile `imapTrigger` active conform `pollIntervalMinutes` configurat. Fiecare nod stochează un cursor IMAP (`UIDVALIDITY` + ultimul UID văzut). Input-ul include `email`, `triggered_by: "imap"`, `trigger_node_id` și `triggered_at`. Cursorul reține și cărei cutii poștale aparține; direcționarea nodului către altă cutie poștală stabilește o nouă bază.
+
+### Gmail
+
+Managerul de triggere Gmail rulează în workerul lider și verifică nodurile `gmailTrigger` active la `pollIntervalMinutes` configurat. Fiecare nod păstrează un cursor în baza de date: id-ul de istoric Gmail până la care a citit și contul căruia îi aparține. Fiecare e-mail este preluat prin avansarea cursorului înainte de începerea rulării sale, astfel încât rulează o singură dată pe toate workerurile și instanțele. Intrarea include `email` (cu `id`, `threadId` și `labelIds` Gmail), `triggered_by: "gmail"`, `trigger_node_id` și `triggered_at`. După începerea rulării, se aplică acțiunea post-rulare a nodului (marchează ca citit, arhivează, mută în Coș). Cu **Download attachments to Drive** activat, nodul trigger preia din nou e-mailul după id-ul Gmail în timpul rulării, astfel încât acele rulări rămân pe [instanța principală](./cluster.md).
+
+### Outlook
+
+Managerul de triggere Outlook rulează în workerul lider și verifică nodurile `outlookTrigger` active la `pollIntervalMinutes` configurat. Microsoft Graph nu are un id de istoric pentru întreaga cutie poștală, așa că fiecare nod păstrează un mic instantaneu în baza de date: implicit ora primirii până la care a citit, plus e-mailurile văzute în ultimele 10 minute și, cu **Flagged email only**, e-mailurile marcate din cutia poștală. Fiecare e-mail este preluat prin actualizarea instantaneului înainte de începerea rulării sale, astfel încât rulează o singură dată pe toate workerurile și instanțele; dacă rularea nu poate începe, instantaneul este restaurat, iar următoarea interogare încearcă din nou. Intrarea include `email` (cu `id`, `conversationId`, `folderId` și `flagged` Outlook), `triggered_by: "outlook"`, `trigger_node_id` și `triggered_at`. După începerea rulării, se aplică acțiunea post-rulare a nodului (marchează ca citit, mută în Arhivă, mută în Elemente șterse). Cu **Download attachments to Drive** activat, nodul trigger preia din nou e-mailul după id-ul Outlook în timpul rulării, astfel încât acele rulări rămân pe [instanța principală](./cluster.md).
 
 ### Evenimente de platformă Heym
 
@@ -95,7 +107,7 @@ Un workflow cu o [limită de concurență](./webhooks.md#concurrency-limit-and-q
 | SSE streaming, Quick Drawer, Portal chat | Fluxul rămâne deschis și trimite evenimente `queued` |
 | Portal without streaming | Cererea așteaptă rezultatul |
 | MCP | Un rezultat `queued` de interogat cu `heym_execution_status` |
-| Cron, IMAP, Google Drive / Sheets, WebSocket, RabbitMQ, Slack, Discord, Telegram, Heym events, error workflows, Dashboard run widgets | Trigger-ul așteaptă rezultatul, atât timp cât ar aștepta o rulare pe o altă [instanță](./cluster.md). Rularea se execută oricum și este înregistrată în istoric |
+| Cron, IMAP, Gmail, Outlook, Google Drive / Sheets, WebSocket, RabbitMQ, Slack, Discord, Telegram, Heym events, error workflows, Dashboard run widgets | Trigger-ul așteaptă rezultatul, atât timp cât ar aștepta o rulare pe o altă [instanță](./cluster.md). Rularea se execută oricum și este înregistrată în istoric |
 
 Când coada este plină, rularea nu pornește și istoricul o înregistrează ca `queue_full`. Rulările de test din editor, apelurile de sub-workflow (nodul [Execute](../nodes/execute-node.md) și instrumentele de workflow ale agentului), [Evals](../tabs/evals-tab.md), rulările de test în modul chat build și reluările după revizuire nu sunt niciodată puse în coadă. Rulările de carduri din [Board](../tabs/board-tab.md), rulările [File Upload](../nodes/file-upload-trigger-node.md), rulările pornite de instrumentul run-workflow al asistentului AI și workflow-urile de notificare a alertelor pornesc de asemenea fără a aștepta un slot.
 
@@ -110,6 +122,8 @@ Istoricul execuțiilor înregistrează `trigger_source` pentru fiecare punct de 
 | `"Quick Drawer"` | Rulare din panoul quick-drawer al editorului, inclusiv rulările cu fișiere încărcate din zona sa de plasare |
 | `"cron"` | Planificator Cron |
 | `"imap"` | Manager de trigger IMAP |
+| `"gmail"` | Manager de triggere Gmail |
+| `"outlook"` | Manager de triggere Outlook |
 | `"websocket"` | Manager de trigger WebSocket de ieșire |
 | `"file_upload"` | Endpoint de încărcare al Triggerului de încărcare fișier (linkuri generate prin HTTP, MCP sau canvas) |
 | `"dashboard"` | Rulări ale widgeturilor din tabloul de bord și încărcări dintr-un widget de plasare a fișierelor |
@@ -130,6 +144,8 @@ Istoricul execuțiilor înregistrează `trigger_source` pentru fiecare punct de 
 - **Telegram**: `update` + `message` + `callback_query` opțional + `headers` sanitizate + `triggered_by: "telegram"` + `trigger_node_id` + `triggered_at`
 - **Discord**: `interaction` + `type` + `data` + `headers` sanitizate + `triggered_by: "Discord"` + `trigger_node_id` + `triggered_at`
 - **IMAP**: `email` + `triggered_by: "imap"` + `trigger_node_id` + `triggered_at`
+- **Gmail**: `email` (inclusiv `id`, `threadId` și `labelIds`) + `triggered_by: "gmail"` + `trigger_node_id` + `triggered_at`
+- **Outlook**: `email` (inclusiv `id`, `conversationId`, `folderId` și `flagged`) + `triggered_by: "outlook"` + `trigger_node_id` + `triggered_at`
 - **WebSocket**: `eventName` + `url` + `triggered_by: "websocket"` + `message` / `connection` / `close`
 - **Încărcare fișier**: `file` + `uploaded_at` + `triggered_by: "file_upload"`
 - **RabbitMQ**: `message_data` + `triggered_by: "rabbitmq"`
@@ -140,7 +156,7 @@ Istoricul execuțiilor înregistrează `trigger_source` pentru fiecare punct de 
 
 - [Webhook-uri](./webhooks.md) – TTL Webhook, cache, limită de rată, autentificare
 - [Structura workflow-ului](./workflow-structure.md) – Noduri și muchii
-- [Tipuri de noduri](./node-types.md) – [Input](../nodes/input-node.md), [Cron](../nodes/cron-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Heym Trigger](../nodes/heym-trigger-node.md), [WebSocket Trigger](../nodes/websocket-trigger-node.md), [File Upload Trigger](../nodes/file-upload-trigger-node.md), [RabbitMQ](../nodes/rabbitmq-node.md)
+- [Tipuri de noduri](./node-types.md) – [Input](../nodes/input-node.md), [Cron](../nodes/cron-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Gmail Trigger](../nodes/gmail-trigger-node.md), [Outlook Trigger](../nodes/outlook-trigger-node.md), [Heym Trigger](../nodes/heym-trigger-node.md), [WebSocket Trigger](../nodes/websocket-trigger-node.md), [File Upload Trigger](../nodes/file-upload-trigger-node.md), [RabbitMQ](../nodes/rabbitmq-node.md)
 - [Discord Trigger](../nodes/discord-trigger-node.md) – Trigger webhook de interacțiuni Discord
 - [Quick Start](../getting-started/quick-start.md) – Construiți un workflow cu Input
 - [Portal](./portal.md) – Trigger Portal și interfață de chat

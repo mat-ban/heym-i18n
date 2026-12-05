@@ -18,7 +18,7 @@ Karta **Vektorové úložiská** spravuje vektorové úložiská používané uz
 ## Nahrávanie dokumentov
 
 - **Upload files** – Drag and drop or pick several files. A store takes:
-  - **Documents** – PDF, Markdown, text, CSV and JSON
+  - **Documents** – PDF, Word (DOCX), Excel (XLSX), Markdown, text, CSV and JSON
   - **Images** – PNG, JPEG, TIFF, WebP and BMP, read with the same Tesseract OCR as the
     [Converter](../nodes/converter-node.md) node, language detected automatically
   - **Audio** – mp3, wav, ogg, opus (WhatsApp voice notes) and flac, transcribed with the Converter's Whisper model on your
@@ -26,6 +26,8 @@ Karta **Vektorové úložiská** spravuje vektorové úložiská používané uz
     (`start_seconds`, `end_seconds`)
   - **Any other plain-text file** – a file such as `notes` or `README` is read as text when
     it is valid UTF-8
+- **Dokumenty Word** – telo sa číta v poradí: odseky, riadky tabuliek, ovládacie prvky obsahu a textové polia. Sledované zmeny sa počítajú ako prijaté. Záhlavia, päty, poznámky pod čiarou a komentáre sa vynechávajú
+- **Zošity Excel** – číta sa každý list. Jeho prvý neprázdny riadok pomenúva stĺpce a každý nasledujúci riadok sa stáva jedným chunkom, `Column: value | Column: value`, ako riadok CSV. Každý chunk si zachováva svoj `sheet` a číslo `row` tak, ako ich zobrazuje Excel. Stĺpec bez názvu je označený svojím písmenom a vzorce sa čítajú ako posledná hodnota uložená Excelom
 - **Scanned PDFs** – pages without a text layer are read with OCR, up to 200 such pages per file
 - **Background uploads** – audio and PDFs with scanned pages take minutes, so Heym reads them in
   the background. They show at the top of the store's items as *Transcribing* or *Reading scanned
@@ -34,6 +36,8 @@ Karta **Vektorové úložiská** spravuje vektorové úložiská používané uz
   one is ready
 - **Spracovanie duplikátov** – Zvoľte prepísanie alebo preskočenie duplicitných názvov súborov
 - **Priebeh** – Priebeh nahrávania sa zobrazuje počas ingestácie
+
+Obrázok bez čitateľného textu, dokument Word alebo zošit Excel bez textu, zvukový súbor bez reči a binárny súbor iného typu sú odmietnuté so správou.
 
 ## Správa obsahu
 
@@ -50,9 +54,28 @@ Karta **Vektorové úložiská** spravuje vektorové úložiská používané uz
 
 ## Zdieľanie
 
-- Zdieľajte vektorové úložiská s ostatnými používateľmi prostredníctvom e-mailu
-- Zdieľané úložiská sa zobrazujú s indikátorom
-- Zrušte zdieľanie v ponuke karty úložiska
+Vlastník zdieľa úložisko s používateľmi e-mailom alebo s tímom a pre každé zdieľanie zvolí oprávnenie:
+
+| Oprávnenie | Čo môže používateľ robiť |
+|------------|----------------------|
+| **Read** | Vidieť úložisko a jeho dokumenty, prehľadávať ho a používať v operáciách RAG `search` |
+| **Write** | Všetko, čo umožňuje Read, navyše nahrávať dokumenty, mazať dokumenty a chunky, odstraňovať neúspešné nahrávania na pozadí a spúšťať operácie RAG `insert`, `upsert` a `delete` |
+
+Zmeniť oprávnenie zdieľania z rozbaľovacieho zoznamu v dialógu alebo zdieľanie odstrániť
+Premenovanie, vymazanie a zdieľanie úložiska zostávajú vlastníkovi
+Zdieľania vytvorené pred zavedením oprávnení sú **Read**
+Používateľ, ktorý sa k úložisku dostane cez viacero zdieľaní, získa najsilnejšie z nich
+Zdieľané úložiská zobrazujú svoje oprávnenie na karte (**Shared · Read** alebo **Shared · Write**)
+`POST /api/vector-stores/{id}/shares` a `/team-shares` prijímajú `permission` (`read` alebo `write`, predvolené `read`); opätovné odoslanie existujúceho používateľa alebo tímu aktualizuje jeho oprávnenie
+
+## Z Chatu a MCP
+
+[Chat](./chat-tab.md), Chat Heym Work, [nástroj MCP](./mcp-tab.md) `heym_chat` a [A2A](../reference/a2a.md) považujú vaše vector stores za znalostné bázy:
+
+- **Položenie otázky** – Keď názov alebo popis úložiska zodpovedá otázke, napríklad „čo naše zásady vrátenia tovaru hovoria o digitálnom tovare?”, Chat prehľadá toto úložisko pred spustením workflow a odpovie z odpovedajúcich chunkov s uvedením použitých dokumentov. Môže prehľadať až päť úložísk v jednom kroku a povie to, keď žiadne z nich otázku nepokrýva
+- **Výpis úložísk a dokumentov** – Opýtajte sa, aké máte znalostné bázy alebo aké dokumenty sú v niektorej z nich; Chat vypíše každý dokument s počtom chunkov
+- **Prístup** – Chat dosiahne na úložiská, ktoré vlastníte, aj na tie zdieľané s vami priamo alebo prostredníctvom tímu, a prehľadáva ich cez rovnaký vyhľadávací endpoint ako Heym Work
+- **Na popisoch záleží** – Každé kolo ukáže Chatu názov a prvých 200 znakov popisu až 50 úložísk (zvyšok vypíše na požiadanie), takže krátky popis obsahu úložiska mu pomôže vybrať to správne
 
 ## Použitie vo workflowoch
 

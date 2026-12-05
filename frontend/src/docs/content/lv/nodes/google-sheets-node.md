@@ -9,7 +9,7 @@
 | Ievades | 1 |
 | Izvades | 1 |
 | Akreditācijas dati | Google Sheets (OAuth2) |
-| Izvade | `$nodeLabel.values`, `$nodeLabel.updatedRange`, `$nodeLabel.sheets`, `$nodeLabel.success` |
+| Izvade | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.updatedRange`, `$nodeLabel.updatedRows`, `$nodeLabel.sheets`, `$nodeLabel.success` |
 
 ## Parametri
 
@@ -23,12 +23,11 @@
 | `gsMaxRows` | expression | Darbībai `readRange`: maksimālais datu rindu skaits (0 = visas). |
 | `gsHasHeader` | boolean | Darbībai `readRange`: ja true, 1. rinda tiek uzskatīta par kolonnu nosaukumiem. |
 | `gsUpdateRow` | expression | Tikai darbībai `updateRange`: izklājlapas rindas numurs (sākot no 1), kas jāatjaunina (kolonnas A–Z); ja nav norādīts, tiek izmantots `gsStartRow`. Nav batchUpdate — viens values API PUT pieprasījums. |
-| `gsRange` | expression | Diapazons A1 notācijā (piem., `A1:D100`). Mantotie piemēri; redaktors lasīšanai/atjaunināšanai izmanto rindu laukus. |
 | `gsKeepHeader` | boolean | Tikai darbībai `clearRange`: ja true, 1. rinda tiek saglabāta un datu rindas zem tās tiek notīrītas (kolonnas A–Z). |
 | `gsAppendPlacement` | `append` \| `prepend` | Tikai darbībai `appendRows`: **Bottom** pievieno pēc pēdējās rindas ar datiem; **Top** ievieto jaunas rindas tieši zem 1. rindas (pabīda datus uz leju). |
 | `gsValuesInputMode` | `raw` \| `selective` | Darbībām `appendRows` / `updateRange`: **Raw** = pilns JSON masīvs; **Selective** = viena izklājlapas rinda, tikai kolonnu lauki (bez A1 apzīmējumiem). |
 | `gsValuesSelectiveCols` | string | Selective režīms: kolonnu skaits (A–Z). |
-| `gsValues` | expression | JSON 2D masīvs ar vērtībām (piem., `[["Name","Age"],["Alice",30]]`). Nepieciešams darbībām `appendRows`, `updateRange`. |
+| `gsValues` | expression | JSON 2D masīvs ar vērtībām (piem., `[["Name","Age"],["Alice",30]]`). Nepieciešams darbībām `appendRows`, `updateRange`. Katra šūna tiek atrisināta atsevišķi, tāpēc vērtība ar pēdiņām vai rindu pārtraukumiem, piemēram, e-pasta pamatteksts, tiek ierakstīta tāda, kāda tā ir. |
 
 ## Izklājlapas ID
 
@@ -53,27 +52,28 @@ Token tiek atjaunoti automātiski fonā — manuāla token pārvaldība nav nepi
 
 | Darbība | Nepieciešamie lauki | Apraksts |
 |-----------|-----------------|-------------|
-| `readRange` | gsSpreadsheetId, gsSheetName, gsStartRow, gsMaxRows, gsHasHeader | Lasīt šūnu vērtības (A–Z); neobligāts `gsRange` mantotajās darbplūsmās |
+| `readRange` | gsSpreadsheetId, gsSheetName, gsStartRow, gsMaxRows, gsHasHeader | Lasīt šūnu vērtības (A–Z) |
 | `appendRows` | gsSpreadsheetId, gsSheetName, gsValues | Pievienot rindas apakšā (`gsAppendPlacement` append) vai zem 1. rindas (`prepend`) |
 | `updateRange` | gsSpreadsheetId, gsSheetName, gsUpdateRow, gsValues | Pārrakstīt rindu(-as), sākot no `gsUpdateRow` (A–Z); vairāku rindu JSON ieraksta secīgas rindas |
-| `clearRange` | gsSpreadsheetId, gsSheetName | Notīrīt visas vērtības kolonnās A–Z attiecīgajā cilnē; neobligāais `gsKeepHeader` saglabā pirmo rindu |
-| `getSheetInfo` | gsSpreadsheetId | Iegūt izklājlapas nosaukumu un cilņu sarakstu |
+| `clearRange` | gsSpreadsheetId, gsSheetName | Notīrīt visas vērtības kolonnās A–Z attiecīgajā cilnē; neobligātais `gsKeepHeader` saglabā pirmo rindu |
+| `getSheetInfo` | gsSpreadsheetId | Iegūt izklājlapas cilņu sarakstu |
 
 ## Izvades atsauce
 
 | Darbība | Izvades lauks | Tips | Apraksts |
 |-----------|-------------|------|-------------|
-| `readRange` | `.rows` | array | Rindu objekti: kolonnu atslēgas (galvenes nosaukumi vai A, B, …) plus **`rowIndex`** (izklājlapas rindas numurs, sākot no 1) |
+| `readRange` | `.rows` | array | Rindu objekti: kolonnu atslēgas (galvenes nosaukumi vai A, B, …) plus **`rowIndex`** (izklājlapas rindas numurs, sākot no 1). Ar galvenes rindu katrs nosaukums satur savas kolonnas šūnu (atkārtots nosaukums pēdējo šādu kolonnu, tukši nosaukumi atslēgu `""`), pēc tam aiz `rowIndex` šūnas, kuras nesatur neviens nosaukums (katra kolonna ar tukšu nosaukumu, kas arī saglabā `""`; agrāka kolonna ar atkārtotu nosaukumu; kolonna aiz galvenes rindas beigām) ar atslēgu kolonnas burts vai `C_2`, ja šī atslēga jau ir aizņemta |
 | `readRange` | `.total` | number | Atgriezto datu rindu skaits |
 | `appendRows` | `.updatedRange` | string | Ierakstītais diapazons |
-| `appendRows` | `.updates` | number | Pievienoto rindu skaits |
+| `appendRows` | `.updatedRows` | number | Pievienoto rindu skaits |
+| `appendRows` | `.updatedCells` | number | Atjaunināto šūnu skaits (kad `gsAppendPlacement` ir `prepend`) |
 | `updateRange` | `.updatedRange` | string | Ierakstītais diapazons |
 | `updateRange` | `.updatedCells` | number | Atjaunināto šūnu skaits |
 | `clearRange` | `.clearedRange` | string | Notīrītais diapazons |
-| `getSheetInfo` | `.title` | string | Izklājlapas nosaukums |
-| `getSheetInfo` | `.sheets` | array | Saraksts ar `{sheetId, title}` objektiem |
+| `getSheetInfo` | `.sheets` | array | Cilņu objektu saraksts: `{title, sheetId, index}` (pie cilnes nosaukuma var piekļūt ar `.sheets[i].title`) |
 
-Visas darbības izvadē iekļauj `success: true` un `operation: "<name>"`.
+Visas darbības izvadē iekļauj `success: true`.
+
 ## Piemērs – Diapazona lasīšana
 
 ```json
@@ -85,12 +85,14 @@ Visas darbības izvadē iekļauj `success: true` un `operation: "<name>"`.
     "gsOperation": "readRange",
     "gsSpreadsheetId": "1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms",
     "gsSheetName": "Sheet1",
-    "gsRange": "A1:D100"
+    "gsStartRow": "1",
+    "gsMaxRows": "100",
+    "gsHasHeader": true
   }
 }
 ```
 
-Piekļuve izvadei: `$readReport.rows[0]` (pirmās datu rindas objekts), `$readReport.rows[0].Name` (kolonna pēc galvenes), `$readReport.rows[0].rowIndex` (ar 1 sākošs lapas rindas indekss).
+Piekļuve izvadei: `$readReport.rows[0]` (pirmās datu rindas objekts), `$readReport.rows[0].Name` (kolonna pēc galvenes), `$readReport.rows[0].rowIndex` (izklājlapas rindas numurs, sākot no 1).
 
 ## Piemērs – Rindas pievienošana no ievades
 
@@ -108,8 +110,11 @@ Piekļuve izvadei: `$readReport.rows[0]` (pirmās datu rindas objekts), `$readRe
 }
 ```
 
+Piekļuve izvadei: `$logEntry.updatedRange` (ierakstītais diapazons), `$logEntry.updatedRows` (pievienoto rindu skaits).
+
 ## Saistītie resursi
 
-- [Node tipi](../reference/node-types.md) – Visu node tipu pārskats
+- [Mezglu tipi](../reference/node-types.md) – Visu mezglu tipu pārskats
 - [Akreditācijas datu cilne](../tabs/credentials-tab.md) – Google Sheets OAuth2 akreditācijas datu pievienošana
 - [Trešo pušu integrācijas](../reference/integrations.md#google-sheets-oauth2) – Google Sheets akreditācijas datu iestatīšana
+- [Google Sheets Trigger](./google-sheets-trigger-node.md): palaidiet workflow, kad rinda mainās

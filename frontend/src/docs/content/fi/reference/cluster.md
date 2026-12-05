@@ -29,6 +29,11 @@ Sijoitus päätetään workflown solmuista ennen suorituksen alkamista. Suoritus
 | File Upload -käynnistin | Lähetetty tiedosto tallentuu pääinstanssin levylle |
 | Send Email | Yritysten SMTP-välittimet usein sallivat vain yhden lähdeosoitteen |
 | Laajennussolmut | Laajennus on asennettu yhden instanssin levylle |
+| Slack-tiedostotoiminnot | Ladatut ja lähetetyt tiedostot sijaitsevat Heym Drivessa |
+| IMAP Trigger, kun **Download attachments to Drive** on päällä | Liitteet tallennetaan Heym Driveen suorituksen aikana |
+| Gmail Trigger, kun **Download attachments to Drive** on päällä | Liitteet tallennetaan Heym Driveen suorituksen aikana |
+| Outlook Trigger, kun **Download attachments to Drive** on päällä | Liitteet tallennetaan Heym Driveen suorituksen aikana |
+| Gmail Send tai Outlook Send, kun **Attachments** on asetettu (tai jätetty agentille) | Liitteet luetaan Heym Drivesta mainin levyllä |
 
 **Kaikki muu jaetaan** — mukaan lukien Code-solmu, Playwright ja Agent Python -työkalut. Jokainen instanssi suorittaa saman kuvan omalla Docker-socketillaan, joten sandbox ei ole syy pitää suoritusta pääinstanssilla, ja nämä ovat tuotteen suorituskyvyltä vaativimmat solmut.
 

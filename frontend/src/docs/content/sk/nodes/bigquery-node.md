@@ -9,7 +9,7 @@ Uzol **BigQuery** spúšťa SQL dotazy a vkladá riadky do datasetov Google BigQ
 | Vstupy | 1 |
 | Výstupy | 1 |
 | Prihlasovacie údaje | BigQuery (OAuth2) |
-| Výstup | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.errors` |
+| Výstup | `$nodeLabel.rows`, `$nodeLabel.totalRows`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.success` |
 
 ## Parametre
 
@@ -53,10 +53,15 @@ Tokeny sa automaticky obnovujú na pozadí — nie je potrebná manuálna správ
 | Operácia | Výstupné pole | Typ | Popis |
 |-----------|-------------|------|-------------|
 | `query` | `.rows` | array | Pole objektov riadkov (názov stĺpca → hodnota) |
-| `query` | `.total` | number | Počet vrátených riadkov |
-| `query` | `.schema` | array | Polia schémy tabuľky |
+| `query` | `.totalRows` | number | Počet riadkov celého výsledku dopytu. Môže byť väčší ako `.rows`, keď `bqMaxResults` obmedzuje vrátené riadky. Na počet vrátených riadkov použite `.rows.length()`. |
+| `query` | `.schema` | array | Polia schémy tabuľky (`name`, `type`) |
 | `insertRows` | `.insertedCount` | number | Počet úspešne vložených riadkov |
-| `insertRows` | `.errors` | array | Chyby vkladania pre jednotlivé riadky (prázdne pri úplnom úspechu) |
+
+Všetky operácie pri úspechu vracajú `success: true`.
+
+### Spracovanie chýb
+
+Chyby vkladania BigQuery (napríklad `insertErrors` vrátené streamovacím API) spôsobia zlyhanie vykonávania uzla namiesto vrátenia poľa chýb vo výstupe. Keď uzol zlyhá, nasledujúce uzly pripojené cez chybový handle uzla dostanú správu o zlyhaní v `$nodeLabel.error`.
 
 ## Príklad – Spustenie dotazu
 
@@ -74,7 +79,7 @@ Tokeny sa automaticky obnovujú na pozadí — nie je potrebná manuálna správ
 }
 ```
 
-Prístup k výstupu: `$getUsers.rows` (pole objektov riadkov), `$getUsers.rows[0].email`, `$getUsers.total`.
+Prístup k výstupu: `$getUsers.rows` (pole objektov riadkov), `$getUsers.rows[0].email`, `$getUsers.totalRows` (celkový počet riadkov dopytu), `$getUsers.rows.length()` (počet vrátených riadkov).
 
 ## Príklad – Vloženie riadka
 
@@ -97,6 +102,8 @@ Prístup k výstupu: `$getUsers.rows` (pole objektov riadkov), `$getUsers.rows[0
   }
 }
 ```
+
+Prístup k výstupu: `$logEvent.insertedCount` (počet vložených riadkov), `$logEvent.success`.
 
 ## Súvisiace
 

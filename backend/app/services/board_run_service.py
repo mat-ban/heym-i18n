@@ -9,6 +9,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from sqlalchemy import select, update
+from sqlalchemy.orm.exc import ObjectDeletedError
 
 from app.api.analytics import upsert_workflow_analytics_snapshot
 from app.api.workflows import (
@@ -46,6 +47,8 @@ from app.services.execution_cancellation import (
 )
 from app.services.global_variables_service import get_global_variables_context
 from app.services.hitl_service import build_default_public_base_url, persist_pending_hitl_execution
+from app.services.run_history_encryption import open_run_payload_or_placeholders
+from app.services.workflow_access import user_has_workflow_access
 from app.services.workflow_executor import (
     WorkflowCancelledError,
     WorkflowTimeoutError,
@@ -60,6 +63,17 @@ ACTIVE_RUN_STATUSES = ("running", "pending")
 _OUTPUT_SNIPPET_LIMIT = 500
 _RESTART_RUN_ERROR = "Server restarted during execution"
 _ABANDONED_RUN_ERROR = "Execution is no longer running"
+WORKFLOW_NOT_SHARED_ERROR = "This workflow is not shared with the user who started the run"
+
+
+def run_as_user_id(actor_user_id: uuid.UUID | None, board: Any) -> uuid.UUID:
+    """The user a board run executes as: whoever started it.
+
+    A board run uses that user's credentials, global variables and workflow access, the
+    same as a run they start from the editor. ``None`` only comes from a run row written
+    before runs recorded who started them; such a chain keeps the board owner it started with.
+    """
+    return actor_user_id if actor_user_id is not None else board.owner_id
 
 
 def live_execution_conditions() -> tuple[Any, ...]:
@@ -308,6 +322,20 @@ async def _set_card_status(db, card_id: uuid.UUID, run_status: str) -> None:
         card.run_status = run_status
 
 
+def _next_link_index(links: list[dict], run: BoardCardRun) -> int:
+    """Where a paused run's chain continues in the column's chain as it is now.
+
+    People may edit the chain while a card waits on a review: removing or adding a link
+    renumbers the positions, so the paused run's old position would skip a link or run
+    one twice. Find its workflow, nearest the old position. If its link was removed, the
+    link after it has moved into the old position, so continue there.
+    """
+    matches = [i for i, link in enumerate(links) if link["workflow_id"] == run.workflow_id]
+    if not matches:
+        return min(run.chain_position, len(links))
+    return min(matches, key=lambda i: abs(i - run.chain_position)) + 1
+
+
 async def _column_links(db, column_id: uuid.UUID) -> list[dict]:
     """The column's workflow chain, in run order."""
     rows = (
@@ -372,6 +400,7 @@ async def _run_chain(
     links: list[dict],
     move: dict | None,
     rerun: bool,
+    actor_user_id: uuid.UUID | None,
     allow_advance: bool = True,
     session_factory=async_session_maker,
     start_index: int = 0,
@@ -388,6 +417,9 @@ async def _run_chain(
     ``first_run_id`` is set when ``enqueue_card_chain`` already created and committed the
     first run row as part of claiming the card: that row is reused here instead of creating
     a duplicate, since the claim's whole point is for the row to exist before this task runs.
+
+    ``actor_user_id`` is the user who started the chain (see ``run_as_user_id``). Every link
+    runs as them, and a link whose workflow they cannot reach fails without running.
     """
     total = chain_length if chain_length is not None else len(links)
     chain_outputs: list[dict] = list(initial_outputs or [])
@@ -429,6 +461,33 @@ async def _run_chain(
                     return
 
                 board = context["board"]
+                run_as = run_as_user_id(actor_user_id, board)
+                run.actor_user_id = run_as
+                if not await user_has_workflow_access(db, workflow, run_as):
+                    # Checked before input mapping, so nothing about the workflow runs.
+                    run.status = "failed"
+                    run.error = WORKFLOW_NOT_SHARED_ERROR
+                    run.finished_at = datetime.now(timezone.utc)
+                    db.add(
+                        BoardCardActivity(
+                            card_id=card_id,
+                            kind="event",
+                            author_type="system",
+                            content=(
+                                f"{link['workflow_name']} did not run: it is not shared with "
+                                "the user who started the run"
+                            ),
+                            data={"error": WORKFLOW_NOT_SHARED_ERROR},
+                            run_id=run.id,
+                        )
+                    )
+                    await _abort_remaining(
+                        db, card_id, column_id, links, index + 1, start_index, total
+                    )
+                    await _set_card_status(db, card_id, "failed")
+                    await db.commit()
+                    return
+
                 inputs = build_card_payload(
                     card=context["card"],
                     board=board,
@@ -475,10 +534,10 @@ async def _run_chain(
                         return
 
                 workflow_cache = await collect_referenced_workflows(
-                    db, workflow.nodes, actor_user_id=board.owner_id
+                    db, workflow.nodes, actor_user_id=run_as
                 )
-                credentials_context = await get_credentials_context(db, board.owner_id)
-                global_variables_context = await get_global_variables_context(db, board.owner_id)
+                credentials_context = await get_credentials_context(db, run_as)
+                global_variables_context = await get_global_variables_context(db, run_as)
                 public_base_url = build_default_public_base_url()
                 execution_id = run.id
                 cancel_event = register_execution(
@@ -486,7 +545,7 @@ async def _run_chain(
                     execution_id=execution_id,
                     inputs=inputs,
                     trigger_source="board",
-                    actor_user_id=board.owner_id,
+                    actor_user_id=run_as,
                 )
                 run.active_execution_id = execution_id
                 await db.commit()
@@ -500,8 +559,8 @@ async def _run_chain(
                         workflow_cache=workflow_cache,
                         credentials_context=credentials_context,
                         global_variables_context=global_variables_context,
-                        trace_user_id=board.owner_id,
-                        actor_user_id=board.owner_id,
+                        trace_user_id=run_as,
+                        actor_user_id=run_as,
                         public_base_url=public_base_url,
                         cancel_event=cancel_event,
                         execution_id=str(execution_id),
@@ -532,7 +591,8 @@ async def _run_chain(
                     clear_execution(execution_id)
                 if result.allow_downstream_pending:
                     try:
-                        result.join_allow_downstream()
+                        # Off the loop: joining blocks until the branch finishes.
+                        await asyncio.to_thread(result.join_allow_downstream)
                     except WorkflowTimeoutError as exc:
                         logger.warning(
                             "Board run %s allowDownstream timed out: %s", execution_id, exc
@@ -567,11 +627,12 @@ async def _run_chain(
                         enriched_inputs=inputs,
                         execution_result=result,
                         trigger_source="board",
-                        credentials_owner_id=board.owner_id,
-                        trace_user_id=board.owner_id,
+                        credentials_owner_id=run_as,
+                        trace_user_id=run_as,
                         public_base_url=public_base_url,
                         history_entry_id=execution_id,
                     )
+                    history_entry.executed_by_user_id = actor_user_id
                     run.status = "pending"
                     run.active_execution_id = None
                     run.execution_history_id = history_entry.id
@@ -601,9 +662,11 @@ async def _run_chain(
                     status=result.status,
                     execution_time_ms=result.execution_time_ms,
                     trigger_source="board",
+                    executed_by_user_id=actor_user_id,
                 )
                 db.add(history_entry)
                 await db.flush()
+                # Run counts stay on the board owner's analytics, whoever started the run.
                 await upsert_workflow_analytics_snapshot(
                     db,
                     workflow_id=workflow.id,
@@ -614,7 +677,7 @@ async def _run_chain(
                 )
                 await _persist_global_variables_from_execution(
                     db,
-                    board.owner_id,
+                    run_as,
                     workflow.nodes,
                     workflow_cache,
                     _to_json_compatible(result.node_results),
@@ -673,6 +736,7 @@ async def _run_chain(
                 card_id=card_id,
                 board_id=board_id,
                 from_column_id=column_id,
+                actor_user_id=actor_user_id,
                 session_factory=session_factory,
             )
     except Exception as exc:  # noqa: BLE001 - chain must never crash the server
@@ -768,7 +832,8 @@ async def resume_card_chain(
             board = await db.get(Board, card.board_id)
             workflow = await db.get(Workflow, run.workflow_id)
             links = await _column_links(db, column.id)
-            remaining = links[run.chain_position + 1 :]
+            next_index = _next_link_index(links, run)
+            remaining = links[next_index:]
             run.finished_at = datetime.now(timezone.utc)
 
             if history.status != "success":
@@ -784,14 +849,12 @@ async def resume_card_chain(
                         run_id=run.id,
                     )
                 )
-                await _abort_remaining(
-                    db, card.id, column.id, remaining, 0, run.chain_position + 1, run.chain_length
-                )
+                await _abort_remaining(db, card.id, column.id, remaining, 0, next_index, len(links))
                 card.run_status = "failed"
                 await db.commit()
                 return
 
-            outputs = history.outputs or {}
+            outputs = (await open_run_payload_or_placeholders(db, history)).outputs
             run.status = "success"
             run.output = outputs
             await _record_output_activity(
@@ -805,6 +868,9 @@ async def resume_card_chain(
                 column_instructions=getattr(column, "ai_instructions", None),
             )
 
+            # The rest of the chain runs as the user who started it, not the one who
+            # answered the review.
+            actor_user_id = run.actor_user_id
             if remaining:
                 card.run_status = "running"
                 await db.commit()
@@ -815,8 +881,9 @@ async def resume_card_chain(
                     links=remaining,
                     move=None,
                     rerun=False,
-                    start_index=run.chain_position + 1,
-                    chain_length=run.chain_length,
+                    actor_user_id=actor_user_id,
+                    start_index=next_index,
+                    chain_length=len(links),
                     initial_outputs=[{"workflow_name": run.workflow_name, "output": outputs}],
                 )
                 return
@@ -831,18 +898,20 @@ async def resume_card_chain(
             card_id=card_id,
             board_id=board_id,
             from_column_id=column_id,
+            actor_user_id=actor_user_id,
             session_factory=session_factory,
         )
     except Exception:  # noqa: BLE001 - a resume must never crash the answering request
         logger.exception("Board chain resume failed for execution %s", execution_history_id)
 
 
-async def answer_card_comment(db, *, card, column, board) -> bool:
+async def answer_card_comment(db, *, card, column, board, actor_user_id: uuid.UUID) -> bool:
     """A user comment on a card waiting at the planning gate is its answer.
 
     The gate column's chain has already run and asked its questions, so the answer does not
     re-run it: it releases the gate and the card flows on to the right. No-op for cards past
     the gate, for cards whose chain never completed here, or while a run is still active.
+    The chains the card then runs run as ``actor_user_id``, the user who answered.
     """
     columns = (
         (
@@ -883,7 +952,11 @@ async def answer_card_comment(db, *, card, column, board) -> bool:
     card.run_status = "running"
     await db.commit()
     await _auto_advance(
-        card_id=card.id, board_id=board.id, from_column_id=column.id, ignore_gate=True
+        card_id=card.id,
+        board_id=board.id,
+        from_column_id=column.id,
+        actor_user_id=actor_user_id,
+        ignore_gate=True,
     )
     return True
 
@@ -894,9 +967,20 @@ ENQUEUE_NO_CHAIN = "no_chain"
 
 
 async def enqueue_card_chain(
-    db, *, card, column, board, move: dict | None, rerun: bool, allow_advance: bool = True
+    db,
+    *,
+    card,
+    column,
+    board,
+    move: dict | None,
+    rerun: bool,
+    actor_user_id: uuid.UUID,
+    allow_advance: bool = True,
 ) -> str:
     """Claim the card for a new chain and start it, inside this request's own transaction.
+
+    The chain, and every chain the card auto-advances into from it, runs as
+    ``actor_user_id``: the user who moved or ran the card.
 
     Returns ``ENQUEUE_BLOCKED`` when the card already has an active run, ``ENQUEUE_NO_CHAIN``
     when the column has no workflow chain, or ``ENQUEUE_STARTED`` once the chain is spawned.
@@ -917,6 +1001,7 @@ async def enqueue_card_chain(
     ).first()
     if locked is None:
         return ENQUEUE_BLOCKED
+    await db.refresh(card)
     if await blocking_card_runs(db, card.id):
         return ENQUEUE_BLOCKED
     links = await _column_links(db, column.id)
@@ -931,7 +1016,12 @@ async def enqueue_card_chain(
             # the other is just an in-process await), so it hangs until the worker
             # restarts instead of erroring out.
             await db.commit()
-            await _auto_advance(card_id=card.id, board_id=board.id, from_column_id=column.id)
+            await _auto_advance(
+                card_id=card.id,
+                board_id=board.id,
+                from_column_id=column.id,
+                actor_user_id=actor_user_id,
+            )
         return ENQUEUE_NO_CHAIN
     first_link = links[0]
     first_run = BoardCardRun(
@@ -942,6 +1032,7 @@ async def enqueue_card_chain(
         chain_position=0,
         chain_length=len(links),
         status="running",
+        actor_user_id=actor_user_id,
     )
     db.add(first_run)
     card.run_status = "running"
@@ -953,6 +1044,7 @@ async def enqueue_card_chain(
         links=links,
         move=move,
         rerun=rerun,
+        actor_user_id=actor_user_id,
         allow_advance=allow_advance,
         first_run_id=first_run.id,
     )
@@ -967,6 +1059,7 @@ def _spawn_chain(
     links: list[dict],
     move: dict | None,
     rerun: bool,
+    actor_user_id: uuid.UUID | None,
     allow_advance: bool = True,
     start_index: int = 0,
     chain_length: int | None = None,
@@ -982,6 +1075,7 @@ def _spawn_chain(
             links=links,
             move=move,
             rerun=rerun,
+            actor_user_id=actor_user_id,
             allow_advance=allow_advance,
             start_index=start_index,
             chain_length=chain_length,
@@ -1003,17 +1097,36 @@ async def _reindex_column(db, column_id: uuid.UUID) -> None:
         card.position = index
 
 
+async def _settle_card_if_idle(db, card: BoardCard) -> None:
+    """When a card is moved out of auto-advance or cascade ends without a chain, settle its
+    status to success if no runs are currently active on it. Never overwrites 'failed'
+    produced by dead-run cleanup."""
+    if card.run_status != "running":
+        return
+    blocking = await blocking_card_runs(db, card.id)
+    if blocking:
+        return
+    await db.refresh(card)
+    if card.run_status == "running":
+        card.run_status = "success"
+        await db.commit()
+    elif card.run_status == "failed":
+        await db.commit()
+
+
 async def _auto_advance(
     *,
     card_id: uuid.UUID,
     board_id: uuid.UUID,
     from_column_id: uuid.UUID,
+    actor_user_id: uuid.UUID | None,
     session_factory=async_session_maker,
     ignore_gate: bool = False,
 ) -> None:
     """After a successful chain, move the card to the next column (to the right) and run
     that column's chain. Empty columns are passed through; the cascade continues until the
-    last column. Never raises (best-effort automation).
+    last column. Never raises (best-effort automation). The next chain runs as
+    ``actor_user_id``, the user who started the cascade.
 
     The planning gate is positional: a card in the leftmost column or the one to its
     right never cascades on its own. That second column runs its chain, then waits for
@@ -1022,15 +1135,38 @@ async def _auto_advance(
     try:
         async with session_factory() as db:
             enabled = (
-                await db.execute(select(Board.auto_advance).where(Board.id == board_id))
+                await db.execute(
+                    select(Board.auto_advance)
+                    .where(Board.id == board_id)
+                    .with_for_update(read=True, key_share=True)
+                )
             ).scalar_one_or_none()
             if not enabled:
                 # The board keeps cards where people put them: settle a card a caller
                 # flipped to running for the cascade, and move nothing.
-                settled = await db.get(BoardCard, card_id)
-                if settled is not None and settled.run_status == "running":
-                    settled.run_status = "success"
-                    await db.commit()
+                try:
+                    settled = await db.get(
+                        BoardCard, card_id, with_for_update=True, populate_existing=True
+                    )
+                except ObjectDeletedError:
+                    return
+                if settled is not None:
+                    await _settle_card_if_idle(db, settled)
+                return
+            try:
+                card = await db.get(
+                    BoardCard, card_id, with_for_update=True, populate_existing=True
+                )
+            except ObjectDeletedError:
+                return
+            if card is None:
+                return
+            if card.column_id != from_column_id:
+                # A person moved the card while this chain ran: it stays where they put
+                # it. Advancing from the old column would pull it back into the cascade.
+                # If the move did not start another chain (or moved to a chain-less column),
+                # settle the card so it does not stay stuck in 'running'.
+                await _settle_card_if_idle(db, card)
                 return
             columns = (
                 (
@@ -1045,15 +1181,48 @@ async def _auto_advance(
             )
             ids = [c.id for c in columns]
             if from_column_id not in ids:
+                await _settle_card_if_idle(db, card)
                 return
             from_index = ids.index(from_column_id)
             if not ignore_gate and from_index < GATE_COLUMN_INDEX:
                 # Leftmost + its right neighbor: run, then wait for the human.
+                await _settle_card_if_idle(db, card)
                 return
             prev_name = columns[from_index].name
-            for target in columns[from_index + 1 :]:
-                card = await db.get(BoardCard, card_id)
-                if card is None:
+            current_column_id = from_column_id
+            for target_col_info in columns[from_index + 1 :]:
+                board_exists = (
+                    await db.execute(
+                        select(Board.id)
+                        .where(Board.id == board_id)
+                        .with_for_update(read=True, key_share=True)
+                    )
+                ).scalar_one_or_none()
+                if board_exists is None:
+                    return
+                target = (
+                    await db.execute(
+                        select(BoardColumn)
+                        .where(
+                            BoardColumn.id == target_col_info.id,
+                            BoardColumn.board_id == board_id,
+                        )
+                        .with_for_update(read=True, key_share=True)
+                    )
+                ).scalar_one_or_none()
+                if target is None:
+                    continue
+                try:
+                    card = await db.get(
+                        BoardCard, card_id, with_for_update=True, populate_existing=True
+                    )
+                except ObjectDeletedError:
+                    return
+                if card is None or card.column_id != current_column_id:
+                    # A person moved or deleted the card while this cascade ran: it stays
+                    # where they put it. Advancing further would pull it back into the cascade.
+                    if card is not None:
+                        await _settle_card_if_idle(db, card)
                     return
                 old_column_id = card.column_id
                 card.column_id = target.id
@@ -1101,17 +1270,23 @@ async def _auto_advance(
                         links=links,
                         move={"from_column": prev_name, "to_column": target.name},
                         rerun=False,
+                        actor_user_id=actor_user_id,
                     )
                     return
                 await db.commit()
+                current_column_id = target.id
                 prev_name = target.name
 
             # The cascade ran out of columns without finding a chain to start, so the card
             # is not executing anything and must not stay marked as running.
-            settled = await db.get(BoardCard, card_id)
-            if settled is not None and settled.run_status == "running":
-                settled.run_status = "success"
-                await db.commit()
+            try:
+                settled = await db.get(
+                    BoardCard, card_id, with_for_update=True, populate_existing=True
+                )
+            except ObjectDeletedError:
+                return
+            if settled is not None:
+                await _settle_card_if_idle(db, settled)
     except Exception:  # noqa: BLE001 - auto-advance must never break a completed chain
         logger.exception("Board auto-advance failed for card %s", card_id)
 
@@ -1143,7 +1318,10 @@ async def sync_recovered_board_run(
                 await db.get(Workflow, run.workflow_id) if run.workflow_id is not None else None
             )
             links = await _column_links(db, column.id)
-            remaining = links[run.chain_position + 1 :]
+            next_index = _next_link_index(links, run)
+            remaining = links[next_index:]
+            # The rest of the chain keeps running as the user who started it.
+            actor_user_id = run.actor_user_id
             run.execution_history_id = history.id
             run.active_execution_id = None
             run.finished_at = datetime.now(timezone.utc)
@@ -1176,8 +1354,8 @@ async def sync_recovered_board_run(
                     column.id,
                     remaining,
                     0,
-                    run.chain_position + 1,
-                    run.chain_length,
+                    next_index,
+                    len(links),
                 )
                 card.run_status = "idle"
                 await db.commit()
@@ -1202,14 +1380,14 @@ async def sync_recovered_board_run(
                     column.id,
                     remaining,
                     0,
-                    run.chain_position + 1,
-                    run.chain_length,
+                    next_index,
+                    len(links),
                 )
                 card.run_status = "failed"
                 await db.commit()
                 return
 
-            outputs = history.outputs or {}
+            outputs = (await open_run_payload_or_placeholders(db, history)).outputs
             run.status = "success"
             run.output = outputs
             run.error = None
@@ -1244,8 +1422,9 @@ async def sync_recovered_board_run(
                     links=remaining,
                     move=None,
                     rerun=False,
-                    start_index=run.chain_position + 1,
-                    chain_length=run.chain_length,
+                    actor_user_id=actor_user_id,
+                    start_index=next_index,
+                    chain_length=len(links),
                     initial_outputs=previous_outputs,
                 )
                 return
@@ -1260,6 +1439,7 @@ async def sync_recovered_board_run(
             card_id=card_id,
             board_id=board_id,
             from_column_id=column_id,
+            actor_user_id=actor_user_id,
             session_factory=session_factory,
         )
     except Exception:  # noqa: BLE001 - board sync must never break generic recovery

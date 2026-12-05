@@ -43,7 +43,7 @@ Molemmat toiminnot **suorittavat workflown ensin** (kun se on kelvollinen ja suo
 
 Luotu raportti kattaa kolme osaa järjestyksessä: **Improvement areas** (konkreettiset parannusehdotukset, mukaan lukien **security**-näkökulma aina, kun workflow käsittelee tunnistetietoja, käyttäjän syötettä, ulkoisia pyyntöjä tai tietojen paljastumista), workflown **Purpose**, ja **What it does** (askel-askeleelta kävely workflown solmujen läpi).
 
-**Improvement areas** -osio suorittaa aina neljä erillistä tarkistusta:
+**Improvement areas** -osio suorittaa aina kuusi erillistä tarkistusta:
 
 1. **Error coverage** – jos canvaksella ei ole [Error Handler](../nodes/error-handler-node.md) -solmua eikä virheworkflowa ole määritetty, raportti huomauttaa tästä ja suosittelee virheenkäsittelyn lisäämistä.
 2. **Time saved** – jos suorituskohtaista arvioitua säästettyä aikaa ei ole asetettu, raportti suosittelee sen määrittämistä, jotta [Analytics](../tabs/analytics-tab.md) -välilehden **Time Saved** -mittari voidaan täyttää.
@@ -51,6 +51,7 @@ Luotu raportti kattaa kolme osaa järjestyksessä: **Improvement areas** (konkre
 4. **Alerts** – kun workflowlle ei ole määritetty [hälytyksiä](../tabs/alerts-tab.md), raportti suosittelee hälytysten määrittämistä ennen tuotantoon vientiä.
 
 5. **Evals**: kun workflowssa on [Agent](../nodes/agent-node.md)-solmu ilman agenttisarjaa, raportti suosittelee **Agent Suite** (tai **Prompt Suite**) -sarjaa kohdassa [Evals](../tabs/evals-tab.md#agent-suites); kun siinä on [LLM](../nodes/llm-node.md)-solmu, se suosittelee **Prompt Suite** -sarjaa promptin testaamiseksi eri mallien välillä.
+6. **Run history encryption**: kun workflow näyttää käsittelevän henkilötietoja tai se on jaettu muiden kanssa ja [ajohistorian salaus](./run-history-encryption.md) on pois päältä, raportti ehdottaa sen käyttöönottoa, jotta tuotantosuoritukset tallennetaan salattuina ja avataan vain auditoidulla avauksella.
 
 ### Analyysin suorittaminen ominaisuuksista
 

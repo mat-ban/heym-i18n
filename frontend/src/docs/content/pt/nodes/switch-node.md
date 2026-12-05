@@ -8,7 +8,7 @@ O nó **Switch** encaminha a execução para diferentes caminhos com base na cor
 |----------|-------|
 | Entradas | 1 |
 | Saídas | n (uma por caso + padrão) |
-| Saída | Repassa a entrada para o ramo correspondente |
+| Saída | `$nodeLabel.branch` (`case-0`, `case-1`, … ou `default`) e `$nodeLabel.value`. A entrada não é repassada: leia os campos de um nó anterior pelo respetivo label |
 
 ## Parâmetros
 
@@ -20,8 +20,8 @@ O nó **Switch** encaminha a execução para diferentes caminhos com base na cor
 
 ## Handles de aresta
 
-- Cada caso recebe um handle de origem (índice 0, 1, 2, …)
-- Handle padrão para valores sem correspondência
+- Cada caso recebe um handle de origem com o nome do respetivo índice: `case-0`, `case-1`, `case-2`, …
+- `default` para valores sem correspondência
 
 ## Exemplo
 
@@ -36,7 +36,7 @@ O nó **Switch** encaminha a execução para diferentes caminhos com base na cor
 }
 ```
 
-Conecte as arestas com `sourceHandle` definido como o índice do caso (0, 1, 2) ou o handle padrão para valores sem correspondência.
+Conecte as arestas com `sourceHandle` definido como `case-0`, `case-1`, `case-2`, … para os casos pela ordem, ou `default` para valores sem correspondência.
 
 ## Relacionados
 

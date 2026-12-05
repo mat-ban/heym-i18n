@@ -32,6 +32,7 @@ Node се свързва към един MCP сървър. Изберете тр
 | `transport` | `sse` или `streamable_http` |
 | `url` | Пълен URL на MCP сървъра (напр. `https://mcp.example.com/sse`). Поддържа DSL изрази. |
 | `headers` | JSON обект с HTTP headers (напр. `{"Authorization": "Bearer ..."}`) |
+| OAuth Login | **OAuth Login** до **Fetch tools** ви вписва, когато URL адресът е конкретен `http` или `https` адрес. Удостоверението се нарича `{MCP name} - login`. URL с израз трябва да бъде преобразуван в реален адрес преди вписване. |
 | `timeoutSeconds` | Таймаут за връзка в секунди (по подразбиране: 30) |
 
 ### stdio

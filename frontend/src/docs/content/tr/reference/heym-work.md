@@ -22,17 +22,17 @@ Heym Work, Heym ekibinden alınan ayrı bir lisansla, Heym kurulumunun yanında 
 
 | Bölüm | Seçenekler |
 |---|---|
-| **Neyin başlattığı** | İsteğe bağlı olarak, bir programa göre, bir Slack mesajında, bir Google Sheets sekmesi değiştiğinde (satırlar eklendiğinde, değiştirildiğinde veya silindiğinde) ya da bir e-posta gelen kutusuna ulaştığında. E-tablo ve e-posta tetikleyicileri her 1, 5, 15 veya 60 dakikada bir kontrol eder. |
+| **Neyin başlattığı** | İsteğe bağlı olarak, bir programa göre, bir Slack mesajında, bir Google Sheets sekmesi değiştiğinde (satırlar eklendiğinde, değiştirildiğinde veya silindiğinde) ya da bir e-posta bir Gmail hesabına, Outlook veya Microsoft 365 posta kutusuna yahut IMAP gelen kutusuna ulaştığında. Bir Gmail tetikleyicisi gelen kutusunu, Primary, Important, Starred, Sent, all mail veya bir etiket gibi tek bir sekmeyi izleyebilir, yalnızca seçilen adreslere tepki verebilir ve çalıştırma başladığında e-postayı okundu olarak işaretleyebilir, arşivleyebilir veya Çöp Kutusu'na taşıyabilir. Bir Outlook tetikleyicisi gelen kutusunu, Focused veya Other, high importance, Sent Items, all mail veya bir klasörü izleyebilir, yalnızca işaretli e-postalara veya seçilen adreslere tepki verebilir ve çalıştırma başladığında e-postayı okundu olarak işaretleyebilir, Archive'a taşıyabilir veya Deleted Items'a taşıyabilir. **Email inbox** bağlantısı Gmail hesaplarını, Outlook posta kutularını ve IMAP gelen kutularını birlikte listeler ve seçilen bağlantı flow'un hangi tetikleyiciyi kullanacağını belirler. Gmail'den önce kaydedilen flow'lar IMAP gelen kutularını korur. E-tablo ve e-posta tetikleyicileri her 1, 5, 15 veya 60 dakikada bir kontrol eder. |
 | **AI taslağı** (isteğe bağlı) | Bir model ve talimatlar, flow'u başlatan şeyi sonraki adımlar için metne dönüştürür. Bir e-tablodan veya e-postadan başlamayan bir flow, önce bir kanaldan veya ileti dizisinden son Slack mesajlarını okuyabilir. |
-| **Daha sonra ne olur** | Flow'u ne başlatmış olursa olsun, üç araçtan herhangi birinde sırayla eylemler. **Slack:** kanal mesajı, doğrudan mesaj, form, düğmeli mesaj, onay, ileti dizisi yanıtı, mesaj güncellemesi ve nihai sonuç. **Google Sheets:** satır ekleme veya değişen satırı güncelleme. **E-posta:** e-posta gönderme. |
+| **Daha sonra ne olur** | Flow'u ne başlatmış olursa olsun, üç araçtan herhangi birinde sırayla eylemler. **Slack:** kanal mesajı, doğrudan mesaj, form, düğmeli mesaj, onay, ileti dizisi yanıtı, mesaj güncellemesi ve nihai sonuç. **Google Sheets:** satır ekleme veya değişen satırı güncelleme. **E-posta:** bir Gmail hesabından, Outlook veya Microsoft 365 posta kutusundan ya da SMTP sunucusundan e-posta gönderin. **Email sending** bağlantısı üçünü birlikte listeler ve seçilen bağlantı hangi düğümün göndereceğini belirler. |
 
 - **Yanıtlar çalıştırmaya devam eder.** Bir onay, düğmeler veya form, Slack'te biri yanıt verene kadar çalıştırmayı duraklatır. Bir onay Etkinlik'te de bekler ve her iki yerdeki bir karar düğmeleri Slack mesajından kaldırır. Sonraki Slack adımları ilk mesajın ileti dizisinde kalır.
-- **Tek bir Bağlantılar kartı.** Her flow Slack çalışma alanını, Google Sheets hesabını ve okuduğu ve gönderdiği gelen kutularını gösterir. Bunlar Heym kimlik bilgileridir: **Slack Bot** (bot belirteci, `xoxb-…`), **Google Sheets**, **IMAP** ve **SMTP**; eksik bir kimlik bilgisi doğrudan flow'un içinden eklenebilir.
+- **Tek bir Bağlantılar kartı.** Her flow Slack çalışma alanını, Google Sheets hesabını ve okuduğu ve gönderdiği gelen kutularını gösterir. Bunlar Heym kimlik bilgileridir: **Slack Bot** (bot belirteci, `xoxb-…`), **Google Sheets**, **Gmail**, **Outlook**, **IMAP** ve **SMTP**; eksik bir kimlik bilgisi doğrudan flow'un içinden eklenebilir.
 - **Her flow için bir Slack uygulaması.** Slack uygulamasında Etkileşim İstek URL'sini `https://<Heym adresiniz>/api/slack/interactions/<kimlik bilgisi kimliği>` ve Olay Abonelikleri İstek URL'sini `https://<Heym adresiniz>/api/slack/events/<kimlik bilgisi kimliği>` olarak ayarlayın. Heym Work, seçilen bağlantı için her ikisini de gösterir. Bu kimlik bilgisindeki tüm flow'lar bunları paylaşır.
 - **Slack tetikleyicileri neyi dinleyeceklerini seçer:** kanallardaki ve doğrudan mesajlardaki mesajlar, bota doğrudan mesajlar, bottan bahsetmeler veya tek bir kanaldaki mesajlar. Botun kendi gönderileri asla bir flow başlatmaz.
 - **Gereksinimler.** Flows için Heym 0.0.131 veya üzeri gereklidir.
 
-Bir flow'un oluşturduğu adımlar, tuvalde kullanabileceğiniz aynı düğümlerdir: [Slack](../nodes/slack-node.md), [Slack Trigger](../nodes/slack-trigger-node.md), [Google Sheets](../nodes/google-sheets-node.md), [Google Sheets Trigger](../nodes/google-sheets-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Send Email](../nodes/send-email-node.md) ve [Cron](../nodes/cron-node.md).
+Bir flow'un oluşturduğu adımlar, tuvalde kullanabileceğiniz aynı düğümlerdir: [Slack](../nodes/slack-node.md), [Slack Trigger](../nodes/slack-trigger-node.md), [Google Sheets](../nodes/google-sheets-node.md), [Google Sheets Trigger](../nodes/google-sheets-trigger-node.md), [Gmail Trigger](../nodes/gmail-trigger-node.md), [Outlook Trigger](../nodes/outlook-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md), [Outlook Send](../nodes/outlook-send-node.md), [Send Email](../nodes/send-email-node.md) ve [Cron](../nodes/cron-node.md).
 
 ## Heym Work'ü Bağlama
 
@@ -62,6 +62,16 @@ Ana sayfa açılır ve ekibin kullanımına hazır hale gelir.
 ### Bağlantıyı Devre Dışı Bırakma
 
 Bağlantıyı kesmek için **Heym Work'ü Etkinleştir** anahtarını kapatın. Heym Work bu durumda Heym anahtarını yeniden isteyecektir. Heym her iki durumda da tüm iş akışlarını, zamanlamaları ve webhook'ları kesintisiz çalıştırmayı sürdürür.
+
+## Chat ve MCP
+
+Heym'in [Chat sekmesi](../tabs/chat-tab.md#asking-about-heym-work), [MCP üzerinden `heym_chat`](../tabs/mcp-tab.md#heym-agent) ve [A2A ajanı](./a2a.md) Heym Work hakkındaki soruları yanıtlayabilir: dünya, flow'lar, skills, Discover ve Heym Work belgeleri. Heym Work'ün kendi Chat'i turlarını Heym'de yürütür ve aynı yanıtları alır.
+
+- **Heym, Heym Work'e sorar.** Her chat turunda Heym, oturum açan kişinin hangi araçları kullanabileceğini Heym Work'e sorar ve ardından her çağrıyı iletir. Heym Work, her rolün neyi görebileceğine kendi ekranlarındaki gibi karar verir.
+- **Heym, Heym Work adresine ulaşmalıdır.** Heym, Ayarlar → Heym Work bölümündeki **Heym Work adresi** alanını çağırır. Heym ona ulaşamadığında chat, Heym Work'ün yanıt vermediğini söyler ve onsuz devam eder.
+- **Her çağrı kısa ömürlü bir token taşır.** Heym, kişi için entegrasyon anahtarına bağlı, beş dakika geçerli bir token imzalar (Discover araması başlatmak için 35 dakika) ve bunu bir başlıkta gönderir. Heym bunu saklamaz ve entegrasyon anahtarı olmadan çalışmaz. Heym onunla yönlendirmeleri izlemez.
+- **Heym Work skills'leri Drive'ı okuyabilir.** Heym Work'ün bir Chat mesajıyla gönderdiği veya **Use in Workflow** ile bir ajana eklediği bir skill, **Drive files** etkin olarak alır; böylece Python'u kişinin Drive dosyalarını, örneğin Heym Work Chat'inde eklenenleri okuyabilir. Yalnızca o kişinin açabileceği şeyleri okur.
+- **Her çağrı denetlenir.** Heym her çağrı için [denetim günlüğüne](./audit.md) bir `work.assistant_call` satırı yazar ve Heym Work çağrıyı kendi günlüğüne kaydeder.
 
 ## Güvenlik Modeli
 

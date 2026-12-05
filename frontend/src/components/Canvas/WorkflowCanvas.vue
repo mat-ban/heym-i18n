@@ -22,6 +22,7 @@ import BaseNode from "@/components/Nodes/BaseNode.vue";
 import InsertableEdge from "@/components/Canvas/InsertableEdge.vue";
 import NodeContextMenu from "@/components/Canvas/NodeContextMenu.vue";
 import HighlightPopup from "@/components/Canvas/HighlightPopup.vue";
+import HistoryRerunBar from "@/components/Canvas/HistoryRerunBar.vue";
 import CollabCanvasBridge from "@/features/collab/CollabCanvasBridge";
 import CollabCursors from "@/features/collab/components/CollabCursors.vue";
 import StickyNoteNode from "@/components/Nodes/StickyNoteNode.vue";
@@ -36,11 +37,12 @@ import {
   isNoRegularInputNodeType,
   isTargetOnlyHandleId,
 } from "@/lib/canvasConnectionRules";
+import { hasHeymQuestionOutput } from "@/lib/heymOperations";
 import { buildWorkflowNodeFromNodeTemplate } from "@/lib/nodeFromTemplate";
 import { generateId, replaceInputRefs } from "@/lib/utils";
 import { isTypingTarget, shouldUseNativeTextClipboard } from "@/lib/keyboardTargets";
 import { buildMeasuredNodeSizeMap, getWorkflowNodeLayoutSize } from "@/lib/workflowLayout";
-import { normalizeWorkflowEdges, resolveRenderedSourceHandle } from "@/lib/workflowEdges";
+import { CHART_ACTION_HANDLE, normalizeWorkflowEdges, resolveRenderedSourceHandle } from "@/lib/workflowEdges";
 import { evalsApi, templatesApi } from "@/services/api";
 import { useToast } from "@/composables/useToast";
 import { useWorkflowStore } from "@/stores/workflow";
@@ -280,6 +282,7 @@ onConnect((connection) => {
   if (!connection.source || !connection.target) return;
 
   if (connection.targetHandle === TOOL_INPUT_HANDLE) {
+    if (connection.sourceHandle === CHART_ACTION_HANDLE) return;
     addToolEdge(connection.source, connection.target);
     return;
   }
@@ -1126,6 +1129,8 @@ function getDefaultNodeData(type: NodeType): WorkflowNode["data"] {
     discord: { label: "discord", credentialId: "", message: "$input.text", username: "", avatarUrl: "" },
     telegram: { label: "telegram", credentialId: "", chatId: "", message: "$input.text" },
     sendEmail: { label: "sendEmail", credentialId: "", to: "", subject: "", emailBody: "$input.text" },
+    gmailSend: { label: "gmailSend", credentialId: "", fromAddress: "", to: "", subject: "", emailBody: "$input.text" },
+    outlookSend: { label: "outlookSend", credentialId: "", fromAddress: "", to: "", subject: "", emailBody: "$input.text" },
     errorHandler: { label: "errorHandler", message: "$error.message" },
     variable: { label: "variable", variableName: "myVariable", variableValue: "$input.text", variableType: "auto", isGlobal: false },
     loop: { label: "loop", arrayExpression: "$input.items" },
@@ -1143,12 +1148,13 @@ function getDefaultNodeData(type: NodeType): WorkflowNode["data"] {
       requestTimeoutSeconds: 60,
     },
     rag: { label: "rag", vectorStoreId: "", ragOperation: undefined, documentContent: "$input.text", documentMetadata: "{}", documentIdField: "doc_id", documentId: "", queryText: "$input.text", searchLimit: 5, metadataFilters: "{}" },
-    grist: { label: "grist", credentialId: "", gristOperation: undefined, gristDocId: "", gristTableId: "", gristRecordId: "", gristRecordData: "{}", gristRecordsData: "[]", gristFilter: "{}", gristSort: "", gristLimit: 100, gristRecordIds: "[]" },
+    grist: { label: "grist", credentialId: "", gristOperation: undefined, gristDocId: "", gristTableId: "", gristRecordId: "", gristRecordData: "{}", gristRecordsData: "[]", gristFilter: "{}", gristSort: "", gristLimit: 100, gristRecordIds: "" },
     github: { label: "github", credentialId: "", githubOperation: "getRepository", githubOwner: "", githubRepo: "", githubOrganization: "", githubInviteEmail: "", githubIssueNumber: "", githubTitle: undefined, githubBody: undefined, githubCommentBody: "$input.text", githubState: undefined, githubStateReason: undefined, githubAssignee: "", githubCreator: "", githubMentioned: "", githubLabelsFilter: "", githubSince: "", githubSort: "", githubDirection: "", githubLabels: undefined, githubAssignees: undefined, githubLockReason: "", githubHead: "", githubBase: "main", githubPullRequestNumber: "", githubReviewId: "", githubReviewEvent: "APPROVE", githubReviewBody: "", githubCommitId: "", githubDraft: undefined, githubPrerelease: undefined, githubFilePath: "", githubFileContent: "$input.text", githubCommitMessage: "", githubBranch: "", githubPerPage: "30", githubCursor: "", githubReturnAll: undefined, githubTagName: "", githubReleaseId: "", githubWorkflowId: "", githubWorkflowInputs: undefined, githubWaitTimeoutSeconds: "600", githubPollIntervalSeconds: "5" },
     jira: { label: "jira", credentialId: "", jiraOperation: "searchIssues", jiraProjectKey: "", jiraIssueKey: "", jiraIssueType: "Task", jiraIssueTypeId: "", jiraSummary: "", jiraDescription: "$input.text", jiraJql: "updated >= -30d ORDER BY updated DESC", jiraFields: "", jiraAssigneeAccountId: "", jiraLabels: "", jiraCommentBody: "$input.text", jiraCommentId: "", jiraTransitionId: "", jiraAttachmentId: "", jiraAttachmentFilename: "", jiraAttachmentBase64: "", jiraAttachmentMimeType: "", jiraIncludeBinary: false, jiraNotifySubject: "", jiraNotifyTextBody: "$input.text", jiraNotifyHtmlBody: "", jiraNotifyTo: "{\"assignee\":true}", jiraAccountId: "", jiraUsername: "", jiraUserEmail: "", jiraUserDisplayName: "", jiraUserProducts: "", jiraLimit: "50", jiraStartAt: "0", jiraNextPageToken: "" },
     linear: { label: "linear", credentialId: "", linearOperation: "listIssues", linearTeamId: "", linearProjectId: "", linearIssueId: "", linearIssueLinkUrl: "", linearTitle: "", linearDescription: "$input.text", linearStateId: "", linearAssigneeId: "", linearPriority: "", linearCommentId: "", linearCommentBody: "$input.text", linearParentCommentId: "", linearLimit: "50", linearReturnAll: false },
     googleSheets: { label: "googleSheets", credentialId: "", gsOperation: undefined, gsSpreadsheetId: "", gsSheetName: "Sheet1", gsStartRow: "1", gsUpdateRow: "1", gsMaxRows: "0", gsHasHeader: true, gsRowCount: "1", gsKeepHeader: false, gsAppendPlacement: "append", gsValuesInputMode: "raw", gsValuesSelectiveRows: "1", gsValuesSelectiveCols: "3", gsValues: "[]" },
     googleMeet: { ...NODE_DEFINITIONS.googleMeet.defaultData },
+    outlookCalendar: { ...NODE_DEFINITIONS.outlookCalendar.defaultData },
     googleDrive: { label: "googleDrive", credentialId: "", gdOperation: undefined, gdFolderId: "", gdFileId: "", gdMaxResults: "100", gdQuery: "", gdIncludeTrashed: false, gdExportFormat: "", gdFilename: "", gdBase64Content: "", gdNewName: "", gdNewParentId: "", gdPermanentDelete: false },
     bigquery: { label: "bigquery", credentialId: "", bqOperation: undefined, bqProjectId: "", bqQuery: "", bqMaxResults: "1000", bqDatasetId: "", bqTableId: "", bqRowsInputMode: "raw", bqRows: "[]", bqMappings: [{ key: "field", value: "$input.text" }] },
     supabase: { label: "supabase", credentialId: "", supabaseOperation: undefined, supabaseSchema: "public", supabaseTable: "", supabaseSelectColumns: "*", supabaseFilter: "{}", supabaseLimit: "100", supabaseOrderBy: "", supabaseAscending: true, supabaseRows: "[]", supabaseOnConflict: "", supabaseData: "{}" },
@@ -1159,10 +1165,12 @@ function getDefaultNodeData(type: NodeType): WorkflowNode["data"] {
     throwError: { label: "throwError", errorMessage: "$input.text", httpStatusCode: 400 },
     rabbitmq: { label: "rabbitmq", credentialId: "", rabbitmqOperation: undefined, rabbitmqExchange: "", rabbitmqRoutingKey: "", rabbitmqQueueName: "", rabbitmqMessageBody: "$input", rabbitmqDelayMs: undefined },
     imapTrigger: { label: "imapTrigger", credentialId: "", pollIntervalMinutes: 5 },
+    gmailTrigger: { label: "gmailTrigger", credentialId: "", pollIntervalMinutes: 1, gmailMailbox: "inbox", gmailLabelId: "", gmailLabelName: "", gmailAliases: [], gmailDownloadAttachments: false, gmailAfterAction: "none" },
+    outlookTrigger: { label: "outlookTrigger", credentialId: "", pollIntervalMinutes: 1, outlookMailbox: "inbox", outlookFolderId: "", outlookFolderName: "", outlookFlaggedOnly: false, outlookAliases: [], outlookDownloadAttachments: false, outlookAfterAction: "none" },
     googleDriveTrigger: { label: "driveTrigger", credentialId: "", gdtScope: "folder", gdtFolderId: "", gdtFileId: "", gdtEvents: ["created", "updated", "deleted"], gdtIncludeFolders: false, pollIntervalMinutes: 1 },
     googleSheetsTrigger: { label: "sheetTrigger", credentialId: "", gstSpreadsheetId: "", gstSheetName: "Sheet1", gstHasHeader: true, gstKeyColumn: "", gstEvents: ["created", "updated", "deleted"], pollIntervalMinutes: 1 },
     heymTrigger: { label: "heymTrigger", eventNames: [] },
-    heym: { label: "heym", heymOperation: "listWorkflows", heymWorkflowId: "", heymLimit: "", heymStatus: "", heymSinceDays: "" },
+    heym: { ...NODE_DEFINITIONS.heym.defaultData },
     crawler: { label: "crawler", credentialId: "", crawlerUrl: "$input.text", crawlerWaitSeconds: 0, crawlerMaxTimeout: 60000, crawlerMode: "basic", crawlerSelectors: [] },
     consoleLog: { label: "consoleLog", logMessage: "$input" },
     playwright: {
@@ -1607,9 +1615,20 @@ function handleKeyDown(event: KeyboardEvent): void {
   }
 
   if (event.key === "p" || event.key === "P") {
-    if (workflowStore.selectedNodeId && !workflowStore.nodeSearchQuery) {
-      if (workflowStore.canTogglePin(workflowStore.selectedNodeId)) {
-        workflowStore.togglePinnedData(workflowStore.selectedNodeId);
+    if (!workflowStore.nodeSearchQuery) {
+      if (workflowStore.selectedNodeIds.size > 1) {
+        if (workflowStore.toggleSelectedNodesPinnedData().changed) {
+          event.preventDefault();
+          return;
+        }
+      } else if (workflowStore.selectedNodeId) {
+        if (workflowStore.canTogglePin(workflowStore.selectedNodeId)) {
+          event.preventDefault();
+          workflowStore.togglePinnedData(workflowStore.selectedNodeId);
+          return;
+        }
+      } else if (workflowStore.toggleAllPinnedData().changed) {
+        event.preventDefault();
         return;
       }
     }
@@ -1847,6 +1866,28 @@ watch(
 );
 
 watch(
+  () => workflowStore.nodes.map((n) => hasHeymQuestionOutput(n.type, n.data)),
+  (newVal, oldVal) => {
+    if (!oldVal || !newVal) return;
+
+    const changedNodeIds: string[] = [];
+    workflowStore.nodes.forEach((node, index) => {
+      if (node.type !== "heym" || oldVal[index] === newVal[index]) return;
+
+      changedNodeIds.push(node.id);
+      if (oldVal[index] && !newVal[index]) {
+        workflowStore.edges
+          .filter((edge) => edge.source === node.id && edge.sourceHandle === "question")
+          .forEach((edge) => workflowStore.removeEdge(edge.id));
+      }
+    });
+
+    updateNodeInternalsAfterDom(changedNodeIds);
+  },
+  { deep: true, flush: "post" },
+);
+
+watch(
   () => workflowStore.nodes.map((n) => (n.type === "llm" ? n.data.batchModeEnabled : null)),
   (newVal, oldVal) => {
     if (oldVal && newVal) {
@@ -1938,6 +1979,7 @@ watch(
           :type="data.nodeType"
           :data="data"
           :selected="selected"
+          :chart-action-result="workflowStore.chartActionResultIds.has(id)"
           @open-agent-memory="handleOpenAgentMemory"
         />
         <CanvasNodeRunButton
@@ -1996,6 +2038,8 @@ watch(
     </VueFlow>
 
     <HighlightPopup :payload="workflowStore.highlightPayload" />
+
+    <HistoryRerunBar v-if="!isRunbookPlaying && !isDashboardWidget" />
 
     <NodeContextMenu
       :visible="contextMenuVisible"

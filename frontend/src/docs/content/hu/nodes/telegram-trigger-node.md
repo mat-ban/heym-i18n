@@ -8,7 +8,7 @@ A **Telegram Trigger** csomópont egy nulla bemenettel rendelkező belépési po
 |----------|-------|
 | Bemenetek | 0 |
 | Kimenetek | 1 |
-| Kimenet | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Kimenet | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Paraméterek
 
@@ -63,8 +63,6 @@ Miután a csomópont triggerelődött, a downstream csomópontok a következőkh
 | `$nodeLabel.message.from.id` | Telegram felhasználói ID |
 | `$nodeLabel.callback_query` | Callback payload, amikor az update inline billentyűzetről érkezett |
 | `$nodeLabel.headers` | Tisztított webhook fejlécek |
-| `$nodeLabel.triggered_by` | Trigger forrás címkéje (`"telegram"`) |
-| `$nodeLabel.trigger_node_id` | A vászon csomópont ID-ja, amely a Telegram update-et fogadta |
 | `$nodeLabel.triggered_at` | ISO időbélyeg ehhez a workflow futtatáshoz |
 
 ## Példa workflow

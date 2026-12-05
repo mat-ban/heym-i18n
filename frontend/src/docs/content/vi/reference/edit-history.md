@@ -44,7 +44,7 @@ Một canvas chỉ đọc sẽ mở ra hiển thị các node và edge của phi
 3. Xác nhận hành động
 4. Workflow hiện tại được thay thế bằng phiên bản đã chọn; trang sẽ tải lại
 
-Việc khôi phục tạo ra một trạng thái "hiện tại" mới—bạn có thể khôi phục lại lần nữa nếu cần.
+Khôi phục là một thao tác lưu: trạng thái bị thay thế được giữ làm phiên bản mới nhất, nên bạn có thể khôi phục về trạng thái đó để hoàn tác lần khôi phục. Trigger được đồng bộ lại như với mọi thao tác lưu.
 
 ## Xóa Lịch sử
 

@@ -15,7 +15,7 @@
 | Parametar | Tip | Opis |
 |-----------|------|-------------|
 | `credentialId` | UUID | `discord` vjerodajnica koja sadrži URL dolaznog webhooka |
-| `message` | expression | Tekst odlazne poruke. Podržava [expressione](../reference/expression-dsl.md). |
+| `message` | expression | Tekst odlazne poruke. Podržava [expressione](../reference/expression-dsl.md). Obavezno: prazna poruka uzrokuje neuspjeh čvora. |
 | `username` | expression | Neobavezno nadjačavanje prikaznog imena za ovu poruku |
 | `avatarUrl` | expression | Neobavezno nadjačavanje URL-a avatara za ovu poruku |
 

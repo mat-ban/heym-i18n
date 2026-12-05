@@ -12,6 +12,8 @@ Heym tillhandahåller en mängd olika nodtyper för att bygga workflows. Använd
 | [Slack Trigger](../nodes/slack-trigger-node.md) | Trigga när Slack skickar en Events API-webhook | 1 |
 | [Discord Trigger](../nodes/discord-trigger-node.md) | Trigga när Discord skickar en application interaction-webhook | 1 |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | Trigga när ett nytt e-postmeddelande anländer i en IMAP-brevlåda | 1 |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md) | Startar när ett nytt e-postmeddelande anländer till en Gmail-brevlåda, flik eller etikett; kan markera det som läst, arkivera det eller flytta det till Papperskorgen | 1 |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md) | Startar när ett nytt eller flaggat e-postmeddelande anländer till en Outlook- eller Microsoft 365-brevlåda, den fokuserade inkorgen eller en mapp; kan markera det som läst, arkivera det eller flytta det till Borttaget | 1 |
 | [Heym Trigger](../nodes/heym-trigger-node.md) | Trigga när Heym publicerar en plattformshändelse (batchad array) | 1 |
 | [WebSocket Trigger](../nodes/websocket-trigger-node.md) | Trigga från en utgående anslutning till en extern WebSocket-server | 1 |
 | [File Upload Trigger](../nodes/file-upload-trigger-node.md) | Skapa en engångslänk för uppladdning och starta när en stor fil laddas upp | 1 |
@@ -50,7 +52,7 @@ Se [Triggers](./triggers.md) för alla ingångspunkter.
 | [Code](../nodes/code-node.md) | Kör Python i en engångssandbox isolerad från nätverket med egen requirements.txt | 1 | 1 |
 | [Variable](../nodes/variable-node.md) | Sätt eller hämta en variabel (workflow-lokal eller [global](./global-variables.md)) | 1 | 1 |
 | [Execute](../nodes/execute-node.md) | Anropa ett annat workflow | 1 | 1 |
-| [Heym](../nodes/heym-node.md) | Läs Heym-workflows och körningshistorik | 1 | 1 |
+| [Heym](../nodes/heym-node.md) | Läser Heym-workflows, körningshistorik och kanbantavlor, eller skickar ett meddelande till Heym Chat | 1 | 1 (2 med Send Chat Message) |
 ## Integrationsnoder
 
 | Nod | Beskrivning | Ingångar | Utgångar |
@@ -61,6 +63,8 @@ Se [Triggers](./triggers.md) för alla ingångspunkter.
 | [Slack](../nodes/slack-node.md) | Skicka Slack-meddelanden | 1 | 1 |
 | [Discord](../nodes/discord-node.md) | Skicka Discord-webhookmeddelanden | 1 | 1 |
 | [Send Email](../nodes/send-email-node.md) | Skicka e-post via SMTP | 1 | 1 |
+| [Gmail Send](../nodes/gmail-send-node.md) | Skickar e-post från ett Gmail-konto, valfritt som en av dess Send mail as-adresser | 1 | 1 |
+| [Outlook Send](../nodes/outlook-send-node.md) | Skickar e-post från en Outlook- eller Microsoft 365-brevlåda, valfritt som alias eller delad brevlåda | 1 | 1 |
 | [Redis](../nodes/redis-node.md) | Redis-operationer (set, get, hasKey, deleteKey) | 1 | 1 |
 | [Grist](../nodes/grist-node.md) | Läs/skriv Grist-kalkylblad | 1 | 1 |
 | [GitHub](../nodes/github-node.md) | Hantera repositorier, användare, ärenden, pull requests, granskningar, releaser, Actions-workflows och filer via GitHub REST API | 1 | 1 |
@@ -69,6 +73,7 @@ Se [Triggers](./triggers.md) för alla ingångspunkter.
 | [Google Sheets](../nodes/google-sheets-node.md) | Läs/skriv Google Sheets via OAuth2 | 1 | 1 |
 | [Google Drive](../nodes/google-drive-node.md) | Lista, ladda ner, uppdatera och ta bort Google Drive-filer via OAuth2 | 1 | 1 |
 | [Google Meet](../nodes/google-meet-node.md) | Läs tillgänglighet och skapa, uppdatera eller ta bort Meet-inbjudningar | 1 | 1 |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Läser Outlook- eller Microsoft 365-tillgänglighet och skapar, uppdaterar eller tar bort inbjudningar med Teams-länkar | 1 | 1 |
 | [BigQuery](../nodes/bigquery-node.md) | Kör SQL-frågor och infoga rader i BigQuery | 1 | 1 |
 | [Supabase](../nodes/supabase-node.md) | Fråga och ändra Supabase-tabeller via PostgREST | 1 | 1 |
 | [ClickHouse](../nodes/clickhouse-node.md) | Kör SQL-, CRUD- och count-operationer mot ClickHouse | 1 | 1 |

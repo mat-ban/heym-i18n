@@ -18,13 +18,13 @@ Node **ClickHouse** menjalankan operasi CRUD, count, dan SQL mentah terhadap dat
 | `credentialId` | UUID | Credential ClickHouse dari [Credentials](../tabs/credentials-tab.md) |
 | `clickhouseOperation` | string | Operasi: `query`, `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove`, atau `upsert` |
 | `clickhouseTable` | expression | Nama tabel sederhana. Wajib untuk setiap operasi kecuali `query`. |
-| `clickhouseQuery` | expression | SQL mentah untuk `query`. `SELECT`/`SHOW`/`DESCRIBE` mengembalikan baris; pernyataan lain dijalankan sebagai perintah. |
+| `clickhouseQuery` | expression | SQL mentah untuk `query`. `SELECT`/`WITH`/`SHOW`/`DESCRIBE`/`EXPLAIN` mengembalikan baris, juga setelah komentar di awal; pernyataan lain dijalankan sebagai perintah. |
 | `clickhouseFilter` | expression | Objek JSON berisi filter kesetaraan, misalnya `{"status":"active"}`. Digunakan oleh `find`, `count`, `update`, dan `remove`. Nilai diparameterisasi. |
 | `clickhouseLimit` | string | Jumlah baris maksimum untuk `find` / `getAll` (`0` = tanpa batas, tanpa klausa LIMIT). Default `100`. |
 | `clickhouseSort` | expression | Opsional `column` atau `column ASC\|DESC` untuk `find` |
 | `clickhouseRowId` | expression | Nilai yang dicocokkan dengan kolom `id` tabel untuk `getById` |
 | `clickhouseInputMode` | string | Untuk `insert`/`upsert`: mode array JSON `raw` atau mode field key/value `selective` |
-| `clickhouseData` | expression | Array JSON berisi objek baris untuk `insert`/`upsert`, atau objek JSON berisi nilai kolom untuk `update` |
+| `clickhouseData` | expression | Array JSON objek baris untuk `insert`/`upsert` (kolom yang tidak disebut oleh baris mana pun dihilangkan dari penyisipan dan mendapatkan nilai defaultnya; kunci yang disebut baris lain tetapi dihilangkan baris ini, atau `null`, adalah NULL, dan kolom non-Nullable menolaknya dan eksekusi gagal), atau objek JSON nilai kolom untuk `update` (`null` mengatur kolom ke NULL; kolom non-Nullable menolaknya dan eksekusi gagal) |
 | `clickhouseMappings` | array | Pasangan `{key, value}` yang digunakan ketika `clickhouseInputMode` bernilai `selective` |
 
 ## Penyiapan Credential
@@ -55,7 +55,7 @@ Node terhubung melalui klien HTTP resmi `clickhouse-connect`. Gunakan **Test con
 
 ## Sintaks Filter
 
-`clickhouseFilter` adalah objek JSON datar berisi pemeriksaan kesetaraan kolom. Nilai dikirim sebagai parameter query terikat, sehingga aman terhadap injeksi.
+`clickhouseFilter` adalah objek JSON datar berisi pemeriksaan kesetaraan kolom. Nilai dikirim sebagai parameter kueri terikat, sehingga aman terhadap injection. Nilai `null` cocok dengan baris yang kolomnya NULL (`{"note": null}` dikompilasi menjadi `note IS NULL`). Builder filter hanya mendukung kesetaraan — untuk rentang, join, atau agregasi, gunakan operasi `query` dengan SQL mentah.
 
 ```json
 { "status": "active", "tenant_id": 42 }
@@ -65,8 +65,8 @@ Ini dikompilasi menjadi `WHERE status = {…:String} AND tenant_id = {…:Int64}
 
 ## Mode Input (insert / upsert)
 
-- **Array JSON** (`raw`): sediakan array JSON berisi objek baris pada `clickhouseData`. Key yang tidak ada pada baris tertentu akan disisipkan sebagai `NULL`. Himpunan kolom adalah gabungan key dari seluruh baris.
-- **Key-value** (`selective`): setelah Anda memilih credential dan tabel, editor akan menemukan kolom tabel dan membuat satu field nilai per kolom. Satu baris disisipkan per eksekusi; setiap nilai mendukung expression.
+- **Array JSON** (`raw`): berikan array JSON objek baris di `clickhouseData`. Himpunan kolom adalah gabungan kunci di semua baris. Kolom yang tidak disebut oleh baris mana pun dihilangkan dari penyisipan dan mendapatkan nilai defaultnya. Kunci yang disebut baris lain tetapi dihilangkan oleh baris tertentu disisipkan sebagai `NULL` di baris itu, begitu juga nilai `null`; kolom non-Nullable menolaknya dan eksekusi gagal, tanpa ada baris dari batch yang disisipkan, seperti pada `update`.
+- **Key-value** (`selective`): setelah Anda memilih credential dan tabel, editor menemukan kolom tabel dan membuat satu field nilai per kolom. Satu baris disisipkan per eksekusi; setiap nilai mendukung ekspresi. Setiap nilai dibaca sebagai tipe kolomnya: `true`/`false` untuk Bool, angka, Decimal, Date, dan DateTime dari teks ISO, dan nilai kosong adalah NULL di kolom Nullable. DateTime tanpa offset dibaca dalam zona waktu kolom (`DateTime('Asia/Tokyo')`), atau UTC bila kolom tidak menyebutkannya.
 
 ## Mutasi dan Semantik ClickHouse
 

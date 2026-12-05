@@ -107,6 +107,20 @@ Po spuštění funkce `mask_sensitive_output()` maskuje hodnoty přihlašovacíc
 - [Typy uzlů](./node-types.md) – Uzly, které používají přihlašovací údaje ([LLM](../nodes/llm-node.md), [Agent](../nodes/agent-node.md), [Codex](../nodes/codex-node.md), [Jira](../nodes/jira-node.md), [Linear](../nodes/linear-node.md), [RAG](../nodes/rag-node.md), [Playwright](../nodes/playwright-node.md), [HTTP](../nodes/http-node.md), [Notion](../nodes/notion-node.md), [Sentry](../nodes/sentry-node.md), [Supabase](../nodes/supabase-node.md), [ClickHouse](../nodes/clickhouse-node.md), [Telegram](../nodes/telegram-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [Discord](../nodes/discord-node.md), [Discord Trigger](../nodes/discord-trigger-node.md), [Slack](../nodes/slack-node.md))
 - [Uzel Agent](../nodes/agent-node.md) – Používá `credentialId` pro LLM
 
+## Přístup ke schránce Gmail
+
+Sdílení [přihlašovacích údajů Gmail](../nodes/gmail-trigger-node.md) umožňuje workflow lidí, se kterými je sdílíte, číst všechny e-maily v připojené schránce a označit e-mail jako přečtený, archivovat jej nebo jej přesunout do koše pomocí akce po spuštění Gmail Trigger. Umožňuje také jejich workflow odesílat e-mail jako tento účet a jako jeho adresy „Send mail as“ prostřednictvím [Gmail Send](../nodes/gmail-send-node.md). Neumožňuje trvalé smazání. Sdílejte je pouze s lidmi, kterým byste dovolili tuto schránku číst a psát jejím jménem. Pouze vlastník přihlašovacích údajů může znovu připojit svou autorizaci Google.
+
+## Přístup ke schránce Outlook
+
+Sdílení [přihlašovacích údajů Outlook](../nodes/outlook-trigger-node.md) umožňuje workflow lidí, se kterými je sdílíte, číst všechny e-maily v připojené schránce a označit e-mail jako přečtený nebo jej přesunout do Archive nebo Deleted Items pomocí akce po spuštění Outlook Trigger. Po připojení s `Mail.Send` také umožňuje jejich workflow odesílat e-mail jako tento účet prostřednictvím [Outlook Send](../nodes/outlook-send-node.md). Neumožňuje trvalé smazání. Sdílejte je pouze s lidmi, kterým byste dovolili tuto schránku číst a psát jejím jménem. Pouze vlastník přihlašovacích údajů může znovu připojit svou autorizaci Microsoft.
+
+Přihlašovací údaje Outlook Mail nebo Outlook Calendar, které se přihlašují k Exchange Server, obsahují heslo Windows tohoto uživatele. Jejich sdílení umožňuje workflow jednat jako tento uživatel ve schránce nebo kalendáři; samotné heslo se nikdy nikomu nezobrazuje, včetně vlastníka, a pouze vlastník jej může změnit nebo nasměrovat přihlašovací údaje na jiný server.
+
+## Oprávnění Outlook Calendar
+
+Sdílení [přihlašovacích údajů Outlook Calendar](../nodes/outlook-calendar-node.md) umožňuje workflow, které je používají, číst kalendáře připojeného účtu a dostupnost lidí, které jeho organizace umožňuje vidět, a vytvářet, měnit nebo mazat události jako připojený účet Microsoft, včetně odesílání pozvánek a zrušení. Neposkytuje přístup ke schránce. Pouze vlastník přihlašovacích údajů může znovu připojit svou autorizaci Microsoft.
+
 ## Oprávnění kalendáře Google Meet
 
 Sdílení [přihlašovacích údajů Google Meet](../nodes/google-meet-node.md) umožňuje workflow číst intervaly volno/zaneprázdněn přístupných kalendářů a vytvářet, upravovat nebo mazat události jako připojený účet Google, včetně odesílání pozvánek a zrušení. E-mail účastníka nemění to, který účet událost vlastní nebo autorizuje. Pouze vlastník přihlašovacích údajů může znovu připojit svou autorizaci Google.

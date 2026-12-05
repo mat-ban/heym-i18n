@@ -1,6 +1,6 @@
 # Jira čvor
 
-**Jira** čvor povezuje workflows s Jira REST API-jem za automatizaciju projekata, problema, komentara, privitaka, korisnika, obavijesti i prijelaza. Zadana operacija je **Pretraži probleme**.
+**Jira** čvor povezuje workflows s Jira REST API-jem za automatizaciju projekata, problema, komentara, privitaka, korisnika, obavijesti i prijelaza. Novi Jira čvor započinje s **Pretraži probleme**; čvor bez operacije ne uspijeva s „Jira node requires an operation”.
 
 ## Pregled
 
@@ -84,7 +84,7 @@ Polja teksta koja podržavaju izraze podržavaju [izraze](../reference/expressio
 | Polje | Koriste | Napomene |
 | --- | --- | --- |
 | `credentialId` | Sve operacije | UUID vjerodajnice za Jira |
-| `jiraOperation` | Sve operacije | Zadano na `searchIssues` |
+| `jiraOperation` | Sve operacije | Obavezno. Editor postavlja `searchIssues` na novom čvoru |
 | `jiraProjectKey` | Kreiraj problem | Ključ projekta poput `ENG` |
 | `jiraIssueKey` | Operacije problema, komentara, privitaka, obavijesti i prijelaza | Ključ problema poput `ENG-123` ili numerički ID problema |
 | `jiraIssueType` | Kreiraj problem | Zadano na `Task` |
@@ -159,7 +159,7 @@ Obavijestite promatrače o ažuriranju problema:
 
 - Operacija: `notifyIssue`
 - Ključ ili ID problema: `ENG-123`
-- Tema: `Problem ažuriran`
+- Tema: `Issue updated`
 - Tekstualno tijelo: `$input.text`
 - JSON primatelja: `{"assignee":true,"watchers":true}`
 ## Izlaz
@@ -200,6 +200,8 @@ Uobičajeni obrasci pristupa:
 - `$createJiraIssue.key`
 - `$listTransitions.transitions[0].id`
 - `$getAttachment.attachment.content_base64`
+
+**Notify Issue** izlaže `notified`.
 
 ## Povezano
 

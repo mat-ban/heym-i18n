@@ -32,6 +32,7 @@ Le nœud se connecte à un seul serveur MCP. Choisissez un transport et renseign
 | `transport` | `sse` ou `streamable_http` |
 | `url` | URL complète du serveur MCP (ex. `https://mcp.example.com/sse`). Prend en charge les expressions DSL. |
 | `headers` | Objet JSON des en-têtes HTTP (ex. `{"Authorization": "Bearer ..."}`) |
+| OAuth Login | **OAuth Login** à côté de **Fetch tools** vous connecte lorsque l'URL est une adresse `http` ou `https` concrète. L'identifiant est nommé `{MCP name} - login`. Une URL d'expression doit être résolue en adresse réelle avant la connexion. |
 | `timeoutSeconds` | Délai d'expiration par connexion en secondes (par défaut : 30) |
 
 ### stdio

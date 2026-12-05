@@ -29,6 +29,11 @@ Izvietojums tiek noteikts no workflow mezgliem pirms izpildes sākuma. Izpilde p
 | Failu augšupielādes triggers | Augšupielāde nonāk uz galvenās diska |
 | Sūtīt e-pastu | Korporatīvie SMTP pārsūtītāji parasti atļauj vienu avota adresi |
 | Spraudņu mezgli | Spraudnis ir instalēts uz vienas instances diska |
+| Slack failu darbības | Lejupielādētās un nosūtītās datnes atrodas Heym Drive |
+| IMAP Trigger ar ieslēgtu **Download attachments to Drive** | Pielikumi izpildes laikā tiek saglabāti Heym Drive |
+| Gmail Trigger ar ieslēgtu **Download attachments to Drive** | Pielikumi izpildes laikā tiek saglabāti Heym Drive |
+| Outlook Trigger ar ieslēgtu **Download attachments to Drive** | Pielikumi izpildes laikā tiek saglabāti Heym Drive |
+| Gmail Send vai Outlook Send ar iestatītu **Attachments** (vai atstātu agentam) | Pielikumi tiek lasīti no Heym Drive uz main diska |
 
 **Viss pārējais ir sadalīts** — tostarp Code mezgls, Playwright un Agent Python rīki. Katrs instances darbojas ar to pašu attēlu ar savu Docker socket, tāpēc smilškaste nav iemesls, lai saglabātu izpildi uz galvenās, un tie ir visvairāk CPU izsalkušie mezgli produktā.
 

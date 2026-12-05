@@ -9,7 +9,7 @@
 | Sisendid | 1 |
 | Väljundid | 1 |
 | Mandaat | BigQuery (OAuth2) |
-| Väljund | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.errors` |
+| Väljund | `$nodeLabel.rows`, `$nodeLabel.totalRows`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.success` |
 
 ## Parameetrid
 
@@ -53,10 +53,15 @@ Tokenid uuendatakse automaatselt taustal — käsitsi tokenite haldamine pole va
 | Toiming | Väljundi väli | Tüüp | Kirjeldus |
 |-----------|-------------|------|-------------|
 | `query` | `.rows` | array | Reaobjektide massiiv (veeru nimi → väärtus) |
-| `query` | `.total` | number | Tagastatud ridade arv |
-| `query` | `.schema` | array | Tabeli skeemi väljad |
+| `query` | `.totalRows` | number | Kogu päringu tulemuse ridade arv. See võib olla suurem kui `.rows`, kui `bqMaxResults` piirab tagastatavaid ridu. Tagastatud ridade arvu jaoks kasutage `.rows.length()`. |
+| `query` | `.schema` | array | Tabeli skeemi väljad (`name`, `type`) |
 | `insertRows` | `.insertedCount` | number | Edukalt lisatud ridade arv |
-| `insertRows` | `.errors` | array | Lisamise vead rea kohta (tühi täieliku õnnestumise korral) |
+
+Kõik toimingud tagastavad õnnestumise korral `success: true`.
+
+### Vigade käsitlemine
+
+BigQuery sisestusvead (näiteks streaming API tagastatavad `insertErrors`) põhjustavad sõlme täitmise nurjumise, selle asemel et tagastada väljundis vigade massiiv. Kui sõlm nurjub, saavad sõlme error handle'i kaudu ühendatud järgmised sõlmed veateate `$nodeLabel.error` kaudu.
 
 ## Näide – päringu käivitamine
 
@@ -74,7 +79,7 @@ Tokenid uuendatakse automaatselt taustal — käsitsi tokenite haldamine pole va
 }
 ```
 
-Väljundile juurdepääs: `$getUsers.rows` (reaobjektide massiiv), `$getUsers.rows[0].email`, `$getUsers.total`.
+Väljundile juurdepääs: `$getUsers.rows` (reaobjektide massiiv), `$getUsers.rows[0].email`, `$getUsers.totalRows` (päringu ridade koguarv), `$getUsers.rows.length()` (tagastatud ridade arv).
 
 ## Näide – rea lisamine
 
@@ -97,6 +102,8 @@ Väljundile juurdepääs: `$getUsers.rows` (reaobjektide massiiv), `$getUsers.ro
   }
 }
 ```
+
+Väljundile juurdepääs: `$logEvent.insertedCount` (sisestatud ridade arv), `$logEvent.success`.
 
 ## Seotud
 

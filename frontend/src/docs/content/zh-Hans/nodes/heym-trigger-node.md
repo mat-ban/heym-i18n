@@ -24,7 +24,7 @@
 | `heym.started` | Heym 平台启动时 | 实例范围：每个订阅者都会收到 |
 | `workflow.created` | 创建 Workflow 时 | 仅 Workflow 所有者的订阅者 |
 | `workflow.updated` | 保存 Workflow 时 | 仅 Workflow 所有者的订阅者 |
-| `workflow.deleted` | 删除 Workflow 时 | 仅 Workflow 所有者的订阅者 |
+| `workflow.deleted` | Workflow 被删除时，可能是立即删除，也可能是其计划删除执行时 | 仅 Workflow 所有者的订阅者 |
 
 Dashboard 小组件在内部以 Workflow 形式存储，但它们永远不会产生 `workflow.*` 事件。
 
@@ -82,7 +82,7 @@ Heym 每五秒派发一次事件。**在一次派发过程中被认领的每个�
 { "version": "1.4.2", "started_at": "2026-08-11T09:30:00+00:00" }
 ```
 
-`workflow.deleted` 携带删除前一刻捕获的名称，因为当你读取该事件时，Workflow 行已经不存在了。
+`workflow.deleted` 携带删除前一刻捕获的名称，因为当你读取该事件时，Workflow 行已经不存在了。 当删除是计划删除、由夜间清理执行而非由人执行时，`actor_user_id` 为 `null`；使用 `owner_id` 查看该 Workflow 属于谁。
 
 ## 示例 Workflow
 

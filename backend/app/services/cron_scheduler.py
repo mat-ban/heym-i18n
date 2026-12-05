@@ -34,8 +34,14 @@ from app.services.data_retention import apply_retention, retention_cutoff
 from app.services.distributed_lock import lock_service
 from app.services.execution_history_maintenance import reclaim_execution_history_toast
 from app.services.global_variables_service import get_global_variables_context
+from app.services.heym_event_service import (
+    EVENT_WORKFLOW_DELETED,
+    publish_event,
+    workflow_event_payload,
+)
 from app.services.hitl_service import build_default_public_base_url, persist_pending_hitl_execution
 from app.services.node_analytics_rollup import roll_up_node_analytics
+from app.services.schedule_events import skips_repeated_wall_time
 from app.services.timezone_utils import get_configured_timezone
 from app.services.workflow_executor import (
     WorkflowCancelledError,
@@ -46,13 +52,6 @@ from app.services.workflow_executor import (
 logger = logging.getLogger("cron_scheduler")
 
 EXECUTION_HISTORY_TOAST_RECLAIM_JOB = "execution_history_toast_reclaim"
-
-
-def _is_repeated_wall_time(moment: datetime) -> bool:
-    """Whether this is the second occurrence of a wall time repeated when clocks go back."""
-    if moment.tzinfo is None or moment.fold == 0:
-        return False
-    return moment.replace(fold=0).utcoffset() != moment.utcoffset()
 
 
 class CronScheduler:
@@ -214,12 +213,9 @@ class CronScheduler:
             return None
 
         local_slot = prev_time.replace(tzinfo=now.tzinfo)
-        hour_pinned = schedule.expanded[1] != ["*"]
-        minute_wildcard = "*" in schedule.expressions[0]
-        if _is_repeated_wall_time(local_slot) and hour_pinned and not minute_wildcard:
-            # Clocks went back: like cron, a job at a fixed time runs once, at the first
-            # 02:30. Jobs with a wildcard or step in the hour or the minute (`*/5 2 * * *`)
-            # keep running in real time through the repeated hour.
+        if skips_repeated_wall_time(schedule, local_slot):
+            # Clocks went back: a job at a fixed time runs once, at the first 02:30. The
+            # Schedules tab lists the same slots (schedule_events.cron_occurrences).
             return None
 
         # Compare real instants. Two datetimes sharing one ZoneInfo compare and subtract
@@ -330,7 +326,8 @@ class CronScheduler:
                 return
             if result.allow_downstream_pending:
                 try:
-                    result.join_allow_downstream()
+                    # Off the loop too: joining blocks until the branch finishes.
+                    await asyncio.to_thread(result.join_allow_downstream)
                 except WorkflowTimeoutError as exc:
                     logger.warning("Cron run %s allowDownstream timed out: %s", execution_id, exc)
                     result.status = "error"
@@ -496,6 +493,8 @@ class CronScheduler:
             scheduled_workflows = result.scalars().all()
 
             deleted_count = 0
+            # Captured before each delete: the event reports a workflow whose row is gone.
+            deleted_events: list[tuple[uuid.UUID, uuid.UUID, dict]] = []
             for workflow in scheduled_workflows:
                 should_delete = self._should_delete_workflow(workflow)
                 if should_delete:
@@ -507,6 +506,14 @@ class CronScheduler:
                         workflow.id,
                         workflow.name,
                     )
+                    if getattr(workflow, "kind", "workflow") == "workflow":
+                        deleted_events.append(
+                            (
+                                workflow.id,
+                                workflow.owner_id,
+                                workflow_event_payload(workflow, actor_user_id=None),
+                            )
+                        )
                     await db.delete(workflow)
                     deleted_count += 1
                 else:
@@ -521,6 +528,15 @@ class CronScheduler:
                 logger.info(
                     "Scheduled deletion cleanup completed: %d workflows deleted", deleted_count
                 )
+        # Like the delete endpoint, publish once the deletion is durable.
+        for workflow_id, owner_id, payload in deleted_events:
+            await publish_event(
+                name=EVENT_WORKFLOW_DELETED,
+                payload=payload,
+                owner_id=owner_id,
+                workflow_id=workflow_id,
+                dedupe_key=f"{EVENT_WORKFLOW_DELETED}:{workflow_id}",
+            )
 
     def _should_delete_workflow(self, workflow: Workflow) -> bool:
         nodes = workflow.nodes or []

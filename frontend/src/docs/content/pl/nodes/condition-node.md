@@ -8,7 +8,7 @@ Węzeł **Warunek** rozgałęzia workflow na podstawie wyrażenia if/else. Kieru
 |----------|-------|
 | Wejścia | 1 |
 | Wyjścia | 2 (true, false) |
-| Wyjście | Przekazuje wejście do wybranej gałęzi |
+| Wyjście | `$nodeLabel.branch` (`"true"` lub `"false"`). Wejście nie jest przekazywane dalej: odczytaj pola wcześniejszego węzła po jego etykiecie, np. `$userInput.body.text` |
 
 ## Parametry
 

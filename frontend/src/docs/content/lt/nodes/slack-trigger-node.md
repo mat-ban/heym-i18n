@@ -8,13 +8,24 @@
 |---------|-------|
 | Įvestys | 0 |
 | Išvestys | 1 |
-| Išvestis | `$nodeLabel.event`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id` |
+| Išvestis | `$nodeLabel.event`, `$nodeLabel.headers` |
 
 ## Parametrai
 
 | Parametras | Tipas | Aprašymas |
 |------------|-------|-----------|
-| `credentialId` | UUID | `slack_trigger` kredencialas, turintis pasirašymo slaptažodį |
+| `credentialId` | UUID | `slack_trigger` prisijungimo duomenys arba `slack_bot` duomenys su signing secret |
+| `slackEventScope` | string | Kas paleidžia vykdymą: `all` (numatytasis, kiekvienas įvykis), `messages` (asmens žinutė kanale arba DM), `directMessages` (DM botui), `mentions` (botas paminimas), `channel` (žinutės viename kanale) |
+| `slackEventChannel` | string | Kanalo ID `channel` apimčiai, pvz., `C0123ABCD` |
+| `slackEventFilesOnly` | boolean | **Tik žinutės su failais**: vykdymas pradedamas tik kai žinutėje yra failų. Po trigerio pridėkite [Slack](./slack-node.md) mazgą su **Download files**, kad juos išsaugotumėte Heym Drive. |
+
+## Viena Slack programėlė, daug workflow
+
+Slack programėlė turi vieną Event Subscriptions Request URL. Naudokite prisijungimo duomenų įvykių URL, `<Heym URL>/api/slack/events/<credential id>`, rodomą mazgo panelėje ir Slack Bot duomenų dialoge. Kiekvienas Slack Trigger, naudojantis šiuos duomenis, gauna programėlės įvykius, ir kiekvienas paleidžiamas tik savo apimčiai: vienas workflow gali atsakyti į DM, o kitas stebi `#support`. Paties mazgo webhook URL vis dar veikia, kai programėlę turi gauti tik tas vienas workflow.
+
+## Tiesioginės žinutės
+
+Kad būtų paleidžiama DM, programėlei reikia `im:history` apimties, boto įvykio `message.im` ir įjungtos **Messages Tab** parinkties „Allow users to send Slash commands and messages from the messages tab“. Slack Bot duomenų manifest nustato visus tris. DM atkeliauja su `$nodeLabel.event.channel_type`, nustatytu `im`, o atsakymas į `$nodeLabel.event.channel` atsako tame pačiame DM.
 
 ## Nustatymo Gidas
 
@@ -56,9 +67,8 @@ Po to, kai mazgas suveikia, žemiau esantys mazgai gali pasiekti:
 | `$nodeLabel.event.user` | Slack vartotojo ID, kuris suaktyvino įvykį |
 | `$nodeLabel.event.channel` | Kanalo ID |
 | `$nodeLabel.event.ts` | Įvykio laiko žyma |
+| `$nodeLabel.event.files` | Su žinute bendrinami failai, jei jų yra |
 | `$nodeLabel.headers` | Sanitizuoti HTTP antraštės iš Slack |
-| `$nodeLabel.triggered_by` | Suaktyvinimo šaltinio etiketė (`"Slack"`) |
-| `$nodeLabel.trigger_node_id` | Drobės mazgo ID, kuris gavo Slack įvykį |
 
 ## Pavyzdinis Workflow
 
@@ -69,7 +79,7 @@ slackTrigger → llm → slack
 ```
 
 - **slackTrigger** etiketė: `slackEvent`
-- **LLM** vartotojo žinutė: `"Atsakykite į šią Slack žinutę: $slackEvent.event.text"`
+- **LLM** vartotojo žinutė: `"Reply to this Slack message: $slackEvent.event.text"`
 - **Slack** žinutė: `$llm.text`
 
 ## Saugumas
@@ -84,5 +94,3 @@ slackTrigger → llm → slack
 - Heym iš karto atsako su `200 OK` ir vykdo workflow fone — tai atitinka Slack 3 sekundžių atsakymo reikalavimą
 - Webhook URL yra gautas iš mazgo ID ir niekada nesikeičia, net ir po workflow pervadinimo
 - Reikia tik vieno `slackTrigger` mazgo kiekvienam workflow; naudokite **Switch** arba **Condition** mazgus žemiau, kad nukreiptumėte skirtingų įvykių tipus
-
-When messages contain file attachments, attachment metadata is provided in the trigger payload for downstream nodes to download or analyze.

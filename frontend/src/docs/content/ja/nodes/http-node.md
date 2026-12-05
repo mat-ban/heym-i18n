@@ -47,11 +47,27 @@
 }
 ```
 
-cURL 構文を使用し、ヘッダーには `-H`、POST ボディには `-d` などを指定します。式は curl 文字列内のどこにでも使用でき、URL、ヘッダー、あるいはヘッダー行全体に含めることも可能です。[Header credential](../reference/credentials.md) は `key: value` に解決されるため、`-H "$credentials.MyApiKey"` と記述すると完全なヘッダーが送信されます：
+cURL 構文を使用し、ヘッダーには `-H`、POST ボディには `-d` などを指定します。curl と同様、`-XDELETE` は `-X DELETE` として読み取られ、短いオプションは組み合わせられます。`-fsSL` はリダイレクトを follow し、`-sXPOST` は `-s -X POST` です。`-L` で他のスキーム、ホスト、ポートへのリダイレクトを follow する場合、コマンドの `Accept`、`Content-Type`、`User-Agent` のみが引き継がれます。`-H`、`-b`、`-u`、または credential からのヘッダーは最初の origin に残ります。最初の origin へのリダイレクトではそれらがすべて保持され、同じホストでの http から https へのアップグレードや、別の origin を訪問した後に戻るリダイレクトも含まれ、サーバーが実行中に設定した cookie が `-b` の cookie とともに送信されます。`--location-trusted` はリダイレクトを follow し、curl と同様にコマンドのヘッダーをすべてのホストへ送信します。信頼できるホストにのみ、これらの認証情報とともに使用してください。307 または 308 のリダイレクトは、別の origin を含む新しい場所へ同じメソッドとボディを送信します。301、302、303 は POST をボディなしの GET に切り替えます。式は curl 文字列内のどこにでも使用でき、URL、ヘッダー、あるいはヘッダー行全体に含めることも可能です。[Header credential](../reference/credentials.md) は `key: value` に解決されるため、`-H "$credentials.MyApiKey"` と記述すると完全なヘッダーが送信されます：
 
 ```
 curl -X GET "https://api.example.com/search?q=$query.body.text.urlEncode()" -H "$credentials.MyApiKey"
 ```
+
+`-u user:password`（Stripe、Twilio、Mailgun が API で文書化しているとおり）は HTTP Basic 認証を送信します。明示的な `-H "Authorization: ..."` が優先され、出力では Basic ヘッダーが `Basic **` と表示されます。`--json '{...}'` は JSON ボディを送信し、コマンド側で設定しない限り `Content-Type` と `Accept` を `application/json` に設定します。JSON ボディ（`application/json` または任意の `application/*+json` タイプ）では式が JSON として安全にレンダリングされるため、引用符や改行を含む値も有効な JSON のままです。`+json` タイプでは、引用符の外側にあるテキスト値がそれ自体 JSON である場合、そのまま挿入されるため、`-d '$json'` で既成の JSON ドキュメントを引き続き渡せます：
+
+```
+curl https://api.stripe.com/v1/customers -u "$credentials.Stripe:"
+curl https://api.example.com/users --json '{"name": "$input.body.name"}'
+```
+
+`-d` オプションを繰り返すと、curl と同様に `&` で結合されるため、`-d name=$input.body.name -d email=$input.body.email` は両方のフィールドを送信します。`--data-urlencode "name=value"` は、式が埋められた後、最初の `=` より後の部分をパーセントエンコードするので、値内の `+`、`&`、`#` はその値に残ります。`-G` はデータをボディではなく GET の URL クエリ文字列として送信します (Stripe がリストエンドポイントについて文書化している方法)。明示的な `-X` は引き続きメソッドを設定します。`-A`、`-b 'name=value'`、`-e` は `User-Agent`、`Cookie`、`Referer` を設定し、`-H` で指定した同じヘッダーが優先されます：
+
+```
+curl -G https://api.stripe.com/v1/customers -u "$credentials.Stripe:" -d limit=3
+curl -G "https://quickbooks.api.intuit.com/v3/company/$input.body.realm/query" --data-urlencode "query=SELECT * FROM Customer WHERE PrimaryEmailAddr = '$input.body.email'"
+```
+
+`-I`（`--head`）は、`-X` がメソッドを設定しない限り `HEAD` リクエストを送信します。curl と同様、`-d`、`--data`、`--json` を拒否します（`-G` の場合、データはクエリ文字列に入ります）。`-x`（`--proxy`、`--proxy1.0`）は使用されません。ノードは URL に直接接続します。
 
 式内の引用符やスペースは cURL コマンドではなく式に属するため、文字列引数を取るメソッドもインラインで動作します：
 

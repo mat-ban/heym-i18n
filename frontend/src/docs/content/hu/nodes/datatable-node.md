@@ -18,9 +18,9 @@ A **DataTable** csomópont adatokat olvas, ír és kezel a Heym DataTables szolg
 | `dataTableOperation` | string | Művelet: `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove`, `upsert` |
 | `dataTableRowId` | expression | Sor UUID-ja (getById, update, remove esetén) |
 | `dataTableData` | JSON string | Oszlopértékek: `{"column_name": "value"}` |
-| `dataTableFilter` | JSON string | Szűrő (find/upsert/count). A `find` és a `count` támogatja az operátorokat: `{"age": {"$gt": 18}}`; az `upsert` pontos egyezést használ: `{"column_name": "value"}` |
+| `dataTableFilter` | JSON string | Szűrő (find/upsert/count). A `find` és a `count` támogatja az operátorokat: `{"age": {"$gt": 18}}`; az `upsert` pontos egyezést használ: `{"column_name": "value"}`. A logikai oszlopok idézőjel nélküli JSON-értékeket használnak: `true` és `false`. |
 | `dataTableSort` | string | Rendezési oszlop, a `-` előtag csökkenő sorrendet jelent |
-| `dataTableLimit` | number | Visszaadott sorok maximális száma (alapértelmezés: 100) |
+| `dataTableLimit` | number | Visszaadott sorok maximális száma. A vászonról hozzáadott csomópont `100`-ról indul; üresen vagy `0` esetén minden egyező sort visszaad |
 
 ## Műveletek
 
@@ -34,6 +34,8 @@ A **DataTable** csomópont adatokat olvas, ír és kezel a Heym DataTables szolg
 | `update` | dataTableId, dataTableRowId, dataTableData | Sor frissítése (összefésüli az adatokat) |
 | `remove` | dataTableId, dataTableRowId | Sor törlése |
 | `upsert` | dataTableId, dataTableFilter, dataTableData | Frissítés, ha talál egyezést, egyébként beszúrás |
+
+Az `insert`, és az `upsert`, amikor beszúr, kitölti a tábla oszlopainak alapértelmezett értékeit azokra az oszlopokra, amelyeket az adatok kihagynak, ahogy a DataTable lap teszi. A csomópont nem utasít el egy sort hiányzó kötelező oszlop, más típusú érték vagy ismeretlen oszlop miatt, így a workflow, amely például modellkimenetet ír egy számoszlopba, tovább fut. Az egyedi oszlopok érvényesítve vannak, az `update` és az `upsert` pedig csak a módosított értékeket ellenőrzi.
 
 ## Példa - Sorok keresése
 
@@ -95,7 +97,7 @@ A `find` vagy `count` szűrőben egy egyszerű érték egyenlőséget jelent; eg
 | `$contains` | Kis- és nagybetűt nem megkülönböztető részstring-egyezés |
 | `$in` | Az érték szerepel a megadott tömbben |
 
-Példa több operátor kombinálására: `{"status": "active", "is_active": true, "age": {"$gte": 18}, "plan": {"$in": ["pro", "team"]}, "name": {"$contains": "jo"}}`. Az ismeretlen operátorokat a rendszer figyelmen kívül hagyja. Az `upsert` szűrők továbbra is pontos egyezésű értékeket használnak a frissítendő sor megtalálásához.
+Példa több operátor kombinálására: `{"status": "active", "is_active": true, "age": {"$gte": 18}, "plan": {"$in": ["pro", "team"]}, "name": {"$contains": "jo"}}`. A `null` érték azoknak a celláknak felel meg, amelyek nullák vagy hiányoznak, a `{"$ne": null}` pedig azoknak, amelyek értéket tartalmaznak. A Data Tables rácsában törölt cella üres karakterláncot tartalmaz, amelyre a `null` nem illeszkedik: használj `""`-t hozzá. Egy `upsert` szűrőben a `{"email": null}` megtalálja azt a sort, amelynek e-mailje null vagy hiányzik, és frissíti azt, ahelyett hogy új sort szúrna be. Az ismeretlen operátorokat a rendszer figyelmen kívül hagyja. Az `upsert` szűrők továbbra is pontos egyezésű értékeket használnak a frissítendő sor megtalálásához. A logikai oszlopok idézőjel nélküli JSON-értékeket használnak: `true` és `false`.
 
 A sor metaadataira is szűrhet — `id`, `table_id`, `created_at`, `updated_at`, `created_by`, `updated_by` —, amelyek valódi oszlopokként tárolódnak, nem az adatai között. Dátumok esetén adjon meg teljes értéket a tartomány-összehasonlításhoz (pl. `{"created_at": {"$gt": "2026-06-04"}}`), vagy használja a `$contains` operátort részleges szövegegyezéshez (pl. `{"created_at": {"$contains": "2026-06-04"}}`). Ha az Ön egyik oszlopa ugyanazt a nevet viseli, mint egy metaadat-mező, az adatoszlop élvez elsőbbséget.
 

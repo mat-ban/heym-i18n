@@ -8,7 +8,7 @@ Nodul **Crawler** extrage conținut de pe pagini web folosind FlareSolverr, cu e
 |----------|-------|
 | Intrări | 1 |
 | Ieșiri | 1 |
-| Ieșire | `$nodeLabel.body` (HTML sau conținut extras) |
+| Ieșire | `$nodeLabel.html`, `$nodeLabel.url`, `$nodeLabel.status` și `$nodeLabel.extracted` în modul `extract` |
 
 ## Parametri
 
@@ -18,8 +18,8 @@ Nodul **Crawler** extrage conținut de pe pagini web folosind FlareSolverr, cu e
 | `crawlerUrl` | expression | URL-ul de extras (acceptă expresii) |
 | `crawlerWaitSeconds` | number | Secunde de așteptare înainte de extragere (implicit: 0) |
 | `crawlerMaxTimeout` | number | Timeout maxim în ms (implicit: 60000) |
-| `crawlerMode` | string | `"basic"` sau alte moduri |
-| `crawlerSelectors` | array | Selectori CSS pentru extragere. Fiecare: `{ selector, attribute? }` |
+| `crawlerMode` | string | `"basic"` returnează HTML-ul paginii; `"extract"` rulează și `crawlerSelectors` (implicit: `"basic"`) |
+| `crawlerSelectors` | array | Doar în modul `extract`. Fiecare: `{ name, selector, attributes? }`; un selector fără `name` este ignorat |
 
 ## Exemplu
 
@@ -31,13 +31,16 @@ Nodul **Crawler** extrage conținut de pe pagini web folosind FlareSolverr, cu e
     "credentialId": "flaresolverr-credential-uuid",
     "crawlerUrl": "$userInput.body.url",
     "crawlerWaitSeconds": 2,
+    "crawlerMode": "extract",
     "crawlerSelectors": [
-      { "selector": "h1" },
-      { "selector": ".content", "attribute": "innerHTML" }
+      { "name": "title", "selector": "h1" },
+      { "name": "links", "selector": "a.post-link", "attributes": ["href"] }
     ]
   }
 }
 ```
+
+`$scrapePage.extracted.title` este o listă cu un obiect `{"text": ...}` pentru fiecare element potrivit, iar fiecare element din `$scrapePage.extracted.links` își include și `href`. `$scrapePage.html` conține HTML-ul paginii în ambele moduri.
 
 ## Siguranța ieșirii
 

@@ -12,6 +12,8 @@ Heym pakub mitmesuguseid sõlmede tüüpe workflow'de loomiseks. Kasutage sõlme
 | [Slack Trigger](../nodes/slack-trigger-node.md) | Käivitamine, kui Slack saadab Events API webhooki | 1 |
 | [Discord Trigger](../nodes/discord-trigger-node.md) | Käivitamine, kui Discord saadab rakenduse interaktsiooni webhooki | 1 |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | Käivitamine, kui IMAP-postkasti saabub uus e-kiri | 1 |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md) | Käivitub, kui Gmaili postkasti, vahekaarti või silti saabub uus e-kiri; saab selle märkida loetuks, arhiveerida või prügikasti liigutada | 1 |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md) | Käivitub, kui uus või märgistatud e-kiri saabub Outlooki või Microsoft 365 postkasti, fookusega postkasti või kausta; saab selle märkida loetuks, arhiveerida või kustutatud üksustesse liigutada | 1 |
 | [Heym Trigger](../nodes/heym-trigger-node.md) | Käivitamine, kui Heym avaldab platvormi sündmuse (pakendatud massiiv) | 1 |
 | [WebSocket Trigger](../nodes/websocket-trigger-node.md) | Käivitamine väljuvast ühendusest välisele WebSocket-serverile | 1 |
 | [File Upload Trigger](../nodes/file-upload-trigger-node.md) | Ühekordse üleslaadimislingi loomine ja käivitamine, kui suur fail on üles laaditud | 1 |
@@ -50,7 +52,7 @@ Kõigi sisestuspunktide kohta vt [Triggerid](./triggers.md).
 | [Code](../nodes/code-node.md) | Pythoni käivitamine ühekordses, võrgust isoleeritud liivakastis, millel on oma requirements.txt | 1 | 1 |
 | [Variable](../nodes/variable-node.md) | Muutuja määramine või hankimine (workflow-kohalik või [globaalne](./global-variables.md)) | 1 | 1 |
 | [Execute](../nodes/execute-node.md) | Teise workflow kutsumine | 1 | 1 |
-| [Heym](../nodes/heym-node.md) | Heymi workflow'de ja käivituste ajaloo lugemine | 1 | 1 |
+| [Heym](../nodes/heym-node.md) | Loeb Heymi workflow'sid, käivituste ajalugu ja kanban-tahvleid või saadab sõnumi Heym Chati | 1 | 1 (2 Send Chat Message'iga) |
 ## Integratsioonisõlmed
 
 | Sõlm | Kirjeldus | Sisendid | Väljundid |
@@ -61,6 +63,8 @@ Kõigi sisestuspunktide kohta vt [Triggerid](./triggers.md).
 | [Slack](../nodes/slack-node.md) | Slacki sõnumite saatmine | 1 | 1 |
 | [Discord](../nodes/discord-node.md) | Discordi webhook-sõnumite saatmine | 1 | 1 |
 | [Send Email](../nodes/send-email-node.md) | E-kirjade saatmine SMTP kaudu | 1 | 1 |
+| [Gmail Send](../nodes/gmail-send-node.md) | Saadab e-kirju Gmaili kontolt, valikuliselt selle ühe Send mail as aadressina | 1 | 1 |
+| [Outlook Send](../nodes/outlook-send-node.md) | Saadab e-kirju Outlooki või Microsoft 365 postkastist, valikuliselt aliase või jagatud postkastina | 1 | 1 |
 | [Redis](../nodes/redis-node.md) | Redis-operatsioonid (set, get, hasKey, deleteKey) | 1 | 1 |
 | [Grist](../nodes/grist-node.md) | Gristi arvutustabelite lugemine/kirjutamine | 1 | 1 |
 | [GitHub](../nodes/github-node.md) | Hoidlate, kasutajate, probleemide, pull request'ide, ülevaatuste, väljalasete, Actions workflow'de ja failide haldamine GitHubi REST API kaudu | 1 | 1 |
@@ -69,6 +73,7 @@ Kõigi sisestuspunktide kohta vt [Triggerid](./triggers.md).
 | [Google Sheets](../nodes/google-sheets-node.md) | Google Sheetsi lugemine/kirjutamine OAuth2 kaudu | 1 | 1 |
 | [Google Drive](../nodes/google-drive-node.md) | Google Drive'i failide loetlemine, allalaadimine, uuendamine ja kustutamine OAuth2 kaudu | 1 | 1 |
 | [Google Meet](../nodes/google-meet-node.md) | Saadavuse lugemine ning Meeti kutsete loomine, uuendamine või kustutamine | 1 | 1 |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Loeb Outlooki või Microsoft 365 kättesaadavust ning loob, uuendab või kustutab Teamsi linkidega kutseid | 1 | 1 |
 | [BigQuery](../nodes/bigquery-node.md) | SQL-päringute käivitamine ja ridade lisamine BigQuery's | 1 | 1 |
 | [Supabase](../nodes/supabase-node.md) | Supabase'i tabelite pärimine ja muutmine PostgREST kaudu | 1 | 1 |
 | [ClickHouse](../nodes/clickhouse-node.md) | SQL-, CRUD- ja loendusoperatsioonide käivitamine ClickHouse'i vastu | 1 | 1 |

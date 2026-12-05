@@ -12,6 +12,8 @@ A Heym számos csomóponttípust kínál a workflow-k felépítéséhez. A csom�
 | [Slack Trigger](../nodes/slack-trigger-node.md) | Indítás, amikor a Slack Events API webhookot küld | 1 |
 | [Discord Trigger](../nodes/discord-trigger-node.md) | Indítás, amikor a Discord alkalmazás-interakciós webhookot küld | 1 |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | Indítás, amikor új e-mail érkezik egy IMAP postaládába | 1 |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md) | Akkor indul, amikor új e-mail érkezik egy Gmail-postafiókba, -lapra vagy -címkére; olvasottként jelölheti, archiválhatja vagy áthelyezheti a Lomtárba | 1 |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md) | Akkor indul, amikor új vagy megjelölt e-mail érkezik egy Outlook- vagy Microsoft 365-postafiókba, a Kiemelt beérkezőkbe vagy egy mappába; olvasottként jelölheti, archiválhatja vagy áthelyezheti a Törölt elemekbe | 1 |
 | [Heym Trigger](../nodes/heym-trigger-node.md) | Indítás, amikor a Heym platformeseményt publikál (batchelt tömb) | 1 |
 | [WebSocket Trigger](../nodes/websocket-trigger-node.md) | Indítás egy külső WebSocket-kiszolgálóhoz irányuló kimenő kapcsolatról | 1 |
 | [File Upload Trigger](../nodes/file-upload-trigger-node.md) | Egyszer használatos feltöltési link létrehozása és indítás nagy fájl feltöltésekor | 1 |
@@ -50,7 +52,7 @@ Az összes belépési pontot lásd a [Triggers](./triggers.md) oldalon.
 | [Code](../nodes/code-node.md) | Python futtatása egy eldobható, hálózatilag izolált sandboxban, saját requirements.txt fájllal | 1 | 1 |
 | [Variable](../nodes/variable-node.md) | Változó beállítása vagy lekérése (workflow-lokális vagy [globális](./global-variables.md)) | 1 | 1 |
 | [Execute](../nodes/execute-node.md) | Egy másik workflow meghívása | 1 | 1 |
-| [Heym](../nodes/heym-node.md) | Heym workflow-k és futtatási előzmények olvasása | 1 | 1 |
+| [Heym](../nodes/heym-node.md) | Heym-workflowokat, futtatási előzményeket és kanban-táblákat olvas, vagy üzenetet küld a Heym Chatbe | 1 | 1 (2 a Send Chat Message használatával) |
 ## Integrációs csomópontok
 
 | Csomópont | Leírás | Bemenetek | Kimenetek |
@@ -61,6 +63,8 @@ Az összes belépési pontot lásd a [Triggers](./triggers.md) oldalon.
 | [Slack](../nodes/slack-node.md) | Slack üzenetek küldése | 1 | 1 |
 | [Discord](../nodes/discord-node.md) | Discord webhook üzenetek küldése | 1 | 1 |
 | [Send Email](../nodes/send-email-node.md) | E-mailek küldése SMTP-n keresztül | 1 | 1 |
+| [Gmail Send](../nodes/gmail-send-node.md) | E-maileket küld egy Gmail-fiókból, opcionálisan annak egyik Send mail as-címeként | 1 | 1 |
+| [Outlook Send](../nodes/outlook-send-node.md) | E-maileket küld egy Outlook- vagy Microsoft 365-postafiókból, opcionálisan aliasként vagy megosztott postafiókként | 1 | 1 |
 | [Redis](../nodes/redis-node.md) | Redis műveletek (set, get, hasKey, deleteKey) | 1 | 1 |
 | [Grist](../nodes/grist-node.md) | Grist táblázatok olvasása/írása | 1 | 1 |
 | [GitHub](../nodes/github-node.md) | Repositoryk, felhasználók, issue-k, pull requestek, review-k, release-ek, Actions workflow-k és fájlok kezelése a GitHub REST API-n keresztül | 1 | 1 |
@@ -69,6 +73,7 @@ Az összes belépési pontot lásd a [Triggers](./triggers.md) oldalon.
 | [Google Sheets](../nodes/google-sheets-node.md) | Google Sheets olvasása/írása OAuth2-n keresztül | 1 | 1 |
 | [Google Drive](../nodes/google-drive-node.md) | Google Drive fájlok listázása, letöltése, frissítése és törlése OAuth2-n keresztül | 1 | 1 |
 | [Google Meet](../nodes/google-meet-node.md) | Elérhetőség olvasása, valamint Meet-meghívók létrehozása, frissítése vagy törlése | 1 | 1 |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Outlook- vagy Microsoft 365-elérhetőséget olvas, és Teams-hivatkozásokkal ellátott meghívókat hoz létre, módosít vagy töröl | 1 | 1 |
 | [BigQuery](../nodes/bigquery-node.md) | SQL lekérdezések futtatása és sorok beszúrása a BigQuery-ben | 1 | 1 |
 | [Supabase](../nodes/supabase-node.md) | Supabase táblák lekérdezése és módosítása PostgREST-en keresztül | 1 | 1 |
 | [ClickHouse](../nodes/clickhouse-node.md) | SQL, CRUD és count műveletek futtatása a ClickHouse ellen | 1 | 1 |

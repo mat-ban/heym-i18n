@@ -8,7 +8,7 @@
 |----------|-------|
 | Ulazi | 1 |
 | Izlazi | 2 (true, false) |
-| Izlaz | Prosljeđuje ulaz na odabranu granu |
+| Izlaz | `$nodeLabel.branch` (`"true"` ili `"false"`). Ulaz se ne prosljeđuje: čitajte polja prethodnog čvora prema njegovoj oznaci, npr. `$userInput.body.text` |
 
 ## Parametri
 

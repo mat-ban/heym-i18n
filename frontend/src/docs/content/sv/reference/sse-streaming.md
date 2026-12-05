@@ -89,7 +89,7 @@ data: {"type":"execution_complete","status":"success","outputs":{"LLM":{"text":"
 - workflows med `anonymous`, `jwt` och `header_auth` beter sig på samma sätt som den vanliga webhook-endpointen
 - cachelagring av svar tillämpas fortfarande när `cache_ttl_seconds` är konfigurerat
 - hastighetsbegränsningar för workflowen tillämpas fortfarande när `rate_limit_requests` och `rate_limit_window_seconds` är konfigurerade
-- `test_run` kringgår både cache och hastighetsbegränsning, på samma sätt som för `/execute`
+- editorns egna testkörningar kringgår både cache och hastighetsbegränsning, på samma sätt som för `/execute`; ett `test_run=true` från någon annan anropare körs som ett vanligt anrop
 
 ## Relaterat
 

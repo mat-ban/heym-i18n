@@ -1,6 +1,6 @@
 # Jira Vozlišče
 
-**Jira** vozlišče povezuje workflows z Jira REST API za avtomatizacijo projektov, težav, komentarjev, priponk, uporabnikov, obvestil in prehodov. Privzeta operacija je **Iskanje težav**.
+**Jira** vozlišče povezuje workflows z Jira REST API za avtomatizacijo projektov, težav, komentarjev, priponk, uporabnikov, obvestil in prehodov. Novo vozlišče Jira se začne z **Iskanje težav**; vozlišče brez operacije ne uspe z »Jira node requires an operation«.
 
 ## Pregled
 
@@ -84,7 +84,7 @@ Polja besedila, ki podpirajo izraze, podpirajo [izraze](../reference/expression-
 | Polje | Uporablja | Opombe |
 | --- | --- | --- |
 | `credentialId` | Vse operacije | UUID lastniške Jira poverilnice |
-| `jiraOperation` | Vse operacije | Privzeto na `searchIssues` |
+| `jiraOperation` | Vse operacije | Obvezno. Urejevalnik na novem vozlišču nastavi `searchIssues` |
 | `jiraProjectKey` | Ustvari težavo | Ključ projekta, kot je `ENG` |
 | `jiraIssueKey` | Operacije s težavami, komentarji, priponkami, obvestili in prehodi | Ključ težave, kot je `ENG-123` ali numerična ID težave |
 | `jiraIssueType` | Ustvari težavo | Privzeto na `Task` |
@@ -159,7 +159,7 @@ Obvestite opazovalce o posodobitvi težave:
 
 - Operacija: `notifyIssue`
 - Ključ ali ID težave: `ENG-123`
-- Tema: `Težava posodobljena`
+- Tema: `Issue updated`
 - Besedilo: `$input.text`
 - JSON prejemnikov: `{"assignee":true,"watchers":true}`
 ## Izhod
@@ -200,6 +200,8 @@ Pogosti vzorci dostopa:
 - `$createJiraIssue.key`
 - `$listTransitions.transitions[0].id`
 - `$getAttachment.attachment.content_base64`
+
+**Notify Issue** izpostavi `notified`.
 
 ## Sorodno
 

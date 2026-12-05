@@ -8,7 +8,7 @@ Le nœud **Condition** oriente le workflow selon une expression if/else. Il diri
 |----------|-------|
 | Entrées | 1 |
 | Sorties | 2 (true, false) |
-| Sortie | Transmet l'entrée vers la branche choisie |
+| Sortie | `$nodeLabel.branch` (`"true"` ou `"false"`). L'entrée n'est pas transmise : lisez les champs d'un nœud précédent via son label, par exemple `$userInput.body.text` |
 
 ## Paramètres
 

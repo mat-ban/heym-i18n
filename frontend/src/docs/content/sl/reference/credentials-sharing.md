@@ -107,6 +107,20 @@ Po izvedbi `mask_sensitive_output()` maskira vrednosti poverilnic v izhodih, pri
 - [Vrste vozlišč](./node-types.md) – Vozlišča, ki uporabljajo poverilnice ([LLM](../nodes/llm-node.md), [Agent](../nodes/agent-node.md), [Codex](../nodes/codex-node.md), [Jira](../nodes/jira-node.md), [Linear](../nodes/linear-node.md), [RAG](../nodes/rag-node.md), [Playwright](../nodes/playwright-node.md), [HTTP](../nodes/http-node.md), [Notion](../nodes/notion-node.md), [Sentry](../nodes/sentry-node.md), [Supabase](../nodes/supabase-node.md), [ClickHouse](../nodes/clickhouse-node.md), [Telegram](../nodes/telegram-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [Discord](../nodes/discord-node.md), [Discord Trigger](../nodes/discord-trigger-node.md), [Slack](../nodes/slack-node.md))
 - [Agent Node](../nodes/agent-node.md) – Uporablja `credentialId` za LLM
 
+## Dostop do nabiralnika Gmail
+
+Deljenje [poverilnice Gmail](../nodes/gmail-trigger-node.md) omogoča delovnim tokom oseb, s katerimi jo delite, branje vsake e-pošte v povezanem nabiralniku ter označitev e-pošte kot prebrane, arhiviranje ali premik v Smeti z dejanjem po izvedbi Gmail Triggerja. Omogoča tudi, da njihovi delovni tokovi pošiljajo e-pošto kot ta račun in kot njegovi naslovi »Send mail as« prek [Gmail Send](../nodes/gmail-send-node.md). Ne omogoča trajnega brisanja. Delite jo samo z osebami, ki bi jim dovolili branje tega nabiralnika in pisanje v njegovem imenu. Samo lastnik poverilnice lahko znova poveže svojo avtorizacijo Google.
+
+## Dostop do nabiralnika Outlook
+
+Deljenje [poverilnice Outlook](../nodes/outlook-trigger-node.md) omogoča delovnim tokom oseb, s katerimi jo delite, branje vsake e-pošte v povezanem nabiralniku ter označitev e-pošte kot prebrane ali premik v Archive ali Deleted Items z dejanjem po izvedbi Outlook Triggerja. Ko je povezana z `Mail.Send`, omogoča tudi, da njihovi delovni tokovi pošiljajo e-pošto kot ta račun prek [Outlook Send](../nodes/outlook-send-node.md). Ne omogoča trajnega brisanja. Delite jo samo z osebami, ki bi jim dovolili branje tega nabiralnika in pisanje v njegovem imenu. Samo lastnik poverilnice lahko znova poveže svojo avtorizacijo Microsoft.
+
+Poverilnica Outlook Mail ali Outlook Calendar, ki se prijavi v Exchange Server, vsebuje geslo Windows tega uporabnika. Deljenje omogoča delovnim tokom, da delujejo kot ta uporabnik v nabiralniku ali koledarju; samo geslo ni nikoli prikazano nikomur, tudi lastniku ne, in samo lastnik ga lahko spremeni ali poverilnico usmeri na drug strežnik.
+
+## Dovoljenja Outlook Calendar
+
+Deljenje [poverilnice Outlook Calendar](../nodes/outlook-calendar-node.md) omogoča delovnim tokom, ki jo uporabljajo, branje koledarjev povezanega računa in zasedenosti oseb, ki jim jih njihova organizacija dovoli videti, ter ustvarjanje, spreminjanje ali brisanje dogodkov kot povezani račun Microsoft, vključno s pošiljanjem vabil in odpovedi. Ne daje dostopa do nabiralnika. Samo lastnik poverilnice lahko znova poveže svojo avtorizacijo Microsoft.
+
 ## Dovoljenja za koledar Google Meet
 
 Deljenje [poverilnice Google Meet](../nodes/google-meet-node.md) omogoča delovnim tokom branje intervalov prosto/zasedeno dostopnih koledarjev ter ustvarjanje, spreminjanje ali brisanje dogodkov kot povezani Google račun, vključno s pošiljanjem vabil in odpovedi. E-pošta udeleženca obiskovalca ne spremeni računa, ki si lasti ali pooblašča dogodek. Samo lastnik poverilnice lahko znova poveže svojo avtorizacijo Google.

@@ -113,6 +113,7 @@ Google Calendar の空き時間を検索し、Google Meet リンク、参加者�
 
 ## 関連項目
 
+- [Outlook Calendar](outlook-calendar-node.md) Outlook と Microsoft 365 向け
 - [Credentials](../reference/credentials.md)
 - [サードパーティ連携](../reference/integrations.md)
 - [認証情報の共有](../reference/credentials-sharing.md)

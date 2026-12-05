@@ -1,6 +1,6 @@
 # Węzeł Jira
 
-Węzeł **Jira** łączy workflow z Jira REST API w zakresie automatyzacji projektów, zgłoszeń, komentarzy, załączników, użytkowników, powiadomień i przejść. Domyślną operacją jest **Search Issues**.
+Węzeł **Jira** łączy workflow z Jira REST API w zakresie automatyzacji projektów, zgłoszeń, komentarzy, załączników, użytkowników, powiadomień i przejść. Nowy węzeł Jira zaczyna od **Search Issues**; węzeł bez operacji kończy się błędem „Jira node requires an operation”.
 
 ## Przegląd
 
@@ -84,7 +84,7 @@ Pola tekstowe obsługujące wyrażenia umożliwiają stosowanie [wyrażeń](../r
 | Pole | Wykorzystywane przez | Uwagi |
 | --- | --- | --- |
 | `credentialId` | Wszystkie operacje | UUID posiadanych danych logowania Jira |
-| `jiraOperation` | Wszystkie operacje | Domyślnie `searchIssues` |
+| `jiraOperation` | Wszystkie operacje | Wymagane. Edytor ustawia `searchIssues` w nowym węźle |
 | `jiraProjectKey` | Create Issue | Klucz projektu, np. `ENG` |
 | `jiraIssueKey` | Operacje na zgłoszeniach, komentarzach, załącznikach, powiadomieniach i przejściach | Klucz zgłoszenia, np. `ENG-123`, lub numeryczne ID zgłoszenia |
 | `jiraIssueType` | Create Issue | Domyślnie `Task` |

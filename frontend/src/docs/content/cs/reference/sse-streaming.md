@@ -89,7 +89,7 @@ data: {"type":"execution_complete","status":"success","outputs":{"LLM":{"text":"
 - workflow typu `anonymous`, `jwt` a `header_auth` se chovají stejně jako běžný webhook endpoint
 - cachování odpovědí se stále uplatňuje, pokud je nakonfigurováno `cache_ttl_seconds`
 - limity rychlosti workflow se stále uplatňují, pokud jsou nakonfigurovány `rate_limit_requests` a `rate_limit_window_seconds`
-- `test_run` obchází jak cache, tak rate limiting, stejně jako u `/execute`
+- vlastní testovací běhy editoru obcházejí jak cache, tak rate limiting, stejně jako u `/execute`; `test_run=true` od jakéhokoli jiného volajícího se spustí jako běžné volání
 
 ## Související
 

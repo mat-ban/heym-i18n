@@ -40,8 +40,15 @@ Setările board-ului permit de asemenea partajarea board-ului cu **utilizatori**
   proprietarul poate modifica setările board-ului, Agentic Kanban Model sau partajările
   acestuia.
 
-Lanțurile de pe un board partajat rulează întotdeauna cu credențialele și Agentic Kanban
-Model ale **proprietarului**, astfel încât colaboratorii nu au nevoie niciodată de ale lor.
+### Ale cui credențiale folosește o execuție
+
+Un lanț rulează ca utilizatorul care l-a **pornit**: cel care a mutat cardul, a apăsat **Run** sau a răspuns la un card aflat în așteptare la pasul de planificare. Workflow-urile sale folosesc credențialele și variabilele globale ale acelui utilizator, la fel ca o execuție pornită din editor, indiferent cine deține boardul sau cine a adăugat workflow-ul în coloană. Variabilele globale scrise de un workflow sunt salvate tot pentru acel utilizator.
+
+- Avansarea automată păstrează același utilizator: un card mutat de o persoană rulează lanțul fiecărei coloane ulterioare ca acea persoană.
+- După ce se răspunde la o [revizuire sau întrebare Codex](#human-in-the-loop-and-codex-questions), restul lanțului rulează în continuare ca utilizatorul care l-a pornit, nu ca cel care a răspuns.
+- Un workflow din lanț trebuie să fie **partajat cu** utilizatorul care a pornit execuția (sau să îi aparțină). Dacă nu este, acel pas nu rulează: cardul afișează „*Workflow* did not run: it is not shared with the user who started the run”, devine roșu, iar pașii rămași sunt omiși.
+- Un workflow care citește `$credentials.<name>` sau folosește o credențială selectată într-un nod funcționează doar pentru colaboratorii care pot folosi acea credențială: partajați-o cu ei, sau fiecare colaborator adaugă propria credențială cu același nume.
+- Agentic Kanban Model rămâne o setare a boardului: maparea cardurilor și rezumatele de ieșire folosesc modelul proprietarului pentru toți.
 
 ## Atașamentele cardurilor
 
@@ -166,6 +173,8 @@ Dacă rularea reluată eșuează, cardul devine roșu, iar verigile rămase sunt
 ## Card details
 
 Card details open in a wide dialog on desktop and fit the viewport on phones.
+
+Deschiderea unui card actualizează adresa la `/b/<board-id>/cards/<card-id>`. Copiați acel URL pentru a reveni la card sau a-l partaja cu cineva care are acces la board. Ultimul segment este UUID-ul pe care [nodul Heym](../nodes/heym-node.md#board-reads) îl preia în **Get Board Card by ID**.
 Use **Preview** beside **Description** to view Markdown formatting, including unsaved
 edits. Choose **Edit** to return to the source text, then **Save description** to keep
 your changes. Label chips use brighter text in dark mode; hover over a shortened label

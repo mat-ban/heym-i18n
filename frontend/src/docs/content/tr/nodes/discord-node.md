@@ -15,7 +15,7 @@
 | Parametre | Tür | Açıklama |
 |-----------|------|-------------|
 | `credentialId` | UUID | Incoming webhook URL'sini içeren `discord` credential |
-| `message` | expression | Giden mesaj metni. [Expressions](../reference/expression-dsl.md) destekler. |
+| `message` | expression | Giden mesaj metni. [Expressions](../reference/expression-dsl.md) destekler. Zorunlu: boş bir mesaj düğümün başarısız olmasına neden olur. |
 | `username` | expression | Bu mesaj için isteğe bağlı görünen ad geçersiz kılma |
 | `avatarUrl` | expression | Bu mesaj için isteğe bağlı avatar URL geçersiz kılma |
 

@@ -16,7 +16,7 @@ A **Telegram** csomópont üzenetet küld a Telegram Bot API-n keresztül. Haszn
 |-----------|------|-------------|
 | `credentialId` | UUID | `telegram` hitelesítési adat, amely tartalmazza a bot tokent |
 | `chatId` | expression | A cél chat, csoport vagy csatorna azonosítója |
-| `message` | expression | A kimenő üzenet szövege. Támogatja az [expressions](../reference/expression-dsl.md) szintaxist. |
+| `message` | expression | A kimenő üzenet szövege. Támogatja az [expressions](../reference/expression-dsl.md) szintaxist. Kötelező: az üres üzenet a csomópont hibáját okozza. |
 
 ## Beállítás
 
@@ -44,7 +44,7 @@ A **Telegram** csomópont üzenetet küld a Telegram Bot API-n keresztül. Haszn
 
 | Expression | Leírás |
 |------------|-------------|
-| `$nodeLabel.status` | `"sent"` siker esetén |
+| `$nodeLabel.status` | A Telegram válaszának HTTP státuszkódja (`200` siker esetén) |
 | `$nodeLabel.ok` | A Telegram API sikerességét jelző flag |
 | `$nodeLabel.result` | A Telegram nyers `sendMessage` eredményobjektuma |
 | `$nodeLabel.result.message_id` | Telegram üzenetazonosító |

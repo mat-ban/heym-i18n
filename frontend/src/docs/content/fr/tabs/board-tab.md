@@ -23,7 +23,15 @@ Les paramètres du board permettent également de partager celui-ci avec des **u
 - **write** — utilisation complète du board : cartes, déplacements, commentaires et exécutions.
 - Seul le **propriétaire** voit l'engrenage et les boutons de suppression, et seul le propriétaire peut modifier les paramètres du board, son Agentic Kanban Model ou ses partages.
 
-Les chaînes sur un board partagé s'exécutent toujours avec les identifiants et l'Agentic Kanban Model du **propriétaire**, de sorte que les collaborateurs n'ont jamais besoin des leurs.
+### Quels identifiants utilise une exécution
+
+Une chaîne s'exécute en tant qu'utilisateur qui l'a **démarrée** : la personne qui a déplacé la carte, appuyé sur **Run** ou répondu à une carte en attente à l'étape de planification. Ses workflows utilisent les identifiants et les variables globales de cet utilisateur, comme une exécution qu'il démarre depuis l'éditeur, quel que soit le propriétaire du board ou la personne ayant ajouté le workflow à la colonne. Les variables globales écrites par un workflow sont également enregistrées pour cet utilisateur.
+
+- L'avancement automatique conserve le même utilisateur : une carte déplacée par une personne exécute la chaîne de chaque colonne suivante en tant que cette personne.
+- Une fois une [revue ou une question Codex](#human-in-the-loop-and-codex-questions) traitée, le reste de la chaîne s'exécute toujours en tant qu'utilisateur qui l'a démarrée, et non en tant que personne ayant répondu.
+- Un workflow de la chaîne doit être **partagé avec** l'utilisateur qui a démarré l'exécution (ou lui appartenir). Sinon, cette étape ne s'exécute pas : la carte affiche « *Workflow* did not run: it is not shared with the user who started the run », devient rouge et les étapes restantes sont ignorées.
+- Un workflow qui lit `$credentials.<name>` ou utilise un identifiant sélectionné dans un nœud ne fonctionne que pour les collaborateurs autorisés à utiliser cet identifiant : partagez-le avec eux, ou chaque collaborateur ajoute son propre identifiant portant le même nom.
+- L'Agentic Kanban Model reste un paramètre du board : le mappage des cartes et les résumés de sortie utilisent le modèle du propriétaire pour tout le monde.
 
 ## Pièces jointes des cartes
 
@@ -131,6 +139,8 @@ Si l'exécution reprise échoue, la carte devient rouge et les maillons restants
 ## Card details
 
 Card details open in a wide dialog on desktop and fit the viewport on phones.
+
+L'ouverture d'une carte met à jour l'adresse en `/b/<board-id>/cards/<card-id>`. Copiez cette URL pour revenir à la carte ou la partager avec une personne ayant accès au board. Le dernier segment est l'UUID que le [nœud Heym](../nodes/heym-node.md#board-reads) utilise dans **Get Board Card by ID**.
 Use **Preview** beside **Description** to view Markdown formatting, including unsaved
 edits. Choose **Edit** to return to the source text, then **Save description** to keep
 your changes. Label chips use brighter text in dark mode; hover over a shortened label

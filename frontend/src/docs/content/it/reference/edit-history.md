@@ -44,7 +44,7 @@ Per ripristinare una versione precedente:
 3. Confermare l'azione
 4. Il workflow corrente viene sostituito con la versione selezionata; la pagina si ricarica
 
-Il ripristino crea un nuovo stato "corrente": è possibile ripristinare nuovamente se necessario.
+Il ripristino è un salvataggio: lo stato che sostituisce viene conservato come versione più recente, quindi è possibile ripristinarlo per annullare il ripristino. I Trigger vengono risincronizzati come in qualsiasi salvataggio.
 
 ## Cancellazione della cronologia
 

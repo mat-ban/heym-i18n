@@ -36,6 +36,7 @@ Svaki workflow može biti izložen kao MCP alat:
 
 Kartice workflow-a prikazuju opis i pregled imena ulaznih polja kako biste mogli vidjeti što svaki alat očekuje prije nego što ga omogućite.
 
+Naziv alata workflowa je njegov naziv malim slovima, pri čemu se razmaci i crtice pretvaraju u donje crte, a ostala interpunkcija uklanja: „Invoice sync” postaje `invoice_sync`. Kada dva izložena workflowa završe s istim nazivom, svaki ipak dobiva vlastiti alat: jedan zadržava jednostavan naziv, a ostali dobivaju `_2`, `_3` i tako dalje. Vaši vlastiti workflowi dolaze prije onih koji su podijeljeni s vama (na imenovanom poslužitelju onih vlasnika poslužitelja), a unutar svake skupine najprije dolazi najstariji. Workflow višeg ranga ipak može preuzeti jednostavan naziv: stariji vaš workflow preimenovan u taj naziv ili stariji podijeljeni kada je jednostavan naziv bio na drugom podijeljenom. Workflow čiji naziv postane jedan od Heymovih vlastitih alata, `heym_chat` ili `heym_execution_status`, počinje od `_2`. Dajte izloženim workflowima različite nazive kada ih klijenti pozivaju po nazivu.
 
 ### Pokretanja u redu čekanja i heym_execution_status
 
@@ -50,7 +51,7 @@ Workflow s [ograničenjem istodobnosti](../reference/webhooks.md#concurrency-lim
 }
 ```
 
-Klijent proziva alat `heym_execution_status` s tim `execution_id`. On vraća isto tijelo kao i [URL statusa](../reference/webhooks.md#status-url): `queued` s trenutnom pozicijom, `running`, zatim `success` ili `error` s izlazima. Pronalazi samo pokretanja onih workflows koje isti poslužitelj izlaže. Alat je naveden na zadanom poslužitelju i na svakom imenovanom poslužitelju samo dok barem jedan od njegovih workflows ima ograničenje istodobnosti. Kada je red čekanja pun, poziv vraća pogrešku „Concurrency queue is full“.
+Klijent proziva alat `heym_execution_status` s tim `execution_id`. On vraća isto tijelo kao i [URL statusa](../reference/webhooks.md#status-url): `queued` s trenutnom pozicijom, `running`, zatim `success` ili `error` s izlazima. Za workflow sa [šifriranom poviješću izvršavanja](../reference/run-history-encryption.md) rezultat u redu čekanja sadrži i `run_token`; proslijedite ga `heym_execution_status` kao `run_token` da biste dobili izlaze, koji se inače vraćaju kao `null` uz `encrypted: true`. Pronalazi samo pokretanja onih workflows koje isti poslužitelj izlaže. Alat je naveden na zadanom poslužitelju i na svakom imenovanom poslužitelju samo dok barem jedan od njegovih workflows ima ograničenje istodobnosti. Kada je red čekanja pun, poziv vraća pogrešku „Concurrency queue is full“.
 ## Heym Agent
 
 Odjeljak **Heym Mogućnosti** pretvara Chat tab motor u jedan MCP alat nazvan `heym_chat`. Omogućite ga na zadanom poslužitelju, na bilo kojem imenovanom poslužitelju ili na oba — svaka površina zadržava svoj vlastiti preklopnik i odabir modela.
@@ -63,12 +64,14 @@ Kada je uključen, `heym_chat` se pojavljuje u `tools/list` uz Vaše workflow al
 - Objašnjava gdje workflowi ne uspijevaju i zašto su spori: workflowe koji su se najčešće izvodili, najviše puta podbacili i koji su najsporiji, kao i tipove čvorova s najviše vremena, pogrešaka i poziva tijekom posljednjih 1, 3 ili 6 sati, 24 sata, 7 ili 30 dana ili za sve vrijeme
 - Izvještavanje o povijesti izvršavanja jednog workflow-a: koliko je puta pokrenut, brojevi statusa, kada je pokrenut, i na zahtjev ulazi, izlazi i greške po čvoru jednog izvršavanja.
 - Izvještavanje o tome što se trenutno izvršava: koliko je izvršavanja aktivno, njihova imena workflow-a, koliko dugo svako traje, na kojem se čvoru trenutno nalazi, i poveznica na aktivno izvršavanje.
-- Popis ploča, kreiranje kartica i čitanje detalja kartica na [Board tab](./board-tab.md).
+- Čitajte boardove, stupce i pojedinosti kartica izravno pomoću board alata i stvarajte kartice na zahtjev. Pogledajte [karticu Board](./board-tab.md).
 - Prikazuje vaše nadzorne ploče (stranice Heym Worka) i njihove widgete, pronalazi na kojoj se nadzornoj ploči nalazi workflow, dodaje novi widget i gradi njegov workflow, postavlja postojeći workflow kao widget, preimenuje ili briše widgete ili uređuje raspored (pogledajte [Dashboard › Iz Chata i MCP-a](./dashboard-tab.md#from-chat-and-mcp))
 - Pregledava podatkovne tablice i retke, stvara tablice, dodaje ili uklanja stupce, umeće, ažurira ili briše retke te povezuje tablice u workflowe
+- Navedite svoje baze znanja ([vector stores](./vectorstores-tab.md)) i dokumente u svakoj te odgovarajte na pitanja na temelju njihova sadržaja s izvornim dokumentima: kada se naziv ili opis baze znanja uklapa u pitanje, `heym_chat` pretražuje je prije pokretanja workflowa
 - Stvara, uređuje i pokreće evaluacijske pakete promptova i agenata ([Eval suites](./evals-tab.md#from-chat-and-mcp)), uključujući polaznu osnovu agenta: prijavljenu, izgrađenu iz izvođenja ili navedenu brojkama. Rezultat navodi vezu Evals za svaki spremljeni paket.
 - Stvaranje ili ažuriranje vjerodajnica na vlastitoj stranici Heyma (pogledajte [Vjerodajnice](#vjerodajnice))
 - Čitanje timova i globalnih varijabli, te pretraživanje dokumentacije.
+- Kada je [Heym Work](../reference/heym-work.md) povezan, odgovarajte iz njega kao vi: kutovi vašeg svijeta i njihove tablice podataka, koliko flows imate i kako su posljednje pokrenuti, vaši skills s brojevima i pojedinostima, pretrage Discover i njihovi rezultati, pokretanje nove pretrage Discover i pretraživanje dokumentacije Heym Worka (pogledajte [Chat › Pitanja o Heym Work](./chat-tab.md#pitanja-o-heym-work))
 - Odobravanje, uređivanje ili odbijanje čekajućih recenzija ljudi u petlji.
 
 Mogućnosti dodane u Chat tab kasnije postaju dostupne putem `heym_chat` automatski — ne postoji preklopnik po mogućnosti za održavanje sinkronizacije.
@@ -101,6 +104,19 @@ Za dodavanje vjerodajnice ili ažuriranje one u vašem vlasništvu, asistent otv
 
 Stranica se otvara samo za Heym račun koji je pokrenuo zahtjev, stoga je proslijeđena poveznica beskorisna bilo kome drugome. Obrazac ostaje otvoren 24 sata i možete ga odbiti sa stranice. Nakon što ga spremite ili odbijete, korak u razgovoru kartice Chat prikazuje rezultat.
 
+
+### Memorija agenta
+
+Zamolite `heym_chat` da doda znanje agentu, na primjer: „Dodaj ove činjenice o proizvodu u memoriju agenta za podršku: …”. Tekst se umeće u [graf trajne memorije](../reference/agent-persistent-memory.md) tog agenta s njegovim vlastitim vjerodajnicama i modelom, kao što **AI insert** čini u uređivaču grafova, najviše 24.000 znakova po umetanju. Kada je trajna memorija agenta isključena, isti je korak uključuje kao normalno spremanje, zadržano u Edit History workflowa.
+
+Kada vaša poruka već sadrži znanje, ono se umeće odmah. Kada ne, na primjer „Uključi memoriju agenta za podršku, želim dodati nekoliko činjenica”, Heym pita što umetnuti:
+
+| Klijent | Što se događa |
+|--------|--------------|
+| Podržava MCP form elicitation | Klijent prikazuje polje slobodnog teksta koje navodi workflow, agenta i uključuje li se memorija. Poziv čeka do pet minuta; sve što upišete umeće se. Odbijanje ili ostavljanje praznim ne mijenja ništa. |
+| Sve ostalo | Rezultat sadrži pitanje. Odgovorite tekstom i istim `conversation_id` i asistent će ga umetnuti. |
+
+Umetanje zahtijeva pristup pisanju workflowa, a agent treba vjerodajnicu i model.
 
 ### Vjerodajnica i model
 

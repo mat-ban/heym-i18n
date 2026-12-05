@@ -8,13 +8,41 @@ Der **Bedingungs-Knoten** (Condition) teilt den Ausführungsfluss basierend auf 
 |---|---|
 | Eingänge | 1 |
 | Ausgänge | 2 (`true`, `false`) |
-| Ausgabe | Gibt das unveränderte `$input`-Objekt an den zutreffenden Ausgang weiter |
+| Ausgabe | `$nodeLabel.branch` (`"true"` oder `"false"`). Die Eingabe wird nicht weitergegeben: Lesen Sie die Felder eines früheren Knotens über dessen Label, z. B. `$userInput.body.text` |
 
-## Konfiguration
+## Parameter
 
-Definieren Sie Bedingungen wie `$input.score >= 80` oder `$input.status == "success"`.
+| Parameter | Typ | Beschreibung |
+|---|---|---|
+| `label` | string | Knoten-Bezeichner (camelCase) |
+| `condition` | expression | JavaScript-ähnlicher Ausdruck (z. B. `$input.text.length > 0`) |
+
+## Edge-Handles
+
+- **Quell-Handle `true`** – wenn die Bedingung truthy ergibt
+- **Quell-Handle `false`** – wenn die Bedingung falsy ergibt
+
+## Ausdrucksoperatoren
+
+Unterstützt: `==`, `!=`, `>`, `<`, `>=`, `<=`, `&&`, `||`, `.length`, `.contains()` usw. Siehe [Ausdrucks-DSL](../reference/expression-dsl.md).
+
+## Beispiel
+
+```json
+{
+  "type": "condition",
+  "data": {
+    "label": "checkInput",
+    "condition": "$userInput.body.text.length > 0"
+  }
+}
+```
+
+Verbinden Sie Kanten mit `sourceHandle: "true"` oder `sourceHandle: "false"`, um zu unterschiedlichen Zweigen zu leiten.
 
 ## Verwandte Themen
 
-- [Switch-Knoten](./switch-node.md) – Mehrwege-Verzweigungen
-- [Ausdrucks-DSL](../reference/expression-dsl.md) – Logische Ausdrücke formulieren\n
+- [Knotentypen](../reference/node-types.md) – Übersicht aller Knotentypen
+- [Switch-Knoten](./switch-node.md) – Mehrwege-Verzweigung nach Wert
+- [Ausdrucks-DSL](../reference/expression-dsl.md) – Bedingungssyntax
+- [Ausdrucksauswertungs-Dialog](../reference/expression-evaluation-dialog.md) – Erweiterbarer Editor mit Live-Backend-Vorschau für Bedingungen

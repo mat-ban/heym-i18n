@@ -21,7 +21,7 @@ Nodul **AI Agent** este un nod LLM cu apelare de instrumente. Acesta poate rula 
 | `fallbackCredentialId` | UUID (opțional) | Acreditare de rezervă când cea principală eșuează |
 | `fallbackModel` | string (opțional) | Model de rezervă când cel principal eșuează |
 
-Adăugați acreditări în fila [Acreditări](../tabs/credentials-tab.md). Lista de modele este încărcată din acreditarea selectată. Dacă acreditarea sau modelul principal returnează o eroare, nodul reîncearcă automat cu acreditarea și modelul de rezervă înainte de a eșua.
+Adăugați acreditări în fila [Acreditări](../tabs/credentials-tab.md). Lista de modele este încărcată din acreditarea selectată. Dacă acreditarea sau modelul principal returnează o eroare, nodul reîncearcă automat cu acreditarea și modelul de rezervă înainte de a eșua. Când eroarea apare după ce agentul a apelat deja instrumente, modelul de rezervă continuă din acel punct cu aceeași conversație, astfel încât instrumentele respective nu sunt rulate din nou. O soluție de rezervă care folosește un format de API diferit (de exemplu, Chat Completions și API-ul Responses) pornește din nou de la prompt.
 
 ### Prompt-uri
 
@@ -108,9 +108,6 @@ Selectați workflow-urile în secțiunea Sub-Workflows din configurația agentul
 ## Instrumente de tip nod din Canvas
 
 Puteți conecta un nod de workflow acceptat la mânerul **tools** al unui agent, astfel încât agentul să poată apela acel nod la runtime. Aceasta transformă acțiunile și transformările existente din canvas în instrumente apelabile, fără a scrie cod Python.
-
-
-> **Sandbox.** Python tools run as untrusted code in a hardened, isolated sandbox by default (a Docker container, or a restricted pod on Kubernetes) (no network, no Docker socket, read-only filesystem, non-root). Imports are limited to an allowlist of safe standard-library modules. See [Security → Python Tool Sandbox](../reference/security.md#python-tool-sandbox) for configuration (`HEYM_PYTHON_TOOL_SANDBOX`).
 
 
 Utilizați instrumentele de tip nod din canvas atunci când doriți ca agentul să decidă când să ruleze un nod configurat, păstrând în același timp acreditările, câmpurile statice și setările specifice workflow-ului în interfața nodului.
@@ -250,6 +247,7 @@ Exemplu — Slack MCP:
 |-------|-------------|
 | `url` | URL-ul endpoint-ului SSE. Acceptă expresii (de ex. `$userInput.serverUrl`). |
 | `headers` | Obiect JSON pentru autentificare/headere personalizate. Valorile acceptă expresii. |
+| OAuth Login | Pentru un URL `http` sau `https` concret, **OAuth Login** de lângă **Fetch tools** vă conectează. Heym stochează tokenul ca o acreditare numită `{agent name} - {MCP name}`. Workflow-ul păstrează doar id-ul acreditării. |
 
 **Streamable HTTP** (server remote):
 
@@ -257,6 +255,7 @@ Exemplu — Slack MCP:
 |-------|-------------|
 | `url` | URL-ul endpoint-ului MCP (de ex. `https://example.com/mcp`). Acceptă expresii. |
 | `headers` | Obiect JSON pentru autentificare/headere personalizate. Valorile acceptă expresii. |
+| OAuth Login | Același buton **OAuth Login** ca la SSE. Acreditarea salvată poate fi partajată cu un alt utilizator sau cu o echipă. |
 
 ## Skills
 
@@ -273,6 +272,8 @@ Skills reprezintă instrucțiuni SKILL.md plus fișiere Python opționale și re
 Skill-urile pot fi adăugate prin glisarea unui fișier `.zip` sau `.md` în zona Skills.
 După extinderea unui card de skill, glisați orice fișier pe acel skill pentru a atașa sau înlocui un fișier inclus, inclusiv resurse binare precum PDF-uri și imagini.
 Utilizați butonul de descărcare de pe un card de skill pentru a exporta skill-ul ca arhivă `.zip` pentru backup sau reutilizare în alt workflow.
+
+Un Skill cu fișiere Python oferă agentului un singur instrument, `skill_<name>`. Agentul îl apelează cu `script` (orice fișier `.py` al Skillului, după calea acestuia), `args` (argumente de linie de comandă, ca șiruri separate) și `input` (intrarea standard a scriptului). Fără `script`, instrumentul rulează `main.py` sau `run.py`, altfel primul fișier Python. Sandboxul nu are shell, Node.js, npm sau LibreOffice, așa că un Skill scris pentru un shell (`python scripts/fill.py form.pdf out/`) rulează prin instrument: agentul transmite acel script și acele argumente. Fișierele pe care scriptul le scrie în folderul numit de variabila de mediu `_OUTPUT_DIR`, sau în `{output_dir}` folosit în `args`, sunt salvate în Drive, ca în [File Generation](../reference/file-generation.md). Apelurile unui Skill într-o singură rulare a agentului partajează un spațiu de lucru: un fișier scris de un apel anterior rămâne în `{output_dir}` pentru apelurile ulterioare, astfel încât un Skill poate crea un document și apoi îl poate verifica sau converti, iar doar fișierele noi sau modificate sunt salvate din nou. Spațiul de lucru este eliminat când se încheie nodul de agent. Un script care se termină cu un cod diferit de zero este raportat agentului ca eroare, împreună cu sfârșitul stderr-ului său.
 
 Activați **Drive files** pentru un skill doar atunci când codul Python al acestuia trebuie să citească fișiere din Heym Drive. Skill-urile activate primesc la runtime un helper generat `heym_drive.py` și pot apela `list_drive_files`, `get_drive_file`, `get_drive_file_path`, `read_drive_file`, `read_drive_text` sau `read_drive_base64` cu un id de fișier Drive sau cu numele exact al fișierului. Căutarea după nume de fișier utilizează cea mai recentă potrivire accesibilă. Skill-urile dezactivate nu primesc helper-ul.
 
@@ -400,6 +401,8 @@ Compresia este automată și întotdeauna activă pentru nodurile Agent. Aceasta
 - [Pornire rapidă](../getting-started/quick-start.md) – Workflow de bază cu LLM și expresii
 - [Fila Acreditări](../tabs/credentials-tab.md) – Adăugați chei API pentru agent
 - [Fila MCP](../tabs/mcp-tab.md) – Configurați MCP pentru unelte de workflow
-## File analysis
+## Analiza fișierelor
 
-File analysis turns on by itself. When the agent's input or its resolved message carries a file of the run (a PDF, spreadsheet, CSV, DOCX, JSON or text file uploaded through the workflow's File Upload trigger or written by one of its nodes), the agent opens it in an isolated Python sandbox with no network. It gets `list_files`, `inspect_file` and `run_python` tools to explore large files without loading entire documents into context. See [File Analysis](../reference/file-analysis.md).
+Analiza fișierelor se activează singură. Când intrarea agentului sau mesajul său rezolvat conține un fișier al rulării (un PDF, o foaie de calcul, un CSV, un DOCX, un JSON sau un fișier text încărcat prin File upload trigger al workflow-ului sau scris de unul dintre nodurile sale), agentul îl deschide într-un sandbox Python izolat, fără rețea. Primește `list_files`, `inspect_file` și `run_python` pentru acele fișiere în acea rulare: inspectează mai întâi fișierul și apoi citește doar ce are nevoie sarcina, în loc să primească întregul fișier. Fișierele pe care le scrie în `heym_files.out_dir()` sunt salvate în Drive și listate în `_generated_files` ale agentului.
+
+Transmiteți fișierul în mesaj, de exemplu `Summarize the risks in $Upload.file.id`. Agentul deschide doar fișierele aduse de intrarea sa; celelalte fișiere din Drive îi rămân închise, indiferent ce id conține un mesaj. Consultați [Analiza fișierelor](../reference/file-analysis.md) pentru instrumente, limite și modelul de securitate.

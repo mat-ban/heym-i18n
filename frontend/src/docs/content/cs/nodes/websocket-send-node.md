@@ -21,7 +21,7 @@ Uzel **WebSocket Send** otevírá odchozí klientské připojení k externímu W
 
 ## Pravidla serializace zpráv
 
-- Pokud se `websocketMessage` vyhodnotí jako **string**, Heym odešle textový rámec.
+- Pokud se `websocketMessage` vyhodnotí jako **string**, Heym odešle textový rámec. Povinné: prázdná zpráva způsobí selhání uzlu.
 - Pokud se vyhodnotí jako **object**, **array**, **number**, **boolean** nebo `null`, Heym jej serializuje jako JSON text.
 - Pokud se vyhodnotí jako **bytes**, Heym odešle binární rámec.
 - Úplné výrazy jako `$input` zachovávají nativní typy před serializací.

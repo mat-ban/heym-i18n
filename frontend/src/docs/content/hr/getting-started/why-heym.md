@@ -99,7 +99,7 @@ Heym uključuje [RAG / Vector Store Node](../nodes/rag-node.md) i upravljani [Ve
 - Odabrati svoj vektorski backend: **Qdrant** (vanjski poslužitelj) ili **Postgres (pgvector)**, koji pohranjuje vektore u Heymovoj vlastitoj bazi podataka bez dodatne usluge za pokretanje
 - Umetnuti dokumente u vektorsku pohranu izravno iz čvora workflowa
 - Izvršiti semantičko pretraživanje i prenijeti rezultate u LLM ili Agent čvor
-- Referencirati rezultate izrazima poput `$ragNode.results.map("item.payload.content").join("\n\n")`
+- Referencirati rezultate izrazima poput `$ragNode.results.map("item.text").join("\n\n")`
 
 U Heymu je RAG dva čvora s punom kontrolom nad embeddingovima i dohvaćanjem.
 
@@ -158,7 +158,7 @@ Usmjerite drugu Heym instancu na istu PostgreSQL bazu podataka i ona se pridruž
 - **Lanci workflowa stupaca** – Premještanje kartice u stupac pokreće lanac workflowa tog stupca; **Agentic Kanban Model** (vaš credential + model) mapira sadržaj kartice u inpute workflowa i pretvara izlaze natrag u čitljiv tekst
 - **Privici kartica** – Ispustite datoteke na karticu; dokumenti se ekstrahiraju u tekst, a slike se prosljeđuju modelima s podrškom za vid prije svakog izvršavanja
 - **Live run canvas** – Otvorite aktivno izvršavanje unutar kartice i promatrajte kako se izvodi na stvarnom workflow canvasu, čvor po čvor
-- **Dijeljenje s timom** – Dijelite ploče s korisnicima ili timovima s dopuštenjima za čitanje/pisanje; lanci na dijeljenim pločama izvršavaju se s vjerodajnicama vlasnika, tako da suradnici nikada ne trebaju vlastite
+- **Dijeljenje s timom** – Dijelite ploče s korisnicima ili timovima s dopuštenjima za čitanje/pisanje; lanac se izvršava kao korisnik koji ga je pokrenuo, s vlastitim vjerodajnicama i globalnim varijablama, kao u editoru
 - **Vidljivost neuspjeha** – Neuspjele kartice prikazuju indikator povijesti pogrešaka, a naknadna izvršavanja mogu se pauzirati kako bi čekala komentare
 
 Ploča je nativna površina platforme: kartice, workflowi, vjerodajnice i live izvršavanja svi se nalaze na jednom mjestu.

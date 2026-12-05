@@ -15,7 +15,8 @@ Noden **Slack** skickar ett meddelande till en Slack-kanal via en Incoming Webho
 | Parameter | Typ | Beskrivning |
 |-----------|-----|-------------|
 | `credentialId` | UUID | Slack-autentiseringsuppgift (webhook-URL) från [Autentiseringsuppgifter](../tabs/credentials-tab.md) |
-| `message` | expression | Meddelandetext. Stöder [uttryck](../reference/expression-dsl.md). |
+| `message` | expression | Meddelandetext. Stöder [uttryck](../reference/expression-dsl.md). Med Webhook-uppgifter misslyckas noden med ett tomt meddelande, liksom för Bot-åtgärder som kräver ett meddelande. |
+| `slackAllowedUsers` | expression | Vem som får svara på ett godkännande, knappar eller ett formulär: användar-id:n eller e-postadresser (kommaseparerade, ett uttryck eller en lista). Tomt låter vem som helst i kanalen svara; ett uttryck som inte matchar någon gör att steget misslyckas. |
 
 ## Konfiguration
 
@@ -38,7 +39,7 @@ Noden **Slack** skickar ett meddelande till en Slack-kanal via en Incoming Webho
 
 Använd tillsammans med [Error Handler](./error-handler-node.md) för felnotifieringar:
 ```json
-"message": "Error in $errorHandler.errorNode: $errorHandler.error"
+"message": "Error in $errorHandler.error.node_label: $errorHandler.error.message"
 ```
 
 ## Egress-säkerhet

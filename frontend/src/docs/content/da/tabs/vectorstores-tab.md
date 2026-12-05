@@ -18,7 +18,7 @@
 ## Upload af dokumenter
 
 - **Upload files** – Drag and drop or pick several files. A store takes:
-  - **Documents** – PDF, Markdown, text, CSV and JSON
+  - **Documents** – PDF, Word (DOCX), Excel (XLSX), Markdown, text, CSV and JSON
   - **Images** – PNG, JPEG, TIFF, WebP and BMP, read with the same Tesseract OCR as the
     [Converter](../nodes/converter-node.md) node, language detected automatically
   - **Audio** – mp3, wav, ogg, opus (WhatsApp voice notes) and flac, transcribed with the Converter's Whisper model on your
@@ -26,6 +26,8 @@
     (`start_seconds`, `end_seconds`)
   - **Any other plain-text file** – a file such as `notes` or `README` is read as text when
     it is valid UTF-8
+- **Word-dokumenter** – brødteksten læses i rækkefølge: afsnit, tabelrækker, indholdskontrolelementer og tekstbokse. Sporede ændringer tæller som accepterede. Sidehoveder, sidefødder, fodnoter og kommentarer udelades
+- **Excel-projektmapper** – hvert regneark læses. Dets første ikke-tomme række navngiver kolonnerne, og hver række derefter bliver én chunk, `Column: value | Column: value`, som en CSV-række. Hver chunk beholder sit `sheet` og sit `row`-nummer, som Excel viser dem. En kolonne uden navn kaldes ved sit bogstav, og formler læses som den værdi, Excel sidst gemte
 - **Scanned PDFs** – pages without a text layer are read with OCR, up to 200 such pages per file
 - **Background uploads** – audio and PDFs with scanned pages take minutes, so Heym reads them in
   the background. They show at the top of the store's items as *Transcribing* or *Reading scanned
@@ -34,6 +36,8 @@
   one is ready
 - **Håndtering af dubletter** – Vælg at overskrive eller springe over filer med samme navn
 - **Fremskridt** – Uploadstatus vises under indlæsning
+
+Et billede uden læsbar tekst, et Word-dokument eller en Excel-projektmappe uden tekst, en lydfil uden tale og en binær fil af en anden type afvises med en meddelelse.
 
 ## Håndtering af indhold
 
@@ -44,9 +48,28 @@
 
 ## Deling
 
-- Del vektorlagre med andre brugere via e-mail
-- Delte lagre vises med en indikator
-- Tilbagekald deling fra lagrets kortmenu
+Ejeren deler en store med brugere via e-mail eller med et team og vælger en tilladelse for hver deling:
+
+| Tilladelse | Hvad brugeren kan gøre |
+|------------|----------------------|
+| **Read** | Se storen og dens dokumenter, søge i den og bruge den i RAG-`search`-handlinger |
+| **Write** | Alt, hvad Read tillader, plus uploade dokumenter, slette dokumenter og chunks, afvise mislykkede baggrundsuploads og køre RAG-`insert`-, `upsert`- og `delete`-handlinger |
+
+Skift en delings tilladelse i dialogens rullemenu, eller fjern delingen
+Omdøbning, sletning og deling af storen forbliver hos ejeren
+Delinger oprettet før tilladelser fandtes, er **Read**
+En bruger, der når en store via flere delinger, får den stærkeste
+Delte stores viser deres tilladelse på kortet (**Shared · Read** eller **Shared · Write**)
+`POST /api/vector-stores/{id}/shares` og `/team-shares` accepterer `permission` (`read` eller `write`, standard `read`); hvis en eksisterende bruger eller et team postes igen, opdateres dens tilladelse
+
+## Fra Chat og MCP
+
+[Chat](./chat-tab.md), Heym Works Chat, [MCP-værktøjet](./mcp-tab.md) `heym_chat` og [A2A](../reference/a2a.md) behandler dine vector stores som vidensbaser:
+
+- **Stil et spørgsmål** – Når en stores navn eller beskrivelse passer til et spørgsmål, for eksempel "hvad siger vores returpolitik om digitale varer?", søger Chat i den store, før den kører et workflow, og svarer ud fra de matchende chunks med navn på de anvendte dokumenter. Den kan søge i op til fem stores i ét trin og siger det, når ingen af dem dækker spørgsmålet
+- **Vis stores og dokumenter** – Spørg, hvilke vidensbaser du har, eller hvilke dokumenter der er i en; Chat viser hvert dokument med dets chunk-antal
+- **Adgang** – Chat når de stores, du ejer, og dem, der er delt med dig direkte eller via et team, og søger i dem via samme søge-endpoint som Heym Work
+- **Beskrivelser betyder noget** – Hver tur viser Chat navnet og de første 200 tegn af beskrivelsen for op til 50 stores (resten viser den på anmodning), så en kort beskrivelse af, hvad en store indeholder, hjælper den med at vælge den rigtige
 
 ## Brug i workflows
 

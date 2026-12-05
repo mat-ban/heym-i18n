@@ -44,7 +44,7 @@ For at gendanne en tidligere version:
 3. Bekræft handlingen
 4. Det nuværende workflow erstattes med den valgte version; siden genindlæses
 
-Tilbageførsel opretter en ny "nuværende" tilstand - det er muligt at tilbageføre igen, hvis nødvendigt.
+Tilbageførsel er en lagring: den tilstand, den erstatter, bevares som den nyeste version, så du kan tilbageføre til den for at fortryde tilbageførslen. Triggers synkroniseres igen som ved enhver lagring.
 
 ## Ryd historik
 

@@ -1,6 +1,6 @@
 # Jira-node
 
-**Jira**-noden forbinder workflows med Jira REST API'en til automatisering af projekter, sager, kommentarer, vedhæftninger, brugere, notifikationer og overgange. Standardoperationen er **Search Issues**.
+**Jira**-noden forbinder workflows med Jira REST API'en til automatisering af projekter, sager, kommentarer, vedhæftninger, brugere, notifikationer og overgange. En ny Jira-node starter på **Search Issues**; en node uden handling fejler med "Jira node requires an operation".
 
 ## Oversigt
 
@@ -84,7 +84,7 @@ Udtrykskompatible tekstfelter understøtter [udtryk](../reference/expression-dsl
 | Felt | Anvendt af | Noter |
 | --- | --- | --- |
 | `credentialId` | Alle operationer | UUID for legitimationsoplysninger til Jira |
-| `jiraOperation` | Alle operationer | Standardværdi er `searchIssues` |
+| `jiraOperation` | Alle operationer | Påkrævet. Editoren angiver `searchIssues` på en ny node |
 | `jiraProjectKey` | Create Issue | Projektnøgle som f.eks. `ENG` |
 | `jiraIssueKey` | Issue, comment, attachment, notification og transition-operationer | Issuenøgle som f.eks. `ENG-123` eller numerisk issue-ID |
 | `jiraIssueType` | Create Issue | Standardværdi er `Task` |
@@ -159,7 +159,7 @@ Notificer watchers om en issue-opdatering:
 
 - Operation: `notifyIssue`
 - Issue-nøgle eller ID: `ENG-123`
-- Emne: `Issue opdateret`
+- Emne: `Issue updated`
 - Tekstindhold: `$input.text`
 - Modtageres JSON: `{"assignee":true,"watchers":true}`
 ## Output

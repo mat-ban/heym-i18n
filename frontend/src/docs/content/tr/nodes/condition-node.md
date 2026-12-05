@@ -8,7 +8,7 @@
 |----------|-------|
 | Girişler | 1 |
 | Çıkışlar | 2 (true, false) |
-| Çıkış | Girdiyi seçilen dala aktarır |
+| Çıkış | `$nodeLabel.branch` (`"true"` veya `"false"`). Girdi aktarılmaz: önceki bir düğümün alanlarını etiketiyle okuyun, örneğin `$userInput.body.text` |
 
 ## Parametreler
 

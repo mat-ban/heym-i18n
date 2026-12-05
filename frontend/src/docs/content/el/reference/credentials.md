@@ -18,6 +18,7 @@
 | [Codex](../nodes/codex-node.md) | OpenAI Codex + GitHub | Σύνδεση με συνδρομή ChatGPT (OAuth) ή ένα Codex access token για τον runner, συν ένα GitHub PAT για λειτουργίες αποθετηρίου |
 | [OpenCode Go](../nodes/opencode-go-node.md) | OpenCode Go + GitHub | Ένα API key πύλης OpenCode Go (προαιρετικό base URL) για τον runner, συν ένα GitHub PAT για λειτουργίες αποθετηρίου |
 | [Agent](../nodes/agent-node.md), [HTTP](../nodes/http-node.md), [GitHub](../nodes/github-node.md) | GitHub | GitHub personal access token (PAT) για κλήσεις GitHub API, λειτουργίες του κόμβου GitHub και ενσωματώσεις MCP |
+| [Agent](../nodes/agent-node.md), [MCP Call](../nodes/mcp-call-node.md) | MCP OAuth Login | Δημιουργείται από το **OAuth Login** για έναν απομακρυσμένο διακομιστή MCP. Ονομάζεται `{agent} - {mcp}` σε έναν agent ή `{mcp} - login` στο MCP Call. Δεν δημιουργείται χειροκίνητα, κοινοποιείται όπως κάθε άλλο credential και δεν είναι διαθέσιμο ως `$credentials`. |
 | [Jira](../nodes/jira-node.md) | Jira | Cloud email/API token, Data Center username/password ή personal access token, base URL του ιστότοπου Jira, λειτουργία ανάπτυξης και προαιρετική έκδοση REST API |
 | [Linear](../nodes/linear-node.md) | Linear | Personal API key ή OAuth2 για ομάδες, έργα, ζητήματα και σχόλια |
 | [HTTP](../nodes/http-node.md) | Bearer, Header | Έλεγχος ταυτότητας για αιτήματα |
@@ -27,12 +28,15 @@
 | [RAG](../nodes/rag-node.md) | RAG: Qdrant + OpenAI, RAG: Psql + OpenAI, RAG: Custom Embeddings | Σύνδεση διανυσματικού χώρου αποθήκευσης (εξωτερικό Qdrant ή το δικό του Postgres του Heym μέσω pgvector), με OpenAI ή οποιοδήποτε συμβατό με OpenAI endpoint embeddings |
 | [Slack](../nodes/slack-node.md) | Slack | Webhook ή API token |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | IMAP | Σύνδεση εισερχόμενου γραμματοκιβωτίου |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md) | Gmail (OAuth2) | Client ID + Client Secret + συγκατάθεση OAuth2 |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md), [Outlook Send](../nodes/outlook-send-node.md) | Outlook Mail (OAuth2) | ID εφαρμογής (client) + Client Secret + Tenant + συγκατάθεση OAuth2 (`Mail.Send` για αποστολή) ή [σύνδεση Exchange Server](./integrations.md#exchange-server-on-premises): email, `DOMAIN\user` και κωδικός πρόσβασης |
 | [Send Email](../nodes/send-email-node.md) | SMTP | Διακομιστής αλληλογραφίας |
 | [Redis](../nodes/redis-node.md) | Redis | Σύνδεση |
 | [Grist](../nodes/grist-node.md) | Grist | API key + URL διακομιστή |
 | [Google Sheets](../nodes/google-sheets-node.md) | Google Sheets (OAuth2) | Client ID + Client Secret + συγκατάθεση OAuth2 |
 | [Google Drive](../nodes/google-drive-node.md) | Google Drive (OAuth2) | Client ID + Client Secret + συγκατάθεση OAuth2 |
 | [Google Meet](../nodes/google-meet-node.md) | `google_meet` | OAuth2 (`client_id`, `client_secret`) |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Outlook Calendar (OAuth2) | Σύνδεση Exchange Server (email, `DOMAIN\user`, κωδικός πρόσβασης) ή ID εφαρμογής (client) + Client Secret + Tenant + συγκατάθεση OAuth2 |
 | [BigQuery](../nodes/bigquery-node.md) | BigQuery (OAuth2) | Client ID + Client Secret + συγκατάθεση OAuth2 |
 | [Supabase](../nodes/supabase-node.md) | Supabase | URL έργου + API key (+ προαιρετικό προεπιλεγμένο schema) |
 | [ClickHouse](../nodes/clickhouse-node.md) | ClickHouse | Host + port + username/password + database (+ secure) |

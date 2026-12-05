@@ -8,7 +8,7 @@ Node **IMAP Trigger** thăm dò hộp thư đến theo một khoảng thời gia
 |----------|-------|
 | Đầu vào | 0 |
 | Đầu ra | 1 |
-| Đầu ra | `$nodeLabel.email`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Đầu ra | `$nodeLabel.email`, `$nodeLabel.attachments`, `$nodeLabel.file_ids`, `$nodeLabel.triggered_at` |
 
 ## Tham số
 
@@ -16,7 +16,7 @@ Node **IMAP Trigger** thăm dò hộp thư đến theo một khoảng thời gia
 |-----------|------|-------------|
 | `credentialId` | UUID | Thông tin xác thực `imap` chứa server, login, mailbox và cài đặt SSL |
 | `pollIntervalMinutes` | Integer | Tần suất Heym kiểm tra hộp thư để tìm email mới |
-| `imapDownloadAttachments` | Boolean | **Download attachments to Drive**. Saves each attachment to the workflow owner's Heym Drive during the run. Off by default |
+| `imapDownloadAttachments` | Boolean | **Download attachments to Drive**. Lưu mọi tệp đính kèm vào Heym Drive của chủ sở hữu workflow trong quá trình chạy. Mặc định tắt |
 
 ## Hướng dẫn thiết lập
 
@@ -39,12 +39,14 @@ Node **IMAP Trigger** thăm dò hộp thư đến theo một khoảng thời gia
 2. Chọn node để mở bảng Properties
 3. Chọn thông tin xác thực `imap` của bạn
 4. Đặt **Poll Interval (Minutes)** với giá trị số nguyên như `1`, `5` hoặc `15`
+5. Bật **Download attachments to Drive** khi một node phía sau cần chính các tệp đính kèm, không chỉ tên của chúng
 
 ## Ngữ nghĩa trigger
 
 - Lần thăm dò đầu tiên thiết lập đường cơ sở cho nội dung hộp thư hiện tại và **không** phát lại email cũ hơn.
 - Các lần thăm dò sau đó kích hoạt một lần cho mỗi thư có IMAP UID mới hơn con trỏ đã lưu.
 - Nếu `UIDVALIDITY` của hộp thư thay đổi, Heym đặt lại con trỏ và thiết lập lại đường cơ sở để tránh xử lý trùng lặp.
+- Trỏ trigger đến một hộp thư khác (credential, host, username hoặc folder) sẽ thiết lập baseline mới để các email hiện có trong hộp thư đó không được chạy.
 - Mỗi email mới khởi chạy một lần thực thi workflow riêng biệt với `trigger_source = "imap"`.
 
 ## Trường đầu ra
@@ -63,13 +65,37 @@ Sau khi node kích hoạt, các node hạ nguồn có thể truy cập:
 | `$nodeLabel.email.text` | Nội dung văn bản thuần |
 | `$nodeLabel.email.html` | Nội dung HTML |
 | `$nodeLabel.email.attachments` | Mảng metadata tệp đính kèm (`filename`, `content_type`, `size_bytes`) |
-| `$nodeLabel.attachments` | Array of Drive file objects for downloaded attachments (`id`, `filename`, `content_type`, `size_bytes`) |
-| `$nodeLabel.file_ids` | Array of Drive file UUIDs, ready to pass into an Agent or Code node |
 | `$nodeLabel.email.headers` | Đối tượng header đã giải mã |
 | `$nodeLabel.email.uid` | IMAP UID để khử trùng lặp hoặc ghi log |
-| `$nodeLabel.triggered_by` | Nhãn nguồn trigger (`"imap"`) |
-| `$nodeLabel.trigger_node_id` | ID node trên canvas đã phát hiện email |
+| `$nodeLabel.attachments` | Một mục cho mỗi tệp đính kèm, theo thứ tự email (xem bên dưới) |
+| `$nodeLabel.file_ids` | ID tệp Drive của các tệp đính kèm đã lưu; `[]` khi công tắc tắt |
 | `$nodeLabel.triggered_at` | Dấu thời gian ISO cho lần thực thi workflow |
+
+## Tệp đính kèm trong Heym Drive
+
+Khi bật **Download attachments to Drive**, mỗi tệp đính kèm được lưu vào [Drive](../tabs/drive-tab.md) của chủ sở hữu workflow, với IMAP Trigger là nguồn. Mỗi mục trong `$nodeLabel.attachments` có:
+
+| Trường | Mô tả |
+|-------|-------------|
+| `id` | ID tệp Drive, hoặc `null` khi tệp không được lưu |
+| `filename` | Tên tệp của tệp đính kèm |
+| `content_type` | Loại MIME, ví dụ `application/pdf` |
+| `size_bytes` | Kích thước tính bằng byte |
+| `download_url` | Liên kết tải xuống từ Drive, hoặc `null` khi tệp không được lưu |
+| `skipped_reason` | `null` với tệp đã lưu, ngược lại là `too_large`, `too_many` hoặc `unavailable` |
+
+`$nodeLabel.file_ids` có cùng dạng với `file_ids` của node Slack. Đặt chúng vào tin nhắn người dùng của node [Agent](./agent-node.md) và agent sẽ mở tệp bằng phân tích tệp, hoặc chuyển chúng cho node [Converter](./converter-node.md) hoặc [Drive](./drive-node.md).
+
+Khi công tắc tắt, `$nodeLabel.attachments` chứa cùng siêu dữ liệu như `$nodeLabel.email.attachments` (`filename`, `content_type`, `size_bytes`), vì vậy các biểu thức đọc `attachments` hoạt động ở cả hai chế độ. `email.attachments` không bao giờ thay đổi.
+
+**Giới hạn:**
+
+- Tệp đính kèm lớn hơn giới hạn kích thước tệp của Drive bị bỏ qua với `too_large`; các tệp còn lại vẫn được lưu.
+- Lưu tối đa 10 tệp đính kèm mỗi email. Phần còn lại được liệt kê với `too_many`.
+- Heym lấy lại email khi quá trình chạy bắt đầu. Nếu email đã bị xóa hoặc di chuyển, hoặc hộp thư đã được xây dựng lại (`UIDVALIDITY` thay đổi), không có gì được lưu và mỗi mục là `unavailable`. Quá trình chạy tiếp tục với nội dung văn bản của email.
+- Lỗi lưu trữ, chẳng hạn đĩa đầy, khiến bước bị lỗi và không để lại tệp dở dang.
+- Email vẫn ở trạng thái chưa đọc: Heym chỉ mở hộp thư để đọc.
+- Các lần chạy này vẫn ở [phiên bản chính](../reference/cluster.md), nơi lưu các tệp Drive.
 
 ## Workflow ví dụ
 
@@ -83,11 +109,22 @@ imapTrigger → llm → condition → slack / sendEmail
 - Tin nhắn người dùng **LLM**: `"Summarize this email from $supportInbox.email.from: $supportInbox.email.text"`
 - **Condition**: `$supportInbox.email.subject.lower().contains("urgent")`
 
+**Hộp thư hóa đơn → đọc PDF → ghi lại**
+
+```
+imapTrigger (Download attachments to Drive) → agent → dataTable
+```
+
+- Nhãn **IMAP Trigger**: `invoiceInbox`, bật **Download attachments to Drive**
+- Tin nhắn người dùng **Agent**: `"Extract vendor, total and due date from these invoices: $invoiceInbox.file_ids"`
+- **DataTable** chèn một hàng cho mỗi hóa đơn
+
 ## Lưu ý
 
-- Nhiều nhà cung cấp yêu cầu **app password** để truy cập IMAP thay vì mật khẩu tài khoản chính của bạn.
-- Nội dung tệp đính kèm không được đưa vào đầu vào workflow; chỉ metadata tệp đính kèm được bao gồm.
-- Sử dụng [Send Email](./send-email-node.md), [Telegram](./telegram-node.md), [Slack](./slack-node.md) hoặc [DataTable](./datatable-node.md) ở hạ nguồn để định tuyến hoặc ghi log email mới.
+- Nhiều nhà cung cấp yêu cầu **mật khẩu ứng dụng** cho quyền truy cập IMAP thay vì mật khẩu của tài khoản chính.
+- Nội dung tệp đính kèm không bao giờ đi vào đầu vào của workflow hay lịch sử chạy; chỉ có siêu dữ liệu. Bật **Download attachments to Drive** để làm việc với chính các tệp.
+- Hình ảnh nội tuyến có tên tệp, như logo chữ ký, được tính là tệp đính kèm.
+- Dùng [Send Email](./send-email-node.md), [Telegram](./telegram-node.md), [Slack](./slack-node.md) hoặc [DataTable](./datatable-node.md) ở phía sau để định tuyến hoặc ghi lại email mới.
 
 ## Liên quan
 

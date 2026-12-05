@@ -8,7 +8,7 @@ Heym의 모든 기능을 포괄적으로 개괄합니다. 각 섹션에서는 �
 
 ### [소개](../getting-started/introduction.md)
 
-Heym은 프로덕션 환경에서 AI 에이전트를 실행하고 관리하기 위한 인프라입니다. 시각적 캔버스에서 에이전트 시스템을 구축하고 자신 있게 실행할 수 있습니다. 에이전트를 오케스트레이션하고, 비즈니스 프로세스를 자동화하며, 모든 실행을 검사하고, 자체 인프라에서 인간이 제어권을 유지하도록 합니다. 시각적 Workflow, AI 기반 노드([LLM](../nodes/llm-node.md), [Agent Node](../nodes/agent-node.md), [Qdrant RAG](../nodes/rag-node.md)), [AI Assistant](./ai-assistant.md), 통합([HTTP](../nodes/http-node.md), [GitHub](../nodes/github-node.md), [Jira](../nodes/jira-node.md), [Notion](../nodes/notion-node.md), [WebSocket Send](../nodes/websocket-send-node.md), [Telegram](../nodes/telegram-node.md), [Slack](../nodes/slack-node.md), 인바운드 [IMAP Trigger](../nodes/imap-trigger-node.md) 이메일, 아웃바운드 [Send Email](../nodes/send-email-node.md)), [Cron](../nodes/cron-node.md)을 통한 스케줄링, 그리고 최종 사용자를 위한 [Portal](./portal.md) 채팅 포털을 지원합니다.
+Heym은 프로덕션 환경에서 AI 에이전트를 실행하고 관리하기 위한 인프라입니다. 시각적 캔버스에서 에이전트 시스템을 구축하고 자신 있게 실행할 수 있습니다. 에이전트를 오케스트레이션하고, 비즈니스 프로세스를 자동화하며, 모든 실행을 검사하고, 자체 인프라에서 인간이 제어권을 유지하도록 합니다. 시각적 Workflow, AI 기반 노드([LLM](../nodes/llm-node.md), [Agent Node](../nodes/agent-node.md), [Qdrant RAG](../nodes/rag-node.md)), [AI Assistant](./ai-assistant.md), 통합([HTTP](../nodes/http-node.md), [GitHub](../nodes/github-node.md), [Jira](../nodes/jira-node.md), [Notion](../nodes/notion-node.md), [WebSocket Send](../nodes/websocket-send-node.md), [Telegram](../nodes/telegram-node.md), [Slack](../nodes/slack-node.md), 인바운드 [IMAP Trigger](../nodes/imap-trigger-node.md), [Gmail Trigger](../nodes/gmail-trigger-node.md) 및 [Outlook Trigger](../nodes/outlook-trigger-node.md) 이메일, 아웃바운드 [Send Email](../nodes/send-email-node.md), [Gmail Send](../nodes/gmail-send-node.md) 및 [Outlook Send](../nodes/outlook-send-node.md)), [Cron](../nodes/cron-node.md)을 통한 스케줄링, 그리고 최종 사용자를 위한 [Portal](./portal.md) 채팅 포털을 지원합니다.
 
 [핵심 개념](../getting-started/core-concepts.md), [노드 유형](./node-types.md), [서드파티 통합](./integrations.md)도 참조하십시오.
 
@@ -26,7 +26,7 @@ Heym을 선택하는 이유에서는 에이전트 생명주기(구축, 오케스
 
 ### [핵심 개념](../getting-started/core-concepts.md)
 
-Workflow는 엣지로 연결된 노드의 방향성 그래프이며, 실행은 Trigger 노드([Input](../nodes/input-node.md), [Cron](../nodes/cron-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [Discord Trigger](../nodes/discord-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Heym Trigger](../nodes/heym-trigger-node.md), [WebSocket Trigger](../nodes/websocket-trigger-node.md))에서 처리 노드를 거쳐 [Output](../nodes/output-node.md) 노드로 흐릅니다. 각 노드는 유형, 데이터(구성), 입력/출력을 가지며, 엣지는 데이터 흐름을 정의합니다. 노드는 `$nodeLabel.field`와 같은 [Expression DSL](./expression-dsl.md) 표현식을 통해 업스트림 데이터를 참조하며, 독립적인 노드는 자동으로 [병렬](./parallel-execution.md)로 실행됩니다.
+Workflow는 엣지로 연결된 노드의 방향성 그래프이며, 실행은 Trigger 노드([Input](../nodes/input-node.md), [Cron](../nodes/cron-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [Discord Trigger](../nodes/discord-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Gmail Trigger](../nodes/gmail-trigger-node.md), [Outlook Trigger](../nodes/outlook-trigger-node.md), [Heym Trigger](../nodes/heym-trigger-node.md), [WebSocket Trigger](../nodes/websocket-trigger-node.md))에서 처리 노드를 거쳐 [Output](../nodes/output-node.md) 노드로 흐릅니다. 각 노드는 유형, 데이터(구성), 입력/출력을 가지며, 엣지는 데이터 흐름을 정의합니다. 노드는 `$nodeLabel.field`와 같은 [Expression DSL](./expression-dsl.md) 표현식을 통해 업스트림 데이터를 참조하며, 독립적인 노드는 자동으로 [병렬](./parallel-execution.md)로 실행됩니다.
 
 [Trigger](./triggers.md), [병렬 실행](./parallel-execution.md), [Workflow 구조](./workflow-structure.md)도 참조하십시오.
 
@@ -65,6 +65,14 @@ IMAP Trigger 노드는 설정 가능한 분 단위 간격으로 수신함을 폴
 
 수신 분류 및 응답 Workflow를 위해 [Send Email](../nodes/send-email-node.md), [LLM](../nodes/llm-node.md), [Slack](../nodes/slack-node.md)과 조합됩니다.
 
+#### [Gmail Trigger](../nodes/gmail-trigger-node.md)
+
+Gmail Trigger 노드는 Google OAuth credential을 사용하여 Gmail API를 통해 Gmail 또는 Google Workspace 메일함을 감시하고, 새 이메일마다 Workflow를 시작합니다. 출력은 IMAP Trigger와 동일한 `email`에 Gmail 메시지 id, 스레드 id, 레이블을 더한 것입니다. 받은 편지함, 받은 편지함 탭 중 하나(Primary, Social, Promotions, Updates, Forums), Important, Starred, Sent, 수신한 모든 메일 또는 레이블을 감시할 수 있습니다. 선택한 별칭(Send mail as, 플러스 주소, Workspace 별칭)으로 전송된 이메일로 실행을 제한할 수 있으며, 실행이 시작되면 이메일을 읽음으로 표시하거나, 보관하거나, 휴지통으로 이동할 수 있습니다. **Download attachments to Drive**는 IMAP Trigger와 동일하게 작동합니다. Gmail 지원 트리아지, 레이블 기반 인보이스 수집, 받은 편지함 제로 자동화에 사용하십시오. 동일한 계정에서 답장하려면 [Gmail Send](../nodes/gmail-send-node.md)를 사용하십시오.
+
+#### [Outlook Trigger](../nodes/outlook-trigger-node.md)
+
+Outlook Trigger 노드는 Microsoft OAuth credential을 사용하여 Microsoft Graph를 통해 Outlook.com 또는 Microsoft 365 메일함을 감시하고, 새 이메일마다 Workflow를 시작합니다. 출력은 IMAP Trigger와 동일한 `email`에 Outlook 메시지 id, 대화 id, 폴더, 카테고리, 플래그를 더한 것입니다. 받은 편지함, Focused 또는 Other, 중요도 높은 메일, Sent Items, 수신한 모든 메일 또는 하나의 메일 폴더를 감시할 수 있습니다. **Flagged email only**는 이메일에 플래그를 지정할 때 실행을 시작하며, 오래된 이메일도 포함됩니다. 선택한 별칭으로 전송된 이메일로 실행을 제한할 수 있으며, 실행이 시작되면 이메일을 읽음으로 표시하거나, Archive로 이동하거나, Deleted Items로 이동할 수 있습니다. **Download attachments to Drive**는 IMAP Trigger와 동일하게 작동합니다. Microsoft 365 지원 트리아지, 폴더 기반 인보이스 수집, 플래그-투-태스크 후속 작업에 사용하십시오. 동일한 메일함에서 답장하려면 [Outlook Send](../nodes/outlook-send-node.md)를 사용하십시오.
+
 #### [Heym Trigger](../nodes/heym-trigger-node.md)
 
 Heym Trigger 노드는 Heym 자체가 플랫폼 이벤트를 발행할 때 Workflow를 시작합니다: `heym.started`, `workflow.created`, `workflow.updated`, `workflow.deleted`. 전달은 배치 방식으로 이루어지며, 하나의 5초 디스패치 윈도우 내에 발행된 모든 이벤트는 단일 실행에서 `$nodeLabel.events`로 도착하며 항상 배열입니다. 각 이벤트는 고유한 데이터베이스 제약 조건을 통해 클레임되므로, 실행 중인 worker, container, machine 수에 관계없이 구독 노드당 정확히 한 번만 발생합니다. Workflow 변경 감사 추적, 배포 공지, 인스턴스 상태 요약에 사용하십시오.
@@ -73,7 +81,9 @@ Heym Trigger 노드는 Heym 자체가 플랫폼 이벤트를 발행할 때 Workf
 
 #### [Heym](../nodes/heym-node.md)
 
-Heym 노드는 세 가지 작업을 통해 Heym 자체 데이터를 읽습니다: `listWorkflows`는 소유자가 접근할 수 있는 모든 Workflow를 노드 수 및 타임스탬프와 함께 반환하고, `getWorkflow`는 하나의 Workflow의 노드 및 엣지 구조를 반환하며, `getExecutionHistory`는 실행 이력 항목을 최신순으로 반환하며 선택적 status, time-window, limit 필터와 status별로 그룹화된 합계를 함께 제공합니다. 결과는 노드가 위치한 Workflow의 소유자로 범위가 지정되므로, cron, portal, 또는 이벤트로 시작된 실행도 수동 실행과 동일한 데이터를 반환합니다. `getWorkflow`는 전체 노드 구성을 반환하므로, 하드코딩된 키나 Token에 대해 Workflow를 감사하는 것이 가능합니다. 이는 Workflow 소유자가 편집기에서 이미 열 수 없는 어떤 것도 노출하지 않습니다. Credential은 필요하지 않습니다.
+Heym 노드는 세 가지 작업을 통해 Workflow 데이터를 읽습니다: `listWorkflows`는 실행 사용자가 접근할 수 있는 모든 Workflow를 노드 수 및 타임스탬프와 함께 반환하고, `getWorkflow`는 하나의 Workflow의 노드 및 엣지 구조를 반환하며, `getExecutionHistory`는 실행 이력 항목을 최신순으로 반환하며 선택적 status, time-window, limit 필터와 status별로 그룹화된 합계를 함께 제공합니다. 결과는 해당 실행이 속한 사용자로 범위가 지정되며, 이는 그 실행의 credential이 확인되는 것과 동일한 사용자입니다. 캔버스, API, Chat 또는 MCP에서 실행한 사람은 자신의 접근 범위로 읽고, Cron, portal, 이벤트 또는 기타 Trigger로 시작된 실행은 Workflow 소유자의 접근 범위로 읽습니다. **Write** 공동 작업자는 이러한 Trigger를 추가할 수 있으므로, 소유자가 접근할 수 있는 범위에 도달해서는 안 되는 사람에게는 **Read**를 공유하십시오. `getWorkflow`는 전체 노드 구성을 반환하므로, 하드코딩된 키나 Token에 대해 Workflow를 감사할 수 있습니다. 실행 사용자가 편집기에서 이미 열 수 없는 어떤 것도 노출하지 않습니다. Credential은 필요하지 않습니다. 보드 작업 `getBoard`, `getBoardColumn`, `getBoardCardId`는 보드 권한으로 칸반 보드를 읽습니다. **Send Chat Message**(`sendChatMessage`)는 Chat 탭, MCP `heym_chat`, A2A와 동일한 어시스턴트인 Heym Chat에 메시지를 전송하며, 실행 사용자의 Chat 기본 모델을 사용합니다. 즉, Workflow를 실행한 사람 또는 Cron 등 Trigger로 시작된 실행에서는 Workflow 소유자입니다. 세 가지 스위치로 제어합니다: **Don't save chat history**는 임시 대화에서 턴을 실행하고 해당 대화는 완료 후 삭제됩니다. **Continue a conversation**은 ID로 지정한 대화에 기록하며 해당 대화가 없으면 실패합니다. **Don't wait for the reply**는 턴이 백그라운드에서 완료되는 동안 Workflow가 계속 진행되도록 합니다. 답변을 기다리고 채팅 기록을 저장하는 동안 노드에는 두 개의 출력이 있습니다: 턴이 완료되면 OUT, 어시스턴트가 명확화 질문을 하거나 credential 양식을 열면 QUESTION입니다. 기다리지 않거나 기록을 저장하지 않으면 OUT만 있습니다.
+
+동일한 노드는 보드와 해당 열을 읽고, 열의 카드를 나열하며, UUID로 카드를 조회할 수 있습니다. 카드 읽기에는 보드 권한이 사용됩니다. 각 카드에는 [Board 탭](../tabs/board-tab.md#card-details)에서 세부 정보를 여는 경로가 포함됩니다.
 
 #### [WebSocket Trigger](../nodes/websocket-trigger-node.md)
 
@@ -106,7 +116,7 @@ RabbitMQ 노드는 RabbitMQ 큐 및 익스체인지와 메시지를 주고받습
 
 #### [Error Handler](../nodes/error-handler-node.md)
 
-Error Handler 노드는 Workflow 내의 어떤 노드든 실패할 때 자동으로 실행됩니다. 들어오는 엣지가 필요하지 않으며, 엔진에 의해 트리거됩니다. 출력에는 오류 메시지, 실패한 노드 레이블, 노드 유형, 타임스탬프가 포함됩니다. 이를 사용하여 [Slack](../nodes/slack-node.md), [Telegram](../nodes/telegram-node.md), 또는 [Send Email](../nodes/send-email-node.md)을 통해 알림을 보내거나, 오류를 로깅하거나, 사용자 정의 오류 응답을 반환하십시오.
+Error Handler 노드는 Workflow 내의 어떤 노드든 실패할 때 자동으로 실행됩니다. 들어오는 엣지가 필요하지 않으며, 엔진에 의해 트리거됩니다. 출력은 메시지, 실패한 노드의 레이블, 유형, id(`$errorHandler.error.message`, `.error.node_label`, `.error.node_type`, `.error.node_id`)를 포함하는 `error`와, 노드의 `message` 필드를 렌더링한 `message`입니다(캔버스 노드에서는 `$error.message`가 미리 채워집니다). 이를 사용하여 [Slack](../nodes/slack-node.md), [Telegram](../nodes/telegram-node.md), 또는 [Send Email](../nodes/send-email-node.md)을 통해 알림을 보내거나, 오류를 로깅하거나, 사용자 정의 오류 응답을 반환하십시오.
 
 캔버스에서 오류를 처리하는 대신, Workflow가 실패를 별도의 Workflow에 위임할 수도 있습니다 — [Error Workflow](#error-workflow)를 참조하십시오. 캔버스에 이미 Error Handler 노드가 포함되어 있으면 오류 Workflow는 **호출되지 않습니다**(로컬 핸들러가 우선합니다).
 
@@ -162,7 +172,7 @@ RAG / Vector Store 노드는 검색 증강 생성(retrieval-augmented generation
 
 #### [MCP Call Node](../nodes/mcp-call-node.md)
 
-MCP Call 노드는 LLM이 어떤 도구를 호출할지 결정하지 않고 특정 [MCP](../tabs/mcp-tab.md) 도구를 직접 호출합니다. 설계 시점에 실행할 도구를 정확히 알고 있을 때 — Workflow에서 결정론적이고 단일 단계인 MCP 도구 실행이 필요할 때 사용하십시오. 연결(SSE, Streamable HTTP 또는 stdio, [Agent Node](../nodes/agent-node.md) MCP 연결과 동일한 필드)을 구성하고 **Fetch Tools**를 클릭하여 드롭다운을 채우고, 도구를 선택한 후 도구의 입력 스키마에서 자동 렌더링된 인수 필드를 채우십시오. 각 인수는 정적 값 또는 `$userInput.body.text`와 같은 [DSL expression](./expression-dsl.md)을 허용합니다. 결과는 `$nodeLabel.result`로 사용할 수 있습니다(파싱 가능하면 JSON 객체, 그렇지 않으면 문자열). MCP Call 노드는 캔버스 도구로 [Agent Node](../nodes/agent-node.md)에 연결할 수 없습니다.
+MCP Call 노드는 LLM이 어떤 도구를 호출할지 결정하지 않고 특정 [MCP](../tabs/mcp-tab.md) 도구를 직접 호출합니다. 설계 시점에 실행할 도구를 정확히 알고 있을 때 — Workflow에서 결정론적이고 단일 단계인 MCP 도구 실행이 필요할 때 사용하십시오. 연결(SSE, Streamable HTTP 또는 stdio, [Agent Node](../nodes/agent-node.md) MCP 연결과 동일한 필드)을 구성하고 **Fetch Tools**를 클릭하여 드롭다운을 채우고, 도구를 선택한 후 도구의 입력 스키마에서 자동 렌더링된 인수 필드를 채우십시오. SSE 및 Streamable HTTP에는 서버가 대화형 로그인을 요구할 때 **Fetch Tools** 옆에 **OAuth Login**도 있습니다. 로그인은 credential로 저장되며 다른 credential과 마찬가지로 공유할 수 있습니다. 각 인수는 정적 값 또는 `$userInput.body.text`와 같은 [DSL expression](./expression-dsl.md)을 허용합니다. 결과는 `$nodeLabel.result`로 사용할 수 있습니다(파싱 가능하면 JSON 객체, 그렇지 않으면 문자열). MCP Call 노드는 캔버스 도구로 [Agent Node](../nodes/agent-node.md)에 연결할 수 없습니다.
 
 [Agent Node](../nodes/agent-node.md), [MCP](../tabs/mcp-tab.md), [Expression DSL](./expression-dsl.md)도 참조하십시오.
 
@@ -170,13 +180,13 @@ MCP Call 노드는 LLM이 어떤 도구를 호출할지 결정하지 않고 특�
 
 #### [Condition](../nodes/condition-node.md)
 
-Condition 노드는 if/else 표현식을 기반으로 Workflow를 분기합니다. 두 개의 출력 핸들이 있습니다. 하나는 조건이 truthy일 때, 다른 하나는 falsy일 때입니다. 조건 표현식에 [Expression DSL](./expression-dsl.md)의 비교 및 논리 연산자를 사용하십시오. 노드는 선택된 분기로 입력을 통과시킵니다.
+Condition 노드는 if/else 표현식을 기반으로 Workflow를 분기합니다. 두 개의 출력 핸들이 있습니다. 하나는 조건이 truthy일 때, 다른 하나는 falsy일 때입니다. 조건 표현식에 [Expression DSL](./expression-dsl.md)의 비교 및 논리 연산자를 사용하십시오. 노드는 자신의 `branch`만 출력합니다. 이전 노드의 필드는 해당 레이블로 참조하십시오.
 
 [Switch](../nodes/switch-node.md), [Throw Error](../nodes/throw-error-node.md), [Expression DSL](./expression-dsl.md)도 참조하십시오.
 
 #### [Switch](../nodes/switch-node.md)
 
-Switch 노드는 값을 case와 일치시켜 실행을 서로 다른 경로로 라우팅합니다. 평가할 표현식과 case 값 목록을 구성하십시오. 각 case는 소스 핸들을 가지며, 일치하지 않는 값에는 default 핸들이 사용됩니다. 입력은 일치된 분기로 통과됩니다.
+Switch 노드는 값을 case와 일치시켜 실행을 서로 다른 경로로 라우팅합니다. 평가할 표현식과 case 값 목록을 구성하십시오. 각 case는 소스 핸들을 가지며, 일치하지 않는 값에는 default 핸들이 사용됩니다. 노드는 자신의 `branch`와 표현식이 평가한 값인 `value`를 출력합니다(`default`에서는 어떤 case와도 일치하지 않았음을 의미합니다). 이전 노드의 필드는 해당 레이블로 참조하십시오.
 
 이진 분기에는 [Condition](../nodes/condition-node.md)을, 라우팅된 경로를 다시 합치려면 [Merge](../nodes/merge-node.md)를 사용하십시오. 일치 규칙은 [Expression DSL](./expression-dsl.md)에서 다룹니다.
 
@@ -256,6 +266,14 @@ Discord 노드는 Incoming Webhook을 통해 Discord 채널로 메시지를 전�
 
 Send Email 노드는 SMTP를 통해 이메일을 전송합니다. SMTP [credential](./credentials.md)과 수신자, 제목 및 본문에 대한 [Expression DSL](./expression-dsl.md) 표현식을 구성하십시오. 알림, 경고 및 트랜잭션 이메일에 사용합니다. 출력에는 status, to 및 subject가 포함됩니다.
 
+#### [Gmail Send](../nodes/gmail-send-node.md)
+
+Gmail Send 노드는 Gmail 또는 Google Workspace 계정에서 Gmail API를 통해 이메일을 전송합니다. Gmail Trigger와 동일한 `gmail` credential을 사용하며 앱 비밀번호가 필요하지 않습니다. Send Email의 모든 필드(To, Cc, Bcc, Subject, 일반 텍스트 대체를 포함한 HTML 또는 텍스트 Body, Drive 첨부 파일)와 함께, 계정의 'Send mail as' 주소 중 하나를 선택하는 선택적 **From**이 있습니다. 계정이 해당 주소로 보낼 수 없으면 대체되지 않고 노드가 실패합니다. 전송된 이메일은 계정의 Sent mail에 저장되며, 출력에는 발신 주소와 Gmail의 메시지 및 스레드 id가 추가됩니다.
+
+#### [Outlook Send](../nodes/outlook-send-node.md)
+
+Outlook Send 노드는 Outlook.com 또는 Microsoft 365 메일함에서 Microsoft Graph를 통해 이메일을 전송하며, Outlook Trigger와 동일한 `outlook` credential을 사용합니다. Send Email의 모든 필드와 함께, 계정이 발신자로 사용할 수 있는 별칭 또는 공유 메일함을 지정하는 선택적 **From**이 있습니다. 3 MB 이상의 첨부 파일은 분할 업로드되며, 전송된 이메일은 Sent Items에 저장됩니다. 전송에는 `Mail.Send` 권한이 필요합니다. 이 노드 이전에 연결된 Outlook credential은 한 번 다시 연결해야 하며, 노드는 이를 credential 아래에 표시합니다.
+
 [IMAP Trigger](../nodes/imap-trigger-node.md)는 수신 메일을 처리하여 Send Email을 보완합니다. 이 둘을 함께 사용하면 Workflow가 공유 받은 편지함에서 수신 이메일을 읽고, AI 노드로 요약 또는 분류한 후, 후속 또는 에스컬레이션 메시지를 전송할 수 있습니다. [Telegram Trigger](../nodes/telegram-trigger-node.md)와 [Telegram 노드](../nodes/telegram-node.md)는 봇 기반 채팅 Workflow에 대해 동일한 수신/발신 패턴을 제공합니다.
 
 양방향 알림 흐름의 경우 [LLM](../nodes/llm-node.md), [Agent Node](../nodes/agent-node.md) 및 [Third-Party Integrations](./integrations.md)와도 잘 조합됩니다.
@@ -271,6 +289,12 @@ Redis 노드는 Redis 작업(set, get, hasKey, deleteKey)을 수행합니다. �
 Grist 노드는 Grist 스프레드시트의 데이터를 읽고, 쓰고, 관리합니다. 작업에는 getRecord, getRecords, createRecord, updateRecord, deleteRecord, listTables 및 listColumns가 포함됩니다. 문서 ID, 테이블 ID를 제공하고, create/update의 경우 열 ID를 사용하여 레코드 데이터를 제공하십시오. CRUD, 일괄 업데이트 및 스프레드시트 자동화에 사용합니다.
 
 [Google Sheets](../nodes/google-sheets-node.md), [DataTable](../nodes/datatable-node.md) 및 [Third-Party Integrations](./integrations.md)도 참조하십시오.
+
+#### [Outlook Calendar](../nodes/outlook-calendar-node.md)
+
+[Outlook Calendar 노드](../nodes/outlook-calendar-node.md)는 Outlook.com 및 Microsoft 365 직장 또는 학교 캘린더에 대해 Microsoft Graph를 통해 동일한 작업을 수행합니다. 사용 가능한 시간을 읽고 Microsoft Teams 링크가 포함된 이벤트를 생성, 업데이트 또는 삭제합니다. Microsoft 로그인으로 **Outlook Calendar (OAuth2)** credential을 연결하십시오. 이는 Outlook Mail과 별개의 credential이며 동일한 Entra 앱을 사용할 수 있습니다. 캘린더 필드에는 `primary`, 캘린더 이름 중 하나 또는 캘린더 ID를 지정하며, 읽기의 경우 다른 사람의 이메일 주소를 지정할 수 있고 Outlook의 Scheduling Assistant와 같은 방식으로 해당 사람의 무료/바쁜 시간을 읽습니다. Busy, Tentative, Away 이벤트는 시간을 차단하고 Free와 Working elsewhere는 차단하지 않습니다. 읽기는 기본적으로 현재부터 다음 달 1일까지이며 최대 60일입니다. 제목, 설명, 시간, 시간대, 위치, 참석자 이메일은 표현식과 Agent 자동 채우기를 허용합니다. Outlook이 초대, 업데이트, 취소를 이메일로 전송합니다.
+
+**Add Teams meeting**(`ocTeamsMeeting`)은 생성 시 기본적으로 켜져 있으며 계정이 허용하는 경우 Teams 링크를 추가합니다. 개인 계정에서는 이벤트가 `teams_status: "unavailable"`와 함께 생성됩니다. **Include Busy Event Details**(`ocIncludeBusyDetails`)는 기본적으로 꺼져 있으며 `title`과 `attendees`를 `busy_slots`에 추가합니다.
 
 #### [Google Sheets](../nodes/google-sheets-node.md)
 
@@ -426,7 +450,7 @@ Throw Error 노드는 워크플로우 실행을 즉시 중지하고 사용자 �
 ## Reference
 ### [노드 유형](./node-types.md)
 
-Heym은 다양한 노드 유형을 제공합니다. [Input](../nodes/input-node.md), [Cron](../nodes/cron-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [Discord Trigger](../nodes/discord-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Slack Trigger](../nodes/slack-trigger-node.md), [Heym Trigger](../nodes/heym-trigger-node.md), [RabbitMQ](../nodes/rabbitmq-node.md), [Error Handler](../nodes/error-handler-node.md)와 같은 Trigger 노드, [LLM](../nodes/llm-node.md), [Decision](../nodes/decision-node.md), [Agent Node](../nodes/agent-node.md), [Codex](../nodes/codex-node.md), [OpenCode Go](../nodes/opencode-go-node.md), [Qdrant RAG](../nodes/rag-node.md), [MCP Call](../nodes/mcp-call-node.md)과 같은 AI 노드, [Condition](../nodes/condition-node.md), [Switch](../nodes/switch-node.md), [Merge](../nodes/merge-node.md), [Loop](../nodes/loop-node.md)와 같은 로직 노드, [Set](../nodes/set-node.md), [Converter](../nodes/converter-node.md), [Code](../nodes/code-node.md), [Variable](../nodes/variable-node.md), [Execute](../nodes/execute-node.md), [Heym](../nodes/heym-node.md)과 같은 데이터 노드, [HTTP](../nodes/http-node.md), [GitHub](../nodes/github-node.md), [Jira](../nodes/jira-node.md), [Linear](../nodes/linear-node.md), [Notion](../nodes/notion-node.md), [Sentry](../nodes/sentry-node.md), [Telegram](../nodes/telegram-node.md), [Slack](../nodes/slack-node.md), [Discord](../nodes/discord-node.md), [Send Email](../nodes/send-email-node.md), [Redis](../nodes/redis-node.md), [Grist](../nodes/grist-node.md), [Google Sheets](../nodes/google-sheets-node.md), [Google Drive](../nodes/google-drive-node.md), [BigQuery](../nodes/bigquery-node.md), [Supabase](../nodes/supabase-node.md), [ClickHouse](../nodes/clickhouse-node.md), [DataTable](../nodes/datatable-node.md), [Drive](../nodes/drive-node.md)와 같은 통합 노드, [Crawler](../nodes/crawler-node.md), [Playwright](../nodes/playwright-node.md)와 같은 자동화 노드, 그리고 [Wait](../nodes/wait-node.md), [Output](../nodes/output-node.md), [JSON output mapper](../nodes/json-output-mapper-node.md), [HTML output mapper](../nodes/html-output-mapper-node.md), [Console Log](../nodes/console-log-node.md), [Throw Error](../nodes/throw-error-node.md), [Disable Node](../nodes/disable-node.md), [Enable Node](../nodes/enable-node.md), [Sticky Note](../nodes/sticky-note-node.md)와 같은 유틸리티 노드가 있습니다. 노드 구성에서는 `$input.text` 및 `$nodeLabel.field`와 같은 표현식을 사용하십시오.
+Heym은 다양한 노드 유형을 제공합니다. [Input](../nodes/input-node.md), [Cron](../nodes/cron-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [Discord Trigger](../nodes/discord-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Gmail Trigger](../nodes/gmail-trigger-node.md), [Outlook Trigger](../nodes/outlook-trigger-node.md), [Slack Trigger](../nodes/slack-trigger-node.md), [Heym Trigger](../nodes/heym-trigger-node.md), [RabbitMQ](../nodes/rabbitmq-node.md), [Error Handler](../nodes/error-handler-node.md)와 같은 Trigger 노드, [LLM](../nodes/llm-node.md), [Decision](../nodes/decision-node.md), [Agent Node](../nodes/agent-node.md), [Codex](../nodes/codex-node.md), [OpenCode Go](../nodes/opencode-go-node.md), [Qdrant RAG](../nodes/rag-node.md), [MCP Call](../nodes/mcp-call-node.md)과 같은 AI 노드, [Condition](../nodes/condition-node.md), [Switch](../nodes/switch-node.md), [Merge](../nodes/merge-node.md), [Loop](../nodes/loop-node.md)와 같은 로직 노드, [Set](../nodes/set-node.md), [Converter](../nodes/converter-node.md), [Code](../nodes/code-node.md), [Variable](../nodes/variable-node.md), [Execute](../nodes/execute-node.md), [Heym](../nodes/heym-node.md)과 같은 데이터 노드, [HTTP](../nodes/http-node.md), [GitHub](../nodes/github-node.md), [Jira](../nodes/jira-node.md), [Linear](../nodes/linear-node.md), [Notion](../nodes/notion-node.md), [Sentry](../nodes/sentry-node.md), [Telegram](../nodes/telegram-node.md), [Slack](../nodes/slack-node.md), [Discord](../nodes/discord-node.md), [Send Email](../nodes/send-email-node.md), [Gmail Send](../nodes/gmail-send-node.md), [Outlook Send](../nodes/outlook-send-node.md), [Redis](../nodes/redis-node.md), [Grist](../nodes/grist-node.md), [Google Sheets](../nodes/google-sheets-node.md), [Google Drive](../nodes/google-drive-node.md), [Outlook Calendar](../nodes/outlook-calendar-node.md), [BigQuery](../nodes/bigquery-node.md), [Supabase](../nodes/supabase-node.md), [ClickHouse](../nodes/clickhouse-node.md), [DataTable](../nodes/datatable-node.md), [Drive](../nodes/drive-node.md)와 같은 통합 노드, [Crawler](../nodes/crawler-node.md), [Playwright](../nodes/playwright-node.md)와 같은 자동화 노드, 그리고 [Wait](../nodes/wait-node.md), [Output](../nodes/output-node.md), [JSON output mapper](../nodes/json-output-mapper-node.md), [HTML output mapper](../nodes/html-output-mapper-node.md), [Console Log](../nodes/console-log-node.md), [Throw Error](../nodes/throw-error-node.md), [Disable Node](../nodes/disable-node.md), [Enable Node](../nodes/enable-node.md), [Sticky Note](../nodes/sticky-note-node.md)와 같은 유틸리티 노드가 있습니다. 노드 구성에서는 `$input.text` 및 `$nodeLabel.field`와 같은 표현식을 사용하십시오.
 
 [Triggers](./triggers.md), [Third-Party Integrations](./integrations.md), [Parallel Execution](./parallel-execution.md) 문서도 참조하십시오.
 
@@ -481,6 +505,8 @@ AI Assistant는 Debug 패널에서 열리는 채팅 패널로, 자연어로 Work
 캔버스의 노드 위에 있는 **AI**를 클릭하여 해당 노드만 변경하거나 수정할 수 있습니다. 패널에는 수정 중인 노드가 표시되며(실행 후 최신 결과 포함) **Change this node as ...**, **Fix error in this node ...**, **Other**를 제공합니다. 해당 노드만 업데이트되며 나머지 워크플로우와 레이아웃은 그대로 유지됩니다. [AI Assistant › 단일 노드 변경](./ai-assistant.md#changing-one-node)을 참조하세요.
 
 Workflow가 레코드를 저장할 때 어시스턴트는 사용할 [data table](../tabs/datatable-tab.md)을 묻거나, Workflow에 필요한 컬럼으로 새로 생성합니다. [AI Assistant › Data tables](./Chat 및 MCP `heym_chat`은 소유자 또는 쓰기 권한을 사용하여 열과 행을 직접 편집할 수도 있으며, 열 제거 또는 모든 행 지우기 전에 확인을 요청합니다. Chat 및 MCP `heym_chat`은 소유자 또는 쓰기 권한을 사용하여 열과 행을 직접 편집할 수도 있으며, 열 제거 또는 모든 행 지우기 전에 확인을 요청합니다. ai-assistant.md#data-tables)를 참조하십시오.
+
+Chat 및 MCP `heym_chat`은 [vector store](../tabs/vectorstores-tab.md)에서도 질문에 답변합니다. 스토어의 이름이나 설명이 질문과 맞으면, Workflow를 실행하기 전에 해당 스토어를 검색하고 답변의 출처가 된 문서를 제시합니다. 자세한 내용은 [Vectorstores › Chat 및 MCP에서](../tabs/vectorstores-tab.md#from-chat-and-mcp)를 참조하십시오.
 
 현재 Workflow에 [Agent Node](../nodes/agent-node.md) 스킬이 포함된 경우, 어시스턴트는 각 스킬의 `SKILL.md`만 Workflow 컨텍스트로 전송합니다. 첨부된 `.py` 파일과 바이너리 스킬 자산은 요청 전에 제외되므로, 대용량 스킬 번들이 모델 컨텍스트 윈도우를 초과하지 않습니다.
 
@@ -542,7 +568,7 @@ Heym은 노드 간에 서로 의존성이 없을 때 노드를 병렬로 실행�
 
 ### [Agent 영구 메모리](./agent-persistent-memory.md)
 
-[Agent 노드](../nodes/agent-node.md)별로 선택적으로 Postgres에 저장되는 지식 그래프로, 엔터티, 유형, 속성, 방향성 관계로 구성됩니다. `persistentMemoryEnabled`가 true이면 각 실행 시 그래프가 시스템 Prompt로 요약되며, 성공적으로 완료된 후에는 [LLM](../nodes/llm-node.md)이 백그라운드에서 구조화된 업데이트를 추출합니다. REST CRUD는 `/api/workflows/{workflow_id}/nodes/{canvas_node_id}/agent-memory/...` 아래에 있습니다. 편집기는 노드의 분홍색 뇌 컨트롤에서 열립니다.
+[Agent 노드](../nodes/agent-node.md)별로 선택적으로 Postgres에 저장되는 지식 그래프로, 엔터티, 유형, 속성, 방향성 관계로 구성됩니다. `persistentMemoryEnabled`가 true이면 각 실행 시 그래프가 시스템 Prompt로 요약되며, 성공적으로 완료된 후에는 [LLM](../nodes/llm-node.md)이 백그라운드에서 구조화된 업데이트를 추출합니다. REST CRUD는 `/api/workflows/{workflow_id}/nodes/{canvas_node_id}/agent-memory/...` 아래에 있습니다. 편집기는 노드의 분홍색 뇌 컨트롤에서 열립니다. [Chat](../tabs/chat-tab.md)과 MCP `heym_chat` 도구는 요청 시 에이전트의 그래프에 지식을 삽입할 수 있으며, 꺼져 있으면 `persistentMemoryEnabled`를 켭니다. 요청에 텍스트가 없으면 클라이언트가 지원하는 경우 자유 텍스트 MCP 양식 elicitation을 통해, 그렇지 않으면 채팅 질문으로 사용자에게 텍스트를 요청합니다.
 
 [Agent 노드](../nodes/agent-node.md), [Agent 아키텍처](./agent-architecture.md), [Traces](../tabs/traces-tab.md)도 참조하십시오.
 
@@ -571,15 +597,19 @@ cURL 대화 상자는 [webhook](./webhooks.md) 실행을 Server-Sent Events 모�
 [Webhooks](./webhooks.md), [Execution History](./execution-history.md), [LLM](../nodes/llm-node.md)도 참조하십시오.
 ### [Triggers](./triggers.md)
 
-Workflow는 Trigger 노드([Input](../nodes/input-node.md), [Cron](../nodes/cron-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [Discord Trigger](../nodes/discord-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Heym Trigger](../nodes/heym-trigger-node.md), [RabbitMQ](../nodes/rabbitmq-node.md) receive) 또는 진입점([Webhook/API](./webhooks.md), [MCP](../tabs/mcp-tab.md), [Portal](./portal.md), Cron scheduler, Telegram webhook, Discord interaction webhook, IMAP trigger manager, RabbitMQ consumer, Editor run)에 의해 시작됩니다. 각 Trigger는 자체 Endpoint 또는 백그라운드 프로세스를 가지며, [Cron](../nodes/cron-node.md)은 60초마다 실행되고, [Telegram Trigger](../nodes/telegram-trigger-node.md) 노드는 봇 Webhook을 수신하며, [Discord Trigger](../nodes/discord-trigger-node.md) 노드는 서명된 interaction Webhook을 수신하고, [IMAP Trigger](../nodes/imap-trigger-node.md) 노드는 설정된 polling 간격에 따라 실행됩니다. [Input](../nodes/input-node.md) 노드는 Webhook 요청으로부터 body, headers, query를 수신합니다.
+Workflow는 Trigger 노드([Input](../nodes/input-node.md), [Cron](../nodes/cron-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [Discord Trigger](../nodes/discord-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Gmail Trigger](../nodes/gmail-trigger-node.md), [Outlook Trigger](../nodes/outlook-trigger-node.md), [Heym Trigger](../nodes/heym-trigger-node.md), [RabbitMQ](../nodes/rabbitmq-node.md) receive) 또는 진입점([Webhook/API](./webhooks.md), [MCP](../tabs/mcp-tab.md), [Portal](./portal.md), Cron scheduler, Telegram webhook, Discord interaction webhook, IMAP trigger manager, Gmail trigger manager, Outlook trigger manager, RabbitMQ consumer, Editor run)에 의해 시작됩니다. 각 Trigger는 자체 Endpoint 또는 백그라운드 프로세스를 가지며, [Cron](../nodes/cron-node.md)은 60초마다 실행되고, [Telegram Trigger](../nodes/telegram-trigger-node.md) 노드는 봇 Webhook을 수신하며, [Discord Trigger](../nodes/discord-trigger-node.md) 노드는 서명된 interaction Webhook을 수신하고, [IMAP Trigger](../nodes/imap-trigger-node.md), [Gmail Trigger](../nodes/gmail-trigger-node.md) 및 [Outlook Trigger](../nodes/outlook-trigger-node.md) 노드는 설정된 polling 간격에 따라 실행됩니다. [Input](../nodes/input-node.md) 노드는 Webhook 요청으로부터 body, headers, query를 수신합니다.
 
 [Node Types](./node-types.md), [Webhooks](./webhooks.md), [Parallel Execution](./parallel-execution.md) 문서도 참고하십시오.
 
 ### [Execution History](./execution-history.md)
 
-Execution History는 Workflow 실행 내역을 기록합니다: 입력, 출력, 노드 결과, 상태, Trigger 소스 등입니다. Editor 툴바, Docs 뷰, Dashboard 헤더 또는 [Evals](../tabs/evals-tab.md) 뷰에서 접근할 수 있습니다. Workflow별 History는 열려 있는 Workflow의 실행 내역을 표시하고, 전체 History 뷰는 모든 Workflow와 chat에 걸친 실행 내역을 표시합니다. 현재 실행 중인 Execution은 두 대화 상자 모두의 최상단에 **Open live** 및 **Cancel** 액션과 함께 표시됩니다. Open live는 [SSE](./sse-streaming.md)를 통해 Editor를 기존 Execution에 연결하고, 완료된 노드를 복원하며, 현재 및 대기 중인 노드를 펄스 표시하고, 새로운 실행을 시작하지 않고 Debug 로그를 추가합니다. Bring to Canvas는 완료된 실행의 입력과 노드 출력을 로드하여 재실행 또는 디버깅에 사용할 수 있게 합니다. 딥 링크 `/workflows/{workflowId}/{executionId}`는 라이브 및 완료된 Execution 모두를 지원합니다. [Human-in-the-Loop](./human-in-the-loop.md)로 일시 중지된 실행은 공개 review URL과 에이전트의 `review` 브랜치에서 실행된 모든 알림 노드를 포함하여 즉시 `pending`으로 저장됩니다. 실행 도중 서버가 재시작되면 중단된 실행은 자동으로 복구됩니다. 동일한 입력으로 처음부터 다시 실행되며 완료된 것으로 표시(**Recovered** 표시)됩니다. 이는 Workflow별 **Auto-recover runs** 토글로 제어되며, 대신 `skipped`로 기록하도록 설정할 수도 있습니다.
+Execution History는 Workflow 실행 내역을 기록합니다: 입력, 출력, 노드 결과, 상태, Trigger 소스 등입니다. Editor 툴바, Docs 뷰, Dashboard 헤더 또는 [Evals](../tabs/evals-tab.md) 뷰에서 접근할 수 있습니다. Workflow별 History는 열려 있는 Workflow의 실행 내역을 표시하고, 전체 History 뷰는 모든 Workflow와 chat에 걸친 실행 내역을 표시합니다. 현재 실행 중인 Execution은 두 대화 상자 모두의 최상단에 **Open live** 및 **Cancel** 액션과 함께 표시됩니다. Open live는 [SSE](./sse-streaming.md)를 통해 Editor를 기존 Execution에 연결하고, 완료된 노드를 복원하며, 현재 및 대기 중인 노드를 펄스 표시하고, 새로운 실행을 시작하지 않고 Debug 로그를 추가합니다. Bring to Canvas는 완료된 실행의 입력과 노드 출력을 로드하여 재실행 또는 디버깅에 사용할 수 있게 합니다. 딥 링크 `/workflows/{workflowId}/{executionId}`는 라이브 및 완료된 Execution 모두를 지원합니다. [Human-in-the-Loop](./human-in-the-loop.md)로 일시 중지된 실행은 공개 review URL과 에이전트의 `review` 브랜치에서 실행된 모든 알림 노드를 포함하여 즉시 `pending`으로 저장됩니다. 실행 도중 서버가 재시작되면 중단된 실행은 자동으로 복구됩니다. 동일한 입력으로 처음부터 다시 실행되며 완료된 것으로 표시(**Recovered** 표시)됩니다. 이는 Workflow별 **Auto-recover runs** 토글로 제어되며, 대신 `skipped`로 기록하도록 설정할 수도 있습니다. 로그인한 사용자가 시작한 실행에는 해당 사용자의 아바타와 이름이 표시되며, Workflow 소유자는 두 대화 상자 중 어디서든 단일 실행을 삭제할 수 있습니다. 둘 다 [감사 로그](./audit.md)에 기록됩니다.
 
 [SSE Streaming](./sse-streaming.md), [Human-in-the-Loop](./human-in-the-loop.md), [Traces](../tabs/traces-tab.md) 문서도 참고하십시오.
+
+### [실행 기록 암호화](./run-history-encryption.md)
+
+실행을 기본적으로 누구에게도(Workflow 소유자와 인스턴스 관리자 포함) 표시해서는 안 되는 프로덕션 Workflow의 경우, 소유자는 Workflow 수준 **Properties** 패널에서 **Encrypt run history**를 켤 수 있습니다. 그 시점부터 해당 Workflow의 모든 실행(에디터 테스트 실행 및 하위 Workflow 실행 포함)은 입력, 출력, 노드 결과를 API가 절대 반환하지 않는 소유자별 키로 AES-256-GCM 암호화하여 저장합니다. 두 기록 대화 상자는 이러한 실행을 잠금 아이콘과 함께 데이터 없이 표시하며, 최소한 읽기 권한이 있는 사람은 누구나 **Unlock**을 클릭하고 확인하여 해당 요청에 대해 서버에서 복호화된 실행을 볼 수 있습니다. 이러한 Workflow의 아직 실행 중인 실행을 캔버스에서 보려는 경우에도 먼저 동일한 확인을 요청합니다. 모든 Unlock과 설정 변경은 [감사 로그](./audit.md)에 기록됩니다. Chat 및 MCP 실행 기록 도구, [Heym 노드](../nodes/heym-node.md), Evals 샘플 입력은 암호화된 실행을 제외하고 건너뛴 수를 보고하지만, 카운트, 기간, 분석, 알림에는 계속 포함됩니다. 대기열에 있던 실행의 남은 큐 행도 봉인되며, 해당 상태 URL은 대기 응답이 반환한 실행 Token이 있어야만 출력을 반환합니다. 설정을 끄면 새 실행에만 영향을 줍니다. [Workflow Analysis](./workflow-analysis.md) 보고서는 개인 데이터를 처리하거나 공유되는 Workflow에 이를 권장하며, [Heym Work](./heym-work.md)는 동일한 감사 단계를 통해 실행을 잠금 해제합니다.
 
 ### Execution Highlights
 
@@ -602,7 +632,7 @@ Error Workflow는 모든 비테스트 최상위 실행을 대상으로 합니다
 
 ### 동시 실행 제한
 
-각 워크플로우는 워크플로우 수준의 **Properties** 패널에 있는 **동시 실행 제한**을 통해 한 번에 실행되는 프로덕션 실행 수를 제한할 수 있습니다. 소유자와 편집 권한이 있는 공동 작업자가 변경할 수 있으며 기본적으로 꺼져 있습니다. 제한에 도달하면 [webhook](./webhooks.md#concurrency-limit-and-queued-runs) 및 [스트리밍](./sse-streaming.md) endpoint, [Portal](./portal.md), [Quick Drawer](./quick-drawer.md), [MCP](../tabs/mcp-tab.md) 및 모든 [trigger](./triggers.md)의 새 실행은 [클러스터](./cluster.md)의 모든 인스턴스에 걸쳐 계산되는 FIFO(선입선출) 큐에서 대기합니다. 에디터의 테스트 실행, 하위 워크플로우 호출, [Evals](../tabs/evals-tab.md) 및 검토 재개는 대기열에 들어가지 않으며, [Board](../tabs/board-tab.md) 카드 실행, 파일 업로드 실행, AI 어시스턴트의 run-workflow 도구로 시작된 실행 및 알림 통지 워크플로우는 슬롯을 기다리지 않고 시작됩니다. 대기해야 하는 webhook 호출은 즉시 `execution_id`, 동일한 자격 증명으로 응답하는 상태 URL, 대기 순서, 큐 크기 및 실행 중인 카운트와 함께 `202 Accepted`를 받습니다. MCP 클라이언트도 동일하게 수신하고 `heym_execution_status` 도구를 폴링합니다. 선택 사항인 **최대 큐 크기**는 초과 호출을 `429`로 거부하고, 선택 사항인 **최대 대기 시간**은 너무 오래 대기한 실행을 `expired`로 기록합니다. 대기 중인 실행은 [실행 기록](./execution-history.md)에 **대기 중 n/m**으로 표시되며 거기서 취소할 수 있습니다.
+각 워크플로우는 워크플로우 수준의 **Properties** 패널에 있는 **동시 실행 제한**을 통해 한 번에 실행되는 프로덕션 실행 수를 제한할 수 있습니다. Workflow 소유자만 변경할 수 있으며 기본적으로 꺼져 있습니다. 제한에 도달하면 [webhook](./webhooks.md#concurrency-limit-and-queued-runs) 및 [스트리밍](./sse-streaming.md) endpoint, [Portal](./portal.md), [Quick Drawer](./quick-drawer.md), [MCP](../tabs/mcp-tab.md) 및 모든 [trigger](./triggers.md)의 새 실행은 [클러스터](./cluster.md)의 모든 인스턴스에 걸쳐 계산되는 FIFO(선입선출) 큐에서 대기합니다. 에디터의 테스트 실행, 하위 워크플로우 호출, [Evals](../tabs/evals-tab.md) 및 검토 재개는 대기열에 들어가지 않으며, [Board](../tabs/board-tab.md) 카드 실행, 파일 업로드 실행, AI 어시스턴트의 run-workflow 도구로 시작된 실행 및 알림 통지 워크플로우는 슬롯을 기다리지 않고 시작됩니다. 대기해야 하는 webhook 호출은 즉시 `execution_id`, 동일한 자격 증명으로 응답하는 상태 URL, 대기 순서, 큐 크기 및 실행 중인 카운트와 함께 `202 Accepted`를 받습니다. MCP 클라이언트도 동일하게 수신하고 `heym_execution_status` 도구를 폴링합니다. 선택 사항인 **최대 큐 크기**는 초과 호출을 `429`로 거부하고, 선택 사항인 **최대 대기 시간**은 너무 오래 대기한 실행을 `expired`로 기록합니다. 대기 중인 실행은 [실행 기록](./execution-history.md)에 **대기 중 n/m**으로 표시되며 거기서 취소할 수 있습니다.
 
 ### Time Saved
 
@@ -692,7 +722,7 @@ Enterprise는 프로덕션 환경에서 Heym을 운영하는 팀을 위한 상�
 
 ### [Heym Work](./heym-work.md)
 
-Heym Work는 Heym 위에 구축된 비즈니스 팀용 두 번째 인터페이스입니다. 사용자가 업무를 설명하고 몇 가지 질문에 답하면 테스트를 거친 workflow를 받게 되며, 이후 모든 실행에 이름이 부여되는 페이지, 승인 및 활동 목록에서 작업할 수 있습니다. 인스턴스 관리자는 **설정 → Heym Work**에서 주소와 통합 키로 연결하며, Heym 팀에서 발급하는 별도의 라이선스를 사용합니다.
+Heym Work는 Heym 위에 구축된 비즈니스 팀용 두 번째 인터페이스입니다. 사용자가 업무를 설명하고 몇 가지 질문에 답하면 테스트를 거친 workflow를 받게 되며, 이후 모든 실행에 이름이 부여되는 페이지, 승인 및 활동 목록에서 작업할 수 있습니다. 인스턴스 관리자는 **설정 → Heym Work**에서 주소와 통합 키로 연결하며, Heym 팀에서 발급하는 별도의 라이선스를 사용합니다. 연결되면 Heym의 Chat, MCP를 통한 `heym_chat`, A2A 에이전트가 로그인한 사람으로서 Heym Work에서 답변합니다. 해당 world, flow, skill, Discover 검색, 문서가 대상입니다([Chat 및 MCP](./heym-work.md#chat-and-mcp) 참조).
 
 [Enterprise](./enterprise.md), [Single Sign-On](./sso.md), [Human-in-the-Loop](./human-in-the-loop.md) 문서도 참고하십시오.
 
@@ -711,7 +741,7 @@ Workflows 탭은 기본 대시보드 화면입니다. 두 개의 패널로 구�
 
 ### [Board](../tabs/board-tab.md)
 
-카드가 영구적인 작업인 에이전트 기반 칸반 보드입니다. 각 열을 순서가 지정된 Workflow 체인으로 구성하십시오. 카드를 열로 이동하면 카드의 전체 컨텍스트(콘텐츠, 댓글, 이력, 이전 출력)와 함께 체인이 실행됩니다. 결과는 카드에 다시 기록됩니다. 성공 시 녹색, 실패 시 빨간색, 실행 중에는 황색입니다. 후속 라운드는 지금까지 누적된 모든 항목과 함께 현재 열의 체인을 다시 실행하며, 이는 반복적 계획 수립을 지원합니다. 실행은 `board` Trigger 소스와 함께 [Execution History](./execution-history.md)에 기록됩니다. 카드 실행이 활성 상태인 동안 **Open live**를 클릭하면 증분 Debug 로그와 함께 애니메이션 캔버스에서 해당 실행을 정확히 열 수 있습니다.
+카드가 영구적인 작업인 에이전트 기반 칸반 보드입니다. 각 열을 순서가 지정된 Workflow 체인으로 구성하십시오. 카드를 열로 이동하면 카드의 전체 컨텍스트(콘텐츠, 댓글, 이력, 이전 출력)와 함께 체인이 실행됩니다. 결과는 카드에 다시 기록됩니다. 성공 시 녹색, 실패 시 빨간색, 실행 중에는 황색입니다. 후속 라운드는 지금까지 누적된 모든 항목과 함께 현재 열의 체인을 다시 실행하며, 이는 반복적 계획 수립을 지원합니다. 실행은 `board` Trigger 소스와 함께 [Execution History](./execution-history.md)에 기록됩니다. 체인은 카드를 이동하거나 실행하거나 답변한 사용자로서 해당 사용자의 credential과 전역 변수로 실행되며, 해당 사용자와 공유된 Workflow만 실행합니다. 카드 실행이 활성 상태인 동안 **Open live**를 클릭하면 증분 Debug 로그와 함께 애니메이션 캔버스에서 해당 실행을 정확히 열 수 있습니다.
 
 [Workflows](../tabs/workflows-tab.md), [Execution History](./execution-history.md), [Human-in-the-Loop](./human-in-the-loop.md) 문서도 참고하십시오.
 
@@ -761,7 +791,7 @@ Credentials 탭은 노드에서 사용하는 API 키와 시크릿을 관리합�
 
 ### [Vectorstores](../tabs/vectorstores-tab.md)
 
-Vectorstores 탭은 [RAG](../nodes/rag-node.md) 노드에서 사용하는 벡터 스토어를 관리합니다. 이름과 벡터 스토어 [credential](./credentials.md) — *RAG: Qdrant + OpenAI*(외부 Qdrant) 또는 *RAG: Psql + OpenAI*(pgvector를 통한 Heym 자체 Postgres)로 스토어를 생성하면 스토어의 백엔드가 고정됩니다 — 으로 스토어를 만들고, 선택적으로 컬렉션 이름을 설정한 다음, 문서(PDF, TXT 등)를 업로드합니다. 콘텐츠를 관리하고(소스 보기, 삭제), 스토어 세부 정보를 편집하며, 스토어를 사용자와 공유할 수 있습니다. [RAG](../nodes/rag-node.md) 노드에서 Database를 선택하고, 벡터 스토어를 선택한 다음, insert, upsert, delete 또는 search 작업을 실행하십시오.
+Vectorstores 탭은 [RAG](../nodes/rag-node.md) 노드에서 사용하는 벡터 스토어를 관리합니다. 이름과 벡터 스토어 [credential](./credentials.md) — *RAG: Qdrant + OpenAI*(외부 Qdrant) 또는 *RAG: Psql + OpenAI*(pgvector를 통한 Heym 자체 Postgres)로 스토어를 생성하면 스토어의 백엔드가 고정됩니다 — 을 지정하고, 선택적으로 컬렉션 이름을 설정한 다음, 문서를 업로드합니다(PDF, Word(DOCX), Excel(XLSX, 행당 하나의 청크), Markdown, 텍스트, CSV, JSON, OCR로 읽는 이미지, mp3/wav/ogg/opus/flac 오디오(인스턴스에서 전사되는 WhatsApp 음성 메모 포함), 그리고 기타 UTF-8 텍스트 파일. 오디오와 스캔한 PDF는 백그라운드에서 읽습니다). 콘텐츠를 관리하고(소스 보기, 삭제), 스토어 세부 정보를 편집하며, 스토어를 사용자 및 팀과 **Read**(검색 및 Workflow에서 사용) 또는 **Write**(문서 추가 및 삭제도 가능)로 공유할 수 있습니다. [RAG](../nodes/rag-node.md) 노드에서 Database를 선택하고, 벡터 스토어를 선택한 다음, insert, upsert, delete 또는 search 작업을 실행하십시오. [Chat](../tabs/chat-tab.md) 및 MCP `heym_chat`은 이러한 스토어를 지식 베이스로 취급합니다. 스토어의 이름이나 설명이 질문과 맞으면 Workflow를 실행하기 전에 해당 스토어를 검색하고, 일치하는 청크에서 소스 문서와 함께 답변하며, 사용자의 스토어와 각 스토어의 문서를 나열할 수 있습니다. 자세한 내용은 [Vectorstores › Chat 및 MCP에서](../tabs/vectorstores-tab.md#from-chat-and-mcp)를 참조하십시오.
 
 [Qdrant RAG](../nodes/rag-node.md), [Credentials](./credentials.md), [Teams](./teams.md)도 참조하십시오.
 
@@ -775,7 +805,7 @@ MCP 탭은 Model Context Protocol 통합을 구성합니다. Heym은 두 가지 
 
 **명명된 서버** – 각각 고유한 UUID 기반 URL(`/api/mcp/servers/{uuid}/sse`)과 독립적인 API key를 가진 여러 개의 격리된 MCP Endpoint를 생성합니다. 각 서버에 특정 Workflow를 할당하여 서로 다른 AI 클라이언트나 팀이 필요한 도구만 볼 수 있도록 합니다. 각 명명된 서버는 동일한 인증 방식(API key, Claude OAuth)을 지원하며 자체적인 Copy JSON 및 Add to Cursor 단축 기능을 갖습니다. 두 Endpoint 모두 SSE transport(GET)와 Streamable HTTP transport(POST)를 지원합니다. 명명된 서버 내에서 Workflow를 토글하면 변경된 행이 계속 보이도록 할당된 목록의 맨 위로 이동합니다.
 
-**Heym chat 도구** – 두 모드 모두 [Chat](../tabs/chat-tab.md) 엔진을 단일 `heym_chat` 도구로 노출할 수 있으며, 각 화면별로 자체 LLM credential과 모델([Settings](./user-settings.md)의 선호 모델에서 미리 채워짐)로 토글됩니다. MCP 클라이언트가 자연어 `message` 하나를 보내면 엔진이 나머지를 처리합니다: 빌드 모드에서 Workflow 빌드(저장, 최대 5회 테스트 실행, 수정 및 검증), Workflow 실행, analytics, executions, 실시간 실행 상태, schedules, boards 및 cards, teams, 전역 변수, 문서 검색, 그리고 human-in-the-loop 결정. 나중에 Chat에 추가되는 기능도 추가 등록 없이 동일한 도구를 통해 접근할 수 있습니다. 각 호출은 Chat 탭 기록에 plug 표시가 된 대화로 저장되며, 클라이언트가 스레드를 계속하기 위해 다시 전달할 수 있는 `conversation_id`를 반환합니다.
+**Heym chat 도구** – 두 모드 모두 [Chat](../tabs/chat-tab.md) 엔진을 단일 `heym_chat` 도구로 노출할 수 있으며, 각 화면별로 자체 LLM credential과 모델([Settings](./user-settings.md)의 선호 모델에서 미리 채워짐)로 토글됩니다. MCP 클라이언트가 자연어 `message` 하나를 보내면 엔진이 나머지를 처리합니다: 빌드 모드에서 Workflow 빌드(저장, 최대 5회 테스트 실행, 수정 및 검증), Workflow 실행, analytics, executions, 실시간 실행 상태, schedules, boards 및 cards, teams, 전역 변수, 문서 검색, 에이전트의 영구 메모리에 지식 삽입(요청에 텍스트가 없고 클라이언트가 지원하는 경우 양식 elicitation으로 텍스트 요청), 그리고 human-in-the-loop 결정. 나중에 Chat에 추가되는 기능도 추가 등록 없이 동일한 도구를 통해 접근할 수 있습니다. 각 호출은 Chat 탭 기록에 plug 표시가 된 대화로 저장되며, 클라이언트가 스레드를 계속하기 위해 다시 전달할 수 있는 `conversation_id`를 반환합니다.
 
 [Agent Architecture](./agent-architecture.md), [Agent Node](../nodes/agent-node.md), [SSE Streaming](./sse-streaming.md)도 참조하십시오.
 

@@ -1,6 +1,6 @@
 # Gửi email
 
-Node **Gửi Email** gửi email qua SMTP. Sử dụng node này cho thông báo, cảnh báo và email giao dịch.
+Node **Gửi Email** gửi email qua SMTP. Sử dụng node này cho thông báo, cảnh báo và email giao dịch. Để gửi từ tài khoản Gmail hoặc hộp thư Outlook hay Microsoft 365 mà không cần mật khẩu SMTP, hãy dùng [Gmail Send](./gmail-send-node.md) hoặc [Outlook Send](./outlook-send-node.md): chúng có cùng các trường.
 
 ## Tổng quan
 
@@ -30,8 +30,8 @@ Node **Gửi Email** gửi email qua SMTP. Sử dụng node này cho thông báo
 
 Thêm thông tin xác thực SMTP với server, port, email và password. Người gửi hiển thị là trường tùy chọn **From** của thông tin xác thực; nếu để trống From, email sẽ được gửi dưới tên người dùng. Các SMTP server phổ biến:
 
-- Gmail: `smtp.gmail.com`, port 587 (yêu cầu App Password)
-- Outlook: `smtp.office365.com`, port 587
+- Gmail: `smtp.gmail.com`, port 587 (yêu cầu App Password). [Gmail Send](./gmail-send-node.md) không cần mật khẩu này.
+- Outlook: `smtp.office365.com`, port 587. [Outlook Send](./outlook-send-node.md) đăng nhập bằng OAuth thay thế.
 
 ## Ví dụ
 
@@ -56,6 +56,8 @@ Giá trị `attachments` ở trên tham chiếu đến một node [Drive](./driv
 ## Liên quan
 
 - [Node Types](../reference/node-types.md) – Tổng quan về tất cả các loại node
+- [Gmail Send](./gmail-send-node.md) – Gửi từ tài khoản Gmail
+- [Outlook Send](./outlook-send-node.md) – Gửi từ hộp thư Outlook hoặc Microsoft 365
 - [Error Handler](./error-handler-node.md) – Gửi email khi thất bại
 - [Credentials Tab](../tabs/credentials-tab.md) – Thêm thông tin xác thực SMTP
 - [Third-Party Integrations](../reference/integrations.md#smtp-email) – Thiết lập nhà cung cấp SMTP (Gmail, Outlook, Mailgun, SendGrid)

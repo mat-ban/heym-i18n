@@ -29,18 +29,20 @@ Katso [Mukautetut upotukset](../reference/integrations.md#custom-embeddings-rag)
 | `vectorStoreId` | UUID | Vektorivarasto [Vektorivarastot](../tabs/vectorstores-tab.md) -välilehdeltä |
 | `ragOperation` | `"insert"` \| `"upsert"` \| `"delete"` \| `"search"` | Toiminnon tyyppi (myös `operation`) |
 | `documentContent` | lauseke | Tallennettava dokumenttiteksti (lisäys, päivitys) |
-| `documentMetadata` | JSON-merkkijono | Tallennettavien dokumenttien metadata (lisäys, päivitys); arvot tukevat lausekkeita |
+| `documentMetadata` | JSON-merkkijono | Tallennettujen dokumenttien metatiedot (insert, upsert); arvot tukevat lausekkeita, tai koko kenttä voi olla yksi lauseke, kuten `$start.meta`. Teksti, joka ei ole kelvollista JSONia, tai arvo, joka ei ole objekti, epäonnistuttaa solmun sen sijaan, että dokumentti tallennettaisiin ilman metatietoja |
 | `documentIdField` | merkkijono | Payload-kenttä, joka sisältää yksilöllisen tunnisteen (päivitys, poisto; oletus `doc_id`) |
 | `documentId` | lauseke | Yksilöllisen tunnisteen arvo (päivitys, poisto) |
 | `queryText` | lauseke | Hakukysely (vain haku) |
 | `searchLimit` | numero | Enimmäistulosten määrä (oletus: 5) |
-| `metadataFilters` | JSON-merkkijono | Metadatasuodattimet haulle (arvot tukevat lausekkeita) |
+| `metadataFilters` | JSON-merkkijono | Haun metatietosuodattimet (arvot tukevat lausekkeita, tai koko kenttä voi olla yksi lauseke, kuten `$start.filter`). Teksti, joka ei ole kelvollista JSONia, tai arvo, joka ei ole objekti, epäonnistuttaa solmun sen sijaan, että haku tehtäisiin ilman suodatinta |
 | `hybridSearch` | boolean | Yhdistä vektorihaku BM25-avainsanahakuun (vain search; oletus: pois käytöstä) |
 | `enableReranker` | boolean | Käytä Coherea hakutulosten uudelleenjärjestelyyn |
 | `rerankerCredentialId` | UUID | Cohere-tunnistetiedot uudelleenjärjestelyä varten |
 | `rerankerTopN` | numero | Uudelleenjärjestelyn jälkeen säilytettävien huipputulosten määrä |
 
 ## Toiminnot
+
+Kanssasi jaetussa varastossa **Search** vaatii lukujakamisen. **Insert**, **Upsert** ja **Delete** vaativat kirjoitusjakamisen; lukujakamisen kanssa solmu epäonnistuu viestillä ”Write access required for this operation”. Katso [Vectorstores › Sharing](../tabs/vectorstores-tab.md#sharing).
 
 ### Lisäys
 
@@ -51,7 +53,7 @@ Lisää dokumentteja vektorivarastoon.
 | `documentContent` | kyllä | Upotettava ja tallennettava teksti |
 | `documentMetadata` | ei | JSON-objekti, esim. `{"source": "user", "category": "general"}` |
 
-**Tuloste:** `$nodeLabel.status`, `$nodeLabel.inserted_ids`
+**Tuloste:** `$nodeLabel.success`, `$nodeLabel.point_id` (tallennetun pisteen id)
 
 ### Metadatalausekkeet
 
@@ -70,6 +72,10 @@ merkkijonoa `"7"` — mikä on tärkeää, koska haun `metadataFilters` vertaava
 Sama koskee `upsert`-toimintoa ja haun `metadataFilters`-kenttää: se jäsennetään ensin ja sen
 arvot ratkaistaan jälkeenpäin samoilla säännöillä. Joten suodatin, joka on kirjoitettu muodossa `{"count": "$start.count"}`,
 vastaa lisäyksen tallentamaa lukua eikä merkkijonoa `"7"`.
+
+Koko kenttä voi olla myös yksi lauseke, kuten `$start.meta`, joka ottaa objektin suorituksesta. Se ratkaistaan kerran: objekti tai teksti, joka sisältää JSON-objektin, käytetään sellaisenaan. Sen arvot tulevat jo suorituksesta, joten niiden sisällä oleva `$` säilyy tekstinä ja luvut pysyvät lukuina.
+
+Tyhjä, `{}` ja `null` eivät tallenna omia metatietoja (ja hakevat ilman suodatinta). Kaikki muu, mikä ei ole JSON-objekti, epäonnistuttaa solmun: teksti, joka ei ole kelvollista JSONia, taulukko tai arvo, ja lauseke, joka ei ratkea objektiksi. Dokumentin tallentaminen ilman sen metatietoja jättäisi sen pois jokaisesta hausta, joka suodatetaan näiden metatietojen perusteella.
 
 ### Kumpi workflow tallensi dokumentin
 

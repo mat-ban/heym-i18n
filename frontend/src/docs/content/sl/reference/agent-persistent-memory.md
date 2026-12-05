@@ -17,6 +17,29 @@ Omogočite ga v lastnostih vozlišča agenta (**Trajna pomnilnika (graf)**). Roz
 
 Dialog prikazuje entitete kot animiran, prisilno usmerjen graf — obarvani krogi, velikosti glede na število povezav in razvrščeni po tipu entitete — poleg možnosti za urejanje in navigacijo (prilagodi pogled, urejen izgled, bližnjice na tipkovnici). Lahko **dodate, uredite ali izbrišete** vozlišča in robove ročno; izbirniki za razmerje Vir/Cilj so iskalni za grafe z mnogimi entitetami. Izbira vozlišča prikaže njegove odhodne in prihodnje povezave, vsaka je klikljiva za skok na to vozlišče. Spremembe se uporabijo samo za **ta** graf agenta (graf za platno vozlišča, katerega možgane ste odprli).
 
+### Vstavljanje z AI in Izbriši vse
+
+Dva gumba sta v zgornjem desnem kotu pogovornega okna, ob **Ponovno naloži**:
+
+| Gumb | Kaj naredi |
+|--------|--------------|
+| **Vstavljanje z AI** (iskrice) | Odpre tekstovno polje. Prilepite zapiske, e-pošto ali dokument in pritisnite **Vstavi** (Cmd/Ctrl+Enter). Poverilnica in model agenta prebereta besedilo ter izluščita entitete in povezave, ki se združijo v ta graf na enak način kot izluščitev po izvajanju: obstoječa entiteta (isto ime, ne glede na velike in male črke) prejme nove lastnosti, nov delodajalec ali lokacija pa nadomesti staro povezavo. Vstavljanje z AI nikoli ne izbriše entitete. Besedilo ima lahko do 24.000 znakov. |
+| **Izbriši vse** (smetnjak) | Po potrditvi izbriše vse entitete in povezave v grafu tega agenta. Grafi peerov se ne spremenijo. Tega ni mogoče razveljaviti. |
+
+Vstavljanje z AI je onemogočeno, dokler pri vozlišču agent nista izbrani **poverilnica** in **model**; za razlog pridržite kazalec na gumbu. Izbriši vse je onemogočeno, dokler je graf prazen. Nobeno dejanje ne pride v zgodovino Ctrl+Z pogovornega okna in oba jo izbrišeta, ker prejšnji koraki morda ne veljajo več. Oba zahtevata dostop za pisanje do workflow.
+
+### Iz Chata in MCP
+
+[Chat](../tabs/chat-tab.md) in orodje MCP `heym_chat` lahko izvedeta isto vstavljanje z AI. Na primer: »Dodaj ta dejstva o izdelku v pomnilnik agenta za podporo: …«. Asistent poišče agenta (če jih ima workflow več, vpraša katerega) in vstavi besedilo iz vašega sporočila. Ko vprašate brez besedila, na primer »Vklopi pomnilnik agenta za podporo, da ga lahko napolnim«, vpraša, kaj naj vstavi:
+
+| Kje | Kako podate besedilo |
+|-------|-----------------------|
+| Zavihek Chat, Heym Work Chat | Kartica z vprašanjem prostega besedila v pogovoru |
+| Odjemalec MCP z elicitacijo obrazca | Lastno polje prostega besedila odjemalca; klic čaka do pet minut |
+| Drugi odjemalci MCP | Vprašanje v rezultatu; odgovorite z besedilom in istim `conversation_id` |
+
+Poverilnica in model agenta izluščita besedilo (do 24.000 znakov na vstavljanje) v ta graf. Ko je `persistentMemoryEnabled` izklopljen, ga isti korak vklopi, shranjeno kot shranjevanje v urejevalniku, prejšnja različica pa ostane v Zgodovini urejanja. Neuspešno vstavljanje ničesar ne spremeni. Vstavljanje zahteva dostop za pisanje do workflow.
+
 ## Dajanje dostopa drugim agentom
 
 V dialogu pomnilniškega grafa, **Dajanje dostopa do pomnilnika drugim agentom** vam omogoča, da pripnete **sodelavce**, ki lahko ob zagonu uporabljajo ta graf:

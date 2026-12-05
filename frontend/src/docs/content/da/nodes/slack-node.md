@@ -15,7 +15,8 @@
 | Parameter | Type | Beskrivelse |
 |-----------|------|-------------|
 | `credentialId` | UUID | Slack-legitimationsoplysninger (webhook URL) fra [Legitimationsoplysninger](../tabs/credentials-tab.md) |
-| `message` | expression | Beskedtekst. Understøtter [udtryk](../reference/expression-dsl.md). |
+| `message` | expression | Beskedtekst. Understøtter [udtryk](../reference/expression-dsl.md). Med Webhook-legitimationsoplysninger mislykkes noden med en tom besked, ligesom for Bot-handlinger, der kræver en besked. |
+| `slackAllowedUsers` | expression | Hvem der må svare på en godkendelse, knapper eller en formular: bruger-id'er eller e-mails (kommasepareret, et udtryk eller en liste). Tom lader alle i kanalen svare; et udtryk, der ikke matcher nogen, får trinnet til at mislykkes. |
 
 ## Opsætning
 
@@ -38,7 +39,7 @@
 
 Brug sammen med [Error Handler](./error-handler-node.md) til fejlnotifikationer:
 ```json
-"message": "Error in $errorHandler.errorNode: $errorHandler.error"
+"message": "Error in $errorHandler.error.node_label: $errorHandler.error.message"
 ```
 
 ## Egress-sikkerhed

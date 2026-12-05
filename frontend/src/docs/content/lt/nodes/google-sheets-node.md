@@ -9,7 +9,7 @@
 | Įvestys | 1 |
 | Išvestys | 1 |
 | Kredencialas | Google Sheets (OAuth2) |
-| Išvestis | `$nodeLabel.values`, `$nodeLabel.updatedRange`, `$nodeLabel.sheets`, `$nodeLabel.success` |
+| Išvestis | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.updatedRange`, `$nodeLabel.updatedRows`, `$nodeLabel.sheets`, `$nodeLabel.success` |
 
 ## Parametrai
 
@@ -23,16 +23,15 @@
 | `gsMaxRows` | expression | `readRange`: maksimalus duomenų eilučių skaičius (0 = visos). |
 | `gsHasHeader` | boolean | `readRange`: laikyti 1 eilutę kaip stulpelių pavadinimus, kai tiesa. |
 | `gsUpdateRow` | expression | Tik `updateRange`: 1 pagrindu lapo eilutės numeris, kurį reikia atnaujinti (stulpeliai A–Z); jei nenustatyta, naudojama `gsStartRow`. Ne batchUpdate — vienas values API PUT. |
-| `gsRange` | expression | A1 notacijos diapazonas (pvz., `A1:D100`). Senesni pavyzdžiai; redaktorius naudoja eilutės laukus skaitymui/atnaujinimui. |
 | `gsKeepHeader` | boolean | Tik `clearRange`: kai tiesa, 1 eilutė išlaikoma, o duomenų eilutės žemiau yra išvalomos (stulpeliai A–Z). |
 | `gsAppendPlacement` | `append` \| `prepend` | Tik `appendRows`: **Apačioje** prideda po paskutinės eilutės su duomenimis; **Viršuje** įterpia naujas eilutes tiesiai po 1 eile (perkelia duomenis žemyn). |
 | `gsValuesInputMode` | `raw` \| `selective` | `appendRows` / `updateRange`: **Raw** = visas JSON masyvas; **Selective** = viena lapo eilutė, stulpelių laukai tik (be A1 etikečių). |
 | `gsValuesSelectiveCols` | string | Selektyvus režimas: stulpelių skaičius (A–Z). |
-| `gsValues` | expression | JSON 2D masyvas su vertėmis (pvz., `[["Name","Age"],["Alice",30]]`). Reikalingas `appendRows`, `updateRange`. |
+| `gsValues` | expression | JSON 2D masyvas su vertėmis (pvz., `[["Name","Age"],["Alice",30]]`). Reikalingas `appendRows`, `updateRange`. Kiekvienas langelis sprendžiamas atskirai, todėl reikšmė su kabutėmis arba eilutės lūžiais, pvz., el. laiško turinys, įrašoma tokia, kokia yra. |
 
 ## Skaičiuoklės ID
 
-`gsSpreadsheetId` laukas priima arba **nuogą ID** (ilgas alfanumerinis simbolių eilutė tarp `/d/` ir `/edit` Google Sheets URL) arba **pilną URL** — Heym automatiškai ištraukia ID.
+`gsSpreadsheetId` laukas priima arba **gryną ID** (ilgas alfanumerinis simbolių eilutė tarp `/d/` ir `/edit` Google Sheets URL) arba **pilną URL** — Heym automatiškai ištraukia ID.
 
 ## Kredencialų nustatymas
 
@@ -53,27 +52,28 @@ Tokenai automatiškai atnaujinami fone — nereikia rankiniu būdu valdyti token
 
 | Operacija | Reikalingi laukai | Aprašymas |
 |-----------|-------------------|-----------|
-| `readRange` | gsSpreadsheetId, gsSheetName, gsStartRow, gsMaxRows, gsHasHeader | Skaityti langelių vertes (A–Z); neprivalomas `gsRange` senesniuose srautuose |
+| `readRange` | gsSpreadsheetId, gsSheetName, gsStartRow, gsMaxRows, gsHasHeader | Skaityti langelių vertes (A–Z) |
 | `appendRows` | gsSpreadsheetId, gsSheetName, gsValues | Pridėti eilutes apačioje (`gsAppendPlacement` append) arba po 1 eile (`prepend`) |
 | `updateRange` | gsSpreadsheetId, gsSheetName, gsUpdateRow, gsValues | Perrašyti eilutes pradedant nuo `gsUpdateRow` (A–Z); kelių eilučių JSON rašo iš eilės |
 | `clearRange` | gsSpreadsheetId, gsSheetName | Išvalyti visas vertes stulpeliuose A–Z skirtuke; neprivalomas `gsKeepHeader` išlaiko pirmą eilutę |
-| `getSheetInfo` | gsSpreadsheetId | Gauti skaičiuoklės pavadinimą ir lapų skirtukų sąrašą |
+| `getSheetInfo` | gsSpreadsheetId | Gauti lapų skirtukų sąrašą |
 
 ## Išvesties nuoroda
 
 | Operacija | Išvesties laukas | Tipas | Aprašymas |
 |-----------|------------------|-------|-----------|
-| `readRange` | `.rows` | array | Eilučių objektai: stulpelių raktai (antraštės pavadinimai arba A, B, …) plius **`rowIndex`** (1 pagrindu lapo eilutė) |
+| `readRange` | `.rows` | array | Eilučių objektai: stulpelių raktai (antraščių pavadinimai arba A, B, …) plius **`rowIndex`** (1 pagrindu lapo eilutė). Kai yra antraščių eilutė, kiekvienas pavadinimas laiko savo stulpelio langelį (pasikartojantis pavadinimas — paskutinį tokį stulpelį, tušti pavadinimai — raktą `""`), o po `rowIndex` — langeliai, kurių neapima joks pavadinimas (kiekvienas stulpelis be pavadinimo, kuris taip pat išlaiko `""`; ankstesnis stulpelis su pasikartojančiu pavadinimu; stulpelis už antraščių eilutės pabaigos), raktuojami stulpelio raide arba `C_2`, kai tas raktas jau užimtas |
 | `readRange` | `.total` | number | Grąžintų duomenų eilučių skaičius |
 | `appendRows` | `.updatedRange` | string | Rašytas diapazonas |
-| `appendRows` | `.updates` | number | Pridėtų eilučių skaičius |
+| `appendRows` | `.updatedRows` | number | Pridėtų eilučių skaičius |
+| `appendRows` | `.updatedCells` | number | Atnaujintų langelių skaičius (kai `gsAppendPlacement` yra `prepend`) |
 | `updateRange` | `.updatedRange` | string | Rašytas diapazonas |
 | `updateRange` | `.updatedCells` | number | Atnaujintų langelių skaičius |
 | `clearRange` | `.clearedRange` | string | Išvalytas diapazonas |
-| `getSheetInfo` | `.title` | string | Skaičiuoklės pavadinimas |
-| `getSheetInfo` | `.sheets` | array | `{sheetId, title}` objektų sąrašas |
+| `getSheetInfo` | `.sheets` | array | Lapų skirtukų objektų sąrašas: `{title, sheetId, index}` (skirtuko pavadinimą gaukite per `.sheets[i].title`) |
 
-Visos operacijos apima `success: true` ir `operation: "<name>"` išvestyje.
+Visos operacijos išvestyje apima `success: true`.
+
 ## Pavyzdys – Skaityti Diapazoną
 
 ```json
@@ -85,7 +85,9 @@ Visos operacijos apima `success: true` ir `operation: "<name>"` išvestyje.
     "gsOperation": "readRange",
     "gsSpreadsheetId": "1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms",
     "gsSheetName": "Sheet1",
-    "gsRange": "A1:D100"
+    "gsStartRow": "1",
+    "gsMaxRows": "100",
+    "gsHasHeader": true
   }
 }
 ```
@@ -108,8 +110,11 @@ Prieigos išvestis: `$readReport.rows[0]` (pirmasis duomenų eilutės objektas),
 }
 ```
 
+Prieigos išvestis: `$logEntry.updatedRange` (rašytas diapazonas), `$logEntry.updatedRows` (pridėtų eilučių skaičius).
+
 ## Susiję
 
 - [Node Types](../reference/node-types.md) – Visų mazgų tipų apžvalga
 - [Credentials Tab](../tabs/credentials-tab.md) – Pridėti Google Sheets OAuth2 kredencialą
 - [Third-Party Integrations](../reference/integrations.md#google-sheets-oauth2) – Google Sheets kredencialų nustatymas
+- [Google Sheets Trigger](./google-sheets-trigger-node.md): paleisti workflow, kai pasikeičia eilutė

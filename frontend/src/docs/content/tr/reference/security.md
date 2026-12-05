@@ -40,6 +40,10 @@ Aşağıdaki endpoint'ler IP başına hız sınırlamasına tabidir:
 
 [Credentials](../tabs/credentials-tab.md) panelinde saklanan tüm API anahtarları, webhook URL'leri ve bearer token'lar, veritabanına yazılmadan önce AES-256 (Fernet) kullanılarak bekleme durumunda şifrelenir. Anahtar, `ENCRYPTION_KEY` ortam değişkeninden türetilir. `run.sh` ve `deploy.sh` betikleri, boş olduğunda otomatik olarak güçlü bir değer üretir; `ENCRYPTION_KEY` boşsa veya bilinen bir yer tutucu değerde bırakılmışsa uygulama başlamayı reddeder.
 
+## Çalıştırma geçmişi şifreleme
+
+Bir workflow sahibi **Encrypt run history** özelliğini açarak yeni çalıştırmaların girişlerinin, çıkışlarının ve düğüm sonuçlarının sahip başına bir anahtar altında AES-256-GCM ile saklanmasını sağlayabilir. Anahtarın sırrı `ENCRYPTION_KEY` ile sarılır, sunucudan asla ayrılmaz ve [anahtar rotasyonu](#rotating-the-key) ile yeniden şifrelenir. Şifrelenmiş bir çalıştırmayı görüntülemek açık, denetlenen bir kilit açma gerektirir. Bkz. [Run History Encryption](./run-history-encryption.md).
+
 ## MCP API Key
 
 MCP API key, `/api/mcp/sse` endpoint'ine bağlanan harici MCP istemcilerinin kimliğini doğrulamak için kullanılır. SSE bağlantısı kurulduğunda, gerçek API key yerine mesaj endpoint URL'sine gömülü kısa ömürlü (1 saatlik) bir oturum token'ı verilir; bu, anahtarın sunucu erişim günlüklerinde görünmesini engeller. Kurulum için [MCP Tab](../tabs/mcp-tab.md) bölümüne bakın.
@@ -118,6 +122,7 @@ Sandbox limitleri ortam değişkenleri değil sabitlerdir — 512 MB bellek, bir
 - [Code Node](../nodes/code-node.md) – Kendi bağımlılıklarıyla sandbox ortamında Python çalıştırma
 - [Agent Node](../nodes/agent-node.md) – Sandbox ortamında çalışan özel Python araçları
 - [Execution Tokens](./execution-tokens.md) – Harici sistemlerden workflow çağırmak için kapsamlandırılmış JWT'ler
+- [Run History Encryption](./run-history-encryption.md): Denetlenen kilit açmayla şifrelenmiş çalıştırma geçmişi
 - [Guardrails](./guardrails.md) – LLM ve Agent node'larında güvenli olmayan içeriği engelleyin
 - [Settings](./user-settings.md) – Parolanızı değiştirin
 - [Credentials Tab](../tabs/credentials-tab.md) – API anahtarlarını yönetin

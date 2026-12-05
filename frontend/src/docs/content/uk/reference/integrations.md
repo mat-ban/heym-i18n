@@ -29,6 +29,9 @@ Heym підключається до зовнішніх сервісів чер�
 | **Google Sheets** | [Вузол Google Sheets](../nodes/google-sheets-node.md) | `client_id`, `client_secret` + згода OAuth2 |
 | **Google Drive** | [Вузол Google Drive](../nodes/google-drive-node.md) | `client_id`, `client_secret` + згода OAuth2 (повний обсяг доступу Drive) |
 | **Google Meet** | [Google Meet node](../nodes/google-meet-node.md) | `client_id`, `client_secret` + OAuth2 consent |
+| **Gmail** | [Вузол Gmail Trigger](../nodes/gmail-trigger-node.md), [Вузол Gmail Send](../nodes/gmail-send-node.md) | `client_id`, `client_secret` + згода Google OAuth (`gmail.modify`) |
+| **Outlook Mail** | [Вузол Outlook Trigger](../nodes/outlook-trigger-node.md), [Вузол Outlook Send](../nodes/outlook-send-node.md) | `client_id`, `client_secret`, `tenant` + згода Microsoft OAuth (`Mail.ReadWrite`, `Mail.Send`, `User.Read`, `offline_access`) |
+| **Outlook Calendar** | [Вузол Outlook Calendar](../nodes/outlook-calendar-node.md) | `client_id`, `client_secret`, `tenant` + згода Microsoft OAuth (`Calendars.ReadWrite`, `User.Read`, `offline_access`) |
 | **BigQuery** | [Вузол BigQuery](../nodes/bigquery-node.md) | `client_id`, `client_secret` + згода OAuth2 |
 | **Supabase** | [Вузол Supabase](../nodes/supabase-node.md) | `supabase_url`, `supabase_key`, необов'язковий `supabase_schema` |
 | **ClickHouse** | [Вузол ClickHouse](../nodes/clickhouse-node.md) | `host`, `port`, `username`, `password`, `database`, `secure` |
@@ -608,8 +611,8 @@ Callback OAuth автоматично зберігає `access_token`, `auth_mod
 
 | Постачальник | Хост | Порт | Примітки |
 |----------|------|------|-------|
-| Gmail | `smtp.gmail.com` | `587` | Потребує [пароля застосунку](https://support.google.com/accounts/answer/185833) (двофакторну автентифікацію має бути увімкнено) |
-| Outlook / Office 365 | `smtp.office365.com` | `587` | Використовуйте облікові дані Вашого облікового запису Microsoft |
+| Gmail | `smtp.gmail.com` | `587` | Потребує [пароля застосунку](https://support.google.com/accounts/answer/185833) (двофакторну автентифікацію має бути увімкнено). [Gmail Send](../nodes/gmail-send-node.md) не потребує його |
+| Outlook / Office 365 | `smtp.office365.com` | `587` | Використовуйте облікові дані Вашого облікового запису Microsoft. [Outlook Send](../nodes/outlook-send-node.md) натомість входить через OAuth |
 | Mailgun | `smtp.mailgun.org` | `587` | Використовуйте облікові дані SMTP Mailgun із налаштувань Вашого домену |
 | SendGrid | `smtp.sendgrid.net` | `587` | Використовуйте `apikey` як ім'я користувача та ключ API як пароль |
 | Власний / самостійно розміщений | Ваш домен | `587` / `465` | Postfix, Exim тощо |
@@ -897,6 +900,103 @@ OpenAI автоматично кешує статичний (незмінний)
 
 Назви варіантів — це те, з-поміж чого обирає модель прийняття рішень, тож вони мають бути
 унікальними. Варіант не може вказувати на інший Model Router.
+
+## Gmail (OAuth2)
+
+Облікові дані Gmail підключають [вузол Gmail Trigger](../nodes/gmail-trigger-node.md) і [вузол Gmail Send](../nodes/gmail-send-node.md) до Gmail API за тією самою моделлю «Bring Your Own App», що й інші облікові дані Google.
+
+### Налаштування
+
+1. У [Google Cloud Console](https://console.cloud.google.com) увімкніть **Gmail API**.
+2. Створіть OAuth-клієнт типу **Web application** і зареєструйте `https://your-heym-domain/api/credentials/gmail/oauth/callback` як авторизований redirect URI.
+3. У Heym Dashboard відкрийте **Credentials → New → Gmail (OAuth2)**, введіть назву, Client ID і Client Secret, потім натисніть **Connect** і увійдіть з обліковим записом Gmail, за яким слід стежити.
+
+### Примітки
+
+- Область доступу — `https://www.googleapis.com/auth/gmail.modify`: читання й надсилання пошти, зміна міток, переміщення до Trash. Вона не може остаточно видаляти пошту.
+- Після підключення облікові дані показують підключену адресу. Token шифруються та оновлюються автоматично.
+- Підключення завершується помилкою «enable the Gmail API», коли в проєкті OAuth-клієнта Gmail API вимкнено.
+- Для облікового запису Gmail надавайте перевагу цим обліковим даним над IMAP або SMTP з паролем застосунку: вони не потребують пароля застосунку, дають trigger вкладки, мітки, псевдоніми та дії після запуску й надсилають через Gmail Send.
+
+### Використовується в
+
+- [Вузол Gmail Trigger](../nodes/gmail-trigger-node.md)
+- [Вузол Gmail Send](../nodes/gmail-send-node.md)
+- [Вузол HTTP](../nodes/http-node.md) через `$credentials.<name>`, що розв'язується в свіжий access token для викликів Gmail API, які не роблять вузли
+
+## Outlook Mail (OAuth2)
+
+Облікові дані Outlook Mail підключають [вузол Outlook Trigger](../nodes/outlook-trigger-node.md) і [вузол Outlook Send](../nodes/outlook-send-node.md) до Microsoft Graph (або, для власного Exchange Server організації, до Exchange Web Services) із Вашою власною реєстрацією застосунку — за тією самою моделлю «Bring Your Own App», що й облікові дані Google. Вони працюють для облікових записів Outlook.com, Hotmail і Live та для поштових скриньок Microsoft 365 для роботи або навчання.
+
+### Налаштування
+
+1. У [Microsoft Entra admin center](https://entra.microsoft.com) відкрийте **App registrations → New registration**. Виберіть підтримувані типи облікових записів, що відповідають тим, хто підключатиметься.
+2. Додайте **Web** redirect URI `https://your-heym-domain/api/credentials/outlook/oauth/callback`.
+3. У розділі **API permissions** додайте делеговані дозволи Microsoft Graph `Mail.ReadWrite`, `Mail.Send`, `User.Read` і `offline_access`. Надайте згоду адміністратора, якщо цього вимагає Ваша організація.
+4. У розділі **Certificates & secrets** створіть client secret і скопіюйте його **Value**.
+5. У Heym Dashboard відкрийте **Credentials → New → Outlook Mail (OAuth2)**, введіть назву, Application (client) ID, client secret і tenant, потім натисніть **Connect** і увійдіть з поштовою скринькою, за якою слід стежити.
+
+### Примітки
+
+- **Tenant** типово має значення `common` (робочі, навчальні та особисті облікові записи). Використовуйте `organizations`, `consumers` або id чи домен тенанта Вашої організації, щоб звузити коло тих, хто може підключитися.
+- `Mail.ReadWrite` дозволяє Heym читати пошту, позначати її як прочитану та переміщувати між папками. `Mail.Send` дозволяє Outlook Send надсилати від імені облікового запису. Heym ніколи не видаляє пошту остаточно.
+- Облікові дані, підключені до появи Outlook Send, мають лише `Mail.ReadWrite`. Їхні trigger продовжують працювати; щоб надсилати, додайте `Mail.Send` до застосунку й натисніть **Connect** на облікових даних ще раз.
+- Після підключення облікові дані показують підключену адресу. Token шифруються та оновлюються автоматично; Microsoft ротує refresh-токени, і Heym зберігає найновіший.
+- Підключення завершується помилкою «Allow Heym to read and organize your Outlook mail», коли `Mail.ReadWrite` не надано. Організаціям, які блокують згоду користувачів, потрібен адміністратор, щоб спершу надати згоду для застосунку.
+- Для Microsoft 365 надавайте перевагу цим обліковим даним над IMAP і SMTP: Exchange Online більше не приймає паролі через IMAP і припиняє їх підтримку для SMTP.
+
+### Exchange Server (on-premises)
+
+Організації, які запускають власний Exchange Server (2013 або новіший) замість Microsoft 365, входять без реєстрації застосунку. В облікових даних виберіть **Sign in with → Exchange Server (on-premises)** і введіть:
+
+- **Email Address**: поштова скринька, з якої Heym читає та надсилає.
+- **User Name** (необов'язково): якщо залишити порожнім, Heym входить з електронною адресою, як це робить Outlook on the web. Вводьте `CONTOSO\jane`, лише якщо організація входить з іменем користувача домену.
+- **Password**: пароль Windows користувача — той самий, що використовується для Outlook.
+- **Server** (необов'язково): хост Outlook on the web без `/owa`, наприклад `mail.contoso.com`. Якщо залишити порожнім, Heym читає SRV-запис `_autodiscover._tcp` домену.
+
+Натисніть **Test Connection**, щоб увійти та відкрити вхідну скриньку перед збереженням. Heym підключається до `https://<server>/EWS/Exchange.asmx` (Exchange Web Services) через NTLM або Basic, коли сервер пропонує лише його, по HTTPS із перевіреним сертифікатом. Адреса сервера проходить ту саму перевірку приватної мережі, що й вузол HTTP.
+
+- Пароль зберігається зашифрованим і більше ніколи не показується. Редагування облікових даних зберігає його, поки ім'я користувача й сервер залишаються тими самими; зміна будь-якого з них вимагає ввести його знову.
+- Коли Exchange відхиляє пароль, Outlook Trigger припиняє опитування, доки облікові дані не буде оновлено, тож змінений пароль ніколи не блокує доменний обліковий запис.
+- Exchange Server не має Focused Inbox, тому **Focused** і **Other** поштові скриньки trigger не пропонуються. **Move to Archive** використовує папку Archive поштової скриньки, знайдену за назвою.
+- `$credentials.<name>` не має значення для входу через Exchange Server; token для передачі немає.
+- Поштові скриньки Microsoft 365 використовують варіант облікового запису Microsoft: Microsoft вимикає Exchange Web Services в Exchange Online.
+
+### Використовується в
+
+- [Вузол Outlook Trigger](../nodes/outlook-trigger-node.md)
+- [Вузол Outlook Send](../nodes/outlook-send-node.md)
+- [Вузол HTTP](../nodes/http-node.md) через `$credentials.<name>`, що розв'язується в свіжий access token для викликів пошти Microsoft Graph, які не роблять вузли
+
+## Outlook Calendar (OAuth2)
+
+Облікові дані Outlook Calendar підключають [вузол Outlook Calendar](../nodes/outlook-calendar-node.md) до Microsoft Graph із Вашою власною реєстрацією застосунку або до локального Exchange Server. Вони працюють для облікових записів Outlook.com, Hotmail і Live та для календарів Microsoft 365 для роботи або навчання. Це окремі облікові дані, відмінні від Outlook Mail, але та сама реєстрація застосунку може обслуговувати обидва.
+
+### Налаштування
+
+1. У [Microsoft Entra admin center](https://entra.microsoft.com) відкрийте **App registrations** і виберіть застосунок Outlook Mail або створіть нову реєстрацію.
+2. Додайте **Web** redirect URI `https://your-heym-domain/api/credentials/outlook-calendar/oauth/callback`.
+3. У розділі **API permissions** додайте делеговані дозволи Microsoft Graph `Calendars.ReadWrite`, `User.Read` і `offline_access`. Надайте згоду адміністратора, якщо цього вимагає Ваша організація.
+4. У розділі **Certificates & secrets** створіть client secret і скопіюйте його **Value**.
+5. У Heym Dashboard відкрийте **Credentials → New → Outlook Calendar (OAuth2)**, введіть назву, Application (client) ID, client secret і tenant, потім натисніть **Connect** і увійдіть з обліковим записом календаря.
+
+### Примітки
+
+- **Tenant** типово має значення `common` (робочі, навчальні та особисті облікові записи). Використовуйте `organizations`, `consumers` або id чи домен тенанта Вашої організації, щоб звузити коло тих, хто може підключитися.
+- `Calendars.ReadWrite` дозволяє Heym читати Ваші календарі, читати зайнятість людей, з якими її поділяє Ваша організація, та створювати, оновлювати або видаляти події у Ваших власних календарях. Він не дає доступу до поштової скриньки чи чужих календарів для запису.
+- Посилання Teams потребують робочого або навчального облікового запису; особисті облікові записи створюють події без нього.
+- Підключення завершується помилкою «Allow Heym to read and edit your Outlook calendar», коли `Calendars.ReadWrite` не надано.
+- Після підключення облікові дані показують підключену адресу. Token шифруються та оновлюються автоматично; Microsoft ротує refresh-токени, і Heym зберігає найновіший.
+
+### Exchange Server (on-premises)
+
+Виберіть **Sign in with → Exchange Server (on-premises)** і введіть електронну адресу поштової скриньки, пароль Windows та, за бажанням, ім'я користувача й сервер, як для [Outlook Mail](#exchange-server-on-premises). **Test Connection** відкриває календар. Кожна операція працює: вільний час надходить із календаря, зайнятість колеги — із доступності Exchange, а запрошення та скасування надсилає Exchange. Exchange Server не має зустрічей Teams, тож події створюються без посилання, а `teams_status` має значення `unavailable`, коли увімкнено **Add Teams meeting**.
+
+### Використовується в
+
+- [Вузол Outlook Calendar](../nodes/outlook-calendar-node.md)
+- [Вузол HTTP](../nodes/http-node.md) через `$credentials.<name>`, що розв'язується в свіжий access token для викликів календаря Microsoft Graph, які не робить вузол
+
 ## Google Meet
 
 Read availability and create, update or delete calendar meetings with Google Meet conferences through OAuth2. Tokens refresh automatically. See the [Google Meet node](../nodes/google-meet-node.md) for full configuration and calendar permission requirements.

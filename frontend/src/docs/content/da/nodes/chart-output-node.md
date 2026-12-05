@@ -1,6 +1,6 @@
 # Chart Output
 
-**Chart Output**-noden er den terminale node i et [dashboard-widget](../tabs/dashboard-tab.md)-workflow. Den tager de rækker, der produceres af de opstrøms noder, og omdanner dem til en standardiseret chart-payload, som dashboardet gengiver.
+**Chart Output**-noden er slutnoden i et [dashboard-widget](../tabs/dashboard-tab.md)-workflow. Den tager rækkerne fra de overordnede noder og omdanner dem til en standardiseret chart-payload, som dashboardet renderer.
 
 ## Oversigt
 
@@ -10,7 +10,7 @@
 | Outputs | 0 (terminal) |
 | Output | Standardiseret chart-payload |
 
-Placer denne node **sidst** i et dashboard-widget-workflow. For entitetsrelationer producerer noden før den et grafobjekt (se [Entity relationships](#entity-relationships-db)). Andre datadrevne diagrammer bruger et array af rækkeobjekter, for eksempel:
+Placer denne node **sidst** i et dashboard-widgetworkflow. For entitetsrelationer producerer noden før den et graph-objekt (se [Entity relationships](#entity-relationships-db)). Andre datadrevne diagrammer bruger en array af rækkeobjekter, for eksempel:
 
 ```json
 [
@@ -19,49 +19,57 @@ Placer denne node **sidst** i et dashboard-widget-workflow. For entitetsrelation
 ]
 ```
 
-Når der kun er eksempel-/prøvedata (ingen reel kilde), kan disse rækker produceres med en **Set**-node ved hjælp af `$array(dict(...), dict(...))` — for eksempel `$array(dict(month="Jan", revenue=120), dict(month="Feb", revenue=150))`. Brug **ikke** `${...}` eller bare `{...}` objektliteraler; Heym bygger objekter kun med `dict(key=value)`.
+Når du kun har eksempel-/stikprøvedata (ingen rigtig kilde), producerer du disse rækker med en **Set**-node med `$array(dict(...), dict(...))` – for eksempel `$array(dict(month="Jan", revenue=120), dict(month="Feb", revenue=150))`. Brug **ikke** `${...}` eller bare `{...}`-objektliteraler; Heym bygger kun objekter med `dict(key=value)`.
 
 ## Parametre
 
 | Parameter | Type | Beskrivelse |
 |-----------|------|-------------|
 | `label` | string | Node-identifikator (camelCase) |
-| `chartType` | string | `pie`, `bar`, `line`, `area`, `table`, `numeric`, `gauge`, `scatter`, `proportion`, `barGauge`, `gantt`, `erDiagram`, `text`, eller `hitl` |
-| `orientation` | string | `vertical` eller `horizontal` (kun til bar charts) |
-| `dataPath` | string | Dot-path til række-arrayet (eller grafobjekt for `erDiagram`) i det opstrøms output (f.eks. `data` eller `result.items`). Lad være tom for automatisk detektering. |
-| `labelField` | string | Rækkekey, der bruges som kategorilabel (pie/bar/line) |
-| `valueField` | string | Rækkekey, der bruges som numerisk værdi (pie/bar/line/numeric/gauge) |
-| `series` | array | Valgfri multi-serie-definition `[{ "name": "Sent", "field": "sent" }]` for bar/line (tilsidesætter `valueField`) |
-| `columns` | array | Valgfri kolonneliste til `table` (standard er keys fra den første række) |
-| `statusColumn` | string | Valgfri `table`-kolonne gengivet som farvede [statuschips](#status-chips). Skal være en af de viste kolonner. |, og med `linkColumn` indeholder den linkkolonnen og knapteksten.
-| `statusTones` | object | Valgfri tilknytning fra en statusværdi til en tone (`success`, `attention`, `failure`, `waiting`, `neutral`) for værdier, som standarderne ikke dækker |
+| `chartType` | string | `pie`, `bar`, `line`, `area`, `table`, `numeric`, `gauge`, `scatter`, `proportion`, `barGauge`, `gantt`, `erDiagram`, `text`, `html` eller `hitl` |
+| `orientation` | string | `vertical` eller `horizontal` (kun søjlediagrammer) |
+| `dataPath` | string | Punktsti til række-arrayen (eller graph-objektet for `erDiagram`) inde i den overordnede nodes output (f.eks. `data` eller `result.items`). Lad den stå tom for automatisk registrering. |
+| `labelField` | string | Rækkenøgle brugt som kategorietiket (pie/bar/line) |
+| `valueField` | string | Rækkenøgle brugt som numerisk værdi (pie/bar/line/numeric/gauge) |
+| `series` | array | Valgfri definition af flere serier `[{ "name": "Sent", "field": "sent" }]` til bar/line (tilsidesætter `valueField`) |
+| `columns` | array | Valgfri kolonneliste til `table` (standard er nøglerne i den første række) |
+| `statusColumn` | string | Valgfri `table`-kolonne, der vises som farvede [statuschips](#status-chips). Den skal være en af de viste kolonner. |
+| `statusTones` | object | Valgfri mapping fra en statusværdi til en tone (`success`, `attention`, `failure`, `waiting`, `neutral`) for værdier, standardværdierne ikke dækker |
 | `linkColumn` | string | Valgfri `table`-kolonne, hvis celler indeholder en URL, vist som en [linkknap](#link-buttons), der åbner den i en ny fane. Den skal være en af de viste kolonner. |
-| `linkLabel` | string | Valgfri tekst til linkknappen. Hvis feltet er tomt, viser knappen kun et linkikon. |
-| `xField` / `yField` | string | Rækkekeys til X- og Y-numeriske akser (scatter) |
-| `min` / `max` | number | Numerisk interval til `gauge` (standard `0` / `100`) |
+| `linkLabel` | string | Valgfri tekst til linkknappen. Efterladt tom viser knappen kun et linkikon. |
+| `xField` / `yField` | string | Rækkenøgler til X- og Y-numeriskakserne (scatter) |
+| `min` / `max` | number | Numerisk interval for `gauge` (standard `0` / `100`) |
 | `unit` | string | Valgfri enhed vist ved siden af en `numeric`- eller `gauge`-værdi |
-| `text` | string | Markdown-besked til `text`-charttypen. Lad være tom og indstil `valueField` for at gengive en dynamisk besked hentet fra opstrøms data. |
-| `title` | string | Valgfri charttitel |
-| `hitlWorkflowId` | string | Kun `hitl`. Viser kun gennemgangene for dette Workflow. Hvis feltet er tomt, viser widgetten alle gennemgange. |
-| `hitlNodeId` | string | Kun `hitl`. Begrænser `hitlWorkflowId` til ét trin: en Agent med menneskelig gennemgang eller et Slack-trin med godkendelse, knapper eller formular. |
+| `text` | string | Statisk markdown-besked til diagramtypen `text` (ingen udtryk). Lad den stå tom, og angiv `valueField` for at vise en dynamisk besked hentet fra overordnede data. |
+| `html` | string | HTML-skabelon til diagramtypen `html`. `$nodeLabel.field`-udtryk udfyldes som i [HTML output mapper](./html-output-mapper-node.md). Lad den stå tom, og angiv `valueField` for at vise HTML produceret overordnet. |
+| `title` | string | Valgfri diagramtitel |
+| `hitlWorkflowId` | string | Kun `hitl`. Vis kun gennemgangene i dette workflow. Efterladt tom viser widgetten alle gennemgange. |
+| `hitlNodeId` | string | Kun `hitl`. Begræns `hitlWorkflowId` til ét trin: en Agent med menneskelig gennemgang eller et Slack-godkendelses-, knap- eller formulartrin. |
 
-## Charttyper
+### Udtryk i indstillingerne
 
-- **bar / line / area / pie** — kategoriske charts drevet af `labelField` + `valueField` (eller `series` til multi-serie bar/line/area). `area` er et fyldt trendchart.
-- **table** — rå rækker gengivet som et scrollbart tabel ved hjælp af `columns`. Én kolonne kan gengives som [statuschips](#status-chips), og rækker kan åbne en [detaljeside](../tabs/dashboard-tab.md#detail-pages).
-- **numeric** — en enkelt KPI-værdi fra den første række, med en valgfri `unit`.
-- **gauge** — en enkelt værdi vist mod et `min`–`max`-interval (f.eks. en procentdel). Bruger `valueField`.
-- **scatter** — X/Y-punkter fra `xField` og `yField` til korrelationsplot.
-- **proportion** — en enkelt vandret bar opdelt i andele med en procentdel-legende (f.eks. et sprogfordeling). Bruger `labelField` + `valueField`.
-- **barGauge** — en vandret gauge pr. række med en rød→grøn gradient og en værdi (f.eks. ledig diskplads). Bruger `labelField` + `valueField`, valgfri `unit` og `max` (standard er den største rækkeværdi).
-- **gantt** — opgaveplaner med datoer, fremdrift og afhængigheder; se [Gantt-tidsplaner](#gantt-schedules).
+`title`, `url`, `dataPath`, `labelField`, `valueField`, `xField`, `yField`, `min`, `max`, `unit`, `statusColumn`, `linkColumn` og `linkLabel` accepterer `$`-referencer, der udfyldes, når widgetten kører, ligesom `html`. For eksempel `"title": "Orders for $page.record"` på en detaljeside eller en gauge-`max` på `$stats.target` fra en overordnet Set-node med navnet `stats`, som stadig læses som et tal. Tekst, der ikke er en reference, som `$5` eller `$PATH`, forbliver som skrevet.
+
+`text` er undtagelsen: det er en statisk markdown-besked og tager ingen udtryk, fordi en tekstwidgets afkrydsningsfelter redigerer den. For at vise en besked bygget overordnet, lad `text` stå tom og angiv `valueField`.
+
+## Diagramtyper
+
+- **bar / line / area / pie** — kategoriske diagrammer drevet af `labelField` + `valueField` (eller `series` til bar/line/area med flere serier). `area` er et udfyldt trenddiagram.
+- **table** — rå rækker vist som en rulbar tabel med `columns`. Én kolonne kan vises som [statuschips](#status-chips), og rækker kan åbne en [detaljeside](../tabs/dashboard-tab.md#detail-pages).
+- **numeric** — én KPI-værdi fra den første række med en valgfri `unit`.
+- **gauge** — én værdi vist mod et `min`–`max`-interval (f.eks. en procentdel). Bruger `valueField`.
+- **scatter** — X/Y-punkter fra `xField` og `yField` til korrelationsdiagrammer.
+- **proportion** — én vandret bjælke opdelt i andele med en procentlegend (f.eks. en sprogfordeling). Bruger `labelField` + `valueField`.
+- **barGauge** — én vandret gauge pr. række med rød→grøn gradient og en værdi (f.eks. ledig diskplads). Bruger `labelField` + `valueField`, valgfri `unit` og `max` (standard er rækkens største værdi).
+- **gantt** — opgaveskemaer med datoer, fremdrift og afhængigheder; se [Gantt schedules](#gantt-schedules).
 - **erDiagram** — databaseentiteter, felter, nøgler og relationer; se [Entity relationships](#entity-relationships-db).
-- **text** — en markdown-besked (f.eks. en statusnote som "Sidste kørsel kl. 19:47"). Indsæt markdown i `text` til en statisk besked, eller lad `text` være tom og indstil `valueField` for at gengive en streng produceret opstrøms. Understøtter overskrifter, fed/kursiv, [lister](../nodes/chart-output-node.md#interactive-task-lists), links og inline-kode.
-- **hitl** — et karussel af afventende menneskelige gennemgange. Overskriften viser `1/n pending`; venstre pil er deaktiveret på det første kort og højre pil på det sidste. Workflow-navnet åbner den pågældende kørsel på canvas. **Approve**, **Request changes**, og **Reject** afslutter den, og historikikonet ved siden af widgettitlen åbner den pågældende kørsel i historikdialogen på samme side. Denne charttype ignorerer opstrøms rækker, så widget-workflowet kun består af Chart Output-noden. Hver logget ind person ser gennemgange på workflows, de ejer. Vælg et **Workflow** (og **Select agent**, når det har flere gennemgangstrin) i nodens egenskaber eller widgettens indstillinger for i stedet at vise det Workflows gennemgange for alle, der kan åbne det; se [HITL-widgets](../tabs/dashboard-tab.md#hitl-widgets).
+- **text** — en markdown-besked (f.eks. en statusnote som "Last execution at 19:47"). Sæt markdown i `text` til en statisk besked, eller lad `text` stå tom og angiv `valueField` for at vise en streng produceret overordnet. Understøtter overskrifter, fed/kursiv, [lister](../nodes/chart-output-node.md#interactive-task-lists), links og inline-kode.
+- **html**: din egen HTML, CSS og JavaScript, vist i en sandkasse-ramme; se [HTML widgets](#html-widgets).
+- **hitl** — en karrusel med dine ventende menneskelige gennemgange. Overskriften viser `1/n pending`; venstre pil er deaktiveret på det første kort og højre pil på det sidste. Workflownavnet åbner den kørsel på canvas. **Approve**, **Request changes** og **Reject** løser den, og historikikonet ved siden af widgettitlen åbner den kørsel i historikdialogen på samme side. Denne diagramtype ignorerer overordnede rækker, så widgetworkflowet er kun Chart Output-noden. Hver logget ind person ser gennemgangene på workflows, de ejer. Vælg et **Workflow** (og **Select agent**, når det har flere gennemgangstrin) i nodens egenskaber eller widgettens Settings for i stedet at vise det workflows gennemgange, til alle, der kan åbne det; se [HITL widgets](../tabs/dashboard-tab.md#hitl-widgets).
 
-### Gantt-tidsplaner
+### Gantt-skemaer
 
-Vælg **Gantt** (`gantt`) til projektplaner og opgavetidslinjer. Indstil `dataPath` til opgavearrayet, såsom `tasks`. Rækker bruger faste feltnavne:
+Vælg **Gantt** (`gantt`) til projektskemaer og opgavetidslinjer. Sæt `dataPath` til opgave-arrayen, såsom `tasks`. Rækker bruger faste feltnavne:
 
 ```json
 {
@@ -72,13 +80,13 @@ Vælg **Gantt** (`gantt`) til projektplaner og opgavetidslinjer. Indstil `dataPa
 }
 ```
 
-`start` og `end` accepterer ISO-datoer eller datetimes. Værdier uden tidszone anvender UTC; tidszoneforskydninger konverteres til UTC. `end` skal være på eller efter `start`. `progress` er valgfri (0–100, standard 0); `dependencies` indeholder eksisterende opgave-id'er. Id'er skal være unikke. Hold markøren over en opgave for at læse dens fulde datoer, fremdrift og afhængigheder. Store diagrammer ruller inde i widgetten. Højst 500 opgaver accepteres.
+`start` og `end` accepterer ISO-datoer eller datotider. Værdier uden tidszone bruger UTC; tidszoneforskydninger konverteres til UTC. `end` skal være på eller efter `start`. `progress` er valgfri (0–100, standard 0); `dependencies` indeholder eksisterende opgave-id'er. Id'er skal være unikke. Hold musen over en opgave for at læse dens fulde datoer, fremdrift og afhængigheder. Store diagrammer ruller inde i widgetten. Højst 500 opgaver accepteres.
 
-For eksempeldata kan en Set-mapping ved navn `tasks` bruge `$array(dict(id="design", label="Design", start="2026-10-01", end="2026-10-05", progress=60))`. Forbind den til Chart Output med `chartType: "gantt"` og `dataPath: "tasks"`. Knyt kildekolonner til disse faste navne med en Set-node; `labelField` og `valueField` anvendes ikke.
+Til eksempeldata kan en Set-mapping med navnet `tasks` bruge `$array(dict(id="design", label="Design", start="2026-10-01", end="2026-10-05", progress=60))`. Forbind den til Chart Output med `chartType: "gantt"` og `dataPath: "tasks"`. Map kildekolonner ind i disse faste navne med en Set-node; `labelField` og `valueField` bruges ikke.
 
-### Entity relationships (DB)
+### Entitetsrelationer (DB)
 
-Vælg **Entity relationships (DB)** (`erDiagram`) til databaseskemaer og entitetsforbindelser. Indstil `dataPath` til et graf-**objekt**, såsom `graph`, der indeholder begge arrays:
+Vælg **Entity relationships (DB)** (`erDiagram`) til databaseskemaer og entitetsforbindelser. Sæt `dataPath` til et graph-**objekt**, såsom `graph`, der indeholder begge arrays:
 
 ```json
 {
@@ -94,15 +102,15 @@ Vælg **Entity relationships (DB)** (`erDiagram`) til databaseskemaer og entitet
 }
 ```
 
-Felter har et `name`, valgfrit `type` og valgfri `key` (`PK`, `FK`, `PK/FK` eller tom). Relationer refererer til eksisterende entitets-id'er; valgfri `sourceField` og `targetField` forankrer forbindelsen til navngivne felter. `cardinality` accepterer `one-to-one`, `one-to-many` (standard), `many-to-one` eller `many-to-many`. Entitets-id'er og feltnavne inden for hver entitet skal være unikke. Højst 100 entiteter, 100 felter pr. entitet og 500 relationer accepteres.
+Felter har et `name`, valgfri `type` og valgfri `key` (`PK`, `FK`, `PK/FK` eller tom). Relationer refererer til eksisterende entitets-id'er; valgfri `sourceField` og `targetField` forankrer forbindelsen til navngivne felter. `cardinality` accepterer `one-to-one`, `one-to-many` (standard), `many-to-one` eller `many-to-many`. Entitets-id'er og feltnavne i hver entitet skal være unikke. Højst 100 entiteter, 100 felter pr. entitet og 500 relationer accepteres.
 
-Med en Set-node opbygges `graph` med `$dict(entities=array(dict(...)), relations=array(dict(...)))`; brug `chartType: "erDiagram"` og `dataPath: "graph"`. Dette er en visualisering af det angivne skema; den inspicerer ikke automatisk en aktiv database.
+Med en Set-node konstrueres `graph` med `$dict(entities=array(dict(...)), relations=array(dict(...)))`; brug `chartType: "erDiagram"` og `dataPath: "graph"`. Dette er en visualisering af det skema, du angiver; den undersøger ikke automatisk en live database.
 
-Begge typer vises i **Tilføj widget** med en forhåndsvisning og i canvasnodens diagramtypevælger. Heym Work kan foreslå disse typer, når man beskriver en tidsplan eller et databaseskema, og tegner forhåndsvisninger af de foreslåede opgaver eller entiteter, før siden oprettes.
+Begge typer vises i **Add widget** med en forhåndsvisning og i canvasnodens diagramtypevælger. Heym Work kan foreslå disse typer, når du beskriver et skema eller databaseskema, og tegne de foreslåede opgaver eller entiteter, før du bygger siden.
 
 ### Interaktive opgavelister
 
-Brug GitHub-flavored markdown-opgavelistesyntaks i det statiske `text`-felt:
+Brug GitHub-formateret markdown-opgavelistesyntaks i det statiske `text`-felt:
 
 ```markdown
 - [x] Option 1
@@ -110,20 +118,25 @@ Brug GitHub-flavored markdown-opgavelistesyntaks i det statiske `text`-felt:
 - [ ] Option 3
 ```
 
-På [Dashboard](../tabs/dashboard-tab.md) gengives afkrydsningsfelter som klikbare kontroller (venlige til både mørk og lys tilstand). Ved at skifte et afkrydsningsfelt opdateres widget-workflowets `text`-felt, og ændringerne bevares ved opfriskning.
+På [Dashboard](../tabs/dashboard-tab.md) vises afkrydsningsfelter som klikbare kontroller (venlige mod mørk og lys tilstand). Når et afkrydsningsfelt skiftes, opdateres widgetworkflowets `text`-felt (på en detaljeside den posts tjekliste), og det bevares gennem opdateringer.
 
-**Inline-redigering:** dobbeltklik på en opgavelabels tekst for at redigere den på stedet. Tryk Enter eller klik væk for at gemme; tryk Escape for at annullere. Fjern teksten helt for at fjerne det pågældende element fra listen.
+**Inline-redigering:** dobbeltklik på et opgaveelements etiket for at redigere det på stedet. Tryk Enter eller klik væk for at gemme; tryk Escape for at annullere. Ryd etiketten helt for at fjerne elementet fra listen.
 
-**Links i opgaveelementer:** når en label indeholder et markdown-link (`[title](url)`), åbnes URL'en ved klik på linket uden at skifte afkrydsningsfeltet. Klik andetsteds på rækken for at skifte.
+**Links i opgaveelementer:** når en etiket indeholder et markdown-link (`[title](url)`), åbner et klik på linket URL'en uden at skifte afkrydsningsfeltet. Klik et andet sted på rækken for at skifte.
 
-**Statisk tekst kun:** interaktivitet kræver GFM-opgavelistesyntaks (`- [ ]` / `- [x]`). Almindelige dynamiske statusbeskeder uden opgaveelementer forbliver skrivebeskyttede. Når markdown kommer fra `valueField`, kopieres den første skiftning ind i det statiske `text`-felt, så ændringerne bevares.
+**Kun statisk tekst:** interaktivitet kræver GFM-opgavelistesyntaks (`- [ ]` / `- [x]`). Almindelige dynamiske statusbeskeder uden opgaveelementer forbliver skrivebeskyttede. På dashboardet åbnet uden en post, når markdown kommer fra `valueField`, kopierer det første skift det over i det statiske `text`-felt, så ændringer bevares.
+
+**På en detaljeside:** på et dashboard åbnet med en post (se [Detail pages](#detail-pages-pagerecord)) gemmes flueben og redigeringer kun for den post. Det første flueben på en post tager udgangspunkt i det, dens side viser, inklusive flueben allerede gemt i `text`; derefter viser posten sin egen tjekliste i stedet for den beregnede markdown, uanset om den kom fra `text` eller `valueField`. Workflowets `text` og `valueField` ændres ikke, så dashboardet uden en post og enhver anden post beholder det, de viser. En post, som ingen endnu har sat flueben i, viser det samme som før.
+
+Heym opbevarer disse tjeklister på Chart Output-noden som `recordData`, én post pr. record (`{"ACME-1": {"text": "- [x] Call"}}`). Kun flueben og redigeringer skriver den: en gemning fra canvas, en AI-finjustering, en gendannelse eller Edit History bevarer den gemte værdi, og det workflow, som AI'en læser, udelader den.
+
 ### Nummererede lister
 
-Text-widgets gengiver markdown med **eksplicitte linjenumre bevaret**. Præfiks hver linje med det ønskede nummer (f.eks. `9.`, `8.`, `7.`). Heym omnummererer ikke linjer automatisk.
+Tekstwidgets viser markdown med **eksplicitte linjenumre bevaret**. Sæt det ønskede nummer foran hver linje (f.eks. `9.`, `8.`, `7.`). Heym omnummererer ikke linjerne for dig.
 
-**Hvorfor eksplicitte numre?** Standard markdown-nummererede lister (`1.`, `2.`, `3.`) bliver til HTML `<ol>`-lister, som kun tæller **opad** fra det første nummer. En liste skrevet som `9.` / `8.` / `7.` ville blive vist som `9`, `10`, `11` i en normal markdown-gengivelse. Ved at præfikse hver linje med det tilsigtede nummer undgås dette.
+**Hvorfor eksplicitte numre?** Standard markdown-ordnede lister (`1.`, `2.`, `3.`) bliver HTML-`<ol>`-lister, som kun tæller **opad** fra det første nummer. En liste skrevet som `9.` / `8.` / `7.` ville blive vist som `9`, `10`, `11` i en almindelig markdown-renderer. At sætte det tilsigtede nummer foran hver linje undgår det.
 
-**Faldende lister (f.eks. nyeste først):** byg markdown'en i en workflow-loop og beregn visningsnummeret per element:
+**Faldende lister (f.eks. nyeste først):** byg markdownen i et workflow-loop og beregn visningsnummeret pr. element:
 
 ```
 ${loop.total - loop.index}. [${item.title}](https://example.com/watch?v=${item.id})
@@ -131,12 +144,12 @@ ${loop.total - loop.index}. [${item.title}](https://example.com/watch?v=${item.i
 
 Typisk mønster:
 
-1. Hent eller byg et array af elementer (f.eks. HTTP → `body.videos`).
-2. [Loop](./loop-node.md) over arrayet; brug en [Variabel](./variable-node.md) med `.add()` i loop-kroppen til at tilføje én nummereret linje per iteration.
-3. Efter loop'ets **done**-gren, [Sæt](./set-node.md) `join("\n")` på det akkumulerede array (eller tilsvarende) til en enkelt markdown-streng.
-4. Peg **Chart Output** `valueField` på denne streng (eller indstil statisk `text`).
+1. Hent eller byg en array af elementer (f.eks. HTTP → `body.videos`).
+2. [Loop](./loop-node.md) over arrayen; brug inde i kroppen en [Variable](./variable-node.md) med `.add()` til at tilføje én nummereret linje pr. iteration.
+3. Efter loopets **done**-gren, [Set](./set-node.md) `join("\n")` på den akkumulerede array (eller tilsvarende) til én markdown-streng.
+4. Peg **Chart Output** `valueField` mod den streng (eller angiv statisk `text`).
 
-Eksempel på linjeudtryk inde i loop'et (label `processVideos`, elementer med `title` og `id`):
+Eksempel på linjeudtryk inde i loopet (etiket `processVideos`, elementer med `title` og `id`):
 
 ```
 $processVideos.total - $processVideos.index + ". [" + $processVideos.item.title + "](https://www.youtube.com/watch?v=" + $processVideos.item.id + ")"
@@ -145,16 +158,83 @@ $processVideos.total - $processVideos.index + ". [" + $processVideos.item.title 
 Resulterende markdown:
 
 ```markdown
-9. [Seneste video](https://www.youtube.com/watch?v=abc)
-8. [Forrige video](https://www.youtube.com/watch?v=def)
-1. [Ældste video](https://www.youtube.com/watch?v=xyz)
+9. [Latest video](https://www.youtube.com/watch?v=abc)
+8. [Previous video](https://www.youtube.com/watch?v=def)
+1. [Oldest video](https://www.youtube.com/watch?v=xyz)
 ```
 
-For en simpel stigende liste startende ved 1 kan man enten præfikse hver linje (`1.`, `2.`, `3.`) eller bruge en loop med `$loop.index + 1`. Brug [punktopstillinger](#interactive-task-lists) (`- element`) når numre ikke er nødvendige.
+Til en simpel stigende liste, der starter ved 1, sæt et præfiks på hver linje (`1.`, `2.`, `3.`) eller brug et loop med `$loop.index + 1`. Brug [punktlister](#interactive-task-lists) (`- item`), når du ikke har brug for tal.
+
+## HTML-widgets
+
+Vælg **HTML** (`html`) til et kort, som ingen anden diagramtype tegner. Sæt markup i `html`. Dets `$nodeLabel.field`-udtryk opløses præcis som i en [HTML output mapper](./html-output-mapper-node.md)-node, så en skabelon flyttes mellem en side og en widget uændret. For at vise HTML bygget overordnet, såsom et [LLM](./llm-node.md)-nodes svar, lad `html` stå tom og angiv `valueField` (med `dataPath`, når rækkerne er indlejrede).
+
+```json
+{
+  "type": "chartOutput",
+  "data": {
+    "label": "summaryCard",
+    "chartType": "html",
+    "html": "<style>.n{font-size:32px;font-weight:600}</style><div class=\"n\">$stats.open</div><div>open tickets</div>",
+    "title": "Summary"
+  }
+}
+```
+
+### Action-output
+
+Det indledende HTML Chart Output har én **Action**-forbindelse til højre. Forbind den til det første trin, der skal køre, når nogen interagerer med kortet. Chart Output-noder, der nås via den gren, skal bruge HTML-typen og afslutte deres stier.
+
+For et kort med etiketten `colorChanger` forbindes **Action → Switch**. Forbind `color_change`-sagen til **HTTP → Chart Output (HTML)** og `redraw`-sagen direkte til dens egen HTML Chart Output. I HTML-skabelonen sendes hændelsen fra knappens klikhandler.
+
+```html
+<button id="change">Change color</button>
+<script>
+  const button = document.getElementById("change");
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    try {
+      await window.heym.action("color_change", { color: "blue", request: 1 });
+    } finally {
+      button.disabled = false;
+    }
+  });
+</script>
+```
+
+- `message` er tekst, du vælger, op til 1.024 tegn. Sæt en **Switch** umiddelbart efter Action-forbindelsen, og brug `$colorChanger.message` til at rute meddelelser som `color_change` og `redraw` til deres egne stier.
+- `data` kan være et objekt, en array, en streng, et tal, en boolean eller `null`. Læs det som `$colorChanger.data`, eller brug `$colorChanger.data.color` til en egenskab. Kald `window.heym.action(null, data)` for at sende data alene. Serveren accepterer op til 64 KiB JSON-data.
+- [HTTP-noden](./http-node.md) udfører anmodningen på serveren med workflowets legitimationsoplysninger. En HTML Chart Output kan vise svaret med `$request.body`, hvis HTTP-noden hedder `request`. Knapper i den returnerede HTML sender hændelser tilbage til det indledende diagrams Action-forbindelse. En gren, der ikke returnerer HTML, efterlader kortet som det var.
+
+I workflow-JSON sættes `sourceHandle` på kanten, der forlader den indledende HTML-node.
+
+```json
+{
+  "id": "color-action",
+  "source": "colorChanger",
+  "sourceHandle": "action",
+  "target": "typeSwitch"
+}
+```
+
+Action-grenen starter kun ved en handling. Åbning eller opdatering af dashboardet kører den indledende visning. Hver handling starter en ny kørsel med dashboardejerens workflowadgang. Handlingens svar vises til den seer, der sendte det. På en detaljeside får grenen også `$page.record`. Behandl meddelelsen og dataene som seerens input.
+
+### Sandkasse
+
+Dashboardet viser HTML'en i en `<iframe sandbox="allow-scripts">` med sin egen Content Security Policy. Widgetindhold kan komme fra data, som andre kontrollerer, såsom en tabelrække, et HTTP-svar eller et LLM-svar, så rammen holder det væk fra personen, der ser dashboardet:
+
+| Virker | Blokeret |
+|-------|---------|
+| Inline `<style>`, `<script>` og SVG | Heyms cookies, localStorage og session: rammen har en uigennemsigtig oprindelse |
+| Stilarter, scripts, billeder og skrifttyper over `https:`- og `data:`-URL'er | `fetch`, XHR, WebSocket, EventSource og beacons |
+| Links, som åbnes i en ny fane (kun http(s)-URL'er og stier inde i Heym) | Formularer, popups, dialoger, downloads og navigation af Heym-fanen |
+| Animationer og timere | Indlejrede rammer, workers, plugins og `<base>` |
+
+Rammen får sine startværdier gennem udtryk som `$stats.open`. En [Action-gren](#action-output) kan levere opdateret HTML efter en interaktion på Heym-dashboardet. Rammen følger dashboardets lyse eller mørke tema gennem `color-scheme`, har en gennemsigtig baggrund og ruller, når indholdet er højere end widgetten. De samme sandkasseregler gælder på [Heym Work](../reference/heym-work.md)-sider.
 
 ## Statuschips
 
-En `table` kan vise én kolonne som farvede chips. Indstil **Status column** i nodens egenskaber (eller `statusColumn` i DSL) til et kolonnenavn. Hver værdi får en af fem toner, og almindelige ord får en uden konfiguration:
+En `table` kan vise én kolonne som farvede chips. Angiv **Status column** i nodens egenskaber (eller `statusColumn` i DSL'en) til et kolonnenavn. Hver værdi får en af fem toner, og almindelige ord får en uden konfiguration:
 
 | Tone | Standardord |
 |------|---------------|
@@ -164,7 +244,7 @@ En `table` kan vise én kolonne som farvede chips. Indstil **Status column** i n
 | `waiting` | pending, waiting, queued, running, in progress, processing, scheduled, draft, new, open |
 | `neutral` | alt andet |
 
-Matchning ignorerer store/små bogstaver, `_` og `-`, så `IN_PROGRESS` og `in-progress` begge bliver `waiting`. Tilføj **Status tones** for andre værdier; en post tilsidesætter standarden for den pågældende værdi:
+Matchning ignorerer store og små bogstaver, `_` og `-`, så `IN_PROGRESS` og `in-progress` er begge `waiting`. Tilføj **Status tones** for andre værdier; en post tilsidesætter standarden for den værdi:
 
 ```json
 {
@@ -180,31 +260,59 @@ Matchning ignorerer store/små bogstaver, `_` og `-`, så `IN_PROGRESS` og `in-p
 }
 ```
 
-Serveren omsætter hver værdi til dens tone, så Heym og Heym Work viser de samme farver.
+Serveren opløser hver værdi til dens tone, så Heym og Heym Work viser de samme farver.
+
+## Linkknapper
+
+En `table` kan omdanne én kolonne til knapper, der åbner et link. Angiv **Link column** i nodens egenskaber (eller `linkColumn` i DSL'en) til en kolonne, hvis celler indeholder en URL, og valgfrit **Link button text** (`linkLabel`). Hver celle bliver en knap, der åbner dens URL i en ny fane. Uden knaptekst viser knappen kun et linkikon:
+
+| Celle værdi | Åbner |
+|------------|-------|
+| `https://jira.example.com/browse/T-1` | Et andet websted, i en ny fane |
+| `/dashboards` | En side inde i Heym, i en ny fane |
+
+Kun `http://`- og `https://`-adresser og stier, der starter med en enkelt `/`, bliver knapper. Enhver anden værdi, såsom `javascript:` eller `//host`, forbliver almindelig tekst, og en tom celle viser intet.
+
+```json
+{
+  "type": "chartOutput",
+  "data": {
+    "label": "tickets",
+    "chartType": "table",
+    "dataPath": "rows",
+    "columns": ["ticket", "owner", "url"],
+    "linkColumn": "url",
+    "linkLabel": "Open ticket"
+  }
+}
+```
+
+Knappen fungerer ved siden af et [rækkelink](../tabs/dashboard-tab.md#detail-pages): klik på knappen åbner dens link i en ny fane, og klik andre steder på rækken åbner stadig detaljesiden.
 
 ## Detaljesider: `$page.record`
 
-Et dashboard åbnet med `?record=<value>` kører hvert widget-Workflow med denne værdi som `$page.record`. Et rækkelink i en tabel åbner en sådan side; se [Detaljesider](../tabs/dashboard-tab.md#detail-pages). På et dashboard åbnet uden en post samt i udtryksdialogen er `$page.record` `null`. En node med labelen `page` har forrang frem for det.
+Et dashboard åbnet med `?record=<value>` kører hvert widgetworkflow med den værdi som `$page.record`. Et tabelrækkelink åbner en sådan side; se [Detail pages](../tabs/dashboard-tab.md#detail-pages). På dashboardet åbnet uden en post og i udtryksdialogen er `$page.record` null. En node med etiketten `page` har forrang foran den.
 
-Brug det til at hente netop den post, siden handler om, for eksempel i en [HTTP](./http-node.md)-node:
+Brug den til at hente den ene post, som siden handler om, for eksempel i en [HTTP](./http-node.md)-node:
 
 ```
 https://crm.example.com/api/customers?id=$page.record
 ```
 
-`$page.record` er selve værdien fra den klikkede række, såsom `V-1002`, ikke et objekt med felter. For at finde den post i en [DataTable](./datatable-node.md) skal du filtrere dens postkolonne efter værdien: handlingen `find` med filteret `{"vendor_id": "$page.record"}`. En sti som `$page.record.id` evalueres til ingenting, så en widget, som AI bygger eller finjusterer, udelader disse felter og læser `$page.record` i stedet.
+`$page.record` er den klikkede rækkes værdi selv, såsom `V-1002`, ikke et objekt med felter. For at finde den post i en [DataTable](./datatable-node.md), filtrer dens record-kolonne efter værdien: handlingen `find` med filteret `{"vendor_id": "$page.record"}`. En sti som `$page.record.id` opløses til intet, så en widget, som AI'en bygger eller finjusterer, får disse felter fjernet og læser `$page.record` i stedet.
 
-Værdien kommer fra en URL, som enhver kan redigere. Dashboardet accepterer kun værdier i sit postformat (bogstaver, cifre, `-`, `_` og `.` som standard), men behandl den alligevel som upålideligt input: send den derhen, hvor noden escaper værdier, såsom en HTTP-forespørgselsparameter eller en filterværdi i [DataTable](./datatable-node.md) eller ClickHouse, og byg aldrig forespørgselstekst ved at sammensætte strenge med den. Widgets kører fortsat som dashboardets ejer, uanset hvem der åbner siden.
+Værdien kommer fra en URL, som enhver kan redigere. Dashboardet accepterer kun værdier i sit record-format (bogstaver, cifre, `-`, `_` og `.` som standard), men behandl det alligevel som utroværdigt input: send det derhen, hvor noden escap'er værdier, såsom en HTTP-forespørgselsparameter eller en filterværdi for [DataTable](./datatable-node.md) eller ClickHouse, og byg aldrig forespørgselstekst ved at sammenkæde strenge med det. Widgets kører stadig som dashboardejeren, uanset hvem der åbner siden.
 
-## Sådan løses data
+## Sådan opløses data
 
-1. Hvis `dataPath` er angivet, følger noden denne sti i den opstrøms output.
-2. Ellers ledes der efter et array: en topniveau-liste, et `data`-array eller det første felt med listeværdi.
-3. Rækker direkte fra en [Data Table](./datatable-node.md)-node (`{id, data, created_at}`) læses med deres kolonner på øverste niveau ved siden af `id`, så `labelField`, `valueField` og `columns` navngiver tabellens egne kolonner.
-4. For `table` bliver hver række til en tabelrække ved brug af `columns` (eller første rækkes nøgler). Med `statusColumn` indeholder Payloaden også tonen for hver værdi i den pågældende kolonne.
-5. For `numeric` og `gauge` hentes værdien fra `valueField` på første række (eller det første numeriske felt).
-6. For `scatter` bliver hver række til et `[xField, yField]`-punkt.
-7. For `text` hentes beskeden fra `valueField` på første række hvis angivet, ellers fra den statiske `text`-konfiguration (ellers det første strengfelt i første række).
+1. Hvis `dataPath` er angivet, følger noden den punktsti ind i den overordnede nodes output.
+2. Ellers leder den efter en array: en liste på topniveau, en `data`-array eller det første listeværdifelt.
+3. Rækker direkte fra en [Data Table](./datatable-node.md)-node (`{id, data, created_at}`) læses med deres kolonner på topniveau ved siden af `id`, så `labelField`, `valueField` og `columns` navngiver tabellens egne kolonner.
+4. For `table` bliver hver række en tabelrække med `columns` (eller den første rækkes nøgler). Med `statusColumn` bærer payloaden også tonen for hver værdi i den kolonne, og med `linkColumn` bærer den linkkolonnen og knapteksten.
+5. For `numeric` og `gauge` kommer værdien fra `valueField` på den første række (eller det første numeriske felt).
+6. For `scatter` bliver hver række et `[xField, yField]`-punkt.
+7. For `text` tages meddelelsen fra `valueField` på den første række, når den er angivet, ellers fra den statiske `text`-konfiguration (ellers det første strengfelt i den første række).
+8. For `html` er markup HTML-skabelonen `html`, når den er angivet, ellers `valueField` på den første række. I modsætning til `text` falder den aldrig tilbage på et andet strengfelt.
 
 ## Eksempel
 
@@ -223,7 +331,7 @@ Værdien kommer fra en URL, som enhver kan redigere. Dashboardet accepterer kun 
 }
 ```
 
-Gauge (enkeltværdi vs. interval):
+Gauge (én værdi mod et interval):
 
 ```json
 {
@@ -255,7 +363,7 @@ Scatter (X/Y-punkter):
 }
 ```
 
-Proportion (én søjle opdelt i andele + procentvis signatur):
+Proportion (én bjælke opdelt efter andel + procentlegend):
 
 ```json
 {
@@ -271,7 +379,7 @@ Proportion (én søjle opdelt i andele + procentvis signatur):
 }
 ```
 
-Area (udfyldt multi-serie trend):
+Area (udfyldt trend med flere serier):
 
 ```json
 {
@@ -290,7 +398,7 @@ Area (udfyldt multi-serie trend):
 }
 ```
 
-Bar gauge (gradient-gauge per række med værdier):
+Bar gauge (gradientgauge pr. række med værdier):
 
 ```json
 {
@@ -307,7 +415,7 @@ Bar gauge (gradient-gauge per række med værdier):
 }
 ```
 
-Text (statisk markdown-besked - kræver ingen opstrøms rækker):
+Tekst (en statisk markdown-besked – ingen overordnede rækker kræves):
 
 ```json
 {
@@ -321,7 +429,7 @@ Text (statisk markdown-besked - kræver ingen opstrøms rækker):
 }
 ```
 
-Text (dynamisk - beskedstrengen produceres opstrøms og hentes via `valueField`):
+Tekst (dynamisk – meddelelsesstrengen produceres overordnet og hentes via `valueField`):
 
 ```json
 {
@@ -334,40 +442,38 @@ Text (dynamisk - beskedstrengen produceres opstrøms og hentes via `valueField`)
   }
 }
 ```
-## Eksempel på AI-prompts
 
-Når der genereres en widget med **AI**, kan prompts som disse bruges til hver type:
+HTML (et tilpasset kort; værdierne kommer fra overordnede udtryk):
 
-- **Søjle** — "Vis månedlig omsætning for de sidste 6 måneder som en lodret søjlediagram med eksempeldata."
-- **Linje** — "Plot daglige aktive brugere over de sidste 14 dage som en linjegraf."
-- **Areal** — "Vis hukommelses- og CPU-forbrug over de sidste 24 timer som et arealdiagram med to serier. Brug eksempeldata."
-- **Cirkel** — "Opdel udførelsestilstande (succes, fejl, annulleret) som et cirkeldiagram."
-- **Tabel** — "Vis de 10 mest brugte workflows efter antal udførelser som en rullebar tabel med kolonner for navn og kørsler. Brug eksempeldata."
-- **Numerisk** — "Vis dagens totale workflow-udførelser som en enkelt KPI med enheden 'kørsler'. Brug eksempeldata."
-- **Måler** — "Vis nuværende CPU-forbrug som en måler fra 0 til 100 procent."
-- **Punkt** — "Plot forespørgselslatens mod payload-størrelse som et punktdiagram med eksempeldata."
-- **Proportion** — "Vis de mest brugte programmeringssprog som en proportionalitetslinje: Kotlin 49,64%, JavaScript 23,73%, TypeScript 11,64%, Java 8,92%, Python 6,06%. Brug eksempeldata."
-- **Søjlemåler** — "Vis ledig diskplads pr. volumen (sda1 til sda7) som en søjlemåler i GB. Brug eksempeldata."
-- **Tekst** — "Tilføj en tekstwidget med en markdown-checkliste (én afkrydset post, to ikke-afkrydsede), eller list de 5 nyeste tutorialvideoer i faldende rækkefølge (5. ned til 1.) med YouTube-links — præfiks hver linje med et eksplicit nummer (`5. Titel`, `4. Titel`, …)."
+```json
+{
+  "type": "chartOutput",
+  "data": {
+    "label": "releaseCard",
+    "chartType": "html",
+    "html": "<div style=\"padding:12px\"><h3 style=\"margin:0\">$release.name</h3><p>$release.passed of $release.total checks passed</p></div>"
+  }
+}
+```
+
+## Eksempler på AI-prompts
+
+Når du genererer en widget med **AI**, mapper prompts som disse rent til hver type:
+
+- **Bar** — "Vis månedlig omsætning for de sidste 6 måneder som et lodret søjlediagram med eksempeldata."
+- **Line** — "Plot daglige aktive brugere over de sidste 14 dage som et linjediagram."
+- **Area** — "Vis hukommelses- og CPU-forbrug over de sidste 24 timer som et area-diagram med to serier. Brug eksempeldata."
+- **Pie** — "Opdel kørselsstatus (success, error, cancelled) som et cirkeldiagram."
+- **Table** — "Vis de 10 øverste workflows efter antal kørsler som en rulbar tabel med kolonnerne name og runs. Brug eksempeldata."
+- **Numeric** — "Vis dagens samlede workflowkørsler som ét KPI med enheden 'runs'. Brug eksempeldata."
+- **Gauge** — "Vis aktuelt CPU-forbrug som en gauge fra 0 til 100 procent."
+- **Scatter** — "Plot anmodningslatens mod payloadstørrelse som et scatter-diagram med eksempeldata."
+- **Proportion** — "Vis mine mest brugte sprog som en proportion-bjælke: Kotlin 49,64 %, JavaScript 23,73 %, TypeScript 11,64 %, Java 8,92 %, Python 6,06 %. Brug eksempeldata."
+- **Bar gauge** — "Vis ledig diskplads pr. volumen (sda1 til sda7) som en bar gauge i GB. Brug eksempeldata."
+- **HTML**: "Tilføj et HTML-kort med gradientbaggrund, der viser release-beredskab som 86 % med en statuslinje og 12 af 14 beståede kontroller. Brug eksempeldata."
+- **Text** — "Tilføj en tekstwidget med en markdown-tjekliste (ét markeret element, to umarkerede), eller list de 5 nyeste undervisningsvideoer i faldende rækkefølge (5. ned til 1.) med YouTube-links – sæt et eksplicit nummer foran hver linje (`5. Title`, `4. Title`, …)."
 
 ## Relateret
 
-- [Dashboard-fane](../tabs/dashboard-tab.md) — byg og arranger widgets
-- [Output-node](output-node.md) — terminalnode for almindelige workflows
-
-
-## Linkknapper
-
-En `table` kan gøre én kolonne til knapper, der åbner et link. Angiv **Link column** i nodens egenskaber (eller `linkColumn` i DSL'en) til en kolonne, hvis celler indeholder en URL, og eventuelt **Link button text** (`linkLabel`). Hver celle bliver til en knap, der åbner sin URL i en ny fane. Uden knaptekst viser knappen kun et linkikon:
-
-| Celleværdi | Åbner |
-| ---------- | ----- |
-| `https://jira.example.com/browse/T-1` | Et andet websted, i en ny fane |
-| `/dashboards` | En side i Heym, i en ny fane |
-
-Kun `http://`- og `https://`-adresser samt stier, der starter med ét enkelt `/`, bliver til knapper. Enhver anden værdi, f.eks. `javascript:` eller `//host`, forbliver almindelig tekst, og en tom celle viser intet.
-
-Knappen fungerer ved siden af et [rælink](../tabs/dashboard-tab.md#detail-pages): et klik på knappen åbner dens link i en ny fane, og et klik et hvilket som helst andet sted på rækken åbner stadig detaljesiden.
-## HTML Widgets
-
-The **HTML** output format lets you render bespoke visualizations using HTML, CSS and JavaScript. The output is displayed in a sandboxed `<iframe>` on the Dashboard without access to parent storage, cookies, or the network.
+- [Dashboard-fanen](../tabs/dashboard-tab.md) — byg og arrangér widgets
+- [Output-noden](output-node.md) — slutnode til almindelige workflows

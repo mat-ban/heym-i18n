@@ -18,6 +18,7 @@ Les credencials emmagatzemen claus API i secrets utilitzats pels nodes del workf
 | [Codex](../nodes/codex-node.md) | OpenAI Codex + GitHub | Inici de sessió amb subscripció de ChatGPT (OAuth) o un token d'accés de Codex per al runner, més un PAT de GitHub per a operacions de repositori |
 | [OpenCode Go](../nodes/opencode-go-node.md) | OpenCode Go + GitHub | Una clau API de la passarel·la OpenCode Go (URL base opcional) per al runner, més un PAT de GitHub per a operacions de repositori |
 | [Agent](../nodes/agent-node.md), [HTTP](../nodes/http-node.md), [GitHub](../nodes/github-node.md) | GitHub | Token d'accés personal de GitHub (PAT) per a crides a l'API de GitHub, operacions del node GitHub i integracions MCP |
+| [Agent](../nodes/agent-node.md), [MCP Call](../nodes/mcp-call-node.md) | MCP OAuth Login | Creada per **OAuth Login** per a un únic servidor MCP remot. S'anomena `{agent} - {mcp}` en un agent, o `{mcp} - login` a MCP Call. No es crea manualment, es comparteix com qualsevol altra credencial i no està disponible com a `$credentials`. |
 | [Jira](../nodes/jira-node.md) | Jira | Correu electrònic/token API al núvol, nom d'usuari/contrasenya al Data Center o token d'accés personal, URL base del lloc Jira, mode de desplegament i versió opcional de l'API REST |
 | [Linear](../nodes/linear-node.md) | Linear | Clau API personal o OAuth2 per a equips, projectes, incidències i comentaris |
 | [HTTP](../nodes/http-node.md) | Bearer, Header | Autenticació per a sol·licituds |
@@ -27,12 +28,15 @@ Les credencials emmagatzemen claus API i secrets utilitzats pels nodes del workf
 | [RAG](../nodes/rag-node.md) | RAG: Qdrant + OpenAI, RAG: Psql + OpenAI, RAG: Custom Embeddings | Connexió a l'emmagatzematge vectorial (Qdrant extern, o el propi Postgres de Heym mitjançant pgvector), amb OpenAI o qualsevol endpoint d'embedding compatible amb OpenAI |
 | [Slack](../nodes/slack-node.md) | Slack | Webhook o token API |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | IMAP | Connexió a la bústia de correu entrant |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md) | Gmail (OAuth2) | Client ID + Client Secret + consentiment OAuth2 |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md), [Outlook Send](../nodes/outlook-send-node.md) | Outlook Mail (OAuth2) | ID d'aplicació (client) + Client Secret + Tenant + consentiment OAuth2 (`Mail.Send` per enviar), o un [inici de sessió d'Exchange Server](./integrations.md#exchange-server-on-premises): correu electrònic, `DOMAIN\user` i contrasenya |
 | [Send Email](../nodes/send-email-node.md) | SMTP | Servidor de correu |
 | [Redis](../nodes/redis-node.md) | Redis | Connexió |
 | [Grist](../nodes/grist-node.md) | Grist | Clau API + URL del servidor |
 | [Google Sheets](../nodes/google-sheets-node.md) | Google Sheets (OAuth2) | Client ID + Client Secret + consentiment OAuth2 |
 | [Google Drive](../nodes/google-drive-node.md) | Google Drive (OAuth2) | Client ID + Client Secret + consentiment OAuth2 |
 | [Google Meet](../nodes/google-meet-node.md) | `google_meet` | OAuth2 (`client_id`, `client_secret`) |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Outlook Calendar (OAuth2) | Inici de sessió d'Exchange Server (correu electrònic, `DOMAIN\user`, contrasenya), o ID d'aplicació (client) + Client Secret + Tenant + consentiment OAuth2 |
 | [BigQuery](../nodes/bigquery-node.md) | BigQuery (OAuth2) | Client ID + Client Secret + consentiment OAuth2 |
 | [Supabase](../nodes/supabase-node.md) | Supabase | URL del projecte + clau API (+ esquema predeterminat opcional) |
 | [ClickHouse](../nodes/clickhouse-node.md) | ClickHouse | Host + port + nom d'usuari/contrasenya + base de dades (+ segur) |

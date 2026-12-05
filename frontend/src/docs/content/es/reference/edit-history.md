@@ -44,7 +44,7 @@ Para restaurar una versión anterior:
 3. Confirme la acción
 4. El workflow actual se reemplaza por la versión seleccionada; la página se recarga
 
-Revertir crea un nuevo estado "actual": puede revertir de nuevo si es necesario.
+Revertir es un guardado: el estado que reemplaza se conserva como la versión más reciente, por lo que puede revertir a él para deshacer la reversión. Los Trigger se resincronizan como en cualquier guardado.
 
 ## Borrar historial
 

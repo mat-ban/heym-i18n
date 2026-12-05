@@ -21,7 +21,7 @@
 | `fallbackCredentialId` | UUID（任意） | プライマリ失敗時のフォールバック Credential |
 | `fallbackModel` | string（任意） | プライマリ失敗時のフォールバックモデル |
 
-Credential は [Credentials](../tabs/credentials-tab.md) タブで追加します。モデル一覧は選択した Credential から読み込まれます。プライマリの Credential またはモデルがエラーを返した場合、ノードは失敗する前にフォールバック Credential とモデルで自動的に再試行します。
+Credential は [Credentials](../tabs/credentials-tab.md) タブで追加します。モデル一覧は選択した Credential から読み込まれます。プライマリの Credential またはモデルがエラーを返した場合、ノードは失敗する前にフォールバック Credential とモデルで自動的に再試行します。エラーが agent がすでにツールを呼び出した後に発生した場合、フォールバックモデルは同じ会話でその時点から続行するため、それらのツールは再実行されません。異なる API 形式を使用するフォールバック（たとえば Chat Completions と Responses API）は、prompt からやり直します。
 
 ### Prompt
 
@@ -108,9 +108,6 @@ Orchestrator が 1 ターンで複数のサブエージェントを呼び出す�
 ## キャンバスノードツール
 
 サポートされている Workflow ノードをエージェントの **tools** ハンドルに接続すると、エージェントは実行時にそのノードを呼び出せるようになります。これにより、Python を書くことなく、既存のキャンバスアクションや変換処理を呼び出し可能なツールに変換できます。
-
-
-> **Sandbox.** Python tools run as untrusted code in a hardened, isolated sandbox by default (a Docker container, or a restricted pod on Kubernetes) (no network, no Docker socket, read-only filesystem, non-root). Imports are limited to an allowlist of safe standard-library modules. See [Security → Python Tool Sandbox](../reference/security.md#python-tool-sandbox) for configuration (`HEYM_PYTHON_TOOL_SANDBOX`).
 
 
 キャンバスノードツールは、認証情報、静的フィールド、Workflow 固有の設定をノード UI に保持したまま、エージェントに設定済みノードの実行タイミングを判断させたい場合に便利です。
@@ -250,6 +247,7 @@ API キーを使用するほとんどの stdio サーバーは、コマンド引
 |-------|-------------|
 | `url` | SSE の Endpoint URL。式をサポートします（例: `$userInput.serverUrl`）。 |
 | `headers` | 認証／カスタムヘッダー用の JSON オブジェクト。値は式をサポートします。 |
+| OAuth Login | 具体的な `http` または `https` URL の場合、**Fetch tools** の隣にある **OAuth Login** でサインインします。Heym は token を `{agent name} - {MCP name}` という名前の Credential として保存します。Workflow はその Credential の id のみを保持します。 |
 
 **Streamable HTTP**（リモートサーバー）:
 
@@ -257,6 +255,7 @@ API キーを使用するほとんどの stdio サーバーは、コマンド引
 |-------|-------------|
 | `url` | MCP の Endpoint URL（例: `https://example.com/mcp`）。式をサポートします。 |
 | `headers` | 認証／カスタムヘッダー用の JSON オブジェクト。値は式をサポートします。 |
+| OAuth Login | SSE と同じ **OAuth Login** ボタンです。保存された Credential は、別のユーザーまたはチームと共有できます。 |
 
 ## Skills
 
@@ -273,6 +272,8 @@ Skills は SKILL.md の指示に加えて、任意の Python ファイルとバ�
 Skills は `.zip` または `.md` ファイルを Skills エリアにドロップすることで追加できます。
 Skill カードを展開した後、その Skill に任意のファイルをドロップすると、PDF や画像などのバイナリアセットを含むバンドルファイルを添付または置換できます。
 Skill カードのダウンロードボタンを使用すると、その Skill を `.zip` アーカイブとしてエクスポートし、バックアップや別の Workflow での再利用ができます。
+
+Python ファイルを含む Skill は、agent に 1 つのツール `skill_<name>` を提供します。agent は `script`（Skill の任意の `.py` ファイル、そのパスで指定）、`args`（コマンドライン引数、個別の文字列として）および `input`（スクリプトの標準入力）を指定してツールを呼び出します。`script` がない場合、ツールは `main.py` または `run.py` を実行し、それもなければ最初の Python ファイルを実行します。sandbox には shell、Node.js、npm、LibreOffice がないため、shell 向けに書かれた Skill（`python scripts/fill.py form.pdf out/`）は代わりにツールを通じて実行されます。agent はそのスクリプトと引数を渡します。スクリプトが `_OUTPUT_DIR` 環境変数で指定されたフォルダー、または `args` で使用される `{output_dir}` に書き込むファイルは、[File Generation](../reference/file-generation.md) と同様に Drive に保存されます。1 回の agent 実行内でのある Skill の呼び出しはワークスペースを共有します。以前の呼び出しが書き込んだファイルは、後の呼び出しのために `{output_dir}` に残るため、Skill はドキュメントを作成してから確認または変換でき、新規または変更されたファイルだけが再度保存されます。agent ノードが終了すると、ワークスペースは削除されます。非ゼロのコードで終了したスクリプトは、その stderr の末尾とともに、agent にエラーとして報告されます。
 
 Skill の Python コードが Heym Drive からファイルを読み取る必要がある場合にのみ、その Skill で **Drive files** を有効にしてください。有効化された Skill は、ランタイムに生成された `heym_drive.py` ヘルパーを受け取り、Drive のファイル ID または正確なファイル名を指定して `list_drive_files`、`get_drive_file`、`get_drive_file_path`、`read_drive_file`、`read_drive_text`、または `read_drive_base64` を呼び出すことができます。ファイル名の検索では、アクセス可能な最新の一致が使用されます。無効化された Skill はこのヘルパーを受け取りません。
 
@@ -389,6 +390,8 @@ AI で編集する際、Heym はテキスト形式の `.md` および `.py` ス�
 - [Quick Start](../getting-started/quick-start.md) – LLM と式を使用した基本的な Workflow
 - [Credentials Tab](../tabs/credentials-tab.md) – エージェント用の API キーの追加
 - [MCP Tab](../tabs/mcp-tab.md) – Workflow ツール用の MCP の設定
-## File analysis
+## ファイル分析
 
-File analysis turns on by itself. When the agent's input or its resolved message carries a file of the run (a PDF, spreadsheet, CSV, DOCX, JSON or text file uploaded through the workflow's File Upload trigger or written by one of its nodes), the agent opens it in an isolated Python sandbox with no network. It gets `list_files`, `inspect_file` and `run_python` tools to explore large files without loading entire documents into context. See [File Analysis](../reference/file-analysis.md).
+ファイル分析は自動的に有効になります。Agent の入力または解決済みのメッセージに実行のファイル（workflow の File upload trigger 経由でアップロードされた、またはそのノードのいずれかによって書き込まれた PDF、スプレッドシート、CSV、DOCX、JSON、テキストファイル）が含まれている場合、Agent はネットワークのない分離された Python sandbox でそのファイルを開きます。その実行ではこれらのファイルに対して `list_files`、`inspect_file`、`run_python` が提供されます。ファイル全体を受け取るのではなく、まずファイルを検査し、タスクに必要な部分だけを読み取ります。`heym_files.out_dir()` に書き込んだファイルは Drive に保存され、Agent の `_generated_files` に一覧表示されます。
+
+メッセージでファイルを渡します。例：`Summarize the risks in $Upload.file.id`。Agent は入力が持ってきたファイルだけを開き、他の Drive ファイルはメッセージにどの id が含まれていても開かれません。ツール、制限、セキュリティモデルについては[ファイル分析](../reference/file-analysis.md)を参照してください。

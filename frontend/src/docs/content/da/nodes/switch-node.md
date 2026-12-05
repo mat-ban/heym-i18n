@@ -8,7 +8,7 @@
 |----------|-------|
 | Inputs | 1 |
 | Outputs | n (én per case + standard) |
-| Output | Videregiver input til den matchende gren |
+| Output | `$nodeLabel.branch` (`case-0`, `case-1`, … eller `default`) og `$nodeLabel.value`. Input videregives ikke: læs en tidligere nodes felter via dens label |
 
 ## Parametre
 
@@ -20,8 +20,8 @@
 
 ## Edge Handles
 
-- Hver case får en source handle (index 0, 1, 2, …)
-- Standard handle for ikke-matchende værdier
+- Hver case får en source handle opkaldt efter sit indeks: `case-0`, `case-1`, `case-2`, …
+- `default` for ikke-matchende værdier
 
 ## Eksempel
 
@@ -36,7 +36,7 @@
 }
 ```
 
-Forbind edges med `sourceHandle` sat til case-index (0, 1, 2) eller standard-handlen for ikke-matchende værdier.
+Forbind edges med `sourceHandle` sat til `case-0`, `case-1`, `case-2`, … for cases i rækkefølge, eller `default` for ikke-matchende værdier.
 
 ## Relateret
 

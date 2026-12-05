@@ -40,6 +40,10 @@ Heym プラットフォームのセキュリティプラクティスと設定に
 
 [認証情報](../tabs/credentials-tab.md)パネルに保存されるすべての API キー、Webhook URL、Bearer Token は、データベースに書き込まれる前に AES-256（Fernet）を使用して保存時に暗号化されます。キーは `ENCRYPTION_KEY` 環境変数から導出されます。`run.sh` および `deploy.sh` スクリプトは、値が空の場合に強力な値を自動生成します。`ENCRYPTION_KEY` が空または既知のプレースホルダーのままの場合、アプリケーションは起動を拒否します。
 
+## 実行履歴の暗号化
+
+Workflow の所有者は **Encrypt run history** を有効にすると、新しい実行の入力、出力、ノード結果が所有ごとの鍵で AES-256-GCM を使用して保存されます。鍵のシークレットは `ENCRYPTION_KEY` でラップされ、サーバーから外部に出ることはなく、[鍵のローテーション](#rotating-the-key)によって再暗号化されます。暗号化された実行を表示するには、明示的な監査済みのロック解除が必要です。[Run History Encryption](./run-history-encryption.md) を参照してください。
+
 ## MCP API キー
 
 MCP API キーは、`/api/mcp/sse` Endpoint に接続する外部 MCP クライアントの認証に使用されます。SSE 接続が確立されると、短命（1時間）のセッション Token が発行され、実際の API キーの代わりにメッセージ Endpoint の URL に埋め込まれるため、サーバーアクセスログにキーが記録されることを防ぎます。セットアップについては [MCP タブ](../tabs/mcp-tab.md) を参照してください。
@@ -118,6 +122,7 @@ Sandboxの制限は環境変数ではなく定数です — 512 MBのメモリ�
 - [Codeノード](../nodes/code-node.md) – 独自の依存関係を持つサンドボックス化されたPython実行
 - [Agentノード](../nodes/agent-node.md) – サンドボックス内で実行されるカスタムPythonツール
 - [Execution Token](./execution-tokens.md) – 外部システムからWorkflowを呼び出すためのスコープ付きJWT
+- [Run History Encryption](./run-history-encryption.md): 監査済みのロック解除を備えた暗号化された実行履歴
 - [Guardrails](./guardrails.md) – LLMノードおよびAgentノードにおける安全でないコンテンツのブロック
 - [設定](./user-settings.md) – パスワードの変更
 - [Credentialsタブ](../tabs/credentials-tab.md) – APIキーの管理

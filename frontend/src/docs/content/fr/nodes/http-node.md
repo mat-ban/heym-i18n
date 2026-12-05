@@ -47,11 +47,27 @@ Le nœud **HTTP** effectue des requêtes HTTP en utilisant la syntaxe cURL. Il p
 }
 ```
 
-Utilisez la syntaxe cURL avec `-H` pour les en-têtes, `-d` pour le corps d'une requête POST, etc. Les expressions peuvent être utilisées partout dans la chaîne curl, y compris dans l'URL, un en-tête ou une ligne d'en-tête complète. Un [Identifiant Header](../reference/credentials.md) se résout en `key: value`, de sorte que `-H "$credentials.MyApiKey"` envoie l'en-tête complet :
+Utilisez la syntaxe cURL avec `-H` pour les en-têtes, `-d` pour le corps d'une requête POST, etc. Comme dans curl, `-XDELETE` est lu comme `-X DELETE`, et les options courtes se combinent : `-fsSL` suit les redirections et `-sXPOST` vaut `-s -X POST`. Une redirection suivie avec `-L` vers un autre schéma, hôte ou port ne transporte que les en-têtes `Accept`, `Content-Type` et `User-Agent` de la commande ; les en-têtes fournis par `-H`, `-b`, `-u` ou un identifiant restent avec la première origine. Une redirection vers la première origine les conserve tous, y compris une mise à niveau http vers https sur le même hôte et une redirection qui revient après avoir visité une autre origine, et elle envoie les cookies définis par le serveur pendant l'exécution avec le cookie de `-b`. `--location-trusted` suit les redirections et envoie les en-têtes de la commande à chaque hôte, comme curl ; utilisez-le uniquement pour les hôtes à qui vous faites confiance avec ces identifiants. Une redirection 307 ou 308 envoie la même méthode et le même corps à la nouvelle adresse, y compris vers une autre origine ; 301, 302 et 303 transforment un POST en GET sans le corps. Les expressions peuvent être utilisées partout dans la chaîne curl, y compris dans l'URL, un en-tête ou une ligne d'en-tête complète. Un [Identifiant Header](../reference/credentials.md) se résout en `key: value`, de sorte que `-H "$credentials.MyApiKey"` envoie l'en-tête complet :
 
 ```
 curl -X GET "https://api.example.com/search?q=$query.body.text.urlEncode()" -H "$credentials.MyApiKey"
 ```
+
+`-u user:password` (comme Stripe, Twilio et Mailgun le documentent pour leurs API) envoie une authentification HTTP Basic ; un `-H "Authorization: ..."` explicite est prioritaire, et la sortie affiche un en-tête Basic sous la forme `Basic **`. `--json '{...}'` envoie un corps JSON et définit `Content-Type` et `Accept` sur `application/json`, sauf si la commande les définit. Un corps JSON (`application/json` ou tout type `application/*+json`) rend les expressions sûres pour JSON, de sorte qu'une valeur contenant des guillemets ou des sauts de ligne reste du JSON valide. Pour les types `+json`, une valeur texte hors guillemets qui est elle-même du JSON est insérée telle quelle, afin que `-d '$json'` puisse toujours transmettre un document JSON prêt à l'emploi :
+
+```
+curl https://api.stripe.com/v1/customers -u "$credentials.Stripe:"
+curl https://api.example.com/users --json '{"name": "$input.body.name"}'
+```
+
+Les options `-d` répétées sont jointes par `&`, comme dans curl, de sorte que `-d name=$input.body.name -d email=$input.body.email` envoie les deux champs. `--data-urlencode "name=value"` encode en pourcentage la partie après le premier `=` une fois ses expressions remplies, afin qu'un `+`, `&` ou `#` dans une valeur reste dans cette valeur. `-G` envoie les données comme chaîne de requête de l'URL d'un GET au lieu d'un corps, comme Stripe le documente pour ses points de terminaison de liste ; un `-X` explicite définit toujours la méthode. `-A`, `-b 'name=value'` et `-e` définissent `User-Agent`, `Cookie` et `Referer`, et le même en-tête fourni avec `-H` l'emporte :
+
+```
+curl -G https://api.stripe.com/v1/customers -u "$credentials.Stripe:" -d limit=3
+curl -G "https://quickbooks.api.intuit.com/v3/company/$input.body.realm/query" --data-urlencode "query=SELECT * FROM Customer WHERE PrimaryEmailAddr = '$input.body.email'"
+```
+
+`-I` (`--head`) envoie une requête `HEAD` sauf si `-X` définit la méthode ; comme curl, il refuse `-d`, `--data` ou `--json` (avec `-G`, les données passent dans la chaîne de requête). `-x` (`--proxy`, `--proxy1.0`) n'est pas utilisé : le nœud se connecte directement à l'URL.
 
 Les guillemets et les espaces à l'intérieur d'une expression appartiennent à l'expression, et non à la commande cURL, de sorte que les méthodes prenant des arguments de type chaîne fonctionnent en ligne :
 

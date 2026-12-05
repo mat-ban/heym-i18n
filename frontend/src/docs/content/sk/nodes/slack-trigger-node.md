@@ -8,13 +8,24 @@ Uzol **Slack Trigger** je vstupný bod s nulovým počtom vstupov, ktorý prijí
 |----------|-------|
 | Vstupy | 0 |
 | Výstupy | 1 |
-| Výstup | `$nodeLabel.event`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id` |
+| Výstup | `$nodeLabel.event`, `$nodeLabel.headers` |
 
 ## Parametre
 
 | Parameter | Typ | Popis |
 |-----------|------|-------------|
-| `credentialId` | UUID | Prihlasovacie údaje typu `slack_trigger` obsahujúce signing secret |
+| `credentialId` | UUID | Prihlasovací údaj `slack_trigger` alebo údaj `slack_bot` so signing secret |
+| `slackEventScope` | string | Čo spustí beh: `all` (predvolené, každá udalosť), `messages` (správa osoby v kanáli alebo DM), `directMessages` (DM botovi), `mentions` (bot je spomenutý), `channel` (správy v jednom kanáli) |
+| `slackEventChannel` | string | ID kanála pre rozsah `channel`, napr. `C0123ABCD` |
+| `slackEventFilesOnly` | boolean | **Iba správy so súbormi**: beh sa spustí len vtedy, keď správa obsahuje súbory. Za trigger pridajte uzol [Slack](./slack-node.md) s **Download files**, aby ste ich uložili do Heym Drive. |
+
+## Jedna aplikácia Slack, veľa workflow
+
+Aplikácia Slack má jedinú Request URL v Event Subscriptions. Použite URL udalostí prihlasovacieho údaja, `<Heym URL>/api/slack/events/<credential id>`, zobrazenú v paneli uzla a v dialógu údaja Slack Bot. Každý Slack Trigger, ktorý tento údaj používa, prijíma udalosti aplikácie a každý sa spúšťa len pre svoj vlastný rozsah: jeden workflow môže odpovedať na DM, zatiaľ čo iný sleduje `#support`. Vlastná webhook URL uzla stále funguje, keď má aplikáciu prijímať len tento jeden workflow.
+
+## Priame správy
+
+Aby sa beh spúšťal na DM, aplikácia potrebuje rozsah `im:history`, udalosť bota `message.im` a zapnutú kartu **Messages Tab** s voľbou „Allow users to send Slash commands and messages from the messages tab“. Manifest z údaja Slack Bot nastaví všetky tri. DM príde s `$nodeLabel.event.channel_type` nastaveným na `im` a odpoveď na `$nodeLabel.event.channel` odpovie v tej istej DM.
 
 ## Sprievodca nastavením
 
@@ -56,9 +67,8 @@ Po spustení uzla môžu nadväzujúce uzly pristupovať k:
 | `$nodeLabel.event.user` | ID používateľa Slacku, ktorý udalosť spustil |
 | `$nodeLabel.event.channel` | ID kanála |
 | `$nodeLabel.event.ts` | Časová značka udalosti |
+| `$nodeLabel.event.files` | Súbory zdieľané so správou, ak nejaké sú |
 | `$nodeLabel.headers` | Sanitizované HTTP hlavičky od Slacku |
-| `$nodeLabel.triggered_by` | Označenie zdroja spustenia (`"Slack"`) |
-| `$nodeLabel.trigger_node_id` | ID uzla na plátne, ktorý prijal udalosť Slack |
 
 ## Príklad workflowu
 
@@ -84,5 +94,3 @@ slackTrigger → llm → slack
 - Heym odpovedá s `200 OK` okamžite a spúšťa workflow na pozadí — tým je splnená požiadavka Slacku na odpoveď do 3 sekúnd
 - Webhook URL je odvodená z ID uzla a nikdy sa nemení, a to ani po premenovaní workflowu
 - Na jeden workflow stačí jeden uzol `slackTrigger`; na smerovanie rôznych typov udalostí použite nadväzujúce uzly **Switch** alebo **Condition**
-
-When messages contain file attachments, attachment metadata is provided in the trigger payload for downstream nodes to download or analyze.

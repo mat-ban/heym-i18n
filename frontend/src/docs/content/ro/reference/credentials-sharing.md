@@ -107,6 +107,20 @@ După execuție, `mask_sensitive_output()` maschează valorile acreditărilor î
 - [Tipuri de Noduri](./node-types.md) – Noduri care utilizează acreditări ([LLM](../nodes/llm-node.md), [Agent](../nodes/agent-node.md), [Codex](../nodes/codex-node.md), [Jira](../nodes/jira-node.md), [Linear](../nodes/linear-node.md), [RAG](../nodes/rag-node.md), [Playwright](../nodes/playwright-node.md), [HTTP](../nodes/http-node.md), [Notion](../nodes/notion-node.md), [Sentry](../nodes/sentry-node.md), [Supabase](../nodes/supabase-node.md), [ClickHouse](../nodes/clickhouse-node.md), [Telegram](../nodes/telegram-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [Discord](../nodes/discord-node.md), [Discord Trigger](../nodes/discord-trigger-node.md), [Slack](../nodes/slack-node.md))
 - [Nod Agent](../nodes/agent-node.md) – Utilizează `credentialId` pentru LLM
 
+## Acces la căsuța de e-mail Gmail
+
+Partajarea unei [acreditări Gmail](../nodes/gmail-trigger-node.md) permite workflow-urilor persoanelor cu care o partajați să citească fiecare e-mail din căsuța poștală conectată și să marcheze e-mailul ca citit, să îl arhiveze sau să îl mute în Coș prin acțiunea de după rulare a unui Gmail Trigger. De asemenea, permite workflow-urilor acestora să trimită e-mail ca acel cont, și ca adresele sale „Send mail as”, prin [Gmail Send](../nodes/gmail-send-node.md). Nu permite ștergerea definitivă. Partajați-o doar cu persoane cărora le-ați permite să citească acea căsuță poștală și să scrie în numele ei. Doar proprietarul acreditării poate reconecta autorizarea Google.
+
+## Acces la căsuța de e-mail Outlook
+
+Partajarea unei [acreditări Outlook](../nodes/outlook-trigger-node.md) permite workflow-urilor persoanelor cu care o partajați să citească fiecare e-mail din căsuța poștală conectată și să marcheze e-mailul ca citit sau să îl mute în Archive sau Deleted Items prin acțiunea de după rulare a unui Outlook Trigger. Odată conectată cu `Mail.Send`, permite de asemenea workflow-urilor acestora să trimită e-mail ca acel cont prin [Outlook Send](../nodes/outlook-send-node.md). Nu permite ștergerea definitivă. Partajați-o doar cu persoane cărora le-ați permite să citească acea căsuță poștală și să scrie în numele ei. Doar proprietarul acreditării poate reconecta autorizarea Microsoft.
+
+O acreditare Outlook Mail sau Outlook Calendar care se autentifică la un Exchange Server conține parola Windows a acelui utilizator. Partajarea ei permite workflow-urilor să acționeze ca acel utilizator asupra căsuței poștale sau calendarului; parola în sine nu este afișată niciodată nimănui, inclusiv proprietarului, și doar proprietarul o poate schimba sau îndrepta acreditarea către un alt server.
+
+## Permisiuni Outlook Calendar
+
+Partajarea unei [acreditări Outlook Calendar](../nodes/outlook-calendar-node.md) permite workflow-urilor care o folosesc să citească calendarele contului conectat și disponibilitatea persoanelor pe care organizația sa le permite să le vadă, și să creeze, modifice sau șteargă evenimente ca contul Microsoft conectat, inclusiv trimiterea de invitații și anulări. Nu oferă acces la căsuța poștală. Doar proprietarul acreditării poate reconecta autorizarea Microsoft.
+
 ## Permisiuni pentru calendarul Google Meet
 
 Partajarea unei [acreditări Google Meet](../nodes/google-meet-node.md) permite workflow-urilor să citească intervalele liber/ocupat ale calendarelor accesibile și să creeze, să modifice sau să șteargă evenimente ca și cont Google conectat, inclusiv trimiterea de invitații și anulări. Adresa de e-mail a participantului nu modifică ce cont deține sau autorizează evenimentul. Doar proprietarul acreditării poate reconecta autorizarea Google.

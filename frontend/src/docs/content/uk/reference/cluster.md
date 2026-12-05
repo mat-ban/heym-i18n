@@ -29,6 +29,11 @@ HEYM_INSTANCE_ID=eu-main      # optional; derived from the name when empty
 | Trigger File Upload | Завантажений файл потрапляє на диск main |
 | Send Email | Корпоративні SMTP-релеї зазвичай дозволяють одну вихідну адресу |
 | Вузли плагінів | Плагін встановлено на диску одного екземпляра |
+| Файлові операції Slack | Завантажені та надіслані файли зберігаються в Heym Drive |
+| IMAP Trigger з увімкненим **Download attachments to Drive** | Вкладення зберігаються в Heym Drive під час виконання |
+| Gmail Trigger з увімкненим **Download attachments to Drive** | Вкладення зберігаються в Heym Drive під час виконання |
+| Outlook Trigger з увімкненим **Download attachments to Drive** | Вкладення зберігаються в Heym Drive під час виконання |
+| Gmail Send або Outlook Send із заданим **Attachments** (або залишеним агенту) | Вкладення читаються з Heym Drive на диску main |
 
 **Усе інше розподіляється** — включно з вузлом Code, Playwright та інструментами Agent Python. Кожен екземпляр запускає той самий образ із власним Docker-сокетом, тож sandbox не є причиною тримати запуск на main, а це найбільш ресурсомісткі за CPU вузли в продукті.
 

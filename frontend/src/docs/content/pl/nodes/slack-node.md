@@ -15,7 +15,8 @@ Węzeł **Slack** wysyła wiadomość do kanału Slack poprzez Incoming Webhook.
 | Parametr | Typ | Opis |
 |-----------|------|-------------|
 | `credentialId` | UUID | Dane logowania Slack (adres URL webhooka) z zakładki [Dane logowania](../tabs/credentials-tab.md) |
-| `message` | expression | Treść wiadomości. Obsługuje [wyrażenia](../reference/expression-dsl.md). |
+| `message` | expression | Treść wiadomości. Obsługuje [wyrażenia](../reference/expression-dsl.md). W przypadku danych uwierzytelniających Webhook pusta wiadomość powoduje niepowodzenie węzła, podobnie jak w operacjach Bota wymagających wiadomości. |
+| `slackAllowedUsers` | expression | Kto może odpowiedzieć na zatwierdzenie, przyciski lub formularz: identyfikatory użytkowników lub adresy e-mail (oddzielone przecinkami, wyrażenie lub lista). Puste pozwala odpowiedzieć każdemu w kanale; wyrażenie, które nie wskazuje nikogo, powoduje niepowodzenie kroku. |
 
 ## Konfiguracja
 
@@ -38,7 +39,7 @@ Węzeł **Slack** wysyła wiadomość do kanału Slack poprzez Incoming Webhook.
 
 Użycie z [Error Handler](./error-handler-node.md) do powiadomień o błędach:
 ```json
-"message": "Error in $errorHandler.errorNode: $errorHandler.error"
+"message": "Error in $errorHandler.error.node_label: $errorHandler.error.message"
 ```
 
 ## Bezpieczeństwo ruchu wychodzącego

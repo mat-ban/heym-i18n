@@ -30,6 +30,8 @@ from app.services.llm_transport import (
 
 # The gateway path for Google's API; the credential's own base URL points at /v1.
 GOOGLE_PATH = "/inference/go/google/v1beta/models"
+# Google's documented opt-out for a function call whose signature was not kept.
+GEMINI_SKIP_SIGNATURE = "skip_thought_signature_validator"
 _DATA_URI = re.compile(r"^data:([^;,]+);base64,(.*)$", re.DOTALL)
 _TOOL_MODES = {"auto": "AUTO", "none": "NONE", "required": "ANY"}
 # Declarations are an OpenAPI subset; the rest of JSON Schema is answered with 400.
@@ -48,10 +50,54 @@ class GeminiHistory:
 
 def _clean_schema(value: Any) -> Any:
     if isinstance(value, dict):
-        return {k: _clean_schema(v) for k, v in value.items() if k not in _UNSUPPORTED_SCHEMA_KEYS}
+        cleaned: dict[str, Any] = {}
+        for key, item in value.items():
+            if key in _UNSUPPORTED_SCHEMA_KEYS:
+                continue
+            if key == "properties" and isinstance(item, dict):
+                # These keys are parameter names, which may spell a schema keyword.
+                cleaned[key] = {name: _clean_schema(schema) for name, schema in item.items()}
+            else:
+                cleaned[key] = _clean_schema(item)
+        return cleaned
     if isinstance(value, list):
         return [_clean_schema(item) for item in value]
     return value
+
+
+def _resolve_ref(root: dict[str, Any], ref: str) -> dict[str, Any] | None:
+    if not ref.startswith("#/"):
+        return None
+    node: Any = root
+    for part in ref[2:].split("/"):
+        part = part.replace("~1", "/").replace("~0", "~")
+        if not isinstance(node, dict) or part not in node:
+            return None
+        node = node[part]
+    return node if isinstance(node, dict) else None
+
+
+def _inline_refs(value: Any, root: dict[str, Any], expanding: frozenset[str] = frozenset()) -> Any:
+    """Put the schema each local `$ref` names in its place; declarations cannot point.
+
+    A reference that names nothing, or one back into a schema it is inside, is dropped.
+    """
+    if isinstance(value, list):
+        return [_inline_refs(item, root, expanding) for item in value]
+    if not isinstance(value, dict):
+        return value
+    ref = value.get("$ref")
+    if not isinstance(ref, str):
+        return {key: _inline_refs(item, root, expanding) for key, item in value.items()}
+    siblings = {key: item for key, item in value.items() if key != "$ref"}
+    target = None if ref in expanding else _resolve_ref(root, ref)
+    if target is None:
+        return _inline_refs(siblings, root, expanding)
+    return _inline_refs({**target, **siblings}, root, expanding | {ref})
+
+
+def _declaration_schema(parameters: dict[str, Any]) -> Any:
+    return _clean_schema(_inline_refs(parameters, parameters))
 
 
 def _image_part(image: str) -> dict[str, Any]:
@@ -79,6 +125,24 @@ def _response_object(output: str) -> dict[str, Any]:
     except (json.JSONDecodeError, TypeError):
         parsed = None
     return parsed if isinstance(parsed, dict) else {"result": output}
+
+
+def without_thought_signatures(contents: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """A stored history another Gemini model can continue.
+
+    A thought signature can only be validated by the model that wrote it. Function calls must
+    carry one, so they get Google's documented opt-out; other parts lose theirs.
+    """
+    contents = copy.deepcopy(contents)
+    for content in contents:
+        for part in content.get("parts") or []:
+            if "thoughtSignature" not in part:
+                continue
+            if "functionCall" in part:
+                part["thoughtSignature"] = GEMINI_SKIP_SIGNATURE
+            else:
+                del part["thoughtSignature"]
+    return contents
 
 
 class GeminiTransport:
@@ -122,7 +186,7 @@ class GeminiTransport:
         return {
             "name": fn.get("name", ""),
             "description": fn.get("description", ""),
-            "parameters": _clean_schema(
+            "parameters": _declaration_schema(
                 fn.get("parameters") or {"type": "object", "properties": {}}
             ),
         }

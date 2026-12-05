@@ -58,7 +58,7 @@ Teavituse loomine kulgeb läbi viie sammu.
 
 Ülevaatuse samm vastab küsimusele, mis on tegelikult oluline enne salvestamist: *viimase 24 tunni jooksul, kui sageli oleks see käivitunud?*
 
-See esitab käivitumiste arvu ja kõrgeima täheldatud väärtuse teie läviväärtuse suhtes. Kui see ütleb, et tingimus oleks käivitunud 400 korda, parandate läviväärtuse enne salvestamist, mitte pärast lehekutse saamist. Saate tagasivaateperioodi laiendada 3 või 7 päevani.
+See esitab käivitumiste arvu ja kõrgeima täheldatud väärtuse teie läviväärtuse suhtes. Vaikimisi uuesti teatamise seadega loetakse mitut akent kattev juhtum üks kord, sest häire käivitub, kui mõõdik ületab läviväärtuse, ja ootab taastumist enne uuesti käivitumist. Cooldowni korral loetakse seda uuesti igal cooldowni perioodil, kuni rikkumine kestab. Kui see ütleb, et tingimus oleks käivitunud 400 korda, parandate läviväärtuse enne salvestamist, mitte pärast lehekutse saamist. Saate tagasivaateperioodi laiendada 3 või 7 päevani.
 
 ## AI mustandite koostamine
 

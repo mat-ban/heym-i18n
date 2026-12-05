@@ -15,7 +15,8 @@
 | Parameeter | Tüüp | Kirjeldus |
 |-----------|------|-------------|
 | `credentialId` | UUID | Slacki mandaat (webhook URL) jaotisest [Mandaadid](../tabs/credentials-tab.md) |
-| `message` | expression | Sõnumi tekst. Toetab [avaldised](../reference/expression-dsl.md). |
+| `message` | expression | Sõnumi tekst. Toetab [avaldised](../reference/expression-dsl.md). Webhooki mandaatidega nurjub sõlm tühja sõnumi korral, nagu ka sõnumit vajavate Boti toimingute puhul. |
+| `slackAllowedUsers` | expression | Kes võib vastata kinnitusele, nuppudele või vormile: kasutaja ID-d või e-posti aadressid (komadega eraldatud, avaldis või loend). Tühi lubab kanalis kõigil vastata; avaldis, mis ei lahene kellelegi, nurjab sammu. |
 
 ## Seadistamine
 
@@ -38,7 +39,7 @@
 
 Kasutage koos [Error Handleriga](./error-handler-node.md) ebaõnnestumisteavituste jaoks:
 ```json
-"message": "Error in $errorHandler.errorNode: $errorHandler.error"
+"message": "Error in $errorHandler.error.node_label: $errorHandler.error.message"
 ```
 
 ## Väljamineva liikluse turvalisus

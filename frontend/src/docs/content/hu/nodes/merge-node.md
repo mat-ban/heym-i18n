@@ -35,7 +35,7 @@ A **Merge** csomópont több párhuzamos bemenetre vár, és egyetlen kimenetté
 }
 ```
 
-Csatlakoztasson több ágat a merge csomóponthoz. A csomópont megvárja az összes bemenetet, mielőtt kimenetet állítana elő.
+Csatlakoztasson több ágat a merge csomóponthoz. A csomópont megvárja az összes bemenetet, mielőtt kimenetet állítana elő. Ha egy Condition vagy Switch kihagyja az ágat bizonyos bemenetek mögött, a Merge csomópont a megérkező bemenetekkel fut le, a kihagyottak pedig hiányoznak a `merged`-ből. Ha minden bemenet kimarad, a Merge és az utána következő csomópontok is kimaradnak.
 
 ## Kapcsolódó
 

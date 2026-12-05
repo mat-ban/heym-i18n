@@ -47,11 +47,27 @@ Węzeł **HTTP** wykonuje żądania HTTP z użyciem składni cURL. Może stanowi
 }
 ```
 
-Należy używać składni cURL z opcją `-H` dla nagłówków, `-d` dla treści POST itd. Wyrażenia mogą być stosowane w dowolnym miejscu ciągu curl, w tym w adresie URL, nagłówku lub całej linii nagłówka. [Dane logowania](../reference/credentials.md) typu Header są rozwiązywane do postaci `key: value`, więc `-H "$credentials.MyApiKey"` wysyła kompletny nagłówek:
+Należy używać składni cURL z opcją `-H` dla nagłówków, `-d` dla treści POST itd. Podobnie jak w curl, `-XDELETE` jest odczytywane jako `-X DELETE`, a krótkie opcje się łączą: `-fsSL` podąża za przekierowaniami, a `-sXPOST` to `-s -X POST`. Przekierowanie obsłużone z `-L` do innego schematu, hosta lub portu przenosi tylko nagłówki `Accept`, `Content-Type` i `User-Agent` polecenia; nagłówki z `-H`, `-b`, `-u` lub poświadczenia pozostają przy pierwszym origin. Przekierowanie do pierwszego origin zachowuje je wszystkie, w tym uaktualnienie http do https na tym samym hoście oraz przekierowanie, które wraca po odwiedzeniu innego origin, i wysyła pliki cookie ustawione przez serwer podczas uruchomienia razem z cookie z `-b`. `--location-trusted` podąża za przekierowaniami i wysyła nagłówki polecenia do każdego hosta, jak robi to curl; używaj go tylko dla hostów, którym ufasz z tymi poświadczeniami. Przekierowanie 307 lub 308 wysyła tę samą metodę i treść pod nowy adres, także do innego origin; 301, 302 i 303 zmieniają POST na GET bez treści. Wyrażenia mogą być stosowane w dowolnym miejscu ciągu curl, w tym w adresie URL, nagłówku lub całej linii nagłówka. [Dane logowania](../reference/credentials.md) typu Header są rozwiązywane do postaci `key: value`, więc `-H "$credentials.MyApiKey"` wysyła kompletny nagłówek:
 
 ```
 curl -X GET "https://api.example.com/search?q=$query.body.text.urlEncode()" -H "$credentials.MyApiKey"
 ```
+
+`-u user:password` (jak Stripe, Twilio i Mailgun dokumentują swoje API) wysyła uwierzytelnianie HTTP Basic; jawne `-H "Authorization: ..."` ma pierwszeństwo, a dane wyjściowe pokazują nagłówek Basic jako `Basic **`. `--json '{...}'` wysyła treść JSON i ustawia `Content-Type` oraz `Accept` na `application/json`, chyba że polecenie ustawi je inaczej. Treść JSON (`application/json` lub dowolny typ `application/*+json`) przetwarza wyrażenia w sposób bezpieczny dla JSON, więc wartość z cudzysłowami lub znakami nowej linii pozostaje poprawnym JSON-em. W przypadku typów `+json` wartość tekstowa poza cudzysłowami, która sama jest JSON-em, jest wstawiana bez zmian, więc `-d '$json'` nadal może przekazać gotowy dokument JSON:
+
+```
+curl https://api.stripe.com/v1/customers -u "$credentials.Stripe:"
+curl https://api.example.com/users --json '{"name": "$input.body.name"}'
+```
+
+Powtórzone opcje `-d` są łączone znakiem `&`, tak jak robi to curl, więc `-d name=$input.body.name -d email=$input.body.email` wysyła oba pola. `--data-urlencode "name=value"` koduje procentowo część po pierwszym `=` po wypełnieniu jej wyrażeń, dzięki czemu `+`, `&` lub `#` w wartości pozostaje w tej wartości. `-G` wysyła dane jako ciąg zapytania URL żądania GET zamiast treści, tak jak Stripe dokumentuje swoje endpointy listy; jawne `-X` nadal ustawia metodę. `-A`, `-b 'name=value'` i `-e` ustawiają `User-Agent`, `Cookie` i `Referer`, a ten sam nagłówek podany przez `-H` ma pierwszeństwo:
+
+```
+curl -G https://api.stripe.com/v1/customers -u "$credentials.Stripe:" -d limit=3
+curl -G "https://quickbooks.api.intuit.com/v3/company/$input.body.realm/query" --data-urlencode "query=SELECT * FROM Customer WHERE PrimaryEmailAddr = '$input.body.email'"
+```
+
+`-I` (`--head`) wysyła żądanie `HEAD`, chyba że `-X` ustawi metodę; podobnie jak curl odrzuca `-d`, `--data` lub `--json` (z `-G` dane trafiają do ciągu zapytania). `-x` (`--proxy`, `--proxy1.0`) nie jest używane: węzeł łączy się bezpośrednio z URL-em.
 
 Cudzysłowy i spacje wewnątrz wyrażenia należą do wyrażenia, a nie do polecenia cURL, dlatego metody przyjmujące argumenty tekstowe działają w miejscu:
 

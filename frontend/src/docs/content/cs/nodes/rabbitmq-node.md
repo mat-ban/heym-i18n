@@ -8,7 +8,7 @@ Uzel **RabbitMQ** odesílá nebo přijímá zprávy z front a exchange RabbitMQ.
 |----------|-------|
 | Vstupy | 1 |
 | Výstupy | 1 |
-| Výstup | `$nodeLabel.status`, `$nodeLabel.message_id`, `$nodeLabel.body` (příjem) |
+| Výstup | `$nodeLabel.status`, `$nodeLabel.message_id` (odeslání); `$nodeLabel.body`, `$nodeLabel.headers`, `$nodeLabel.message_id`, `$nodeLabel.routing_key`, `$nodeLabel.exchange`, `$nodeLabel.timestamp` (příjem) |
 
 ## Parametry
 
@@ -40,9 +40,31 @@ Publikuje zprávu do fronty nebo exchange.
 
 ### Příjem
 
-Režim trigger: workflow se spustí při příchodu zprávy. Při použití jako trigger není vyžadována příchozí hrana.
+Režim trigger: workflow se spustí, když z nakonfigurované fronty dorazí zpráva. Při použití jako trigger není potřeba žádná příchozí hrana.
 
-**Výstup:** `$nodeLabel.body` (payload zprávy), `$nodeLabel.message_id`, `$nodeLabel.queue`
+**Výstupní pole:**
+- `$nodeLabel.body`: Payload zprávy (analyzovaná hodnota JSON, nebo původní text, pokud je JSON neplatný)
+- `$nodeLabel.headers`: Slovník hlaviček zprávy (hodnoty normalizované pro kompatibilitu s JSON)
+- `$nodeLabel.message_id`: ID zprávy jako řetězec nebo `null`
+- `$nodeLabel.routing_key`: Routing key jako řetězec
+- `$nodeLabel.exchange`: Název exchange jako řetězec
+- `$nodeLabel.timestamp`: Časové razítko zprávy ve formátu řetězce ISO 8601 nebo `null`
+
+#### Normalizace hlaviček
+
+Hlavičky RabbitMQ se při doručování zpráv normalizují, aby byla zajištěna plná kompatibilita s JSON:
+- **datetime / date**: Převáděny na řetězce ISO 8601
+- **bytes / bytearray**: Dekódovány jako text UTF-8 s nahrazením neplatných bajtových sekvencí
+- **Decimal**: Převáděny na řetězce, aby byla zachována přesná číselná přesnost bez zaokrouhlování plovoucí desetinné čárky
+- **Vnořené kontejnery**: Slovníky, pole a seznamy jsou převáděny rekurzivně
+
+#### Zpracování opakování a dead-letter
+
+Když jsou zprávy směrovány z RabbitMQ výměny dead-letter (DLX), RabbitMQ připojí k hlavičkám pole `x-death`. Navazující uzly (například uzel Condition) mohou pomocí výrazů kontrolovat počty opakování nebo metadata směrování (kde `trigger` je označení přijímajícího uzlu):
+
+```javascript
+$trigger.headers["x-death"][0].count > 3
+```
 
 ## Příklad – Odeslání
 
@@ -55,6 +77,20 @@ Režim trigger: workflow se spustí při příchodu zprávy. Při použití jako
     "rabbitmqOperation": "send",
     "rabbitmqQueueName": "tasks",
     "rabbitmqMessageBody": "$userInput.body"
+  }
+}
+```
+
+## Příklad – Příjem
+
+```json
+{
+  "type": "rabbitmq",
+  "data": {
+    "label": "incomingTask",
+    "credentialId": "rabbitmq-credential-uuid",
+    "rabbitmqOperation": "receive",
+    "rabbitmqQueueName": "tasks"
   }
 }
 ```

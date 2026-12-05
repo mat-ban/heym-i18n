@@ -8,7 +8,7 @@ De **Condition**-node vertakt de workflow op basis van een if/else-expressie. Ro
 |----------|-------|
 | Invoer | 1 |
 | Uitvoer | 2 (true, false) |
-| Uitvoer | Geeft invoer door aan de gekozen vertakking |
+| Uitvoer | `$nodeLabel.branch` (`"true"` of `"false"`). De invoer wordt niet doorgegeven: lees de velden van een eerdere node via het label, bijvoorbeeld `$userInput.body.text` |
 
 ## Parameters
 

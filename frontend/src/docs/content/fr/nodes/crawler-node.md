@@ -8,7 +8,7 @@ Le nœud **Crawler** scrape des pages web à l'aide de FlareSolverr, avec extrac
 |----------|-------|
 | Entrées | 1 |
 | Sorties | 1 |
-| Sortie | `$nodeLabel.body` (HTML ou contenu extrait) |
+| Sortie | `$nodeLabel.html`, `$nodeLabel.url`, `$nodeLabel.status`, et `$nodeLabel.extracted` en mode `extract` |
 
 ## Paramètres
 
@@ -18,8 +18,8 @@ Le nœud **Crawler** scrape des pages web à l'aide de FlareSolverr, avec extrac
 | `crawlerUrl` | expression | URL à scraper (prend en charge les expressions) |
 | `crawlerWaitSeconds` | number | Nombre de secondes d'attente avant le scraping (par défaut : 0) |
 | `crawlerMaxTimeout` | number | Timeout maximal en ms (par défaut : 60000) |
-| `crawlerMode` | string | `"basic"` ou autres modes |
-| `crawlerSelectors` | array | Sélecteurs CSS pour l'extraction. Chacun : `{ selector, attribute? }` |
+| `crawlerMode` | string | `"basic"` renvoie le HTML de la page ; `"extract"` exécute aussi `crawlerSelectors` (par défaut : `"basic"`) |
+| `crawlerSelectors` | array | Mode `extract` uniquement. Chacun : `{ name, selector, attributes? }` ; un sélecteur sans `name` est ignoré |
 
 ## Exemple
 
@@ -31,13 +31,16 @@ Le nœud **Crawler** scrape des pages web à l'aide de FlareSolverr, avec extrac
     "credentialId": "flaresolverr-credential-uuid",
     "crawlerUrl": "$userInput.body.url",
     "crawlerWaitSeconds": 2,
+    "crawlerMode": "extract",
     "crawlerSelectors": [
-      { "selector": "h1" },
-      { "selector": ".content", "attribute": "innerHTML" }
+      { "name": "title", "selector": "h1" },
+      { "name": "links", "selector": "a.post-link", "attributes": ["href"] }
     ]
   }
 }
 ```
+
+`$scrapePage.extracted.title` est une liste contenant un objet `{"text": ...}` par élément correspondant, et chaque élément de `$scrapePage.extracted.links` porte aussi son `href`. `$scrapePage.html` contient le HTML de la page dans les deux modes.
 
 ## Sécurité des sorties
 

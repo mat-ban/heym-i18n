@@ -17,6 +17,29 @@ Funkcję włącza się we właściwościach węzła agenta (**Persistent memory 
 
 Okno dialogowe renderuje encje jako animowany graf siłowy — kolorowe okręgi o rozmiarze zależnym od liczby połączeń, grupowane według typu encji — wraz z edycją i nawigacją (dopasowanie widoku, uporządkowanie układu, skróty klawiaturowe). Węzły i krawędzie można **dodawać, edytować i usuwać** ręcznie; selektory relacji Source/Target są przeszukiwalne w grafach z dużą liczbą encji. Wybranie węzła pokazuje jego połączenia wychodzące i przychodzące, z których każde można kliknąć, aby przejść do danego węzła. Zmiany dotyczą wyłącznie grafu **tego** agenta (grafu węzła canvas, którego ikonę mózgu otwarto).
 
+### Wstawianie przez AI i Wyczyść wszystko
+
+Dwa przyciski znajdują się w prawym górnym rogu okna dialogowego, obok **Odśwież**:
+
+| Przycisk | Co robi |
+|--------|--------------|
+| **Wstawianie przez AI** (iskry) | Otwiera pole tekstowe. Wklej notatki, e-mail lub dokument i naciśnij **Wstaw** (Cmd/Ctrl+Enter). Poświadczenie i model agenta odczytują tekst i wyodrębniają encje oraz relacje, które są scalane z tym grafem w taki sam sposób jak ekstrakcja po uruchomieniu: istniejąca już encja (ta sama nazwa, bez rozróżniania wielkości liter) otrzymuje nowe właściwości, a nowy pracodawca lub lokalizacja zastępuje stare powiązanie. Wstawianie przez AI nigdy nie usuwa encji. Tekst może mieć do 24 000 znaków. |
+| **Wyczyść wszystko** (kosz) | Po potwierdzeniu usuwa każdą encję i relację w grafie tego agenta. Grafy peerów nie są naruszane. Tej operacji nie można cofnąć. |
+
+Wstawianie przez AI jest wyłączone, dopóki węzeł agenta nie ma wybranego zarówno **poświadczenia**, jak i **modelu**; najedź na przycisk, aby zobaczyć dlaczego. Wyczyść wszystko jest wyłączone, gdy graf jest pusty. Żadna z akcji nie trafia do historii Ctrl+Z okna dialogowego, a obie ją czyszczą, ponieważ wcześniejsze kroki mogą już nie obowiązywać. Obie wymagają dostępu do zapisu w workflow.
+
+### Z czatu i MCP
+
+[Czat](../tabs/chat-tab.md) i narzędzie MCP `heym_chat` mogą wykonać to samo wstawianie przez AI. Poproś na przykład: „Dodaj te fakty o produkcie do pamięci agenta wsparcia: …”. Asystent znajduje agenta (pyta, którego, gdy workflow ma ich kilka) i wstawia tekst z Twojej wiadomości. Gdy poprosisz bez podania tekstu, na przykład „Włącz pamięć agenta wsparcia, abym mógł ją wypełnić”, zapyta, co wstawić:
+
+| Gdzie | Jak podajesz tekst |
+|-------|-----------------------|
+| Karta Czat, Heym Work Chat | Karta pytania z wolnym tekstem w rozmowie |
+| Klient MCP z elicytacją formularza | Własne pole tekstowe klienta; wywołanie czeka do pięciu minut |
+| Inni klienci MCP | Pytanie w wyniku; odpowiedz tekstem i tym samym `conversation_id` |
+
+Poświadczenie i model agenta wyodrębniają tekst (do 24 000 znaków na wstawienie) do tego grafu. Gdy `persistentMemoryEnabled` jest wyłączone, ten sam krok je włącza, zapisane jako zapis edytora, a poprzednia wersja pozostaje w Historii edycji. Nieudane wstawienie niczego nie zmienia. Wstawianie wymaga dostępu do zapisu w workflow.
+
 ## Udostępnianie innym agentom
 
 W oknie dialogowym grafu pamięci opcja **Share memory with other agents** pozwala przypiąć **peers**, które mogą korzystać z tego grafu w czasie działania:

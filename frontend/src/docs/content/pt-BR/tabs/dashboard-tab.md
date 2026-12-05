@@ -30,8 +30,7 @@ Um widget é um único gráfico na grade. Tipos de gráfico suportados:
 - **Entity relationships (DB)** (tabelas, campos, chaves PK/FK e conexões)
 - **Bar gauge** (um medidor horizontal por linha com um gradiente de vermelho→verde e um valor, por exemplo, espaço livre em disco)
 - **Text** (uma mensagem markdown, por exemplo, uma nota de status como "Última execução às 19:47"; suporta [checkboxes interativos](../nodes/chart-output-node.md#interactive-task-lists) quando o markdown é estático, e [listas numeradas explícitas](../nodes/chart-output-node.md#numbered-lists) para numeração personalizada ou decrescente)
-- **HTML** (your own HTML, CSS and JavaScript, filled in like the [HTML output mapper](../nodes/html-output-mapper-node.md) node. It runs in a sandboxed frame without network access or your Heym session; see [HTML widgets](#html-widgets))
-
+- **HTML** (seu próprio HTML, CSS e JavaScript em um frame isolado (sandbox). Use a [saída Action](../nodes/chart-output-node.md#action-output) para enviar um clique de botão e dados JSON ao Workflow e atualizar o cartão com o resultado.)
 - **HITL** (suas revisões humanas pendentes. O cabeçalho mostra `1/n pending`. O nome do Workflow abre aquela execução no canvas. **Approve**, **Request changes** e **Reject** a resolvem. O ícone de histórico ao lado do título do widget abre aquela execução no diálogo de histórico nesta página. O widget não usa linhas upstream, e cada pessoa vê sua própria fila. Ele pode, em vez disso, mostrar as revisões de um único Workflow, para todos que puderem abrir esse Workflow; veja [Widgets HITL](#widgets-hitl))
 
 Além dos gráficos, um widget **Run a workflow** executa um dos seus Workflows a partir do dashboard: em um arquivo solto, com seus campos de entrada ou com um botão Run; veja [Widgets de execução](#run-widgets).
@@ -79,6 +78,7 @@ No dashboard de detalhes, cada Workflow de widget lê o valor como `$page.record
 - **Formato do registro.** O registro vem da URL, então o dashboard de detalhes decide o que aceita. Em suas configurações, **Detail page records** é um dos seguintes: IDs (letras, dígitos, `-`, `_` e `.`, até 128 caracteres; o padrão), números, UUIDs ou endereços de e-mail. Qualquer outro valor é recusado antes que um widget seja executado, e os widgets mostram "This page does not accept that record".
 - **Ainda é a execução do proprietário.** Os widgets também são executados como o proprietário do dashboard em uma página de detalhes. Os criadores devem passar `$page.record` apenas onde um nó faça o escape dele, nunca diretamente no texto da consulta.
 - **Cache.** Cada widget armazena em cache seu gráfico por registro, pelo mesmo tempo de vida (TTL) do widget, e mantém os 50 registros usados mais recentemente.
+- **Listas de verificação.** Marcar uma caixa de seleção de um widget de texto em uma página de detalhes a salva apenas para esse registro; os outros registros e o dashboard sem registro mantêm a sua (consulte [Listas de tarefas interativas](../nodes/chart-output-node.md#interactive-task-lists)).
 
 ## Widgets de execução
 

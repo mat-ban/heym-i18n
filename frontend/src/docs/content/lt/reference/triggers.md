@@ -13,6 +13,8 @@ Pradžios mazgai (be įeinančių kraštų), kurie inicijuoja vykdymą:
 | [Telegram Trigger](../nodes/telegram-trigger-node.md) | Prasideda, kai Telegram siunčia bot webhook atnaujinimą į mazgo specifinį webhook URL. |
 | [Discord Trigger](../nodes/discord-trigger-node.md) | Prasideda, kai Discord siunčia Interactions API webhook į mazgo specifinį galinį tašką. |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | Tikrina IMAP pašto dėžutę ir prasideda kiekvieną kartą, kai aptinkamas naujas el. With **Download attachments to Drive** on, it downloads each attachment to Heym Drive and outputs `attachments` and `file_ids`. laiškas. |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md) | Užklausia Gmail pašto dėžutę, skirtuką arba etiketę per Gmail API ir paleidžiama vieną kartą kiekvienam naujam el. laiškui. |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md) | Užklausia Outlook arba Microsoft 365 pašto dėžutę, sufokusuotą gautųjų aplanką arba aplanką per Microsoft Graph ir paleidžiama vieną kartą kiekvienam naujam arba pažymėtam el. laiškui. |
 | [Heym Trigger](../nodes/heym-trigger-node.md) | Prasideda, kai Heym paskelbia platformos įvykį. Įvykiai viename išsiuntimo lange atvyksta kartu kaip masyvas. |
 | [WebSocket Trigger](../nodes/websocket-trigger-node.md) | Atidaro išorinį kliento ryšį su išoriniu socket'u ir prasideda pasirinktu socket įvykiu. |
 | [Failo Įkėlimo Trigger](../nodes/file-upload-trigger-node.md) | Sukuria vienkartinį įkėlimo URL ir prasideda, kai skambintojas įkelia didelį multipart failą. |
@@ -26,9 +28,11 @@ Pradžios mazgai (be įeinančių kraštų), kurie inicijuoja vykdymą:
 | **Webhook/API** | `POST /api/workflows/{id}/execute` | `anonymous` / `jwt` / `header_auth` |
 | **MCP** | `POST /api/mcp/tools/call`, `/message`, `/sse` | `X-MCP-Key` antraštė arba `Authorization: Bearer` (tik antraštės) |
 | **Portalas** | `POST /api/portal/{slug}/execute` | Portalų sesijos žetonas |
-| **Lenta** | [Lentos](../tabs/board-tab.md) kortelės perkėlimas / sekantis vykdymas į stulpelį su workflow grandine (`trigger_source="board"`) | JWT (lentos savininkas) |
+| **Lenta** | [Lentos](../tabs/board-tab.md) kortelės perkėlimas / sekantis vykdymas į stulpelį su workflow grandine (`trigger_source="board"`) | JWT (vykdoma kaip naudotojas, kuris perkėlė, paleido arba atsakė į kortelę) |
 | **Cron** | Cron tvarkaraštis (veikia kas 60s, vertina cron išraiškas) | N/A |
 | **IMAP** | IMAP įvykio valdytojas (lyderio darbininkas, kiekvieno mazgo tikrinimo intervalas) | IMAP vartotojo vardas / slaptažodis |
+| **Gmail** | Gmail trigerių tvarkyklė (leader worker, užklausų intervalas kiekvienam mazgui) | Gmail OAuth2 kredencialas |
+| **Outlook** | Outlook trigerių tvarkyklė (leader worker, užklausų intervalas kiekvienam mazgui) | Outlook Mail OAuth2 kredencialas |
 | **WebSocket** | Išorinis WebSocket įvykio valdytojas (lyderio darbininkas, nuolatiniai kliento ryšiai) | Pasirinktinės antraštės kiekvienam mazgui |
 | **Failo Įkėlimas** | `POST /api/file-intake/u/{token}` po to, kai sukuriamas slot'as | Vienkartinis galimybės žetonas |
 | **RabbitMQ** | RabbitMQ vartotojas (lyderio darbininkas) | N/A |
@@ -60,7 +64,15 @@ Cron tvarkaraštis veikia kas 60 sekundžių, randa workflow'us su aktyviais `cr
 
 ### IMAP
 
-IMAP įvykio valdytojas veikia lyderio darbininke ir tikrina aktyvius `imapTrigger` mazgus pagal jų nustatytą `pollIntervalMinutes`. Kiekvienas mazgas saugo IMAP žymeklį (`UIDVALIDITY` + paskutinė matyta UID). Įvestis apima `email`, `triggered_by: "imap"`, `trigger_node_id` ir `triggered_at`.
+IMAP įvykio valdytojas veikia lyderio darbininke ir tikrina aktyvius `imapTrigger` mazgus pagal jų nustatytą `pollIntervalMinutes`. Kiekvienas mazgas saugo IMAP žymeklį (`UIDVALIDITY` + paskutinė matyta UID). Įvestis apima `email`, `triggered_by: "imap"`, `trigger_node_id` ir `triggered_at`. Žymeklis taip pat įrašo, kuriai pašto dėžutei jis priklauso; nukreipus mazgą į kitą pašto dėžutę, nustatoma nauja bazinė linija.
+
+### Gmail
+
+Gmail trigerių tvarkyklė veikia leader worker ir tikrina aktyvius `gmailTrigger` mazgus pagal jų sukonfigūruotą `pollIntervalMinutes`. Kiekvienas mazgas duomenų bazėje saugo žymeklį: Gmail istorijos id, iki kurio jis perskaitė, ir paskyrą, kuriai jis priklauso. Kiekvienas el. laiškas paimamas pastūmus žymeklį prieš jo vykdymo pradžią, todėl jis įvykdomas tik vieną kartą visuose workeriuose ir instancijose. Įvestis apima `email` (su Gmail `id`, `threadId` ir `labelIds`), `triggered_by: "gmail"`, `trigger_node_id` ir `triggered_at`. Pradėjus vykdymą, taikomas mazgo veiksmas po vykdymo (pažymėti kaip perskaitytą, archyvuoti, perkelti į Šiukšliadėžę). Kai įjungta **Download attachments to Drive**, trigerio mazgas vykdymo metu dar kartą gauna el. laišką pagal jo Gmail id, todėl šie vykdymai lieka [pagrindinėje instancijoje](./cluster.md).
+
+### Outlook
+
+Outlook trigerių tvarkyklė veikia leader worker ir tikrina aktyvius `outlookTrigger` mazgus pagal jų sukonfigūruotą `pollIntervalMinutes`. Microsoft Graph neturi visos pašto dėžutės istorijos id, todėl kiekvienas mazgas duomenų bazėje laiko nedidelę momentinę kopiją: pagal numatytuosius nustatymus gavimo laiką, iki kurio jis perskaitė, plius per pastarąsias 10 minučių matytus el. laiškus, o su **Flagged email only** – pašto dėžutės pažymėtus el. laiškus. Kiekvienas el. laiškas paimamas atnaujinant momentinę kopiją prieš jo vykdymo pradžią, todėl jis įvykdomas tik vieną kartą visuose workeriuose ir instancijose; jei vykdymo pradėti negalima, momentinė kopija atkuriama ir kita užklausa bando dar kartą. Įvestis apima `email` (su Outlook `id`, `conversationId`, `folderId` ir `flagged`), `triggered_by: "outlook"`, `trigger_node_id` ir `triggered_at`. Pradėjus vykdymą, taikomas mazgo veiksmas po vykdymo (pažymėti kaip perskaitytą, perkelti į Archyvą, perkelti į Ištrintus elementus). Kai įjungta **Download attachments to Drive**, trigerio mazgas vykdymo metu dar kartą gauna el. laišką pagal jo Outlook id, todėl šie vykdymai lieka [pagrindinėje instancijoje](./cluster.md).
 
 ### Heym Platformos Įvykiai
 
@@ -95,7 +107,7 @@ Workflow su [lygiagretumo apribojimu](./webhooks.md#concurrency-limit-and-queued
 | SSE streaming, Quick Drawer, Portal chat | Srautas lieka atidarytas ir siunčia `queued` įvykius |
 | Portal without streaming | Užklausa laukia rezultato |
 | MCP | `queued` rezultatas užklausai per `heym_execution_status` |
-| Cron, IMAP, Google Drive / Sheets, WebSocket, RabbitMQ, Slack, Discord, Telegram, Heym events, error workflows, Dashboard run widgets | Trigger laukia rezultato tiek pat laiko, kiek lauktų vykdymas kitoje [instancijoje](./cluster.md). Vykdymas vis tiek įvyksta ir įrašomas į istoriją |
+| Cron, IMAP, Gmail, Outlook, Google Drive / Sheets, WebSocket, RabbitMQ, Slack, Discord, Telegram, Heym events, error workflows, Dashboard run widgets | Trigger laukia rezultato tiek pat laiko, kiek lauktų vykdymas kitoje [instancijoje](./cluster.md). Vykdymas vis tiek įvyksta ir įrašomas į istoriją |
 
 Kai eilė pilna, vykdymas neprasideda ir istorija jį užregistruoja kaip `queue_full`. Redaktoriaus bandomieji vykdymai, sub-workflow iškvietimai ([Execute](../nodes/execute-node.md) mazgas ir agento workflow įrankiai), [Evals](../tabs/evals-tab.md), pokalbių kūrimo režimo testai ir peržiūros atnaujinimai niekada nėra dedami į eilę. [Board](../tabs/board-tab.md) kortelių vykdymai, [File Upload](../nodes/file-upload-trigger-node.md) vykdymai, AI asistento run-workflow įrankio paleisti vykdymai ir įspėjimų pranešimų workflow taip pat pradedami nelaukiant laisvos vietos.
 
@@ -110,6 +122,8 @@ Vykdymo istorija registruoja `trigger_source` kiekvienam įėjimo taškui:
 | `"Quick Drawer"` | Vykdoma iš redaktoriaus greitojo įrankių skydelio, įskaitant failų vykdymus, įkeltus iš jo numetimo zonos |
 | `"cron"` | Cron tvarkyklė |
 | `"imap"` | IMAP trigger valdymo įrankis |
+| `"gmail"` | Gmail trigerių tvarkyklė |
+| `"outlook"` | Outlook trigerių tvarkyklė |
 | `"websocket"` | Išorinio WebSocket trigger valdymo įrankis |
 | `"file_upload"` | Failo įkėlimo Trigger įkėlimo Endpoint (nuorodos, sukurtos per HTTP, MCP arba drobę) |
 | `"dashboard"` | Prietaisų skydelio valdiklių vykdymai ir įkėlimai iš failų numetimo valdiklio |
@@ -130,6 +144,8 @@ Vykdymo istorija registruoja `trigger_source` kiekvienam įėjimo taškui:
 - **Telegram**: `update` + `message` + neprivalomas `callback_query` + sanizuoti `headers` + `triggered_by: "telegram"` + `trigger_node_id` + `triggered_at`
 - **Discord**: `interaction` + `type` + `data` + sanizuoti `headers` + `triggered_by: "Discord"` + `trigger_node_id` + `triggered_at`
 - **IMAP**: `email` + `triggered_by: "imap"` + `trigger_node_id` + `triggered_at`
+- **Gmail**: `email` (su `id`, `threadId` ir `labelIds`) + `triggered_by: "gmail"` + `trigger_node_id` + `triggered_at`
+- **Outlook**: `email` (su `id`, `conversationId`, `folderId` ir `flagged`) + `triggered_by: "outlook"` + `trigger_node_id` + `triggered_at`
 - **WebSocket**: `eventName` + `url` + `triggered_by: "websocket"` + `message` / `connection` / `close`
 - **Failo Įkėlimas**: `file` + `uploaded_at` + `triggered_by: "file_upload"`
 - **RabbitMQ**: `message_data` + `triggered_by: "rabbitmq"`
@@ -140,7 +156,7 @@ Vykdymo istorija registruoja `trigger_source` kiekvienam įėjimo taškui:
 
 - [Webhooks](./webhooks.md) – Webhook TTL, talpykla, greičio limitas, autentifikacija
 - [Workflow Struktūra](./workflow-structure.md) – Mazgai ir briaunos
-- [Mazgų Tipai](./node-types.md) – [Įvestis](../nodes/input-node.md), [Cron](../nodes/cron-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Heym Trigger](../nodes/heym-trigger-node.md), [WebSocket Trigger](../nodes/websocket-trigger-node.md), [Failo Įkėlimo Trigger](../nodes/file-upload-trigger-node.md), [RabbitMQ](../nodes/rabbitmq-node.md)
+- [Mazgų Tipai](./node-types.md) – [Įvestis](../nodes/input-node.md), [Cron](../nodes/cron-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Gmail Trigger](../nodes/gmail-trigger-node.md), [Outlook Trigger](../nodes/outlook-trigger-node.md), [Heym Trigger](../nodes/heym-trigger-node.md), [WebSocket Trigger](../nodes/websocket-trigger-node.md), [Failo Įkėlimo Trigger](../nodes/file-upload-trigger-node.md), [RabbitMQ](../nodes/rabbitmq-node.md)
 - [Discord Trigger](../nodes/discord-trigger-node.md) – Discord sąveikų webhook trigger
 - [Greitas Pradžia](../getting-started/quick-start.md) – Sukurkite workflow su Įvestimi
 - [Portalas](./portal.md) – Portalas trigger ir pokalbių UI

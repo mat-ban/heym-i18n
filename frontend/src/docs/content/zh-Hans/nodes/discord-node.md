@@ -15,7 +15,7 @@
 | 参数 | 类型 | 描述 |
 |-----------|------|-------------|
 | `credentialId` | UUID | 包含 incoming webhook URL 的 `discord` 凭证 |
-| `message` | expression | 发出的消息文本。支持 [expressions](../reference/expression-dsl.md)。 |
+| `message` | expression | 发出的消息文本。支持 [expressions](../reference/expression-dsl.md)。必填：空消息会导致节点失败。 |
 | `username` | expression | 可选的显示名称覆盖，仅用于本条消息 |
 | `avatarUrl` | expression | 可选的头像 URL 覆盖，仅用于本条消息 |
 

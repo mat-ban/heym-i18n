@@ -8,7 +8,7 @@
 |---------|-------|
 | Įvestys | 1 |
 | Išvestys | n (po vieną kiekvienam atvejui + numatytasis) |
-| Išvestis | Perduoda įvestį atitinkančiai šakai |
+| Išvestis | `$nodeLabel.branch` (`case-0`, `case-1`, … arba `default`) ir `$nodeLabel.value`. Įvestis neperduodama: skaitykite ankstesnio mazgo laukus pagal jo žymę |
 
 ## Parametrai
 
@@ -20,8 +20,8 @@
 
 ## Kraštų valdymas
 
-- Kiekvienam atvejui priskiriamas šaltinio rankenėlė (indeksas 0, 1, 2, …)
-- Numatytoji rankenėlė nesutampančioms vertėms
+- Kiekvienam atvejui priskiriama šaltinio rankenėlė, pavadinta pagal jo indeksą: `case-0`, `case-1`, `case-2`, …
+- `default` nesutampančioms vertėms
 
 ## Pavyzdys
 
@@ -36,7 +36,7 @@
 }
 ```
 
-Sujunkite kraštus, nustatydami `sourceHandle` į atvejo indeksą (0, 1, 2) arba numatytąją rankenėlę nesutampančioms vertėms.
+Sujunkite kraštus, nustatydami `sourceHandle` į `case-0`, `case-1`, `case-2`, … atvejams iš eilės arba `default` nesutampančioms vertėms.
 
 ## Susiję
 

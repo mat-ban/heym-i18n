@@ -216,6 +216,7 @@ item.value
 - `join(separator, list)` - 拼接列表
 - `replace(text, old, new)` - 替换文本
 - `regexReplace(text, pattern, replacement)` - 使用正则表达式替换
+- `hash(text)` - 文本的 MD5 哈希
 - `base64Encode(text)` - 将 UTF-8 文本编码为标准 Base64
 - `base64Decode(text)` - 将标准 Base64 解码为 UTF-8 文本
 - `toJson(text)` - 将 JSON 字符串解析为对象、数组或值
@@ -231,7 +232,7 @@ item.value
 - `.contains(text)` - 检查是否包含子字符串
 - `.startswith(prefix)` / `.endswith(suffix)` - 检查前缀/后缀
 - `.indexOf(text)` - 查找位置（未找到时返回 -1）
-- `.replace(old, new)` - 替换首次出现的内容
+- `.replace(old, new)` - 替换所有出现的内容（与 `.replaceAll` 相同）
 - `.replaceAll(old, new)` - 替换所有出现的内容
 - `.regexReplace(pattern, replacement)` - 使用正则表达式替换
 - `.hash()` - 字符串的 MD5 哈希

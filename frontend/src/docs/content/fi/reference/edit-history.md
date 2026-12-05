@@ -44,7 +44,7 @@ Palauttaaksesi aiemman version:
 3. Vahvista toiminto
 4. Nykyinen workflow korvataan valitulla versiolla; sivu päivittyy
 
-Palautus luo uuden "nykyisen" tilan – voit palauttaa uudelleen tarvittaessa.
+Palautus on tallennus: korvattu tila säilytetään uusimpana versiona, joten voit palauttaa siihen palautuksen kumoamiseksi. Triggerit synkronoidaan uudelleen kuten missä tahansa tallennuksessa.
 
 ## Historia tyhjennetään
 

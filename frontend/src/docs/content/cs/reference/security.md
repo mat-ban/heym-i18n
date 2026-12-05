@@ -40,6 +40,10 @@ Pokud je nakonfigurována proměnná `REDIS_URL`, jsou limity rychlosti sdíleny
 
 Všechny API klíče, webhook URL a bearer tokeny uložené v panelu [Credentials](../tabs/credentials-tab.md) jsou před zápisem do databáze šifrovány v klidovém stavu pomocí AES-256 (Fernet). Klíč je odvozen z proměnné prostředí `ENCRYPTION_KEY`. Skripty `run.sh` a `deploy.sh` automaticky vygenerují silnou hodnotu, pokud je prázdná; aplikace odmítne spuštění, pokud je `ENCRYPTION_KEY` prázdný nebo ponechán na známé zástupné hodnotě.
 
+## Šifrování historie běhů
+
+Vlastník workflow může zapnout **Encrypt run history**, aby byly vstupy, výstupy a výsledky uzlů nových běhů ukládány pomocí AES-256-GCM pod klíčem vlastníka. Tajemství klíče je zabaleno pomocí `ENCRYPTION_KEY`, nikdy neopustí server a je znovu zašifrováno [rotací klíčů](#rotating-the-key). Zobrazení šifrovaného běhu vyžaduje explicitní, auditované odemčení. Viz [Run History Encryption](./run-history-encryption.md).
+
 ## MCP API klíč
 
 MCP API klíč se používá k autentizaci externích MCP klientů připojujících se k endpointu `/api/mcp/sse`. Po navázání SSE spojení je vydán krátkodobý (1 hodina) session token, který je vložen do URL endpointu pro zprávy místo skutečného API klíče, čímž se zabrání tomu, aby se klíč objevil v přístupových logech serveru. Nastavení naleznete v [MCP Tab](../tabs/mcp-tab.md).
@@ -116,6 +120,7 @@ Limity sandboxu jsou konstanty, nikoli proměnné prostředí — 512 MB paměti
 - [Uzel Code](../nodes/code-node.md) – Spouštění Pythonu v sandboxu s vlastními závislostmi
 - [Uzel Agent](../nodes/agent-node.md) – Vlastní Python nástroje spouštěné v sandboxu
 - [Execution Tokens](./execution-tokens.md) – Scoped JWT pro volání workflow z externích systémů
+- [Run History Encryption](./run-history-encryption.md): Šifrovaná historie běhů s auditovaným odemčením
 - [Guardrails](./guardrails.md) – Blokování nebezpečného obsahu v uzlech LLM a Agent
 - [Nastavení](./user-settings.md) – Změna hesla
 - [Záložka Credentials](../tabs/credentials-tab.md) – Správa API klíčů

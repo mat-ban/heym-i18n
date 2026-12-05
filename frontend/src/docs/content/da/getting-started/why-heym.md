@@ -98,7 +98,7 @@ Heym inkluderer en [RAG / Vector Store-node](../nodes/rag-node.md) og en adminis
 - Vælge vector-backend: **Qdrant** (ekstern server) eller **Postgres (pgvector)**, som gemmer vektorer i Heyms egen database uden ekstra tjenester at køre
 - Indsætte dokumenter i et vector store direkte fra en workflow-node
 - Udføre semantisk søgning og føde resultater ind i en LLM- eller Agent-node
-- Referere til resultater med udtryk som `$ragNode.results.map("item.payload.content").join("\n\n")`
+- Referere til resultater med udtryk som `$ragNode.results.map("item.text").join("\n\n")`
 
 I Heym er RAG to noder med fuld kontrol over embeddings og retrieval.
 
@@ -156,7 +156,7 @@ Peg en anden Heym-instans mod den samme PostgreSQL-database, og den tilmelder si
 - **Column workflow chains** – Flytning af et kort ind i en kolonne udløser kolonnens workflow-kæde; en **Agentic Kanban Model** (egen credential + model) mapper kortindhold til workflow-inputs og omdanner outputs tilbage til læsbar tekst
 - **Card attachments** – Slip filer på et kort; dokumenter udtrækkes til tekst, og billeder sendes til vision-kapable modeller før hver kørsel
 - **Live run canvas** – Åbn den aktive kørsel inde i et kort og følg den udføre på det rigtige workflow-canvas, node for node
-- **Team sharing** – Del boards med brugere eller teams med læse-/skriverettigheder; kæder på delte boards kører med ejerens credentials, så samarbejdspartnere aldrig behøver egne
+- **Team sharing** – Del boards med brugere eller teams med læse-/skriverettigheder; en kæde kører som den bruger, der startede den, med sine egne credentials og globale variabler, som i editoren
 - **Failure visibility** – Fejlede kort viser en fejlhistorik-indikator, og opfølgende kørsler kan pause for at afvente kommentarer
 
 Boardet er en native overflade på platformen: kort, workflows, credentials og live-kørsler findes alle på ét sted.

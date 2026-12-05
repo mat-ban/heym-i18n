@@ -15,11 +15,13 @@ Karta **Analytics** zobrazuje metriky spustení a trendy pre Vaše workflowy. Sl
 
 ## Časové rozpätie
 
-- **1h**, **3h**, **6h** – Posledná hodina, 3 hodiny alebo 6 hodín. Analytika sa uchováva po hodinách, takže tieto voľby počítajú počiatočnú hodinu okna ako celú: Posledná hodina o 15:20 pokrýva čas od 14:00 do teraz
+- **1h**, **3h**, **6h** – Posledná hodina, 3 hodiny alebo 6 hodín
 - **24h** – Posledných 24 hodín
 - **7d** – Posledných 7 dní
 - **30d** – Posledných 30 dní
 - **All** – Celá dostupná história
+
+Analytika sa uchováva po hodinách, takže každé okno počíta celú hodinu, v ktorej začína: Posledná hodina o 15:20 pokrýva od 14:00 do teraz a 24h o 15:20 pokrýva od 15:00 predchádzajúceho dňa do teraz.
 
 ## Filter workflowov
 

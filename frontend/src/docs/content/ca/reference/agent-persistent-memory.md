@@ -17,6 +17,29 @@ Activeu-ho a les propietats del node Agent (**Persistent memory (graph)**). Una 
 
 El diàleg representa les entitats com un graf animat dirigit per forces —cercles acolorits dimensionats pel nombre de connexions i agrupats per tipus d'entitat—, a més d'edició i navegació (ajustar la vista, disposició ordenada, dreceres de teclat). Podeu **afegir, editar o eliminar** nodes i arestes manualment; els selectors de relació Source/Target són cercables per a grafs amb moltes entitats. En seleccionar un node es mostren les seves connexions sortints i entrants, cadascuna clicable per saltar a aquell node. Els canvis s'apliquen només al graf d'**aquest** agent (el graf del node del canvas el cervell del qual heu obert).
 
+### Inserció amb IA i Esborrar-ho tot
+
+Dos botons es troben a la cantonada superior dreta del diàleg, al costat de **Recarrega**:
+
+| Botó | Què fa |
+|--------|--------------|
+| **Inserció amb IA** (espurnes) | Obre un quadre de text. Enganxa notes, un correu o un document i prem **Insereix** (Cmd/Ctrl+Enter). La credencial i el model del propi agent llegeixen el text i n'extreuen entitats i relacions, que es fusionen en aquest graf de la mateixa manera que l'extracció després d'una execució: una entitat que ja existeix (mateix nom, sense distingir majúscules) rep les noves propietats, i un nou ocupador o ubicació substitueix l'enllaç anterior. La inserció amb IA no elimina mai una entitat. El text pot tenir fins a 24.000 caràcters. |
+| **Esborrar-ho tot** (paperera) | Després d'una confirmació, elimina totes les entitats i relacions del graf d'aquest agent. Els grafs dels peers no es toquen. Això no es pot desfer. |
+
+La inserció amb IA està desactivada fins que el node agent tingui seleccionats tant una **credencial** com un **model**; passa el cursor sobre el botó per veure per què. Esborrar-ho tot està desactivat mentre el graf sigui buit. Cap de les dues accions entra a l'historial de Ctrl+Z del diàleg, i totes dues l'esborren, perquè els passos anteriors poden ja no aplicar-se. Totes dues requereixen accés d'escriptura al workflow.
+
+### Des del Xat i MCP
+
+[Xat](../tabs/chat-tab.md) i l'eina MCP `heym_chat` poden executar la mateixa inserció amb IA. Demana, per exemple: «Afegeix aquests fets de producte a la memòria de l'agent de suport: …». L'assistent troba l'agent (pregunta quin quan el workflow en té diversos) i insereix el text del teu missatge. Quan demanes sense donar el text, per exemple «Activa la memòria de l'agent de suport perquè la pugui omplir», pregunta què cal inserir:
+
+| On | Com proporciones el text |
+|-------|-----------------------|
+| Pestanya Xat, Heym Work Chat | Una targeta de pregunta de text lliure a la conversa |
+| Client MCP amb elicitació de formulari | El camp de text lliure propi del client; la crida espera fins a cinc minuts |
+| Altres clients MCP | Una pregunta al resultat; respon amb el text i el mateix `conversation_id` |
+
+La credencial i el model de l'agent extreuen el text (fins a 24.000 caràcters per inserció) en aquest graf. Quan `persistentMemoryEnabled` està desactivat, el mateix pas l'activa, desat com un desament de l'editor, amb la versió anterior conservada a l'Historial d'edició. Una inserció fallida no canvia res. La inserció requereix accés d'escriptura al workflow.
+
 ## Compartir amb altres agents
 
 Al diàleg del graf de memòria, **Share memory with other agents** us permet adjuntar **peers** que poden consumir aquest graf en temps d'execució:

@@ -20,10 +20,10 @@ Node **Grist** membaca, menulis, dan mengelola data dalam spreadsheet Grist. Gun
 | `gristTableId` | expression | ID Tabel |
 | `gristRecordId` | expression | ID Record (operasi record tunggal) |
 | `gristRecordData` | JSON string | Nilai field untuk create/update. Gunakan **column ID** (misalnya `User_Name`), bukan label. |
-| `gristRecordsData` | JSON string | Array record untuk operasi batch |
+| `gristRecordsData` | JSON string | Array record untuk operasi batch. Untuk `updateRecords`, setiap record adalah `{"id": 1, "fields": {"Status": "Done"}}` atau bentuk datar `{"id": 1, "Status": "Done"}`, di mana setiap kunci selain `id` adalah kolom |
 | `gristFilter` | JSON string | Filter: `{"Column_ID": [values]}` |
 | `gristSort` | string | Urutan: `Column_ID` atau `-Column_ID` (menurun) |
-| `gristLimit` | number | Maksimum record (default: 100) |
+| `gristLimit` | number | Jumlah maksimum record. Node yang ditambahkan dari canvas dimulai dari `100`; kosong mengembalikan setiap record |
 
 ## Column ID vs Label
 

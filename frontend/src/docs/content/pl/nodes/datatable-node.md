@@ -18,9 +18,9 @@ Węzeł **DataTable** odczytuje, zapisuje i zarządza danymi w Heym DataTables. 
 | `dataTableOperation` | string | Operacja: `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove`, `upsert` |
 | `dataTableRowId` | expression | UUID wiersza (dla getById, update, remove) |
 | `dataTableData` | JSON string | Wartości kolumn: `{"column_name": "value"}` |
-| `dataTableFilter` | JSON string | Filtr (find/upsert/count). `find` i `count` obsługują operatory `{"age": {"$gt": 18}}`; `upsert` używa dokładnego dopasowania `{"column_name": "value"}` |
+| `dataTableFilter` | JSON string | Filtr (find/upsert/count). `find` i `count` obsługują operatory `{"age": {"$gt": 18}}`; `upsert` używa dokładnego dopasowania `{"column_name": "value"}`. Kolumny logiczne używają nieujętych w cudzysłów wartości JSON `true` i `false`. |
 | `dataTableSort` | string | Kolumna sortowania, prefiks `-` dla sortowania malejącego |
-| `dataTableLimit` | number | Maksymalna liczba zwracanych wierszy (domyślnie: 100) |
+| `dataTableLimit` | number | Maksymalna liczba zwracanych wierszy. Węzeł dodany z kanwy zaczyna od `100`; pusta wartość lub `0` zwraca każdy pasujący wiersz |
 
 ## Operacje
 
@@ -34,6 +34,8 @@ Węzeł **DataTable** odczytuje, zapisuje i zarządza danymi w Heym DataTables. 
 | `update` | dataTableId, dataTableRowId, dataTableData | Zaktualizuj wiersz (scala dane) |
 | `remove` | dataTableId, dataTableRowId | Usuń wiersz |
 | `upsert` | dataTableId, dataTableFilter, dataTableData | Zaktualizuj, jeśli znaleziono dopasowanie, w przeciwnym razie wstaw |
+
+`insert` oraz `upsert`, gdy wstawia, uzupełniają domyślne wartości kolumn tabeli dla kolumn pominiętych w danych, tak jak robi to karta DataTable. Węzeł nie odrzuca wiersza z powodu brakującej wymaganej kolumny, wartości innego typu ani nieznanej kolumny, więc workflow, który zapisuje na przykład wynik modelu do kolumny liczbowej, działa dalej. Unikalne kolumny są egzekwowane, a `update` i `upsert` sprawdzają tylko wartości, które zmieniają.
 
 ## Przykład - Znajdowanie wierszy
 
@@ -95,7 +97,7 @@ W filtrze `find` lub `count` zwykła wartość oznacza równość; wartość obi
 | `$contains` | Dopasowanie podciągu bez rozróżniania wielkości liter |
 | `$in` | Wartość znajduje się w podanej tablicy |
 
-Przykład łączący kilka: `{"status": "active", "is_active": true, "age": {"$gte": 18}, "plan": {"$in": ["pro", "team"]}, "name": {"$contains": "jo"}}`. Nieznane operatory są ignorowane. Filtry `upsert` nadal używają wartości dokładnego dopasowania do znalezienia wiersza do aktualizacji.
+Przykład łączący kilka: `{"status": "active", "is_active": true, "age": {"$gte": 18}, "plan": {"$in": ["pro", "team"]}, "name": {"$contains": "jo"}}`. Wartość `null` pasuje do komórek, które są puste lub nieobecne, a `{"$ne": null}` pasuje do komórek, które zawierają wartość. Komórka wyczyszczona w siatce Data Tables zawiera pusty ciąg, do którego `null` nie pasuje: użyj dla niej `""`. W filtrze `upsert` `{"email": null}` znajduje wiersz, którego adres e-mail jest pusty lub nieobecny, i aktualizuje go, zamiast wstawiać nowy wiersz. Nieznane operatory są ignorowane. Filtry `upsert` nadal używają wartości dokładnego dopasowania do znalezienia wiersza do aktualizacji. Kolumny logiczne używają nieujętych w cudzysłów wartości JSON `true` i `false`.
 
 Można również filtrować po metadanych wiersza — `id`, `table_id`, `created_at`, `updated_at`, `created_by`, `updated_by` — które są przechowywane jako rzeczywiste kolumny, a nie wewnątrz danych. W przypadku dat należy podać pełną wartość dla porównań zakresowych (np. `{"created_at": {"$gt": "2026-06-04"}}`) lub użyć `$contains` dla częściowego dopasowania tekstowego (np. `{"created_at": {"$contains": "2026-06-04"}}`). Jeśli jedna z własnych kolumn ma taką samą nazwę jak pole metadanych, kolumna danych ma pierwszeństwo.
 

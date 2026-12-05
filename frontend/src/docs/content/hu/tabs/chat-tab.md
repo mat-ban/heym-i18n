@@ -28,10 +28,13 @@ Beszélgetést a [Workflow-k fül](./workflows-tab.md) chat mezőjéből is ind�
 - **Hitelesítési adatok** – Amikor a Chat által létrehozott vagy szerkesztett workflow-hoz hitelesítési adat szükséges, a Chat megkérdezi, melyiket használja, felajánlja egy új létrehozását a beszélgetésben, vagy hagyja, hogy nélküle folytassa. Azt is kérheti a Chattől, hogy hozzon létre hitelesítési adatot, vagy frissítsen egy Ön által birtokoltat; ez megnyitja a hitelesítési adat űrlapját a beszélgetésben. A modell a hitelesítési adat nevét és típusát látja, az értékeit soha, mind a saját, mind a megosztott hitelesítési adatok esetén. A Chat által hozzáadott LLM- és Agent-csomópontok a chathoz kiválasztott hitelesítési adattal és modellel futnak, beleértve a megosztott hitelesítési adatokat is; amikor a Chat workflow-t szerkeszt, a meglévő LLM- és Agent-csomópontok megtartják hitelesítési adatukat és modelljüket. Lásd: [AI asszisztens › Hitelesítési adatok](../reference/ai-assistant.md#credentials)
 - **Dashboards** – Kérdezze meg, milyen [dashboards](./dashboard-tab.md) felületei vannak, mi található az egyiken, vagy melyik dashboardon van egy workflow. Kérje meg a Chatet, hogy adjon hozzá egy új widgetet egy dashboardhoz (elhelyez ott egy üres widgetet, majd felépíti és teszteli annak workflow-ját), helyezzen el egy meglévő workflow-t egy dashboardon widgetként, nevezzen át vagy töröljön egy widgetet, vagy rendezze el egy dashboard elrendezését. A Heym Work ezeket a dashboardokat jeleníti meg oldalaiként. Lásd [Dashboard › Chatből és MCP-ből](./dashboard-tab.md#chatböl-és-mcp-böl)
 - **Adattáblák** – Amikor a Chat által létrehozott vagy szerkesztett workflow rekordokat tárol, a Chat megkérdezi, melyik [adattáblát](./datatable-tab.md) használja, vagy felajánlja egy új létrehozását a szükséges oszlopokkal. Képes megvizsgálni a sorokat, oszlopokat hozzáadni vagy eltávolítani, valamint közvetlenül sorokat beszúrni, frissíteni vagy törölni az Ön tulajdonában lévő vagy írható táblákban. Adjon meg egy táblanevet vagy DataTable-linket. Az oszlopok eltávolítása és az összes sor törlése megerősítést kér; az oszlopok hozzáadása megőrzi a meglévő adatokat. Lásd [AI-asszisztens › Adattáblák](../reference/ai-assistant.md#data-tables)
+- **Agentmemória** – Kérje meg a Chatet, hogy adjon jegyzeteket, tényeket vagy egy dokumentumot egy agent memóriájához, például „add hozzá ezeket a terméktényeket a támogató agent memóriájához”. Az agent saját modellje entitásokat és kapcsolatokat nyer ki a [perzisztens memóriagráfjába](../reference/agent-persistent-memory.md#chatek-és-mcp), beszúrásonként legfeljebb 24 000 karaktert. Ha a szöveg megadása nélkül kérdezi, a Chat szabadszöveges kérdésben kéri azt. Ha az agent perzisztens memóriája ki van kapcsolva, a beszúrás normál mentésként bekapcsolja
+- **Tudásbázisok** – Tegyen fel egy kérdést, amelyre a dokumentumai válaszolnak, például „mit mond a visszatérítési szabályzatunk a digitális termékekről?”, és a Chat a workflow futtatása előtt megkeresi azokat a [vector store-okat](./vectorstores-tab.md#chatból-és-mcp-ből), amelyek neve vagy leírása illik, majd a megfelelő részekből válaszol, megnevezve a felhasznált dokumentumokat. A saját és a közvetlenül vagy csapaton keresztül megosztott store-okban ugyanúgy keres, mint a Vector Stores lap keresése. Azt is megkérdezheti, milyen tudásbázisai vannak, vagy milyen dokumentumok vannak egyben. A jó leírás minden store-nál segít a Chatnek a megfelelőt választani. Lásd [Vector Stores › Chatból és MCP-ből](./vectorstores-tab.md#chatból-és-mcp-ből)
 - **Streamelő válaszok** – A modell kimenetének megtekintése streamelés közben
 - **Válasz leállítása** – Az aktuális streamelő válasz bármikor megszakítható; a leállítás az adott beszélgetés sorba állított üzeneteit is törli
 - **Markdown megjelenítés** – A válaszok támogatják a markdown formázást, beleértve a beágyazott képeket is
 - **Kép megjelenítés** – A válaszokba ágyazott képek (pl. LLM képgenerálásból) beágyazottan jelennek meg; kattintson bármely képre a teljes képernyős megtekintéshez. A teljes képernyős nézet bezárásához nyomja meg az **Esc** billentyűt vagy a vissza gombot (mobilon)
+- **Üzenetidők** – Minden üzenet alatt látható az elküldés vagy a válasz megérkezésének ideje a böngésző időzónája és nyelve szerint, például `14:32`, `Tegnap 14:32` vagy `nov. 27. 14:32`. A válasz azt is mutatja, mennyi ideig tartott az üzenete után, például `14:33 · 48s`. Vigye az egeret egy idő fölé a teljes dátum másodpercekkel és időzónával való megtekintéséhez. A Heym Work Chatje ugyanezeket az időket mutatja
 - **Üzenetek másolása** – Bármely üzenet vágólapra másolása
 - **Chat törlése** – Új beszélgetés indítása
 - **Hangbevitel** – Használja a mikrofon gombot beszédfelismeréshez (böngésző által támogatott). Amikor a felvétel leáll, a Heym könnyedén megtisztíthatja az átiratot, mielőtt elküldi
@@ -41,13 +44,17 @@ Beszélgetést a [Workflow-k fül](./workflows-tab.md) chat mezőjéből is ind�
 - **Élő futtatási állapot** – Kérdezze meg, mi fut éppen most, és a Chat a számmal, a workflow-nevekkel, az egyes futtatások időtartamával, az aktuális csomóponttal és egy közvetlen hivatkozással válaszol az élő futtatásra
 ## Chat használata MCP-kliensből
 
-A Chat-motor a böngészőn kívülről is elérhető. Kapcsolja be a **Heym Agent** eszközt az [MCP / A2A fülön](./mcp-tab.md), és az MCP-kliensek (Claude, Cursor és bármilyen más MCP-kompatibilis eszköz) egyetlen `heym_chat` eszközt kapnak, amely ugyanezt a motort futtatja annak minden képességével. Jelölje be az **A2A engedélyezése** opciót is, így más ügynökök feladatokat küldhetnek neki az [A2A](../reference/a2a.md) protokollon keresztül; ezek a beszélgetések hálózati ikont jelenítenek meg a listában.
+A Chat-motor a böngészőn kívülről is elérhető. Kapcsolja be a **Heym Agent** eszközt az [MCP / A2A fülön](./mcp-tab.md), és az MCP-kliensek (Claude, Cursor és bármilyen más MCP-kompatibilis eszköz) egyetlen `heym_chat` eszközt kapnak, amely ugyanezt a motort futtatja annak minden képességével. Jelölje be az **A2A engedélyezése** opciót is, így más ügynökök feladatokat küldhetnek neki az [A2A](../reference/a2a.md) protokollon keresztül; ezek a beszélgetések hálózati ikont jelenítenek meg a listában. Egy workflow is küldhet üzenetet ennek a motornak a [Heym node](../nodes/heym-node.md) **Send Chat Message** műveletével; ezek a beszélgetések workflow-ikont mutatnak.
 
 Ezek a beszélgetések e lap előzményeibe kerülnek, és a beszélgetéslistában egy dugasz ikon jelöli őket. Nyisson meg egyet, hogy elolvassa, mit kért a kliens, lássa az általa kiváltott eszközkártyákat, és Ön is folytathassa a beszélgetést. A tisztázó kérdés megválaszolása ugyanúgy működik, akár innen, akár egy MCP-kliensből indult a kör.
 
 MCP-n keresztül a Chat nem listázza, nem választja ki és nem hozza létre a hitelesítési adatokat. Az általa épített workflow-k üresen hagyják a hitelesítési adatok mezőit, és a válasz megnevezi azokat a csomópontokat, amelyekhez hitelesítési adat szükséges, így Ön beállíthatja azokat a szerkesztőben.
 
 Az adattáblák MCP-n keresztül is működnek: a Chat közvetlenül szerkesztheti az oszlopokat és sorokat, táblákat hozhat létre és köthet be a workflow-kba. A táblákkal kapcsolatos kérdések és a törlési megerősítések szövegként érkeznek meg az eredményben; válaszoljon ugyanazzal a `conversation_id` azonosítóval.
+
+A tudásbázisok MCP-n keresztül is működnek: tegyen fel a `heym_chat`-nek egy kérdést, amelyre a dokumentumai válaszolnak, és az megkeresi a megfelelő tudásbázisokat, majd válaszol a válasszal és a forrásdokumentumokkal.
+
+Az agentmemória MCP-n keresztül is működik. Ha hiányzik a beszúrandó szöveg, az MCP űrlap-elicitációt támogató kliens szabadszöveges mezőben kéri; más kliensek az eredményben kapják meg a kérdést. Lásd [MCP lap › Agentmemória](./mcp-tab.md#agentmemória).
 
 ## Kontextuslimit
 
@@ -70,6 +77,20 @@ leírást is megadhat. A Chat mindig a kiválasztott tábla első oszlopában ho
 Ha a munkaterületén több tábla van, és nem jelöl meg egyet, a Chat szünetel egy
 egyszerű választásos táblaválasztóval. Válasszon ki egy táblát a kártya létrehozásának befejezéséhez. Nem szükséges
 slash-parancs vagy különleges üzenetformátum.
+
+## Kérdések a Heym Workről
+
+Ha a [Heym Work](../reference/heym-work.md) csatlakoztatva van, a Chat az Ön nevében válaszolhat belőle. Kérdezzen közönséges nyelven, például „hány flow-m van, és hogyan futottak legutóbb?”, „mi van a világom Orders sarkában?”, „hány skillem van, és melyek vannak megosztva velem?”, „mit talált a legutóbbi Discover-keresésem?” vagy „indíts Discover-keresést egy számlákat olvasó skillre”.
+
+| Arról kérdez | A Chat ezzel válaszol |
+|---------------|-------------------|
+| **World** | Ipari világa sarkai, mindegyik mögött a megfelelő adattáblával vagy workflow-kkal. Egy sarok táblázatának soraihoz a Chat ezt az [adattáblát](./datatable-tab.md) olvassa a Heymben, így a Heym újra ellenőrzi a hozzáférését. |
+| **Flows** | Hány flow-m van (mind aktívnak számít, mert mindegyik trigger aktív), az egyes flow-k triggere, lépései és utolsó futása. Egy éppen futó flownál a Chat [azt kérdezi, mi fut](#annak-megkérdezése-mi-fut). |
+| **Skills** | Hány skillem van, mennyi a sajátom és mennyi van megosztva velem, a mappánkénti szám, és egy skill részletei: a `SKILL.md`-je, a fájljai és amit a Discover mondott róla. |
+| **Discover** | Legutóbbi keresései és hogy mit talált mindegyik, valamint egy új keresés linkből vagy leírásból. A keresés a háttérben fut a Heym Workben; kérdezzen rá újra az eredmények elolvasásához, és importáljon egy eredményt a Heym Work Discover képernyőjén. |
+| **Documentation** | A Heym Work saját cikkei, a Heym Workre mutató hivatkozásokkal. |
+
+A Heym Work az Ön Heym Work-szerepét alkalmazza, ugyanúgy, mint a képernyőin: a Viewer kérdezhet a világról és a dokumentációról, a Flows, Skills és Discover pedig Editor vagy Owner szerepet igényel. Aki nem tagja a Heym Worknek, vagy amelynek telepítésében a licenc nem aktív, csak a Heym Work dokumentációjában kereshet. Egy deaktivált Heym-fiók semmit nem kap. Ha a Heym Work nem válaszol, a Chat ezt mondja ki találgatás helyett.
 
 ## Annak megkérdezése, mi fut
 

@@ -113,6 +113,7 @@ Google Calendar에서 사용 가능한 시간 슬롯을 검색하고 Google Meet
 
 ## 관련 항목
 
+- [Outlook Calendar](outlook-calendar-node.md) Outlook 및 Microsoft 365용
 - [Credentials](../reference/credentials.md)
 - [서드파티 연동](../reference/integrations.md)
 - [자격 증명 공유](../reference/credentials-sharing.md)

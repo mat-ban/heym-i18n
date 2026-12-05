@@ -43,7 +43,7 @@ Obě akce nejprve **spustí workflow** (pokud je platné a spustitelné) a zahrn
 
 Vygenerovaný report pokrývá tři sekce v tomto pořadí: **Improvement areas** (konkrétní návrhy včetně hlediska **security**, kdykoli workflow pracuje s přihlašovacími údaji, vstupem od uživatele, externími požadavky nebo vystavením dat), **Purpose** workflow a **What it does** (krok za krokem průchod uzly).
 
-Sekce **Improvement areas** vždy provádí pět explicitních kontrol:
+Sekce **Improvement areas** vždy provádí šest explicitních kontrol:
 
 1. **Error coverage** — pokud canvas neobsahuje uzel [Error Handler](../nodes/error-handler-node.md) a není nakonfigurováno žádné error workflow, report na to upozorní a doporučí přidat ošetření chyb.
 2. **Time saved** — pokud není nastaven odhad ušetřeného času na jedno spuštění, report doporučí jeho konfiguraci, aby se mohla naplnit metrika **Time Saved** v [Analytics](../tabs/analytics-tab.md).
@@ -51,6 +51,7 @@ Sekce **Improvement areas** vždy provádí pět explicitních kontrol:
 4. **Alerts** — pokud pro workflow nejsou nakonfigurovány žádné [alerts](../tabs/alerts-tab.md), report doporučí nastavit výstrahy před nasazením do produkce.
 
 5. **Evals**: pokud workflow obsahuje uzel [Agent](../nodes/agent-node.md) bez sady agenta, zpráva doporučuje vytvořit **Agent Suite** (nebo **Prompt Suite**) v [Evals](../tabs/evals-tab.md#agent-suites); pokud obsahuje uzel [LLM](../nodes/llm-node.md), doporučuje **Prompt Suite** k otestování daného promptu napříč modely.
+6. **Run history encryption**: pokud workflow zjevně zpracovává osobní údaje nebo je sdílen s dalšími lidmi a [šifrování historie běhů](./run-history-encryption.md) je vypnuté, report doporučí jeho zapnutí, aby byly produkční běhy ukládány šifrované a otevíraly se pouze přes auditované odemčení.
 
 ### Spuštění analyzátoru z Properties
 

@@ -33,6 +33,12 @@
 }
 ```
 
+## 錯誤處理
+
+當執行的 sub-workflow 失敗時，Execute 節點會以該 sub-workflow 的錯誤訊息失敗，並將呼叫端的執行標記為失敗（`status: "error"`）。若要在父 Workflow 不失敗的情況下處理 sub-workflow 的失敗，請在節點設定中啟用 **On Error**（`onErrorEnabled`），將執行導向錯誤分支。
+
+> **重試說明：** 在 Execute 節點上啟用 **Retry on failure** 後，每次嘗試都會從頭重新執行整個 sub-workflow。在 sub-workflow 失敗之前執行的任何有副作用的步驟（例如建立表格列、寫入檔案或傳送外部通知）都會在每次重試時再次執行。
+
 ## 不等待
 
 當 `executeDoNotWait: true` 時，節點會將子 Workflow 派送至背景執行緒並立即返回：

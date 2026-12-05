@@ -21,6 +21,23 @@ class NodePlacementTests(unittest.TestCase):
     def test_send_email_is_pinned_even_without_attachments(self) -> None:
         self.assertEqual(node_placement({"type": "sendEmail", "data": {}}), Placement.MAIN_ONLY)
 
+    def test_gmail_and_outlook_send_run_anywhere_without_attachments(self) -> None:
+        for node_type in ("gmailSend", "outlookSend"):
+            for data in ({}, {"attachments": ""}, {"attachments": "   "}):
+                with self.subTest(node=node_type, data=data):
+                    node = {"type": node_type, "data": data}
+                    self.assertEqual(node_placement(node), Placement.ANYWHERE)
+
+    def test_gmail_and_outlook_send_with_attachments_are_pinned_to_main(self) -> None:
+        for node_type in ("gmailSend", "outlookSend"):
+            for data in (
+                {"attachments": "$drive.id"},
+                {"attachments": "", "agentProvidedFields": ["to", "attachments"]},
+            ):
+                with self.subTest(node=node_type, data=data):
+                    node = {"type": node_type, "data": data}
+                    self.assertEqual(node_placement(node), Placement.MAIN_ONLY)
+
     def test_code_node_runs_anywhere(self) -> None:
         self.assertEqual(node_placement({"type": "code", "data": {}}), Placement.ANYWHERE)
 
@@ -64,6 +81,15 @@ class NodePlacementTests(unittest.TestCase):
     def test_imap_trigger_without_attachments_runs_anywhere(self) -> None:
         for data in ({}, {"imapDownloadAttachments": False}, {"imapDownloadAttachments": None}):
             node = {"type": "imapTrigger", "data": data}
+            self.assertEqual(node_placement(node), Placement.ANYWHERE)
+
+    def test_heym_chat_message_is_pinned_to_main(self) -> None:
+        node = {"type": "heym", "data": {"heymOperation": "sendChatMessage"}}
+        self.assertEqual(node_placement(node), Placement.MAIN_ONLY)
+
+    def test_heym_reads_run_anywhere(self) -> None:
+        for data in ({}, {"heymOperation": "listWorkflows"}, {"heymOperation": "getBoard"}):
+            node = {"type": "heym", "data": data}
             self.assertEqual(node_placement(node), Placement.ANYWHERE)
 
     def test_unknown_node_type_is_pinned_to_main(self) -> None:

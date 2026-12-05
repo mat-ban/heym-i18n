@@ -27,18 +27,20 @@ Il valore predefinito è **Qdrant** per garantire la retrocompatibilità. La mod
 | `vectorStoreId` | UUID | Archivio vettoriale dalla scheda [Vectorstores](../tabs/vectorstores-tab.md) |
 | `ragOperation` | `"insert"` \| `"upsert"` \| `"delete"` \| `"search"` | Tipo di operazione (anche `operation`) |
 | `documentContent` | expression | Testo del documento da memorizzare (insert, upsert) |
-| `documentMetadata` | stringa JSON | Metadati per i documenti memorizzati (insert, upsert); i valori supportano le espressioni |
+| `documentMetadata` | stringa JSON | Metadati per i documenti archiviati (insert, upsert); i valori supportano le espressioni, oppure l'intero campo può essere una sola espressione come `$start.meta`. Un testo che non è JSON valido, o un valore che non è un oggetto, fa fallire il nodo invece di archiviare il documento senza metadati |
 | `documentIdField` | string | Campo del payload che contiene l'id univoco (upsert, delete; predefinito `doc_id`) |
 | `documentId` | expression | Valore dell'id univoco (upsert, delete) |
 | `queryText` | expression | Query di ricerca (solo search) |
 | `searchLimit` | number | Numero massimo di risultati (predefinito: 5) |
-| `metadataFilters` | stringa JSON | Filtri sui metadati per la ricerca (i valori supportano le espressioni) |
+| `metadataFilters` | stringa JSON | Filtri di metadati per la ricerca (i valori supportano le espressioni, oppure l'intero campo può essere una sola espressione come `$start.filter`). Un testo che non è JSON valido, o un valore che non è un oggetto, fa fallire il nodo invece di cercare senza filtro |
 | `hybridSearch` | boolean | Combina la ricerca vettoriale con la ricerca per parole chiave BM25 (solo search; predefinito: disattivato) |
 | `enableReranker` | boolean | Utilizza Cohere per rieseguire il ranking dei risultati di ricerca |
 | `rerankerCredentialId` | UUID | Credenziale Cohere per il reranking |
 | `rerankerTopN` | number | Numero di risultati principali da mantenere dopo il reranking |
 
 ## Operazioni
+
+Su uno store condiviso con te, **Search** richiede una condivisione in lettura. **Insert**, **Upsert** e **Delete** richiedono una condivisione in scrittura; con una condivisione in lettura il nodo fallisce con «Write access required for this operation». Vedi [Vectorstores › Sharing](../tabs/vectorstores-tab.md#sharing).
 
 ### Insert
 
@@ -49,7 +51,7 @@ Aggiunge documenti all'archivio vettoriale.
 | `documentContent` | sì | Testo da incorporare e memorizzare |
 | `documentMetadata` | no | Oggetto JSON, ad esempio `{"source": "user", "category": "general"}` |
 
-**Output:** `$nodeLabel.status`, `$nodeLabel.inserted_ids`
+**Output:** `$nodeLabel.success`, `$nodeLabel.point_id` (l'id del punto archiviato)
 
 ### Espressioni nei metadati
 
@@ -62,6 +64,10 @@ I valori dei metadati accettano espressioni, pertanto un documento può essere m
 Le espressioni vengono risolte dopo l'analisi del JSON, non sostituendo il testo al suo interno, quindi un valore contenente una virgoletta o un carattere di nuova riga non può compromettere la struttura dell'oggetto. Un valore costituito interamente da un'espressione mantiene il tipo risolto — `{"count": "$start.count"}` memorizza un numero, non `"7"` — il che è rilevante poiché i `metadataFilters` di ricerca effettuano la corrispondenza sul tipo esatto. Il testo misto come `"page $start.count"` viene risolto in una stringa, e anche gli oggetti e gli array annidati vengono attraversati.
 
 Lo stesso vale per `upsert` e per i `metadataFilters` della ricerca: vengono prima analizzati e i relativi valori risolti successivamente, secondo le stesse regole. Pertanto un filtro scritto come `{"count": "$start.count"}` corrisponde al numero memorizzato da un insert, anziché alla stringa `"7"`.
+
+L'intero campo può anche essere una sola espressione, come `$start.meta`, per prendere l'oggetto dall'esecuzione. Viene risolta una volta: un oggetto, o un testo che contiene un oggetto JSON, viene usato così com'è. I suoi valori provengono già dall'esecuzione, quindi un `$` al loro interno viene mantenuto come testo e i numeri restano numeri.
+
+Vuoto, `{}` e `null` non archiviano metadati propri (e cercano senza filtro). Qualsiasi altra cosa che non sia un oggetto JSON fa fallire il nodo: testo che non è JSON valido, un array o un valore, e un'espressione che non si risolve in un oggetto. Archiviare il documento senza i suoi metadati lo lascerebbe fuori da ogni ricerca filtrata su quei metadati.
 
 ### Quale workflow ha memorizzato un documento
 

@@ -84,6 +84,9 @@ class ParseSecretTests(unittest.TestCase):
             "google_sheets",
             "google_drive",
             "google_meet",
+            "gmail",
+            "outlook",
+            "outlook_calendar",
             "bigquery",
         ):
             with self.subTest(credential_type):

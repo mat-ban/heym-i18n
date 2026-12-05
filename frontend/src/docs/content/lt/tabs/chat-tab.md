@@ -28,10 +28,13 @@ Taip pat galite pradėti pokalbį iš pokalbių lango [Workflows skirtuke](./wor
 - **Kredencialai** – Kai workflow, kurį Chat sukuria arba redaguoja, reikia kredencialo, Chat klausia, kurį naudoti, siūlo sukurti naują pokalbyje arba leidžia tęsti be jo. Taip pat galite paprašyti Chat sukurti kredencialą arba atnaujinti turimą; jis atidaro kredencialo formą pokalbyje. Modelis mato kredencialo pavadinimą ir tipą, bet niekada jo vertes, tiek jūsų turimiems, tiek su jumis bendrinamiems kredencialams. Chat pridėti LLM ir Agent mazgai veikia su pokalbiui pasirinktu kredencialu ir modeliu, įskaitant bendrinamus kredencialus; kai Chat redaguoja workflow, esami LLM ir Agent mazgai išlaiko savo kredencialą ir modelį. Žr. [AI Asistentas › Kredencialai](../reference/ai-assistant.md#credentials)
 - **Dashboards** – Paklauskite, kokius [dashboards](./dashboard-tab.md) turite, kas yra viename iš jų arba kuriame skydelyje yra workflow. Paprašykite Chat pridėti naują valdiklį prie skydelio (jis ten įdeda tuščią valdiklį, tada sukuria ir išbando jo workflow), įdėti esamą workflow į skydelį kaip valdiklį, pervadinti arba ištrinti valdiklį arba sutvarkyti skydelio išdėstymą. Heym Work rodo šiuos skydelius kaip savo puslapius. Žr. [Dashboard › Iš Chat ir MCP](./dashboard-tab.md#iš-chat-ir-mcp)
 - **Duomenų lentelės** – Kai Chat sukurtas ar redaguotas workflow išsaugo įrašus, Chat paklausia, kurią [duomenų lentelę](./datatable-tab.md) naudoti, arba pasiūlo sukurti naują su reikalingais stulpeliais. Jis taip pat gali tikrinti eilutes, pridėti arba pašalinti stulpelius ir tiesiogiai įterpti, atnaujinti arba ištrinti eilutes lentelėse, kurias valdote arba galite redaguoti. Nurodykite lentelės pavadinimą arba DataTable nuorodą. Stulpelių šalinimas ir visų eilučių išvalymas reikalauja patvirtinimo; stulpelių pridėjimas išlaiko esamus duomenis. Žr. [AI asistentas › Duomenų lentelės](../reference/ai-assistant.md#data-tables)
+- **Agento atmintis** – Paprašykite Chat pridėti pastabų, faktų ar dokumentą į agento atmintį, pavyzdžiui, „pridėk šiuos produkto faktus į palaikymo agento atmintį“. Paties agento modelis išgauna esybes ir ryšius į jo [nuolatinės atminties grafą](../reference/agent-persistent-memory.md#iš-chat-ir-mcp), ne daugiau kaip 24 000 simbolių vienam įterpimui. Jei prašote nenurodę teksto, Chat jo paprašo laisvo teksto klausimu. Jei agento nuolatinė atmintis išjungta, įterpimas ją įjungia kaip įprastą išsaugojimą
+- **Žinių bazės** – Užduokite klausimą, į kurį atsako jūsų dokumentai, pavyzdžiui, „ką mūsų grąžinimo politika sako apie skaitmenines prekes?“, ir Chat prieš paleisdamas workflow ieško [vector store](./vectorstores-tab.md#iš-chato-ir-mcp), kurių pavadinimas ar aprašymas atitinka, tada atsako iš atitinkančių ištraukų, nurodydamas panaudotus dokumentus. Jis ieško jums priklausančiuose store ir tuose, kurie bendrinami su jumis tiesiogiai ar per komandą, taip pat kaip Vector Stores skirtuko paieška. Taip pat galite paklausti, kokias žinių bazes turite ar kokie dokumentai yra kurioje nors. Geras kiekvieno store aprašymas padeda Chat išsirinkti tinkamą. Žr. [Vector Stores › Iš Chato ir MCP](./vectorstores-tab.md#iš-chato-ir-mcp)
 - **Transliuojami atsakymai** – Matykite modelio išvestį, kai ji transliuojama
 - **Sustabdyti atsakymą** – Bet kuriuo metu nutraukite esamą transliuojamą atsakymą; sustabdymas taip pat išvalo paskirstytas žinutes tam pokalbiui
 - **Markdown formatavimas** – Atsakymai palaiko markdown formatavimą, įskaitant įterptas nuotraukas
 - **Vaizdų rodymas** – Atsakymuose įterpti vaizdai (pvz., iš LLM vaizdų generavimo) rodomi įterptai; spustelėkite bet kurį vaizdą, kad jį peržiūrėtumėte visame ekrane. Paspauskite **Esc** arba atgalinį mygtuką (mobiliajame) norėdami uždaryti viso ekrano peržiūrą
+- **Žinučių laikai** – Po kiekviena žinute rodomas laikas, kada ją išsiuntėte arba kada atėjo atsakymas, jūsų naršyklės laiko juostoje ir kalba, pavyzdžiui, `14:32`, `Vakar 14:32` arba `27 lapkr. 14:32`. Atsakymas taip pat rodo, kiek užtruko po jūsų žinutės, pavyzdžiui, `14:33 · 48s`. Užveskite pelę ant laiko, kad pamatytumėte visą datą su sekundėmis ir laiko juosta. Heym Work Chat rodo tuos pačius laikus
 - **Kopijuoti žinutes** – Kopijuokite bet kurią žinutę į iškarpinę
 - **Išvalyti pokalbį** – Pradėkite naują pokalbį
 - **Balso įvestis** – Naudokite mikrofono mygtuką balso į tekstą (naršyklėje palaikoma). Kai įrašymas baigiasi, Heym gali šiek tiek išvalyti transkripciją prieš ją siunčiant
@@ -41,13 +44,17 @@ Taip pat galite pradėti pokalbį iš pokalbių lango [Workflows skirtuke](./wor
 - **Gyvas vykdymo statusas** – Paklauskite, kas šiuo metu vykdoma, ir Chat atsako su skaičiumi, workflow pavadinimais, kiek laiko kiekvienas vykdymas vyksta, kuriame mazge jis yra, ir nuoroda tiesiai į gyvą vykdymą
 ## Naudojimasis Chat iš MCP kliento
 
-Chat variklis taip pat gali būti pasiekiamas išorėje, ne tik naršyklėje. Įgalinkite **Heym Chat Tool** MCP skirtuke [MCP / A2A tab](./mcp-tab.md), ir MCP klientai — Claude, Cursor ir bet kas kitas, kas kalba MCP — gauna vieną `heym_chat` įrankį, kuris veikia su tuo pačiu varikliu ir visomis jo galimybėmis.
+Chat variklis taip pat gali būti pasiekiamas išorėje, ne tik naršyklėje. Įgalinkite **Heym Chat Tool** MCP skirtuke [MCP / A2A tab](./mcp-tab.md), ir MCP klientai — Claude, Cursor ir bet kas kitas, kas kalba MCP — gauna vieną `heym_chat` įrankį, kuris veikia su tuo pačiu varikliu ir visomis jo galimybėmis. Workflow taip pat gali išsiųsti šiam varikliui žinutę per [Heym mazgo](../nodes/heym-node.md) operaciją **Send Chat Message**; tos pokalbių sąraše rodomos su workflow piktograma.
 
 Šios pokalbos patenka į šio skirtuko istoriją, pažymėtos kištuko ikona pokalbių sąraše. Atidarykite vieną, kad perskaitytumėte, ką klientas klausė, pamatytumėte įrankių korteles, kurias jis suaktyvino, ir tęstumėte temą patys. Atsakymas į paaiškinimo klausimą veikia taip pat, nesvarbu, ar posūkis prasidėjo čia, ar iš MCP kliento.
 
 Per MCP Chat neskelbia, nepasirenka ir nesukuria kredencialų. Workflow, kuriuos jis kuria, palieka kredencialų laukus tuščius, o atsakyme nurodomi mazgai, kuriems reikia kredencialo, kad galėtumėte juos nustatyti redaktoriuje.
 
 Duomenų lentelės veikia ir per MCP: Chat gali tiesiogiai redaguoti stulpelius ir eilutes, kurti lenteles ir sujungti jas į workflow. Klausimai apie lenteles ir trynimo patvirtinimai pateikiami kaip tekstas rezultate; atsakykite naudodami tą patį `conversation_id`.
+
+Žinių bazės veikia ir per MCP: užduokite `heym_chat` klausimą, į kurį atsako jūsų dokumentai, ir jis ieškos atitinkančių žinių bazių bei atsakys su atsakymu ir šaltinio dokumentais.
+
+Agento atmintis taip pat veikia per MCP. Kai trūksta įterpiamo teksto, klientas, palaikantis MCP formų elicitation, jo prašo laisvo teksto lauke; kiti klientai gauna klausimą rezultate. Žr. [MCP skirtukas › Agento atmintis](./mcp-tab.md#agento-atmintis).
 
 ## Konteksto ribos
 
@@ -66,6 +73,20 @@ Tai geriausia prašymams, kai norite, kad darbas būtų atliktas kaip pakartotin
 Prašykite Chat įprasta kalba, pavyzdžiui, „Pridėti užduotį pavadinimu Išspręsti prisijungimo klaidą“ arba „Sukurti naują kortelę Atnaujinti dokumentaciją paleidimo lentoje“. Galite įtraukti aprašymą tame pačiame prašyme. Chat visada sukuria kortelę pasirinkto lento pirmame stulpelyje.
 
 Jei jūsų darbo erdvėje yra kelios lentos ir nesate nurodę vienos, Chat sustoja su vieno pasirinkimo lentos pasirinkimo įrankiu. Pasirinkite lentą, kad užbaigtumėte kortelės kūrimą. Nereikia jokių slash komandų ar specialaus žinutės formato.
+
+## Klausimai apie Heym Work
+
+Kai [Heym Work](../reference/heym-work.md) prijungtas, Chat gali atsakyti iš jo jūsų vardu. Klauskite paprasta kalba, pavyzdžiui, „kiek flowų turiu ir kaip jie paskutinį kartą veikė?“, „kas yra mano pasaulio Orders kampe?“, „kiek skillų turiu ir kurie bendrinami su manimi?“, „ką rado mano paskutinė Discover paieška?“ arba „paleisk Discover paiešką skillui, kuris skaito sąskaitas“.
+
+| Jūs klausiate apie | Chat atsako |
+|---------------|-------------------|
+| **World** | Jūsų pramonės pasaulio kampus su duomenų lentele ar workflowais už kiekvieno. Norėdamas nuskaityti kampo lentelės eilutes, Chat nuskaito tą [duomenų lentelę](./datatable-tab.md) Heym, todėl Heym dar kartą patikrina jūsų prieigą. |
+| **Flows** | Kiek flowų turite (visi laikomi aktyviais, nes kiekvieno trigger aktyvus), kiekvieno flow trigger, veiksmus ir paskutinį vykdymą. Apie dabar veikiantį flow Chat klausia [kas vyksta](#klausimas-kas-vyksta). |
+| **Skills** | Kiek skillų turite, kiek jų yra jūsų ir kiek bendrinama su jumis, skaičių pagal aplankus ir vieno skilo informaciją: jo `SKILL.md`, failus ir ką Discover apie jį pasakė. |
+| **Discover** | Jūsų naujausias paieškas ir ką kiekviena rado, taip pat naują paiešką pagal nuorodą ar aprašymą. Paieška vykdoma fone Heym Work; paklauskite dar kartą, kad perskaitytumėte rezultatus, ir importuokite rezultatą Heym Work Discover ekrane. |
+| **Documentation** | Pačių Heym Work straipsnių, su nuorodomis į Heym Work. |
+
+Heym Work taiko jūsų Heym Work vaidmenį, kaip ir savo ekranuose: Viewer gali klausti apie pasaulį ir dokumentaciją, o Flows, Skills ir Discover reikia Editor arba Owner. Kas nėra Heym Work narys arba įdiegimas, kurio licencija neaktyvi, gali ieškoti tik Heym Work dokumentacijoje. Deaktyvuota Heym paskyra nieko negauna. Jei Heym Work neatsako, Chat tai pasako, o ne spėlioja.
 
 ## Klausimas, kas vyksta
 

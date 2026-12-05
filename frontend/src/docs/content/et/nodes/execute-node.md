@@ -33,6 +33,12 @@
 }
 ```
 
+## Vigade käsitlemine
+
+Kui käivitatud sub-workflow nurjub, nurjub Execute sõlm sub-workflow'i veateatega ja märgib kutsuja käivituse ebaõnnestunuks (`status: "error"`). Et käsitleda sub-workflow'i vigu ilma, et ülemworkflow nurjuks, lubage sõlme seadetes **On Error** (`onErrorEnabled`), et suunata käivitus veaharule.
+
+> **Märkus korduskatsete kohta:** kui Execute sõlmel on lubatud **Retry on failure**, käivitab iga katse kogu sub-workflow'i uuesti algusest. Kõrvalmõjudega sammud (näiteks tabeliridade loomine, failide kirjutamine või väliste teavituste saatmine), mis tehti enne sub-workflow'i nurjumist, käivituvad igal katsel uuesti.
+
 ## Mitte ootamine
 
 Kui `executeDoNotWait: true`, saadab node alam-workflow taustalõimele ja tagastab kohe:

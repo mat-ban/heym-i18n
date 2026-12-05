@@ -13,6 +13,13 @@ Varje execution lagrar:
 | **Node results** | Per-nod-utdata, status och exekveringstid |
 | **Status** | `success`, `error`, `pending`, `skipped` eller `failed` (se [Crash Recovery](#crash-recovery)) |
 | **trigger_source** | Hur körningen triggades (se [Triggers](./triggers.md)) |
+| **Startad av** | Den inloggade användare som startade körningen, visad som avatar och namn i körningslistan (se [Vem startade en körning](#who-started-a-run)) |
+
+## Vem startade en körning
+
+Båda historikdialogerna visar användarens **avatar och namn** (deras Gravatar eller initial) bredvid triggertaggen för en körning som en inloggad användare startade: från editorn, via API:et med en session, API-nyckel eller [körningstoken](./execution-tokens.md), från [MCP](../tabs/mcp-tab.md)-verktyg, från ett [Board](../tabs/board-tab.md)-kort eller från Chat. Körningar som startats av en trigger utan användare (ett schema, en webhook utan session, Slack, Telegram och andra meddelandetriggers) visar bara sin tagg. Chat- och assistentkörningar i All historik visar ditt eget namn.
+
+Inget fylls i i efterhand: körningar som registrerades innan detta lades till visar inget namn. Om en användare raderas tas namnet bort från deras körningar och körningarna behålls.
 
 ## Åtkomst till historik
 
@@ -48,6 +55,14 @@ Klicka på **History**-knappen (klockikonen) för att öppna dialogen.
 ### Execution deep link
 
 Att öppna en workflow på `/workflows/{workflowId}/{executionId}` hämtar automatiskt den executionen till canvas — samma som att välja körningen och klicka på **Bring to Canvas**. Detta gör en specifik tidigare körning delbar som en URL. Om executionen inte kan hittas (felaktigt eller borttaget id) faller editorn tillbaka till att ladda den vanliga workflowen.
+
+### Kör om-fältet på Canvas
+
+Efter **Bring to Canvas** (eller när en direktlänk till en körning öppnas) visas ett stängbart åtgärdsfält längst **ned i mitten** av canvasen med två snabbåtgärder:
+
+- **Kör om** (orange) – Kör workflowen igen med indata från den hämtade historikkörningen.
+- **Kör om med data** – Kör workflowen med den hämtade körningens registrerade nodutdata **efemärt pinnade endast för den körningen** (utan att ändra sparade pins på workflowen eller lägga till poster i Redigeringshistoriken). Noder som du redigerade efter att körningen hämtades körs på nytt, så att dina ändringar testas mot pinnade upstream-data.
+  - När den hämtade körningen innehåller misslyckade noder (`error`) öppnas en meny när du klickar på **Kör om med data**, där du kan välja **Kör om misslyckade noder** (pinna lyckade utdata och kör om misslyckade noder) eller **Kör inte om misslyckade noder** (pinna alla registrerade utdata).
 
 ### Användningsfall
 
@@ -153,6 +168,20 @@ Detta är särskilt användbart för portalkörningar och långlivade workflows 
 
 Använd **Copy** bredvid Inputs eller Outputs för att kopiera JSON till urklipp.
 
+## Krypterade körningar
+
+När en workflow har **Encrypt run history** på visas ett låsikon för dess körningar och de öppnas som **Krypterad körning** utan indata, utdata eller nodresultat. Klicka på **Lås upp** och bekräfta för att dekryptera körningen på servern; upplåsningen skrivs till granskningsloggen. En låst körning kan inte hämtas till canvasen, och **Open live** på en pågående körning begär samma bekräftelse. Se [Kryptering av körningshistorik](./run-history-encryption.md).
+
+## Radera en körning
+
+Håll muspekaren över en körning i någon av listorna och klicka på papperskorgsikonen som visas för att radera endast den körningen. En bekräftelse frågas först, och raderingen kan inte ångras.
+
+- Endast workflowens ägare kan radera en workflowkörning, precis som med **Clear history**. Körningar av en workflow som delats med dig visar ingen papperskorgsikon.
+- I All historik kan du även radera dina egna chat- och assistentkörningar.
+- En [krypterad körning](./run-history-encryption.md) kan raderas utan att låsas upp.
+- Underworkflow-körningar av den körningen är poster i deras egna workflows historik och finns kvar.
+- Varje radering skrivs till [granskningsloggen](./audit.md) som `workflow.history_delete`, och ett nekad försök som `outcome=denied`.
+
 ## Rensa historik
 
 - **Per workflow**: I editorns historikdialog, klicka på **Clear history** för att ta bort körningar för den aktuella workflowen.
@@ -171,6 +200,7 @@ Canvasens och dashboardens historikdialoger behåller sina körningskontroller p
 
 - [Triggers](./triggers.md) – Hur workflows startas; historiken registrerar `trigger_source` (inklusive `board` för körningar som startats av [Board](../tabs/board-tab.md)-kortflyttningar och uppföljningar)
 - [Human-in-the-Loop](./human-in-the-loop.md) – Väntande gransknings-URL:er och återupptagandebeteende
+- [Kryptering av körningshistorik](./run-history-encryption.md): kryptera en workflows körningar och lås upp dem med en granskningskedja
 - [Edit History](./edit-history.md) – Versionshantering för workflow-sparningar (återställ, diff)
 - [Quick Start](../getting-started/quick-start.md) – Bygg och kör det första workflowet
 - [Workflows Tab](../tabs/workflows-tab.md) – Skapa och hantera workflows

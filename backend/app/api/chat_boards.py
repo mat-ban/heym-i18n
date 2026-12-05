@@ -33,6 +33,8 @@ from app.db.models import (
     User,
 )
 from app.models.board_schemas import (
+    NAME_MAX_LENGTH,
+    TITLE_MAX_LENGTH,
     BoardCreateRequest,
     BoardUpdateRequest,
     CardCreateRequest,
@@ -119,7 +121,7 @@ class GetTasksArgs(TaskFilterArgs):
 
 
 class CreateBoardArgs(_Args):
-    name: str = Field(min_length=1, max_length=255)
+    name: str = Field(min_length=1, max_length=NAME_MAX_LENGTH)
     description: str | None = None
     auto_advance: bool = Field(
         default=True,
@@ -128,7 +130,7 @@ class CreateBoardArgs(_Args):
 
 
 class UpdateBoardArgs(BoardArgs):
-    name: str | None = Field(default=None, min_length=1, max_length=255)
+    name: str | None = Field(default=None, min_length=1, max_length=NAME_MAX_LENGTH)
     description: str | None = None
     auto_advance: bool | None = None
     use_chat_model: bool = Field(
@@ -143,7 +145,7 @@ class DeleteBoardArgs(BoardArgs):
 
 
 class CreateColumnArgs(BoardArgs):
-    name: str = Field(min_length=1, max_length=255)
+    name: str = Field(min_length=1, max_length=NAME_MAX_LENGTH)
     color: str | None = Field(default=None, max_length=32)
     position: int | None = Field(default=None, ge=0, description="0 is the leftmost column.")
 
@@ -153,7 +155,7 @@ class ColumnArgs(BoardArgs):
 
 
 class UpdateColumnArgs(ColumnArgs):
-    name: str | None = Field(default=None, min_length=1, max_length=255)
+    name: str | None = Field(default=None, min_length=1, max_length=NAME_MAX_LENGTH)
     color: str | None = Field(default=None, max_length=32)
     position: int | None = Field(default=None, ge=0, description="0 is the leftmost column.")
 
@@ -174,7 +176,7 @@ class TaskFieldArgs(_Args):
 
 
 class CreateTaskArgs(TaskFieldArgs):
-    title: str = Field(min_length=1, max_length=500)
+    title: str = Field(min_length=1, max_length=TITLE_MAX_LENGTH)
     description: str | None = None
     board_id: uuid.UUID | None = Field(default=None, description="Omit when no board is named.")
     column_id: uuid.UUID | None = Field(default=None, description="Omit for the first column.")
@@ -187,7 +189,7 @@ class CardArgs(_Args):
 
 class UpdateTaskArgs(TaskFieldArgs):
     card_id: uuid.UUID
-    title: str | None = Field(default=None, min_length=1, max_length=500)
+    title: str | None = Field(default=None, min_length=1, max_length=TITLE_MAX_LENGTH)
     description: str | None = None
 
 
@@ -824,8 +826,8 @@ _TOOLS: dict[str, tuple[type[_Args], str, str, Handler]] = {
     "get_board": (
         GetBoardArgs,
         "Read one board: its columns (id, name, position, workflow_count, card_count) and its "
-        "tasks, with optional filters. Use it to resolve a column or task by name before "
-        "changing anything.",
+        "tasks, with optional filters. Use column_id or column_name to read cards in a specific "
+        "column. Use it to resolve a column or task by name before changing anything.",
         "Reading board...",
         _get_board,
     ),
@@ -862,7 +864,8 @@ _TOOLS: dict[str, tuple[type[_Args], str, str, Handler]] = {
     "update_board": (
         UpdateBoardArgs,
         "Change a board's name, description or auto_advance, or with use_chat_model true give "
-        "a board without an agentic_kanban_model this chat's model. Owner only.",
+        "a board without an agentic_kanban_model this chat's model. Only the fields passed "
+        "change; null clears the description. Owner only.",
         "Updating board...",
         _update_board,
     ),
@@ -968,6 +971,12 @@ def _detail(detail: object) -> str:
     return str(detail)
 
 
+def _validation_message(exc: ValidationError) -> str:
+    return "; ".join(
+        f"{'.'.join(str(part) for part in error['loc'])}: {error['msg']}" for error in exc.errors()
+    )
+
+
 async def call_board_tool(
     db: AsyncSession,
     user: User,
@@ -985,20 +994,32 @@ async def call_board_tool(
     try:
         args = model.model_validate(arguments or {})
     except ValidationError as exc:
-        return {
-            "error": "; ".join(
-                f"{'.'.join(str(part) for part in error['loc'])}: {error['msg']}"
-                for error in exc.errors()
-            )
-        }
+        return {"error": _validation_message(exc)}
+    savepoint = await db.begin_nested()
     try:
         if name == CREATE_BOARD_TOOL:
-            return await _create_board(db, user, args, public_base_url, chat_llm)
-        if name == UPDATE_BOARD_TOOL:
-            return await _update_board(db, user, args, public_base_url, chat_llm)
-        return await handler(db, user, args, public_base_url)
+            result = await _create_board(db, user, args, public_base_url, chat_llm)
+        elif name == UPDATE_BOARD_TOOL:
+            result = await _update_board(db, user, args, public_base_url, chat_llm)
+        else:
+            result = await handler(db, user, args, public_base_url)
+        if savepoint.is_active:
+            await savepoint.commit()
+        return result
     except HTTPException as exc:
+        if savepoint.is_active:
+            await savepoint.rollback()
         return {"error": _detail(exc.detail)}
+    except ValidationError as exc:
+        # The board routes' own request checks (a label over 40 characters, for one) run
+        # after the tool's arguments pass; re-raised, they ended the whole chat turn.
+        if savepoint.is_active:
+            await savepoint.rollback()
+        return {"error": _validation_message(exc)}
+    except Exception:
+        if savepoint.is_active:
+            await savepoint.rollback()
+        raise
 
 
 def summarize_board_tool(name: str, result: dict[str, Any]) -> str:

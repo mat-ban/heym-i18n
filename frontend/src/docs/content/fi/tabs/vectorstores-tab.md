@@ -18,7 +18,7 @@
 ## Tiedostojen lataaminen
 
 - **Upload files** – Drag and drop or pick several files. A store takes:
-  - **Documents** – PDF, Markdown, text, CSV and JSON
+  - **Documents** – PDF, Word (DOCX), Excel (XLSX), Markdown, text, CSV and JSON
   - **Images** – PNG, JPEG, TIFF, WebP and BMP, read with the same Tesseract OCR as the
     [Converter](../nodes/converter-node.md) node, language detected automatically
   - **Audio** – mp3, wav, ogg, opus (WhatsApp voice notes) and flac, transcribed with the Converter's Whisper model on your
@@ -26,6 +26,8 @@
     (`start_seconds`, `end_seconds`)
   - **Any other plain-text file** – a file such as `notes` or `README` is read as text when
     it is valid UTF-8
+- **Word-asiakirjat** – leipäteksti luetaan järjestyksessä: kappaleet, taulukkorivit, sisältöohjaimet ja tekstiruudut. Seuratut muutokset lasketaan hyväksytyiksi. Ylä- ja alatunnisteet, alaviitteet ja kommentit jätetään pois
+- **Excel-työkirjat** – jokainen laskentataulukko luetaan. Sen ensimmäinen ei-tyhjä rivi nimeää sarakkeet, ja jokaisesta seuraavasta rivistä tulee yksi chunk, `Column: value | Column: value`, kuten CSV-rivistä. Jokainen chunk säilyttää `sheet`-arvonsa ja `row`-numeronsa sellaisina kuin Excel ne näyttää. Nimeämätön sarake tunnistetaan kirjaimestaan, ja kaavat luetaan Excelin viimeksi tallentamana arvona
 - **Scanned PDFs** – pages without a text layer are read with OCR, up to 200 such pages per file
 - **Background uploads** – audio and PDFs with scanned pages take minutes, so Heym reads them in
   the background. They show at the top of the store's items as *Transcribing* or *Reading scanned
@@ -34,6 +36,8 @@
   one is ready
 - **Kaksoiskappaleiden käsittely** – Valitse, korvataanko vai ohitetaanko samannimiset tiedostot
 - **Edistyminen** – Latauksen edistyminen näkyy tiedostojen käsittelyn aikana
+
+Kuva, jossa ei ole luettavaa tekstiä, Word-asiakirja tai Excel-työkirja, jossa ei ole tekstiä, äänitiedosto, jossa ei ole puhetta, ja toisen tyyppinen binaaritiedosto hylätään viestillä.
 
 ## Sisällön hallinta
 
@@ -44,9 +48,28 @@
 
 ## Jakaminen
 
-- Jaa vektorivarastoja muille käyttäjille sähköpostitse
-- Jaetut varastot merkitään erityisellä kuvakkeella
-- Peruuta jakaminen varastokortin valikosta
+Omistaja jakaa storen käyttäjille sähköpostitse tai tiimille ja valitsee jokaiselle jakamiselle käyttöoikeuden:
+
+| Käyttöoikeus | Mitä käyttäjä voi tehdä |
+|------------|----------------------|
+| **Read** | Nähdä storen ja sen asiakirjat, hakea siitä ja käyttää sitä RAG `search` -toiminnoissa |
+| **Write** | Kaikki, mitä Read sallii, sekä asiakirjojen lataaminen, asiakirjojen ja chunkien poistaminen, epäonnistuneiden taustalatausten hylkääminen ja RAG `insert`-, `upsert`- ja `delete` -toimintojen suorittaminen |
+
+Muuta jakamisen käyttöoikeutta valintaikkunan avattavasta valikosta tai poista jakaminen
+Storen uudelleennimeäminen, poistaminen ja jakaminen pysyvät omistajalla
+Ennen käyttöoikeuksia luodut jakamiset ovat **Read**
+Käyttäjä, joka saavuttaa storen useiden jakamisten kautta, saa vahvimman
+Jaetut storet näyttävät käyttöoikeutensa kortissa (**Shared · Read** tai **Shared · Write**)
+`POST /api/vector-stores/{id}/shares` ja `/team-shares` hyväksyvät `permission`-parametrin (`read` tai `write`, oletus `read`); olemassa olevan käyttäjän tai tiimin uudelleenlähetys päivittää sen käyttöoikeuden
+
+## Chatista ja MCP:stä
+
+[Chat](./chat-tab.md), Heym Workin Chat, [MCP-työkalu](./mcp-tab.md) `heym_chat` ja [A2A](../reference/a2a.md) käsittelevät vector store -varastojasi tietopohjina:
+
+- **Kysymyksen esittäminen** – Kun storen nimi tai kuvaus sopii kysymykseen, esimerkiksi ”mitä palautuskäytäntömme sanoo digitaalisista tuotteista?”, Chat hakee tästä storesta ennen workflown suorittamista ja vastaa vastaavista chunkeista nimeten käyttämänsä asiakirjat. Se voi hakea enintään viidestä storesta yhdessä vaiheessa ja kertoo, jos mikään niistä ei kata kysymystä
+- **Storien ja asiakirjojen listaaminen** – Kysy, mitä tietopohjia sinulla on tai mitä asiakirjoja jossakin on; Chat listaa jokaisen asiakirjan ja sen chunk-määrän
+- **Käyttöoikeus** – Chat tavoittaa omistamasi storet ja ne, jotka on jaettu kanssasi suoraan tai tiimin kautta, ja hakee niistä samalla search-endpointilla kuin Heym Work
+- **Kuvauksilla on väliä** – Joka kierroksella Chat näkee enintään 50 storen nimen ja kuvauksen ensimmäiset 200 merkkiä (loput se listaa pyydettäessä), joten lyhyt kuvaus storen sisällöstä auttaa sitä valitsemaan oikean
 
 ## Käyttö workflowissa
 

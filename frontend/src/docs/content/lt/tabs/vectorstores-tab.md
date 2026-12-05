@@ -18,7 +18,7 @@
 ## Dokumentų įkėlimas
 
 - **Upload files** – Drag and drop or pick several files. A store takes:
-  - **Documents** – PDF, Markdown, text, CSV and JSON
+  - **Documents** – PDF, Word (DOCX), Excel (XLSX), Markdown, text, CSV and JSON
   - **Images** – PNG, JPEG, TIFF, WebP and BMP, read with the same Tesseract OCR as the
     [Converter](../nodes/converter-node.md) node, language detected automatically
   - **Audio** – mp3, wav, ogg, opus (WhatsApp voice notes) and flac, transcribed with the Converter's Whisper model on your
@@ -26,6 +26,8 @@
     (`start_seconds`, `end_seconds`)
   - **Any other plain-text file** – a file such as `notes` or `README` is read as text when
     it is valid UTF-8
+- **Word dokumentai** – turinys skaitomas iš eilės: pastraipos, lentelės eilutės, turinio valdikliai ir teksto laukai. Sekami pakeitimai laikomi priimtais. Antraštės, poraštės, išnašos ir komentarai praleidžiami
+- **Excel darbaknygės** – skaitomas kiekvienas darbalapis. Pirmoji ne tuščia jo eilutė įvardija stulpelius, o kiekviena kita eilutė tampa vienu chunk, `Column: value | Column: value`, kaip CSV eilutė. Kiekvienas chunk išsaugo savo `sheet` ir `row` numerį taip, kaip juos rodo Excel. Stulpelis be pavadinimo vadinamas jo raide, o formulės skaitomos kaip paskutinė Excel išsaugota reikšmė
 - **Scanned PDFs** – pages without a text layer are read with OCR, up to 200 such pages per file
 - **Background uploads** – audio and PDFs with scanned pages take minutes, so Heym reads them in
   the background. They show at the top of the store's items as *Transcribing* or *Reading scanned
@@ -34,6 +36,8 @@
   one is ready
 - **Dublikato tvarkymas** – Pasirinkite, ar perrašyti, ar praleisti dublikuojančius failų pavadinimus
 - **Progresas** – Įkėlimo progresas rodomas per įkėlimo procesą
+
+Vaizdas be įskaitomo teksto, Word dokumentas ar Excel darbaknygė be teksto, garso failas be kalbos ir kito tipo dvejetainis failas atmetami su pranešimu.
 
 ## Turinys valdymas
 
@@ -44,9 +48,28 @@
 
 ## Dalinimasis
 
-- Dalinkitės vektorių saugyklomis su kitais vartotojais el. paštu
-- Bendrinamos saugyklos pasirodo su indikatoriumi
-- Atšaukite dalinimąsi iš saugyklos kortelės meniu
+Savininkas bendrina store su vartotojais el. paštu arba su komanda ir kiekvienam bendrinimui pasirenka leidimą:
+
+| Leidimas | Ką vartotojas gali daryti |
+|------------|----------------------|
+| **Read** | Matyti store ir jo dokumentus, ieškoti jame ir naudoti jį RAG `search` operacijose |
+| **Write** | Viską, ką leidžia Read, ir dokumentų įkėlimą, dokumentų bei chunkų trynimą, nepavykusių foninių įkėlimų atmetimą bei RAG `insert`, `upsert` ir `delete` operacijų vykdymą |
+
+Pakeisti bendrinimo leidimą dialogo išskleidžiamajame meniu arba pašalinti bendrinimą
+Store pervadinimas, trynimas ir bendrinimas lieka savininkui
+Bendrinimai, sukurti prieš atsirandant leidimams, yra **Read**
+Vartotojas, kuris pasiekia store per kelis bendrinimus, gauna stipriausią
+Bendrinami store rodo savo leidimą kortelėje (**Shared · Read** arba **Shared · Write**)
+`POST /api/vector-stores/{id}/shares` ir `/team-shares` priima `permission` (`read` arba `write`, numatytasis `read`); iš naujo paskelbus esamą vartotoją ar komandą, atnaujinamas jo leidimas
+
+## Iš Chato ir MCP
+
+[Chat](./chat-tab.md), Heym Work Chat, [MCP įrankis](./mcp-tab.md) `heym_chat` ir [A2A](../reference/a2a.md) traktuoja tavo vector store kaip žinių bazes:
+
+- **Klausimo uždavimas** – Kai store pavadinimas ar aprašymas atitinka klausimą, pavyzdžiui, „ką mūsų grąžinimo politika sako apie skaitmenines prekes?”, Chat prieš paleisdamas workflow ieško tame store ir atsako iš atitinkančių chunkų, nurodydamas naudotus dokumentus. Jis gali vienu žingsniu ieškoti iki penkių store, ir pasako, kai nė vienas jų neapima klausimo
+- **Store ir dokumentų sąrašas** – Paklausk, kokias žinių bazes turi ar kokie dokumentai yra kurioje nors; Chat išvardija kiekvieną dokumentą su jo chunkų skaičiumi
+- **Prieiga** – Chat pasiekia tau priklausančius store ir tuos, kurie bendrinami su tavimi tiesiogiai ar per komandą, ir ieško juose per tą patį search endpoint kaip Heym Work
+- **Aprašymai svarbūs** – Kiekvieną kartą Chat mato iki 50 store pavadinimus ir pirmuosius 200 aprašymo simbolių (likusius išvardija paprašius), todėl trumpas aprašymas, ką store saugo, padeda jam išsirinkti tinkamą
 
 ## Naudojimas Workflows
 

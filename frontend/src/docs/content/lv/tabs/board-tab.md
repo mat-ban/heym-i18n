@@ -22,7 +22,15 @@ Dēļa iestatījumi arī koplieto dēli ar **lietotājiem** (pa e-pastu) un **ko
 - **rakstīšana** — pilna dēļa izmantošana: kartes, pārvietojumi, komentāri un izpildes.
 - Tikai **īpašnieks** redz zobrata un dzēšanas pogas, un tikai īpašnieks var mainīt dēļa iestatījumus, tā Agentic Kanban Model vai tās koplietošanu.
 
-Ķēdes koplietotā dēlī vienmēr tiek izpildītas ar **īpašnieka** akreditācijas datiem un Agentic Kanban Model, tādējādi sadarbības partneriem nekad nav nepieciešami savi.
+### Kuras akreditācijas datus izmanto izpilde
+
+Ķēde tiek izpildīta kā lietotājs, kurš to **sāka**: tas, kurš pārvietoja karti, nospieda **Run** vai atbildēja uz karti, kas gaidīja plānošanas solī. Tās workflow izmanto šī lietotāja akreditācijas datus un globālos mainīgos, tāpat kā izpildi, kas sākta no redaktora, neatkarīgi no tā, kam pieder dēlis vai kurš pievienoja workflow kolonnai. Globālie mainīgie, ko ieraksta workflow, tiek saglabāti arī šim lietotājam.
+
+- Automātiskā virzība saglabā to pašu lietotāju: karti, ko pārvietoja viena persona, katras nākamās kolonnas ķēdi izpilda kā šī persona.
+- Pēc tam, kad [pārskats vai Codex jautājums](#human-in-the-loop-and-codex-questions) ir atbildēts, pārējā ķēde joprojām tiek izpildīta kā lietotājs, kurš to sāka, nevis kā atbildētājs.
+- Workflow ķēdē ir jābūt **koplietotam ar** lietotāju, kurš sāka izpildi (vai jāpieder viņam). Ja tā nav, šis solis netiek izpildīts: karte rāda „*Workflow* did not run: it is not shared with the user who started the run”, kļūst sarkana un atlikušie soļi tiek izlaisti.
+- Workflow, kas nolasa `$credentials.<name>` vai izmanto mezglā atlasītus akreditācijas datus, darbojas tikai tiem līdzstrādniekiem, kuri drīkst izmantot šos akreditācijas datus: koplietojiet tos ar viņiem, vai katrs līdzstrādnieks pievieno savus akreditācijas datus ar tādu pašu nosaukumu.
+- Agentic Kanban Model joprojām ir dēļa iestatījums: karšu kartēšana un izvades kopsavilkumi visiem izmanto īpašnieka modeli.
 
 ## Kartes pielikumi
 
@@ -108,6 +116,8 @@ Kad Jūs atbildat, ķēde turpina darboties pati: apstājusies workflow pabeidz,
 ## Card details
 
 Card details open in a wide dialog on desktop and fit the viewport on phones.
+
+Atverot karti, adrese tiek atjaunināta uz `/b/<board-id>/cards/<card-id>`. Kopējiet šo URL, lai atgrieztos pie kartes vai kopīgotu to ar personu, kurai ir piekļuve dēlim. Pēdējais segments ir UUID, ko [Heym mezgls](../nodes/heym-node.md#board-reads) izmanto sadaļā **Get Board Card by ID**.
 Use **Preview** beside **Description** to view Markdown formatting, including unsaved
 edits. Choose **Edit** to return to the source text, then **Save description** to keep
 your changes. Label chips use brighter text in dark mode; hover over a shortened label

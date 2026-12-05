@@ -113,6 +113,7 @@ Token 在存储中加密保存并自动刷新。这是独立于 Google AI、Shee
 
 ## 相关
 
+- [Outlook Calendar](outlook-calendar-node.md) 用于 Outlook 和 Microsoft 365
 - [Credentials](../reference/credentials.md)
 - [第三方集成](../reference/integrations.md)
 - [凭据共享](../reference/credentials-sharing.md)

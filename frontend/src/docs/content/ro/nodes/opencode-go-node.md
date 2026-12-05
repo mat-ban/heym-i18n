@@ -22,7 +22,7 @@ Nodul necesită, de asemenea, o acreditare **GitHub** pentru clonarea depozitelo
 Izolarea execuției este aleasă prin `HEYM_OPENCODE_CLI_COMMAND`, exact ca la nodul Codex:
 
 - **Dezvoltarea locală (`run.sh`)** îl lasă la valoarea implicită `opencode`, astfel încât OpenCode rulează ca subproces pe host împotriva spațiului de lucru clonat — nu este necesar Docker, fără flag-uri suplimentare.
-- **Implementările Docker (`deploy.sh` și imaginea unică GHCR)** îl setează la `/usr/local/bin/heym-opencode-docker`, un wrapper care rulează `opencode run` în interiorul unui **container frate efemer și securizat**, care partajează volumul numit al spațiului de lucru OpenCode. On [Kubernetes](../getting-started/kubernetes.md) the same wrapper runs it as a restricted pod.
+- **Implementările Docker (`deploy.sh` și imaginea unică GHCR)** îl setează la `/usr/local/bin/heym-opencode-docker`, un wrapper care rulează `opencode run` în interiorul unui **container frate efemer și securizat**, care partajează volumul numit al spațiului de lucru OpenCode. În [Kubernetes](../getting-started/kubernetes.md), același wrapper îl rulează ca un pod restricționat. Din volumul spațiului de lucru OpenCode sunt montate doar spațiul de lucru al acestei execuții și directorul său `.oc-home`.
 
 Containerul de rulare securizat elimină toate capabilitățile Linux, setează `no-new-privileges`, utilizează un root read-only cu un tmpfs `/tmp` și aplică limite de pid/memorie/CPU. Egress-ul de rețea este permis (OpenCode trebuie să atingă gateway-ul de modele). **Token-ul GitHub nu este niciodată plasat în interiorul containerului** — toate operațiunile git și GitHub rulează pe host, astfel încât doar cheia API OpenCode și fișierele depozitului se află vreodată în interior.
 
@@ -41,7 +41,7 @@ Lista de modele a OpenCode Go se schimbă frecvent, astfel încât câmpul **Mod
 | Repository URL | URL HTTPS al depozitului GitHub; acceptă expresii |
 | Base Branch | Branch-ul de clonat înainte de rularea OpenCode, implicit `main` |
 | Model | Model OpenCode Go (dropdown căutabil în timp real, `opencode-go/<model>`); gol folosește valoarea implicită a runner-ului |
-| Reasoning Variant | Opțional; se mapează la `opencode run --variant` pentru modelele care acceptă efort de raționament |
+| Reasoning Variant | Opțional; trimis ca `--model provider/model#variant`. Un model fără această variantă rulează cu valoarea implicită |
 | Task Prompt | Sarcină de programare pentru OpenCode; acceptă expresii precum `$input.text` |
 | Publish Mode | Modul în care sunt livrate modificările (consultați tabelul de mai jos) |
 | Branch Name | Branch-ul de lucru pentru modurile PR/commit, implicit `opencode/$executionId` |

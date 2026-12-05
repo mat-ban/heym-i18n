@@ -97,6 +97,13 @@ class GoogleDriveService:
 
     def _refresh_token(self) -> None:
         """Exchange the refresh token for a new access token and persist to DB."""
+        # A credential saved but never connected has no refresh token yet, as Gmail checks.
+        if not all(
+            self._config.get(key) for key in ("refresh_token", "client_id", "client_secret")
+        ):
+            raise ValueError(
+                "Google Drive node: credential is not connected — reconnect it in Dashboard → Credentials"
+            )
         resp = httpx.post(
             _TOKEN_URL,
             data={
@@ -428,7 +435,12 @@ class GoogleDriveService:
                     **self._auth_headers(),
                     "Content-Type": meta.get("mimeType", "application/octet-stream"),
                 },
-                params={"uploadType": "media", "supportsAllDrives": True},
+                # Without fields Drive answers with kind, id, name and mimeType only.
+                params={
+                    "uploadType": "media",
+                    "fields": "id, name, mimeType, size, modifiedTime",
+                    "supportsAllDrives": True,
+                },
                 content=content,
             )
             self._raise_for_drive_error(resp, target)

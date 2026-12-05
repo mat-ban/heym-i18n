@@ -20,10 +20,10 @@
 | `gristTableId` | expression | 資料表 ID |
 | `gristRecordId` | expression | 記錄 ID（單筆記錄操作） |
 | `gristRecordData` | JSON string | 用於建立/更新的欄位值。請使用**欄位 ID**（例如 `User_Name`），而非標籤。 |
-| `gristRecordsData` | JSON string | 用於批次操作的記錄陣列 |
+| `gristRecordsData` | JSON string | 用於批次操作的記錄陣列。對於 `updateRecords`，每筆記錄為 `{"id": 1, "fields": {"Status": "Done"}}` 或扁平的 `{"id": 1, "Status": "Done"}`，其中除 `id` 外的每個鍵都是欄位 |
 | `gristFilter` | JSON string | 篩選條件：`{"Column_ID": [values]}` |
 | `gristSort` | string | 排序：`Column_ID` 或 `-Column_ID`（遞減） |
-| `gristLimit` | number | 最大記錄數（預設：100） |
+| `gristLimit` | number | 最大記錄數。從畫布新增的節點預設為 `100`；留空時傳回所有記錄 |
 
 ## 欄位 ID 與標籤
 

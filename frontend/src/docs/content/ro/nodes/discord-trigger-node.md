@@ -8,7 +8,7 @@ Nodul **Discord Trigger** este un punct de intrare fără intrări care primeșt
 |----------|-------|
 | Intrări | 0 |
 | Ieșiri | 1 |
-| Ieșire | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Ieșire | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Parametri
 
@@ -54,8 +54,6 @@ După declanșarea nodului, nodurile downstream pot accesa:
 | `$nodeLabel.data.name` | Numele slash command-ului, atunci când este aplicabil |
 | `$nodeLabel.data.options` | Array-ul de opțiuni al slash command-ului |
 | `$nodeLabel.headers` | Header-ele webhook sanitizate |
-| `$nodeLabel.triggered_by` | Eticheta sursei trigger-ului (`"Discord"`) |
-| `$nodeLabel.trigger_node_id` | ID-ul nodului din canvas care a primit interacțiunea Discord |
 | `$nodeLabel.triggered_at` | Timestamp ISO pentru această execuție a workflow-ului |
 
 ## Exemplu de workflow

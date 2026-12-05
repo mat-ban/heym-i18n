@@ -36,6 +36,8 @@ Each workflow can be exposed as an MCP tool:
 
 Workflow cards show the description and a preview of input field names so you can see what each tool expects before enabling it.
 
+A workflow's tool name is its name in lowercase, with spaces and hyphens turned into underscores and other punctuation removed: "Invoice sync" becomes `invoice_sync`. When two exposed workflows end up with the same name, each still gets a tool of its own: one keeps the plain name and the others get `_2`, `_3` and so on. Your own workflows come before ones shared with you (on a named server, the server owner's), and within each group the oldest comes first. A workflow that ranks ahead can still take the plain name over: an older workflow of your own renamed to that name, or an older shared one when the plain name was on another shared one. A workflow whose name turns into one of Heym's own tools, `heym_chat` or `heym_execution_status`, starts at `_2`. Give exposed workflows distinct names when clients call them by name.
+
 ### Queued runs and heym_execution_status
 
 A workflow with a [concurrency limit](../reference/webhooks.md#concurrency-limit-and-queued-runs) may be busy when a client calls it. The call then returns at once with a result that is not an error:
@@ -49,7 +51,7 @@ A workflow with a [concurrency limit](../reference/webhooks.md#concurrency-limit
 }
 ```
 
-The client polls the `heym_execution_status` tool with that `execution_id`. It returns the same body as the [status URL](../reference/webhooks.md#status-url): `queued` with the current position, `running`, then `success` or `error` with the outputs. It only finds runs of workflows that the same server exposes. The tool is listed on the default server and on each named server only while at least one of its workflows has a concurrency limit. When the workflow's queue is full, the call returns an error, "Concurrency queue is full".
+The client polls the `heym_execution_status` tool with that `execution_id`. It returns the same body as the [status URL](../reference/webhooks.md#status-url): `queued` with the current position, `running`, then `success` or `error` with the outputs. It only finds runs of workflows that the same server exposes. For a workflow with [encrypted run history](../reference/run-history-encryption.md), the queued result also carries a `run_token`; pass it to `heym_execution_status` as `run_token` to get the outputs, which otherwise come back as `null` with `encrypted: true`. The tool is listed on the default server and on each named server only while at least one of its workflows has a concurrency limit. When the workflow's queue is full, the call returns an error, "Concurrency queue is full".
 
 ### Memory tools: get_user_memory and set_user_memory
 
@@ -77,12 +79,14 @@ When it is on, `heym_chat` appears in `tools/list` alongside your workflow tools
 - Explain where workflows fail and why they are slow: the workflows that ran most, failed most and are slowest, and the node types with the most time, errors and calls, over the last 1, 3 or 6 hours, 24 hours, 7 or 30 days, or all time
 - Report the run history of one workflow: how many times it ran, status counts, when it ran, and on request the inputs, outputs, and per-node errors of a single run
 - Report what is running right now: how many executions are active, their workflow names, how long each has been running, the node each is currently on, and a link to the live run
-- List boards, create cards, and read card detail on the [Board tab](./board-tab.md)
+- Read boards, columns, and card details directly with board tools, and create cards on request. See the [Board tab](./board-tab.md).
 - List your dashboards (Heym Work's pages) with the widgets on each, find which dashboard a workflow is on, add a new widget to a dashboard and build its workflow, put an existing workflow on a dashboard as a widget, rename or delete a widget, or tidy a dashboard's layout (see [Dashboard › From Chat and MCP](./dashboard-tab.md#from-chat-and-mcp))
 - Inspect data tables and rows, create tables, add or remove columns, insert, update or delete rows, and wire tables into workflows
+- List your knowledge bases ([vector stores](./vectorstores-tab.md)) and the documents in each, and answer questions from their content with the source documents: when a knowledge base's name or description fits a question, `heym_chat` searches it before running a workflow
 - Create, edit and run prompt and agent [eval suites](./evals-tab.md#from-chat-and-mcp), including an agent's baseline: reported, built from runs, or stated as numbers. The result lists the Evals link of every suite saved in the call.
 - Create or update your credentials on Heym's own page (see [Credentials](#credentials))
 - Read teams and global variables, and search the documentation
+- When [Heym Work](../reference/heym-work.md) is connected, answer from it as you: the world's corners and their data tables, how many flows you have and how they last ran, your skills with counts and details, Discover searches and their results, start a new Discover search, and search Heym Work's documentation (see [Chat › Asking About Heym Work](./chat-tab.md#asking-about-heym-work))
 - Approve, edit, or refuse pending human-in-the-loop reviews
 
 Capabilities added to the Chat tab later become available through `heym_chat` automatically — there is no per-capability toggle to keep in sync.
@@ -118,6 +122,19 @@ How the page reaches you depends on the client:
 | Anything else | The result carries the link and asks the client to call `heym_chat` again with `wait_for_credential_form`. That call waits up to five minutes while you fill in the form, then continues the conversation. If the client does not wait, save the form and reply with the same `conversation_id`; the next call knows the form was saved and which credential it created. |
 
 The page only opens for the Heym account that started the request, so a forwarded link is useless to anyone else. A form stays open for 24 hours, and you can decline it from the page. Once you save or decline it, the step in the Chat tab conversation shows the result.
+
+### Agent memory
+
+Ask `heym_chat` to add knowledge to an agent, for example: “Add these product facts to the support agent's memory: …”. It inserts the text into that agent's [persistent memory graph](../reference/agent-persistent-memory.md) with the agent's own credential and model, the same way **AI insert** does in the graph editor, at most 24,000 characters per insert. When the agent's persistent memory is off, the same step turns it on as a normal save, kept in the workflow's Edit History.
+
+When your message already contains the knowledge, it is inserted right away. When it does not, for example “Turn on the support agent's memory, I want to add some facts”, Heym asks what to insert:
+
+| Client | What happens |
+|--------|--------------|
+| Supports MCP form elicitation | The client shows a free-text field naming the workflow, the agent, and whether memory turns on. The call waits up to five minutes; whatever you type is inserted. Declining or leaving it empty changes nothing. |
+| Anything else | The result carries the question. Reply with the text and the same `conversation_id`, and the assistant inserts it. |
+
+Inserting needs write access to the workflow, and the agent needs a credential and a model.
 
 ### Credential and model
 

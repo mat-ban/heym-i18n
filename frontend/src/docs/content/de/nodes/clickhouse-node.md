@@ -18,13 +18,13 @@ Der **ClickHouse**-Knoten führt CRUD-, Count- und Raw-SQL-Operationen gegen ein
 | `credentialId` | UUID | ClickHouse-Anmeldedaten aus [Anmeldedaten](../tabs/credentials-tab.md) |
 | `clickhouseOperation` | string | Operation: `query`, `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove` oder `upsert` |
 | `clickhouseTable` | expression | Einfacher Tabellenname. Erforderlich für jede Operation außer `query`. |
-| `clickhouseQuery` | expression | Raw-SQL für `query`. `SELECT`/`SHOW`/`DESCRIBE` geben Zeilen zurück; andere Anweisungen werden als Befehle ausgeführt. |
+| `clickhouseQuery` | expression | Rohes SQL für `query`. `SELECT`/`WITH`/`SHOW`/`DESCRIBE`/`EXPLAIN` geben Zeilen zurück, auch nach führenden Kommentaren; andere Anweisungen werden als Befehle ausgeführt. |
 | `clickhouseFilter` | expression | JSON-Objekt mit Gleichheitsfiltern, z. B. `{"status":"active"}`. Wird von `find`, `count`, `update` und `remove` verwendet. Werte werden parametrisiert. |
 | `clickhouseLimit` | string | Maximale Zeilenanzahl für `find` / `getAll` (`0` = unbegrenzt, keine LIMIT-Klausel). Standard `100`. |
 | `clickhouseSort` | expression | Optional `column` oder `column ASC\|DESC` für `find` |
 | `clickhouseRowId` | expression | Wert, der für `getById` gegen die Spalte `id` der Tabelle abgeglichen wird |
 | `clickhouseInputMode` | string | Für `insert`/`upsert`: `raw` JSON-Array-Modus oder `selective` Schlüssel/Wert-Feldmodus |
-| `clickhouseData` | expression | JSON-Array von Zeilenobjekten für `insert`/`upsert` oder JSON-Objekt mit Spaltenwerten für `update` |
+| `clickhouseData` | expression | JSON-Array von Zeilenobjekten für `insert`/`upsert` (eine Spalte, die keine Zeile nennt, bleibt beim Einfügen aus und erhält ihren Standardwert; ein Schlüssel, den eine andere Zeile nennt, den diese Zeile aber auslässt, oder ein `null` ist NULL, und eine non-Nullable-Spalte lehnt dies ab und der Lauf schlägt fehl), oder JSON-Objekt von Spaltenwerten für `update` (`null` setzt die Spalte auf NULL; eine non-Nullable-Spalte lehnt dies ab und der Lauf schlägt fehl) |
 | `clickhouseMappings` | array | `{key, value}`-Paare, die verwendet werden, wenn `clickhouseInputMode` auf `selective` gesetzt ist |
 
 ## Anmeldedaten einrichten
@@ -55,7 +55,7 @@ Der Knoten verbindet sich über den offiziellen `clickhouse-connect` HTTP-Client
 
 ## Filter-Syntax
 
-`clickhouseFilter` ist ein flaches JSON-Objekt mit Spalten-Gleichheitsprüfungen. Werte werden als gebundene Query-Parameter gesendet, sodass sie sicher gegen Injection sind.
+`clickhouseFilter` ist ein flaches JSON-Objekt mit Spaltengleichheitsprüfungen. Werte werden als gebundene Abfrageparameter gesendet und sind daher sicher gegen Injection. Ein `null`-Wert trifft Zeilen, in denen die Spalte NULL ist (`{"note": null}` wird zu `note IS NULL` kompiliert). Im Filter-Builder wird nur Gleichheit unterstützt — für Bereiche, Joins oder Aggregationen verwenden Sie die Operation `query` mit rohem SQL.
 
 ```json
 { "status": "active", "tenant_id": 42 }
@@ -65,8 +65,8 @@ Dies kompiliert zu `WHERE status = {…:String} AND tenant_id = {…:Int64}`. Im
 
 ## Eingabemodi (insert / upsert)
 
-- **JSON-Array** (`raw`): Gib ein JSON-Array von Zeilenobjekten in `clickhouseData` an. Schlüssel, die in einer bestimmten Zeile fehlen, werden als `NULL` eingefügt. Die Spaltenmenge ist die Vereinigung der Schlüssel über alle Zeilen.
-- **Schlüssel-Wert** (`selective`): Nachdem du eine Anmeldedaten und eine Tabelle ausgewählt hast, ermittelt der Editor die Tabellenspalten und erstellt ein Wertfeld pro Spalte. Pro Ausführung wird eine Zeile eingefügt; jeder Wert unterstützt Ausdrücke.
+- **JSON-Array** (`raw`): Geben Sie in `clickhouseData` ein JSON-Array von Zeilenobjekten an. Die Spaltenmenge ist die Vereinigung der Schlüssel aller Zeilen. Eine Spalte, die keine Zeile nennt, bleibt beim Einfügen aus und erhält ihren Standardwert. Ein Schlüssel, den eine andere Zeile nennt, den eine bestimmte Zeile aber auslässt, wird in dieser Zeile als `NULL` eingefügt, ebenso ein `null`-Wert; eine non-Nullable-Spalte lehnt dies ab und der Lauf schlägt fehl, ohne dass eine Zeile des Batches eingefügt wird, wie bei `update`.
+- **Key-Value** (`selective`): Nachdem Sie Anmeldedaten und Tabelle ausgewählt haben, ermittelt der Editor die Tabellenspalten und erstellt für jede Spalte ein Wertfeld. Pro Ausführung wird eine Zeile eingefügt; jeder Wert unterstützt Ausdrücke. Jeder Wert wird als Typ seiner Spalte gelesen: `true`/`false` für Bool, Zahlen, Decimal, Date und DateTime aus ISO-Text, und ein leerer Wert ist NULL in einer Nullable-Spalte. Eine DateTime ohne Offset wird in der Zeitzone der Spalte gelesen (`DateTime('Asia/Tokyo')`) oder in UTC, wenn die Spalte keine nennt.
 
 ## Mutationen und ClickHouse-Semantik
 

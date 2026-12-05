@@ -61,7 +61,7 @@ A workflow that writes to the sheet it watches causes its own `updated` events. 
 | `$nodeLabel.sheet_name` | Watched tab |
 | `$nodeLabel.triggered_at` | When the change was seen |
 
-For `deleted`, `row` holds only `rowIndex`, the row number it last had.
+`row` 的鍵與 Google Sheets 節點的 `readRange` 為一列產生鍵的方式相同：每個標題保存其欄位對應的儲存格（重複標題保存最後一個此類欄位，空白標題使用鍵 `""`），然後，在 `rowIndex` 之後，保存沒有被任何標題涵蓋的儲存格（每個空白標題欄位也保留 `""`；帶有重複標題的較前欄位；超出標題列結尾的欄位），鍵為欄位字母，若該鍵已被佔用則為 `C_2`。對於 `deleted`，`row` 僅包含 `rowIndex`，即其最後所在的列號。
 
 ## What Heym Stores
 

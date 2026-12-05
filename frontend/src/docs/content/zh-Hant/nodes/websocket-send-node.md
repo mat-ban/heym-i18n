@@ -21,7 +21,7 @@
 
 ## 訊息序列化規則
 
-- 若 `websocketMessage` 解析為 **string**，Heym 會傳送文字框架。
+- 若 `websocketMessage` 解析為 **string**，Heym 會傳送文字框架。必填：空訊息會導致節點失敗。
 - 若解析為 **object**、**array**、**number**、**boolean** 或 `null`，Heym 會將其序列化為 JSON 文字。
 - 若解析為 **bytes**，Heym 會傳送二進位框架。
 - 完整表達式（例如 `$input`）會在序列化前保留原生類型。
@@ -39,7 +39,7 @@
 
 ## 範例 Workflow
 
-**HTTP request → transform → publish over WebSocket**
+**HTTP 請求 → 轉換 → 透過 WebSocket 發布**
 
 ```
 input → set → websocketSend → output

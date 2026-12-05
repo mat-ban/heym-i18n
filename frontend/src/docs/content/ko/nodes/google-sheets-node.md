@@ -6,10 +6,10 @@
 
 | 속성 | 값 |
 |----------|-------|
-| Inputs | 1 |
-| Outputs | 1 |
+| 입력 | 1 |
+| 출력 | 1 |
 | Credential | Google Sheets (OAuth2) |
-| Output | `$nodeLabel.values`, `$nodeLabel.updatedRange`, `$nodeLabel.sheets`, `$nodeLabel.success` |
+| Output | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.updatedRange`, `$nodeLabel.updatedRows`, `$nodeLabel.sheets`, `$nodeLabel.success` |
 
 ## 파라미터
 
@@ -23,12 +23,11 @@
 | `gsMaxRows` | expression | `readRange`용: 최대 데이터 행 수 (0 = 전체). |
 | `gsHasHeader` | boolean | `readRange`용: true일 때 행 1을 열 이름으로 취급합니다. |
 | `gsUpdateRow` | expression | `updateRange` 전용: 업데이트할 1부터 시작하는 시트 행 번호 (열 A–Z). 설정하지 않으면 `gsStartRow`가 사용됩니다. batchUpdate가 아닌 단일 values API PUT입니다. |
-| `gsRange` | expression | A1 표기법 범위 (예: `A1:D100`). 레거시 예시이며, 편집기에서는 읽기/업데이트에 행 필드를 사용합니다. |
 | `gsKeepHeader` | boolean | `clearRange` 전용: true일 때 행 1은 유지되고 그 아래 데이터 행이 지워집니다 (열 A–Z). |
 | `gsAppendPlacement` | `append` \| `prepend` | `appendRows` 전용: **Bottom**은 데이터가 있는 마지막 행 뒤에 추가하고, **Top**은 행 1 바로 아래에 새 행을 삽입합니다 (데이터를 아래로 이동). |
 | `gsValuesInputMode` | `raw` \| `selective` | `appendRows` / `updateRange`용: **Raw** = 전체 JSON 배열, **Selective** = 하나의 시트 행, 열 필드만 (A1 레이블 없음). |
 | `gsValuesSelectiveCols` | string | Selective 모드: 열 개수 (A–Z). |
-| `gsValues` | expression | 값의 JSON 2D 배열 (예: `[["Name","Age"],["Alice",30]]`). `appendRows`, `updateRange`에 필수입니다. |
+| `gsValues` | expression | 값의 JSON 2D 배열 (예: `[["Name","Age"],["Alice",30]]`). `appendRows`, `updateRange`에 필수입니다. 각 셀은 개별적으로 해석되므로 이메일 본문처럼 따옴표나 줄 바꿈이 포함된 값도 그대로 기록됩니다. |
 
 ## 스프레드시트 ID
 
@@ -53,27 +52,28 @@ Token은 백그라운드에서 자동으로 갱신됩니다 — 수동 Token 관
 
 | 작업 | 필수 필드 | 설명 |
 |-----------|-----------------|-------------|
-| `readRange` | gsSpreadsheetId, gsSheetName, gsStartRow, gsMaxRows, gsHasHeader | 셀 값 읽기 (A–Z). 레거시 흐름에서는 선택적 `gsRange` 사용 |
+| `readRange` | gsSpreadsheetId, gsSheetName, gsStartRow, gsMaxRows, gsHasHeader | 셀 값 읽기 (A–Z) |
 | `appendRows` | gsSpreadsheetId, gsSheetName, gsValues | 하단 (`gsAppendPlacement` append) 또는 행 1 아래 (`prepend`)에 행 추가 |
 | `updateRange` | gsSpreadsheetId, gsSheetName, gsUpdateRow, gsValues | `gsUpdateRow`부터 행을 덮어쓰기 (A–Z). 다중 행 JSON은 연속된 행에 기록 |
 | `clearRange` | gsSpreadsheetId, gsSheetName | 탭의 열 A–Z에 있는 모든 값 지우기. 선택적 `gsKeepHeader`는 첫 번째 행 유지 |
-| `getSheetInfo` | gsSpreadsheetId | 스프레드시트 제목과 시트 탭 목록 가져오기 |
+| `getSheetInfo` | gsSpreadsheetId | 시트 탭 목록 가져오기 |
 
 ## 출력 참조
 
 | 작업 | 출력 필드 | 타입 | 설명 |
 |-----------|-------------|------|-------------|
-| `readRange` | `.rows` | array | 행 객체: 열 키 (헤더 이름 또는 A, B, …)와 **`rowIndex`** (1부터 시작하는 시트 행) |
+| `readRange` | `.rows` | array | 행 객체: 열 키(헤더 이름 또는 A, B, …)와 **`rowIndex`**(1부터 시작하는 시트 행). 헤더 행이 있으면 각 제목이 해당 열의 셀을 보유하며(제목이 중복되면 마지막 해당 열, 빈 제목은 키 `""`), `rowIndex` 뒤에는 어떤 제목도 보유하지 않는 셀(모든 빈 제목 열로 `""`도 유지, 제목이 중복된 이전 열, 헤더 행 끝을 넘는 열)이 열 문자를 키로 이어집니다. 해당 키가 이미 사용 중이면 `C_2`가 됩니다 |
 | `readRange` | `.total` | number | 반환된 데이터 행 수 |
 | `appendRows` | `.updatedRange` | string | 기록된 범위 |
-| `appendRows` | `.updates` | number | 추가된 행 수 |
+| `appendRows` | `.updatedRows` | number | 추가된 행 수 |
+| `appendRows` | `.updatedCells` | number | 업데이트된 셀 수 (`gsAppendPlacement`가 `prepend`일 때) |
 | `updateRange` | `.updatedRange` | string | 기록된 범위 |
 | `updateRange` | `.updatedCells` | number | 업데이트된 셀 수 |
 | `clearRange` | `.clearedRange` | string | 지워진 범위 |
-| `getSheetInfo` | `.title` | string | 스프레드시트 제목 |
-| `getSheetInfo` | `.sheets` | array | `{sheetId, title}` 객체 목록 |
+| `getSheetInfo` | `.sheets` | array | 시트 탭 객체 목록: `{title, sheetId, index}` (탭 제목은 `.sheets[i].title`로 액세스) |
 
-모든 작업은 출력에 `success: true`와 `operation: "<name>"`을 포함합니다.
+모든 작업은 출력에 `success: true`를 포함합니다.
+
 ## 예제 – 범위 읽기
 
 ```json
@@ -85,12 +85,14 @@ Token은 백그라운드에서 자동으로 갱신됩니다 — 수동 Token 관
     "gsOperation": "readRange",
     "gsSpreadsheetId": "1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms",
     "gsSheetName": "Sheet1",
-    "gsRange": "A1:D100"
+    "gsStartRow": "1",
+    "gsMaxRows": "100",
+    "gsHasHeader": true
   }
 }
 ```
 
-출력 접근: `$readReport.rows[0]` (첫 번째 데이터 행 객체), `$readReport.rows[0].Name` (헤더 기준 열), `$readReport.rows[0].rowIndex` (1부터 시작하는 시트 행 번호).
+출력 액세스: `$readReport.rows[0]` (첫 번째 데이터 행 객체), `$readReport.rows[0].Name` (헤더 기준 열), `$readReport.rows[0].rowIndex` (1부터 시작하는 시트 행 번호).
 
 ## 예제 – 입력에서 행 추가
 
@@ -108,8 +110,11 @@ Token은 백그라운드에서 자동으로 갱신됩니다 — 수동 Token 관
 }
 ```
 
+출력 액세스: `$logEntry.updatedRange` (기록된 범위), `$logEntry.updatedRows` (추가된 행 수).
+
 ## 관련 항목
 
 - [노드 유형](../reference/node-types.md) – 모든 노드 유형 개요
 - [Credentials 탭](../tabs/credentials-tab.md) – Google Sheets OAuth2 credential 추가
 - [서드파티 통합](../reference/integrations.md#google-sheets-oauth2) – Google Sheets credential 설정
+- [Google Sheets Trigger](./google-sheets-trigger-node.md): 행이 변경될 때 Workflow 시작

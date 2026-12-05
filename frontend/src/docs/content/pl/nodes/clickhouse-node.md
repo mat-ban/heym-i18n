@@ -18,13 +18,13 @@ Węzeł **ClickHouse** wykonuje operacje CRUD, zliczanie oraz surowe zapytania S
 | `credentialId` | UUID | Dane logowania ClickHouse z zakładki [Dane logowania](../tabs/credentials-tab.md) |
 | `clickhouseOperation` | string | Operacja: `query`, `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove` lub `upsert` |
 | `clickhouseTable` | expression | Prosta nazwa tabeli. Wymagana dla każdej operacji poza `query`. |
-| `clickhouseQuery` | expression | Surowy SQL dla `query`. Instrukcje `SELECT`/`SHOW`/`DESCRIBE` zwracają wiersze; pozostałe instrukcje są wykonywane jako polecenia. |
+| `clickhouseQuery` | expression | Surowy SQL dla `query`. `SELECT`/`WITH`/`SHOW`/`DESCRIBE`/`EXPLAIN` zwracają wiersze, także po komentarzach początkowych; inne instrukcje są wykonywane jako polecenia. |
 | `clickhouseFilter` | expression | Obiekt JSON z filtrami równości, np. `{"status":"active"}`. Używany przez `find`, `count`, `update` i `remove`. Wartości są parametryzowane. |
 | `clickhouseLimit` | string | Maksymalna liczba wierszy dla `find` / `getAll` (`0` = bez limitu, brak klauzuli LIMIT). Domyślnie `100`. |
 | `clickhouseSort` | expression | Opcjonalne `column` lub `column ASC\|DESC` dla `find` |
 | `clickhouseRowId` | expression | Wartość dopasowywana do kolumny `id` tabeli dla `getById` |
 | `clickhouseInputMode` | string | Dla `insert`/`upsert`: tryb `raw` (tablica JSON) lub `selective` (tryb pól klucz/wartość) |
-| `clickhouseData` | expression | Tablica JSON obiektów wierszy dla `insert`/`upsert` lub obiekt JSON wartości kolumn dla `update` |
+| `clickhouseData` | expression | Tablica JSON obiektów wierszy dla `insert`/`upsert` (kolumna, której nie wymienia żaden wiersz, jest pomijana w insercie i otrzymuje wartość domyślną; klucz, który wymienia inny wiersz, ale ten wiersz go pomija, lub `null`, ma wartość NULL, a kolumna non-Nullable odrzuca ją i wykonanie kończy się niepowodzeniem), lub obiekt JSON wartości kolumn dla `update` (`null` ustawia kolumnę na NULL; kolumna non-Nullable odrzuca ją i wykonanie kończy się niepowodzeniem) |
 | `clickhouseMappings` | array | Pary `{key, value}` używane, gdy `clickhouseInputMode` ma wartość `selective` |
 
 ## Konfiguracja danych logowania
@@ -55,7 +55,7 @@ Węzeł łączy się za pomocą oficjalnego klienta HTTP `clickhouse-connect`. P
 
 ## Składnia filtrów
 
-`clickhouseFilter` to płaski obiekt JSON z warunkami równości kolumn. Wartości są przesyłane jako powiązane parametry zapytania, dzięki czemu są bezpieczne przed wstrzyknięciem.
+`clickhouseFilter` to płaski obiekt JSON kontroli równości kolumn. Wartości są wysyłane jako powiązane parametry zapytania, więc są bezpieczne przed injection. Wartość `null` pasuje do wierszy, w których kolumna ma wartość NULL (`{"note": null}` kompiluje się do `note IS NULL`). W kreatorze filtrów obsługiwana jest tylko równość — w przypadku zakresów, złączeń lub agregacji użyj operacji `query` z surowym SQL.
 
 ```json
 { "status": "active", "tenant_id": 42 }
@@ -65,8 +65,8 @@ Powyższe wyrażenie kompiluje się do `WHERE status = {…:String} AND tenant_i
 
 ## Tryby wejściowe (insert / upsert)
 
-- **Tablica JSON** (`raw`): należy podać tablicę JSON obiektów wierszy w `clickhouseData`. Klucze nieobecne w danym wierszu są wstawiane jako `NULL`. Zbiór kolumn stanowi sumę kluczy ze wszystkich wierszy.
-- **Klucz-wartość** (`selective`): po wybraniu danych logowania i tabeli edytor wykrywa kolumny tabeli i tworzy jedno pole wartości na kolumnę. Na każde wykonanie wstawiany jest jeden wiersz; każda wartość obsługuje wyrażenia.
+- **Tablica JSON** (`raw`): podaj tablicę JSON obiektów wierszy w `clickhouseData`. Zbiór kolumn to suma kluczy ze wszystkich wierszy. Kolumna, której nie wymienia żaden wiersz, jest pomijana w insercie i otrzymuje wartość domyślną. Klucz, który wymienia inny wiersz, ale dany wiersz go pomija, jest w tym wierszu wstawiany jako `NULL`, podobnie jak wartość `null`; kolumna non-Nullable odrzuca ją i wykonanie kończy się niepowodzeniem, bez wstawienia żadnego wiersza partii, tak jak przy `update`.
+- **Klucz-wartość** (`selective`): po wybraniu poświadczenia i tabeli edytor wykrywa kolumny tabeli i tworzy jedno pole wartości na kolumnę. Na jedno wykonanie wstawiany jest jeden wiersz; każda wartość obsługuje wyrażenia. Każda wartość jest odczytywana jako typ jej kolumny: `true`/`false` dla Bool, liczby, Decimal, Date i DateTime z tekstu ISO, a pusta wartość to NULL w kolumnie Nullable. DateTime bez przesunięcia jest odczytywany w strefie czasowej kolumny (`DateTime('Asia/Tokyo')`) lub w UTC, gdy kolumna jej nie określa.
 
 ## Mutacje i semantyka ClickHouse
 

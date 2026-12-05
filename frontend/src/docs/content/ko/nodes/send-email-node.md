@@ -1,6 +1,6 @@
 # 이메일 전송
 
-**Send Email** 노드는 SMTP를 통해 이메일을 발송합니다. 알림, 경고 및 트랜잭션 이메일에 사용하십시오.
+**Send Email** 노드는 SMTP를 통해 이메일을 발송합니다. 알림, 경고 및 트랜잭션 이메일에 사용하십시오. SMTP 비밀번호 없이 Gmail 계정 또는 Outlook 또는 Microsoft 365 사서함에서 보내려면 [Gmail Send](./gmail-send-node.md) 또는 [Outlook Send](./outlook-send-node.md)를 사용하세요. 동일한 필드를 가지고 있습니다.
 
 ## Overview
 
@@ -30,8 +30,8 @@
 
 서버, 포트, 이메일 및 비밀번호를 포함한 SMTP credential을 추가하십시오. 표시되는 발신자는 credential의 선택적 **From** 필드이며, From이 비어 있으면 사용자 이름으로 발송됩니다. 일반적인 SMTP 서버:
 
-- Gmail: `smtp.gmail.com`, 포트 587 (App Password 필요)
-- Outlook: `smtp.office365.com`, 포트 587
+- Gmail: `smtp.gmail.com`, 포트 587 (App Password 필요). [Gmail Send](./gmail-send-node.md)는 필요하지 않습니다.
+- Outlook: `smtp.office365.com`, 포트 587. [Outlook Send](./outlook-send-node.md)는 대신 OAuth로 로그인합니다.
 
 ## Example
 
@@ -56,6 +56,8 @@
 ## Related
 
 - [Node Types](../reference/node-types.md) – 모든 노드 유형 개요
+- [Gmail Send](./gmail-send-node.md) – Gmail 계정에서 보내기
+- [Outlook Send](./outlook-send-node.md) – Outlook 또는 Microsoft 365 사서함에서 보내기
 - [Error Handler](./error-handler-node.md) – 실패 시 이메일 발송
 - [Credentials Tab](../tabs/credentials-tab.md) – SMTP credential 추가
 - [Third-Party Integrations](../reference/integrations.md#smtp-email) – SMTP 제공자 설정 (Gmail, Outlook, Mailgun, SendGrid)

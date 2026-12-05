@@ -17,9 +17,11 @@ Der Reiter **DataTable** bietet integrierte relationale Tabellen direkt in Heym.
 Jede Spalte besitzt:
 - **Name**: Spaltenbezeichner, der in den Knoten-Mappings des Workflows verwendet wird
 - **Typ**: Datentyp — `string`, `number`, `boolean`, `date` (ISO 8601) oder `json` (beliebiges JSON-Objekt oder Array)
-- **Pflichtfeld**: Wenn aktiviert, dürfen Zeilen keine Null-/Leerwerte für diese Spalte enthalten
+- **Pflichtfeld**: Wenn aktiviert, muss jede neue Zeile einen Wert in dieser Spalte haben. `null` und leerer Text gelten als fehlend; `0` und `false` sind Werte
 - **Eindeutig**: Erzwingt Eindeutigkeit über alle Zeilen der Tabelle hinweg
-- **Standardwert**: Wert, der verwendet wird, wenn eine neue Zeile keinen eigenen Wert bereitstellt
+- **Standardwert**: Wird automatisch eingefüllt, wenn eine Zeile diese Spalte auslässt oder eine Pflichtspalte leer lässt
+
+Die Regeln gelten beim Hinzufügen von Zeilen, beim CSV-Import und beim Massenanlegen. Beim Bearbeiten einer Zeile werden nur die geänderten Werte geprüft, sodass eine Zeile, die bereits gegen eine Regel verstößt (etwa eine, die vor dem Aktivieren der Regel geschrieben wurde), weiterhin bearbeitbar bleibt. **Unique** für eine Spalte zu aktivieren oder den Typ einer eindeutigen Spalte zu ändern, wird abgelehnt, solange zwei Zeilen denselben Wert darin haben; die Meldung nennt einen dieser Werte. Der Vergleich entspricht dem der Zeilen: `1` und `1.0` sind eine Zahl, und leere Werte sowie boolesche Spalten werden übersprungen.
 
 ## Spalten mit KI generieren
 

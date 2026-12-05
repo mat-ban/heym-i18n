@@ -20,11 +20,13 @@ Igal veerul on:
 |----------|-------------|
 | Name | Veeru kuvatav nimi |
 | Type | `string`, `number`, `boolean`, `date` või `json` |
-| Required | Kas uued read peavad selle veeru sisaldama |
+| Required | Kas uutel ridadel peab selles veerus olema väärtus. `null` ja tühi tekst loetakse puuduvaks; `0` ja `false` on väärtused |
 | Unique | Kas väärtused peavad ridade lõikes olema unikaalsed |
-| Default Value | Täidetakse automaatselt, kui rida selle veeru välja jätab |
+| Default Value | Täidetakse automaatselt, kui rida jätab selle veeru välja või jätab kohustusliku veeru tühjaks |
 
 Veerge saab lisada, muuta või eemaldada tabeli detailvaate päisest.
+
+Reeglid kehtivad ridade lisamisel, CSV-ist importimisel või hulgi loomisel. Rea redigeerimine kontrollib ainult redigeerimisega muudetud väärtusi, nii et reeglit juba rikkuv rida (näiteks enne reegli sisselülitamist kirjutatud) jääb redigeeritavaks. **Unique** sisselülitamine veerule või unikaalse veeru tüübi muutmine lükatakse tagasi, kuni kaks rida jagavad selles väärtust, ja teade nimetab ühe sellise väärtuse. Võrdlus on ridade oma: `1` ja `1.0` on üks arv ning tühjad väärtused ja tõeväärtusveerud jäetakse vahele.
 
 ## Veergude genereerimine AI-ga
 

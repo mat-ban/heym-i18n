@@ -8,7 +8,7 @@
 |----------|-------|
 | Ulazi | 0 |
 | Izlazi | 1 |
-| Izlaz | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Izlaz | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Parametri
 
@@ -54,8 +54,6 @@ Nakon što se čvor pokrene, nizvodni čvorovi mogu pristupiti:
 | `$nodeLabel.data.name` | Naziv slash naredbe, kada je primjenjivo |
 | `$nodeLabel.data.options` | Polje opcija slash naredbe |
 | `$nodeLabel.headers` | Sanitizirani webhook headers |
-| `$nodeLabel.triggered_by` | Oznaka izvora triggera (`"Discord"`) |
-| `$nodeLabel.trigger_node_id` | ID čvora na platnu koji je primio Discord interakciju |
 | `$nodeLabel.triggered_at` | ISO vremenska oznaka za ovo izvršavanje workflowa |
 
 ## Primjer workflowa

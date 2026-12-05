@@ -9,7 +9,7 @@ Węzeł **BigQuery** wykonuje zapytania SQL i wstawia wiersze do zbiorów danych
 | Wejścia | 1 |
 | Wyjścia | 1 |
 | Dane logowania | BigQuery (OAuth2) |
-| Wyjście | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.errors` |
+| Wyjście | `$nodeLabel.rows`, `$nodeLabel.totalRows`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.success` |
 
 ## Parametry
 
@@ -53,10 +53,15 @@ Tokeny odświeżają się automatycznie w tle — ręczne zarządzanie tokenami 
 | Operacja | Pole wyjściowe | Typ | Opis |
 |-----------|-------------|------|-------------|
 | `query` | `.rows` | array | Tablica obiektów wierszy (nazwa kolumny → wartość) |
-| `query` | `.total` | number | Liczba zwróconych wierszy |
-| `query` | `.schema` | array | Pola schematu tabeli |
+| `query` | `.totalRows` | number | Liczba wierszy całego wyniku zapytania. Może być większa niż `.rows`, gdy `bqMaxResults` ogranicza zwracane wiersze. Użyj `.rows.length()`, aby uzyskać liczbę zwróconych wierszy. |
+| `query` | `.schema` | array | Pola schematu tabeli (`name`, `type`) |
 | `insertRows` | `.insertedCount` | number | Liczba pomyślnie wstawionych wierszy |
-| `insertRows` | `.errors` | array | Błędy wstawiania dla poszczególnych wierszy (puste przy pełnym powodzeniu) |
+
+Wszystkie operacje zwracają `success: true` w przypadku powodzenia.
+
+### Obsługa błędów
+
+Błędy wstawiania BigQuery (takie jak `insertErrors` zwracane przez API strumieniowe) powodują niepowodzenie wykonania węzła zamiast zwracania tablicy błędów w wyjściu. Gdy węzeł zawiedzie, węzły połączone przez uchwyt błędu węzła otrzymują komunikat o błędzie w `$nodeLabel.error`.
 
 ## Przykład – uruchomienie zapytania
 
@@ -74,7 +79,7 @@ Tokeny odświeżają się automatycznie w tle — ręczne zarządzanie tokenami 
 }
 ```
 
-Dostęp do wyjścia: `$getUsers.rows` (tablica obiektów wierszy), `$getUsers.rows[0].email`, `$getUsers.total`.
+Dostęp do wyjścia: `$getUsers.rows` (tablica obiektów wierszy), `$getUsers.rows[0].email`, `$getUsers.totalRows` (łączna liczba wierszy zapytania), `$getUsers.rows.length()` (liczba zwróconych wierszy).
 
 ## Przykład – wstawienie wiersza
 
@@ -97,6 +102,8 @@ Dostęp do wyjścia: `$getUsers.rows` (tablica obiektów wierszy), `$getUsers.ro
   }
 }
 ```
+
+Dostęp do wyjścia: `$logEvent.insertedCount` (liczba wstawionych wierszy), `$logEvent.success`.
 
 ## Powiązane
 

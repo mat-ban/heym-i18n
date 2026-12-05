@@ -20,11 +20,13 @@ Každý stĺpec má:
 |----------|-------------|
 | Názov | Zobrazovaný názov stĺpca |
 | Typ | `string`, `number`, `boolean`, `date` alebo `json` |
-| Povinné | Či nové riadky musia obsahovať tento stĺpec |
+| Povinné | Či nové riadky musia mať v tomto stĺpci hodnotu. `null` a prázdny text sa považujú za chýbajúce; `0` a `false` sú hodnoty |
 | Jedinečné | Či hodnoty musia byť v rámci riadkov jedinečné |
-| Predvolená hodnota | Automaticky vyplnená, ak riadok tento stĺpec vynechá |
+| Predvolená hodnota | Vyplní sa automaticky, keď riadok tento stĺpec vynechá alebo ponechá povinný stĺpec prázdny |
 
 Stĺpce pridávate, upravujete alebo odstraňujete v hlavičke zobrazenia detailu tabuľky.
+
+Pravidlá platia pri pridávaní riadkov, importe z CSV alebo hromadnom vytváraní. Úprava riadka kontroluje iba hodnoty zmenené úpravou, takže riadok, ktorý už pravidlo porušuje (napríklad zapísaný pred zapnutím pravidla), zostáva upraviteľný. Zapnutie **Unique** pre stĺpec alebo zmena typu jedinečného stĺpca je odmietnutá, kým dva riadky zdieľajú hodnotu, a správa jednu takú hodnotu uvedie. Porovnanie je rovnaké ako pri riadkoch: `1` a `1.0` sú jedno číslo a prázdne hodnoty a booleovské stĺpce sa preskakujú.
 
 ## Generovanie stĺpcov pomocou AI
 

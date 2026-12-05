@@ -8,7 +8,7 @@ De **Telegram Trigger**-node is een zero-input entry point dat een workflow star
 |----------|-------|
 | Invoer | 0 |
 | Uitvoer | 1 |
-| Uitvoer | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Uitvoer | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Parameters
 
@@ -63,8 +63,6 @@ Nadat de node is geactiveerd, kunnen downstream-nodes het volgende benaderen:
 | `$nodeLabel.message.from.id` | Telegram gebruikers-ID |
 | `$nodeLabel.callback_query` | Callback-payload wanneer de update afkomstig is van een inline toetsenbord |
 | `$nodeLabel.headers` | Opgeschoonde webhook-headers |
-| `$nodeLabel.triggered_by` | Trigger-bronlabel (`"telegram"`) |
-| `$nodeLabel.trigger_node_id` | Canvas node-ID die de Telegram-update heeft ontvangen |
 | `$nodeLabel.triggered_at` | ISO-tijdstempel voor deze workflow-uitvoering |
 
 ## Voorbeeldworkflow

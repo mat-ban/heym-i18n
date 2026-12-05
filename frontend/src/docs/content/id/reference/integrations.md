@@ -29,6 +29,9 @@ Beberapa node integrasi **tidak** memerlukan credential. [WebSocket Trigger](../
 | **Google Sheets** | [Node Google Sheets](../nodes/google-sheets-node.md) | `client_id`, `client_secret` + persetujuan OAuth2 |
 | **Google Drive** | [Node Google Drive](../nodes/google-drive-node.md) | `client_id`, `client_secret` + persetujuan OAuth2 (scope Drive penuh) |
 | **Google Meet** | [Google Meet node](../nodes/google-meet-node.md) | `client_id`, `client_secret` + OAuth2 consent |
+| **Gmail** | [Gmail Trigger](../nodes/gmail-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md) | `client_id`, `client_secret` + persetujuan Google OAuth (`gmail.modify`) |
+| **Outlook Mail** | [Outlook Trigger](../nodes/outlook-trigger-node.md), [Outlook Send](../nodes/outlook-send-node.md) | `client_id`, `client_secret`, `tenant` + persetujuan Microsoft OAuth (`Mail.ReadWrite`, `Mail.Send`, `User.Read`, `offline_access`) |
+| **Outlook Calendar** | [Outlook Calendar node](../nodes/outlook-calendar-node.md) | `client_id`, `client_secret`, `tenant` + persetujuan Microsoft OAuth (`Calendars.ReadWrite`, `User.Read`, `offline_access`) |
 | **BigQuery** | [Node BigQuery](../nodes/bigquery-node.md) | `client_id`, `client_secret` + persetujuan OAuth2 |
 | **Supabase** | [Node Supabase](../nodes/supabase-node.md) | `supabase_url`, `supabase_key`, opsional `supabase_schema` |
 | **ClickHouse** | [Node ClickHouse](../nodes/clickhouse-node.md) | `host`, `port`, `username`, `password`, `database`, `secure` |
@@ -635,8 +638,8 @@ Kredensial SMTP menyimpan detail koneksi server email untuk mengirim email kelua
 
 | Penyedia | Host | Port | Catatan |
 |----------|------|------|-------|
-| Gmail | `smtp.gmail.com` | `587` | Memerlukan [App Password](https://support.google.com/accounts/answer/185833) (2FA harus diaktifkan) |
-| Outlook / Office 365 | `smtp.office365.com` | `587` | Gunakan kredensial akun Microsoft Anda |
+| Gmail | `smtp.gmail.com` | `587` | Memerlukan [App Password](https://support.google.com/accounts/answer/185833) (2FA harus diaktifkan). [Gmail Send](../nodes/gmail-send-node.md) tidak memerlukannya |
+| Outlook / Office 365 | `smtp.office365.com` | `587` | Gunakan kredensial akun Microsoft Anda. [Outlook Send](../nodes/outlook-send-node.md) masuk dengan OAuth sebagai gantinya |
 | Mailgun | `smtp.mailgun.org` | `587` | Gunakan kredensial SMTP Mailgun dari pengaturan domain Anda |
 | SendGrid | `smtp.sendgrid.net` | `587` | Gunakan `apikey` sebagai username dan API key sebagai password |
 | Custom / Self-hosted | domain Anda | `587` / `465` | Postfix, Exim, dll. |
@@ -921,6 +924,103 @@ Mengarahkan setiap permintaan ke salah satu credentials model yang sudah Anda mi
 ### Catatan
 
 Nama opsi adalah pilihan yang dipertimbangkan oleh model keputusan, sehingga nama-nama tersebut harus berbeda. Sebuah opsi tidak dapat menunjuk ke Model Router lain.
+
+## Gmail (OAuth2)
+
+Credential Gmail menghubungkan [Gmail Trigger](../nodes/gmail-trigger-node.md) dan [Gmail Send](../nodes/gmail-send-node.md) ke Gmail API dengan model "Bring Your Own App" yang sama seperti credential Google lainnya.
+
+### Penyiapan
+
+1. Di [Google Cloud Console](https://console.cloud.google.com), aktifkan **Gmail API**.
+2. Buat OAuth client **Web application** dan daftarkan `https://your-heym-domain/api/credentials/gmail/oauth/callback` sebagai redirect URI yang diotorisasi.
+3. Di Heym Dashboard, **Credentials → New → Gmail (OAuth2)**, masukkan nama, Client ID dan Client Secret, lalu klik **Connect** dan masuk dengan akun Gmail yang akan dipantau.
+
+### Catatan
+
+- Scope-nya adalah `https://www.googleapis.com/auth/gmail.modify`: membaca dan mengirim email, mengubah label, memindahkan ke Trash. Scope ini tidak dapat menghapus email secara permanen.
+- Setelah terhubung, credential menampilkan alamat yang terhubung. Token dienkripsi dan diperbarui secara otomatis.
+- Koneksi gagal dengan pesan "enable the Gmail API" ketika project OAuth client tersebut menonaktifkan Gmail API.
+- Untuk akun Gmail, utamakan credential ini daripada IMAP atau SMTP dengan app password: credential ini tidak memerlukan app password, menyediakan tab, label, alias, dan aksi setelah eksekusi pada trigger, serta mengirim melalui Gmail Send.
+
+### Digunakan Oleh
+
+- [Node Gmail Trigger](../nodes/gmail-trigger-node.md)
+- [Node Gmail Send](../nodes/gmail-send-node.md)
+- [Node HTTP](../nodes/http-node.md) melalui `$credentials.<name>`, yang menghasilkan access token baru untuk panggilan Gmail API yang tidak dilakukan oleh node
+
+## Outlook Mail (OAuth2)
+
+Credential Outlook Mail menghubungkan [Outlook Trigger](../nodes/outlook-trigger-node.md) dan [Outlook Send](../nodes/outlook-send-node.md) ke Microsoft Graph (atau, untuk Exchange Server milik organisasi Anda sendiri, ke Exchange Web Services) dengan registrasi aplikasi milik Anda sendiri, model "Bring Your Own App" yang sama seperti credential Google. Credential ini berfungsi untuk akun Outlook.com, Hotmail dan Live serta untuk kotak surat kerja atau sekolah Microsoft 365.
+
+### Penyiapan
+
+1. Di [Microsoft Entra admin center](https://entra.microsoft.com), **App registrations → New registration**. Pilih tipe akun yang didukung sesuai dengan siapa yang akan terhubung.
+2. Tambahkan redirect URI **Web** `https://your-heym-domain/api/credentials/outlook/oauth/callback`.
+3. Di **API permissions**, tambahkan izin yang didelegasikan Microsoft Graph `Mail.ReadWrite`, `Mail.Send`, `User.Read` dan `offline_access`. Berikan persetujuan admin ketika organisasi Anda mengharuskannya.
+4. Di **Certificates & secrets**, buat client secret dan salin **Value**-nya.
+5. Di Heym Dashboard, **Credentials → New → Outlook Mail (OAuth2)**, masukkan nama, Application (client) ID, client secret dan tenant, lalu klik **Connect** dan masuk dengan kotak surat yang akan dipantau.
+
+### Catatan
+
+- **Tenant** secara default adalah `common` (akun kerja, sekolah dan pribadi). Gunakan `organizations`, `consumers`, atau tenant id atau domain organisasi Anda untuk mempersempit siapa yang dapat terhubung.
+- `Mail.ReadWrite` memungkinkan Heym membaca email, menandainya sebagai telah dibaca dan memindahkannya antar folder. `Mail.Send` memungkinkan Outlook Send mengirim atas nama akun. Heym tidak pernah menghapus email secara permanen.
+- Credential yang terhubung sebelum Outlook Send hanya memegang `Mail.ReadWrite`. Trigger-nya tetap berfungsi; untuk mengirim, tambahkan `Mail.Send` ke aplikasi dan klik **Connect** lagi pada credential tersebut.
+- Setelah terhubung, credential menampilkan alamat yang terhubung. Token dienkripsi dan diperbarui secara otomatis; Microsoft merotasi refresh token dan Heym menyimpan yang terbaru.
+- Koneksi gagal dengan pesan "Allow Heym to read and organize your Outlook mail" ketika `Mail.ReadWrite` tidak diberikan. Organisasi yang memblokir persetujuan pengguna memerlukan administrator untuk memberikan persetujuan bagi aplikasi tersebut terlebih dahulu.
+- Untuk Microsoft 365, utamakan credential ini daripada IMAP dan SMTP: Exchange Online tidak lagi menerima kata sandi melalui IMAP dan akan menghentikannya untuk SMTP.
+
+### Exchange Server (on-premises)
+
+Organisasi yang menjalankan Exchange Server sendiri (2013 atau lebih baru) alih-alih Microsoft 365 dapat masuk tanpa registrasi aplikasi. Di credential, pilih **Sign in with → Exchange Server (on-premises)** dan masukkan:
+
+- **Email Address**: kotak surat yang dibaca dan digunakan Heym untuk mengirim.
+- **User Name** (opsional): jika dikosongkan, Heym masuk dengan alamat email, seperti Outlook di web. Masukkan `CONTOSO\jane` hanya jika organisasi masuk dengan nama pengguna domain.
+- **Password**: kata sandi Windows pengguna, yang sama dengan yang digunakan untuk Outlook.
+- **Server** (opsional): host Outlook di web tanpa `/owa`, misalnya `mail.contoso.com`. Jika dikosongkan, Heym membaca record SRV `_autodiscover._tcp` milik domain tersebut.
+
+Klik **Test Connection** untuk masuk dan membuka kotak masuk sebelum menyimpan. Heym terhubung ke `https://<server>/EWS/Exchange.asmx` (Exchange Web Services) dengan NTLM, atau Basic ketika hanya itu yang ditawarkan server, melalui HTTPS dengan sertifikat terverifikasi. Alamat server melewati pemeriksaan jaringan privat yang sama dengan node HTTP.
+
+- Kata sandi disimpan terenkripsi dan tidak pernah ditampilkan lagi. Mengedit credential mempertahankannya ketika nama pengguna dan server tetap sama; mengubah salah satunya akan memintanya lagi.
+- Ketika Exchange menolak kata sandi, Outlook Trigger berhenti melakukan polling sampai credential diperbarui, sehingga kata sandi yang berubah tidak pernah mengunci akun domain.
+- Exchange Server tidak memiliki Focused Inbox, sehingga kotak surat **Focused** dan **Other** pada trigger tidak ditawarkan. **Move to Archive** menggunakan folder Archive kotak surat, yang ditemukan berdasarkan nama.
+- `$credentials.<name>` tidak memiliki nilai untuk masuk dengan Exchange Server; tidak ada token yang dapat diberikan.
+- Kotak surat Microsoft 365 menggunakan opsi akun Microsoft: Microsoft akan menonaktifkan Exchange Web Services di Exchange Online.
+
+### Digunakan Oleh
+
+- [Node Outlook Trigger](../nodes/outlook-trigger-node.md)
+- [Node Outlook Send](../nodes/outlook-send-node.md)
+- [Node HTTP](../nodes/http-node.md) melalui `$credentials.<name>`, yang menghasilkan access token baru untuk panggilan email Microsoft Graph yang tidak dilakukan oleh node
+
+## Outlook Calendar (OAuth2)
+
+Credential Outlook Calendar menghubungkan [Node Outlook Calendar](../nodes/outlook-calendar-node.md) ke Microsoft Graph dengan registrasi aplikasi milik Anda sendiri, atau ke Exchange Server on-premises. Credential ini berfungsi untuk akun Outlook.com, Hotmail dan Live serta untuk kalender kerja atau sekolah Microsoft 365. Ini adalah credential terpisah dari Outlook Mail, tetapi registrasi aplikasi yang sama dapat melayani keduanya.
+
+### Penyiapan
+
+1. Di [Microsoft Entra admin center](https://entra.microsoft.com), buka **App registrations** dan pilih aplikasi Outlook Mail Anda atau buat registrasi baru.
+2. Tambahkan redirect URI **Web** `https://your-heym-domain/api/credentials/outlook-calendar/oauth/callback`.
+3. Di **API permissions**, tambahkan izin yang didelegasikan Microsoft Graph `Calendars.ReadWrite`, `User.Read` dan `offline_access`. Berikan persetujuan admin ketika organisasi Anda mengharuskannya.
+4. Di **Certificates & secrets**, buat client secret dan salin **Value**-nya.
+5. Di Heym Dashboard, **Credentials → New → Outlook Calendar (OAuth2)**, masukkan nama, Application (client) ID, client secret dan tenant, lalu klik **Connect** dan masuk dengan akun kalender tersebut.
+
+### Catatan
+
+- **Tenant** secara default adalah `common` (akun kerja, sekolah dan pribadi). Gunakan `organizations`, `consumers`, atau tenant id atau domain organisasi Anda untuk mempersempit siapa yang dapat terhubung.
+- `Calendars.ReadWrite` memungkinkan Heym membaca kalender Anda, membaca free/busy orang-orang yang kalendernya dibagikan dengan organisasi Anda, dan membuat, memperbarui atau menghapus acara di kalender Anda sendiri. Scope ini tidak menjangkau kotak surat atau kalender orang lain untuk penulisan.
+- Tautan Teams memerlukan akun kerja atau sekolah; akun pribadi membuat acara tanpa tautan tersebut.
+- Koneksi gagal dengan pesan "Allow Heym to read and edit your Outlook calendar" ketika `Calendars.ReadWrite` tidak diberikan.
+- Setelah terhubung, credential menampilkan alamat yang terhubung. Token dienkripsi dan diperbarui secara otomatis; Microsoft merotasi refresh token dan Heym menyimpan yang terbaru.
+
+### Exchange Server (on-premises)
+
+Pilih **Sign in with → Exchange Server (on-premises)** dan masukkan alamat email kotak surat, kata sandi Windows dan, secara opsional, nama pengguna dan server, seperti untuk [Outlook Mail](#exchange-server-on-premises). **Test Connection** membuka kalender. Semua operasi berfungsi: waktu luang berasal dari kalender, free/busy rekan kerja dari ketersediaan Exchange, dan undangan serta pembatalan dikirim oleh Exchange. Exchange Server tidak memiliki rapat Teams, sehingga acara dibuat tanpa tautan dan `teams_status` bernilai `unavailable` ketika **Add Teams meeting** aktif.
+
+### Digunakan Oleh
+
+- [Node Outlook Calendar](../nodes/outlook-calendar-node.md)
+- [Node HTTP](../nodes/http-node.md) melalui `$credentials.<name>`, yang menghasilkan access token baru untuk panggilan kalender Microsoft Graph yang tidak dilakukan oleh node
+
 ## Google Meet
 
 Read availability and create, update or delete calendar meetings with Google Meet conferences through OAuth2. Tokens refresh automatically. See the [Google Meet node](../nodes/google-meet-node.md) for full configuration and calendar permission requirements.

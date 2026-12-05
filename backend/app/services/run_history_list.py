@@ -13,6 +13,7 @@ from sqlalchemy.orm.attributes import InstrumentedAttribute
 from sqlalchemy.sql import ColumnElement, Select, Subquery
 
 from app.db.models import ExecutionHistory, RunHistory, Workflow
+from app.services.json_text_search import json_text_ilike
 from app.services.workflow_access import workflow_access_clause
 
 # A recovery that could not re-run a run after a restart stores "failed". To a reader that
@@ -87,6 +88,7 @@ def run_history_rows(
             ExecutionHistory.execution_time_ms,
             ExecutionHistory.trigger_source,
             ExecutionHistory.recovered,
+            ExecutionHistory.encrypted,
             ExecutionHistory.executed_by_instance_id,
             ExecutionHistory.executed_by_instance_name,
         )
@@ -108,9 +110,10 @@ def run_history_rows(
                 Workflow.name.ilike(pattern),
                 ExecutionHistory.status.ilike(pattern),
                 ExecutionHistory.trigger_source.ilike(pattern),
+                # jsonb: its text holds the characters, never JSON escapes.
                 cast(ExecutionHistory.inputs, String).ilike(pattern),
                 cast(ExecutionHistory.outputs, String).ilike(pattern),
-                cast(ExecutionHistory.node_results, String).ilike(pattern),
+                json_text_ilike(ExecutionHistory.node_results, search),
             )
         )
 
@@ -132,6 +135,7 @@ def run_history_rows(
         RunHistory.execution_time_ms,
         RunHistory.trigger_source,
         literal(False).label("recovered"),
+        literal(False).label("encrypted"),
         # Chat/assistant runs are not workflow executions and have no
         # instance of their own; the union needs matching columns.
         cast(null(), String).label("executed_by_instance_id"),
@@ -149,8 +153,8 @@ def run_history_rows(
                 RunHistory.status.ilike(pattern),
                 RunHistory.trigger_source.ilike(pattern),
                 RunHistory.run_type.ilike(pattern),
-                cast(RunHistory.inputs, String).ilike(pattern),
-                cast(RunHistory.outputs, String).ilike(pattern),
+                json_text_ilike(RunHistory.inputs, search),
+                json_text_ilike(RunHistory.outputs, search),
             )
         )
     return union_all(exec_subq, run_subq).subquery()

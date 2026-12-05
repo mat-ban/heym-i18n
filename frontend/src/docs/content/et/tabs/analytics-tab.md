@@ -15,11 +15,13 @@
 
 ## Ajavahemik
 
-- **1h**, **3h**, **6h** – Viimane tund, 3 tundi või 6 tundi. Analüütikat peetakse tunnikaupa, nii et need arvestavad akna algustundi tervikuna: Viimane tund kell 15:20 katab aja alates 14:00 kuni praeguseni
+- **1h**, **3h**, **6h** – Viimane tund, 3 tundi või 6 tundi
 - **24h** – viimased 24 tundi
 - **7d** – viimased 7 päeva
 - **30d** – viimased 30 päeva
 - **Kõik** – kogu saadaolev ajalugu
+
+Analüütikat peetakse tunnikaupa, nii et iga aken arvestab algustundi tervikuna: Viimane tund kell 15:20 katab aja 14:00-st praeguseni ja 24h kell 15:20 katab eelmise päeva 15:00-st praeguseni.
 
 ## Workflow filter
 

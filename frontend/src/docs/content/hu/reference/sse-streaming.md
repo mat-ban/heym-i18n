@@ -89,7 +89,7 @@ data: {"type":"execution_complete","status":"success","outputs":{"LLM":{"text":"
 - az `anonymous`, `jwt` és `header_auth` workflow-k ugyanúgy viselkednek, mint a normál webhook endpoint
 - a válasz-gyorsítótárazás továbbra is érvényes, ha a `cache_ttl_seconds` konfigurálva van
 - a workflow rate limitek továbbra is érvényesek, ha a `rate_limit_requests` és a `rate_limit_window_seconds` konfigurálva vannak
-- a `test_run` megkerüli mind a gyorsítótárat, mind a rate limitinget, ugyanúgy, ahogy a `/execute` esetében is teszi
+- az editor saját tesztfuttatásai megkerülik mind a gyorsítótárat, mind a rate limitinget, ugyanúgy, ahogy a `/execute` esetében is teszik; bármely más hívótól érkező `test_run=true` normál hívásként fut
 
 ## Kapcsolódó
 

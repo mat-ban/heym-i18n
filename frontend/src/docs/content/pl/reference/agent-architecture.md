@@ -101,7 +101,7 @@ Umiejętności rozszerzają kontekst systemowy agenta i mogą dodawać narzędzi
 - **Struktura**: `AgentSkill` = `{ id, name, content, files?, timeoutSeconds? }`
 - **Zawartość**: Dołączana na początku instrukcji systemowej (łączona za pomocą `---`)
 - **Narzędzia Python**: Dla każdej umiejętności z plikami `.py` dodawane jest narzędzie `skill_{skill_name}`
-- **Wykonanie**: `skill_python_executor.py` uruchamia skrypty za pomocą `uv run python` w katalogu tymczasowym; argumenty jako JSON na standardowym wejściu, wynik jako JSON na standardowym wyjściu
+- **Wykonanie**: `skill_python_executor.py` uruchamia skill w sandboxie. Narzędzie przyjmuje `script` (jeden z własnych plików `.py` skilla; domyślnie `main.py`, `run.py` lub pierwszy z nich), `args` (argv, nigdy przez powłokę; `{output_dir}` to folder, którego pliki trafiają do Drive) oraz `input` (stdin). Wywołanie zawierające tylko `input` zachowuje dotychczasową formę: wejście lub argumenty jako JSON na stdin. Wynikiem jest stdout skryptu, odczytywany jako JSON, gdy jest to JSON
 
 Umiejętności można dodawać, przeciągając plik `.zip` lub `.md` na obszar Skills w konfiguracji [Węzła agenta](../nodes/agent-node.md).
 

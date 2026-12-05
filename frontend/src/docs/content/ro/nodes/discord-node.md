@@ -15,7 +15,7 @@ Nodul **Discord** trimite un mesaj către un canal Discord printr-un Incoming We
 | Parametru | Tip | Descriere |
 |-----------|------|-------------|
 | `credentialId` | UUID | Acreditarea `discord` care conține URL-ul incoming webhook |
-| `message` | expression | Textul mesajului de ieșire. Acceptă [expresii](../reference/expression-dsl.md). |
+| `message` | expression | Textul mesajului de ieșire. Acceptă [expresii](../reference/expression-dsl.md). Obligatoriu: un mesaj gol face nodul să eșueze. |
 | `username` | expression | Suprascriere opțională a numelui afișat pentru acest mesaj |
 | `avatarUrl` | expression | Suprascriere opțională a URL-ului avatarului pentru acest mesaj |
 

@@ -32,6 +32,7 @@ LLM이 호출할 도구를 결정해야 하거나 다단계 추론이 필요한 
 | `transport` | `sse` 또는 `streamable_http` |
 | `url` | MCP 서버의 전체 URL (예: `https://mcp.example.com/sse`). DSL 표현식을 지원합니다. |
 | `headers` | HTTP 헤더의 JSON 객체 (예: `{"Authorization": "Bearer ..."}`) |
+| OAuth Login | **Fetch tools** 옆의 **OAuth Login**은 URL이 구체적인 `http` 또는 `https` 주소일 때 로그인합니다. 자격 증명의 이름은 `{MCP name} - login`입니다. 표현식 URL은 로그인 전에 실제 주소로 확인되어야 합니다. |
 | `timeoutSeconds` | 연결당 타임아웃(초) (기본값: 30) |
 
 ### stdio

@@ -29,6 +29,11 @@ Umístění se rozhoduje podle uzlů workflow před spuštěním běhu. Běh zů
 | Trigger File Upload | Nahrání přistane na disku main |
 | Send Email | Firemní SMTP relaye obvykle povolují jednu zdrojovou adresu |
 | Uzly pluginů | Plugin je nainstalovaný na disku jedné instance |
+| Operace se soubory Slack | Stažené a odeslané soubory žijí v Heym Drive |
+| IMAP Trigger se zapnutým **Download attachments to Drive** | Přílohy se během běhu ukládají do Heym Drive |
+| Gmail Trigger se zapnutým **Download attachments to Drive** | Přílohy se během běhu ukládají do Heym Drive |
+| Outlook Trigger se zapnutým **Download attachments to Drive** | Přílohy se během běhu ukládají do Heym Drive |
+| Gmail Send nebo Outlook Send s nastaveným **Attachments** (nebo ponechaným agentovi) | Přílohy se čtou z Heym Drive na disku main |
 
 **Vše ostatní se distribuuje** — včetně uzlu Code, Playwright a Python nástrojů Agenta. Každá instance spouští stejný image s vlastním Docker socketem, takže sandbox není důvodem držet běh na main, a to jsou uzly s nejvyšší spotřebou CPU v produktu.
 

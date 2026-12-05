@@ -9,7 +9,7 @@ Nodul **BigQuery** execută interogări SQL și inserează rânduri în seturile
 | Intrări | 1 |
 | Ieșiri | 1 |
 | Acreditare | BigQuery (OAuth2) |
-| Ieșire | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.errors` |
+| Ieșire | `$nodeLabel.rows`, `$nodeLabel.totalRows`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.success` |
 
 ## Parametri
 
@@ -53,10 +53,15 @@ Token-urile se reîmprospătează automat în fundal — nu este necesară gesti
 | Operațiune | Câmp de ieșire | Tip | Descriere |
 |-----------|-------------|------|-------------|
 | `query` | `.rows` | array | Matrice de obiecte rând (nume coloană → valoare) |
-| `query` | `.total` | number | Numărul de rânduri returnate |
-| `query` | `.schema` | array | Câmpurile schemei tabelului |
+| `query` | `.totalRows` | number | Numărul de rânduri al întregului rezultat al interogării. Poate fi mai mare decât `.rows` când `bqMaxResults` limitează rândurile returnate. Folosiți `.rows.length()` pentru numărul de rânduri returnate. |
+| `query` | `.schema` | array | Câmpurile schemei tabelului (`name`, `type`) |
 | `insertRows` | `.insertedCount` | number | Numărul de rânduri inserate cu succes |
-| `insertRows` | `.errors` | array | Erori de inserare pe rând (gol la succes complet) |
+
+Toate operațiile returnează `success: true` în caz de succes.
+
+### Gestionarea erorilor
+
+Erorile de inserare BigQuery (cum ar fi `insertErrors` returnate de API-ul de streaming) fac ca execuția nodului să eșueze în loc să returneze o matrice de erori în ieșire. Când un nod eșuează, nodurile din aval conectate prin handle-ul de eroare al nodului primesc mesajul de eșec în `$nodeLabel.error`.
 
 ## Exemplu – Executarea unei interogări
 
@@ -74,7 +79,7 @@ Token-urile se reîmprospătează automat în fundal — nu este necesară gesti
 }
 ```
 
-Accesarea ieșirii: `$getUsers.rows` (matrice de obiecte rând), `$getUsers.rows[0].email`, `$getUsers.total`.
+Accesarea ieșirii: `$getUsers.rows` (matrice de obiecte rând), `$getUsers.rows[0].email`, `$getUsers.totalRows` (numărul total de rânduri ale interogării), `$getUsers.rows.length()` (numărul de rânduri returnate).
 
 ## Exemplu – Inserarea unui rând
 
@@ -97,6 +102,8 @@ Accesarea ieșirii: `$getUsers.rows` (matrice de obiecte rând), `$getUsers.rows
   }
 }
 ```
+
+Accesarea ieșirii: `$logEvent.insertedCount` (numărul de rânduri inserate), `$logEvent.success`.
 
 ## Resurse conexe
 

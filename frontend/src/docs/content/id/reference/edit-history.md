@@ -44,7 +44,7 @@ Untuk memulihkan versi sebelumnya:
 3. Konfirmasi tindakan tersebut
 4. Workflow saat ini digantikan dengan versi yang dipilih; halaman akan dimuat ulang
 
-Mengembalikan akan membuat keadaan "saat ini" yang baru—Anda dapat mengembalikan lagi jika diperlukan.
+Mengembalikan adalah penyimpanan: keadaan yang digantikannya disimpan sebagai versi terbaru, sehingga Anda dapat mengembalikan ke keadaan itu untuk membatalkan pengembalian. Trigger disinkronkan ulang seperti pada setiap penyimpanan.
 
 ## Hapus Riwayat
 

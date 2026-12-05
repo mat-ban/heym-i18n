@@ -18,6 +18,7 @@ Credentials menyimpan API key dan secret yang digunakan oleh Node Workflow. Anda
 | [Codex](../nodes/codex-node.md) | OpenAI Codex + GitHub | Sign-in langganan ChatGPT (OAuth) atau access token Codex untuk runner, plus GitHub PAT untuk operasi repositori |
 | [OpenCode Go](../nodes/opencode-go-node.md) | OpenCode Go + GitHub | API key gateway OpenCode Go (base URL opsional) untuk runner, plus GitHub PAT untuk operasi repositori |
 | [Agent](../nodes/agent-node.md), [HTTP](../nodes/http-node.md), [GitHub](../nodes/github-node.md) | GitHub | GitHub personal access token (PAT) untuk panggilan GitHub API, operasi Node GitHub, dan integrasi MCP |
+| [Agent](../nodes/agent-node.md), [MCP Call](../nodes/mcp-call-node.md) | MCP OAuth Login | Dibuat oleh **OAuth Login** untuk satu server MCP jarak jauh. Dinamai `{agent} - {mcp}` pada agent, atau `{mcp} - login` pada MCP Call. Tidak dibuat secara manual, dibagikan seperti credential lain, dan tidak tersedia sebagai `$credentials`. |
 | [Jira](../nodes/jira-node.md) | Jira | Email/API token Cloud, username/password Data Center atau personal access token, base URL situs Jira, mode deployment, dan versi REST API opsional |
 | [Linear](../nodes/linear-node.md) | Linear | Personal API key atau OAuth2 untuk tim, proyek, issue, dan komentar |
 | [HTTP](../nodes/http-node.md) | Bearer, Header | Auth untuk permintaan |
@@ -27,12 +28,15 @@ Credentials menyimpan API key dan secret yang digunakan oleh Node Workflow. Anda
 | [RAG](../nodes/rag-node.md) | RAG: Qdrant + OpenAI, RAG: Psql + OpenAI, RAG: Custom Embeddings | Koneksi vector store (Qdrant eksternal, atau Postgres milik Heym sendiri via pgvector), dengan OpenAI atau endpoint embedding apa pun yang kompatibel dengan OpenAI |
 | [Slack](../nodes/slack-node.md) | Slack | Webhook atau API token |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | IMAP | Koneksi mailbox masuk |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md) | Gmail (OAuth2) | Client ID + Client Secret + persetujuan OAuth2 |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md), [Outlook Send](../nodes/outlook-send-node.md) | Outlook Mail (OAuth2) | ID aplikasi (klien) + Client Secret + Tenant + persetujuan OAuth2 (`Mail.Send` untuk pengiriman), atau [login Exchange Server](./integrations.md#exchange-server-on-premises): email, `DOMAIN\user`, dan kata sandi |
 | [Send Email](../nodes/send-email-node.md) | SMTP | Server email |
 | [Redis](../nodes/redis-node.md) | Redis | Koneksi |
 | [Grist](../nodes/grist-node.md) | Grist | API key + URL server |
 | [Google Sheets](../nodes/google-sheets-node.md) | Google Sheets (OAuth2) | Client ID + Client Secret + persetujuan OAuth2 |
 | [Google Drive](../nodes/google-drive-node.md) | Google Drive (OAuth2) | Client ID + Client Secret + persetujuan OAuth2 |
 | [Google Meet](../nodes/google-meet-node.md) | `google_meet` | OAuth2 (`client_id`, `client_secret`) |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Outlook Calendar (OAuth2) | Login Exchange Server (email, `DOMAIN\user`, kata sandi), atau ID aplikasi (klien) + Client Secret + Tenant + persetujuan OAuth2 |
 | [BigQuery](../nodes/bigquery-node.md) | BigQuery (OAuth2) | Client ID + Client Secret + persetujuan OAuth2 |
 | [Supabase](../nodes/supabase-node.md) | Supabase | URL proyek + API key (+ skema default opsional) |
 | [ClickHouse](../nodes/clickhouse-node.md) | ClickHouse | Host + port + username/password + database (+ secure) |

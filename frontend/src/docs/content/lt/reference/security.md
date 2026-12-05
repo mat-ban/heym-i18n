@@ -40,6 +40,10 @@ Kai `REDIS_URL` yra sukonfigūruotas, greičio ribojimai dalijami tarp visų gal
 
 Visi API raktai, webhook URL ir bearer žetonai, saugomi [Kredencialų](../tabs/credentials-tab.md) skydelyje, yra šifruojami ramybėje naudojant AES-256 (Fernet) prieš juos įrašant į duomenų bazę. Raktas gaunamas iš `ENCRYPTION_KEY` aplinkos kintamojo. `run.sh` ir `deploy.sh` skriptai automatiškai sugeneruoja stiprų vertę, kai ji yra tuščia; programa atsisako startuoti, jei `ENCRYPTION_KEY` yra tuščias arba paliktas žinomam rezerviniam raktui.
 
+## Vykdymo istorijos šifravimas
+
+Workflow savininkas gali įjungti **Encrypt run history**, kad naujų vykdymų įvestys, išvestys ir mazgų rezultatai būtų saugomi su AES-256-GCM pagal savininko raktą. Rakto paslaptis įvyniojama su `ENCRYPTION_KEY`, niekada nepalieka serverio ir iš naujo užšifruojama [rauktų rotacija](#rotating-the-key). Užšifruoto vykdymo peržiūrai reikia aiškaus, audituoto atrakinimo. Žr. [Run History Encryption](./run-history-encryption.md).
+
 ## MCP API raktas
 
 MCP API raktas naudojamas autentifikuoti išorinius MCP klientus, jungiančius prie `/api/mcp/sse` endpointo. Kai SSE ryšys yra užmegztas, išduodamas trumpalaikis (1 valandos) sesijos žetonas, kuris įterpiamas į pranešimo endpointo URL vietoj tikro API rakto, taip užkertant kelią rakto pasirodymui serverio prieigos žurnaluose. Daugiau informacijos žr. [MCP Tab](../tabs/mcp-tab.md).
@@ -116,6 +120,7 @@ Smėlio dėžės ribos yra konstantos, o ne aplinkos kintamosios — 512 MB atmi
 - [Kodo mazgas](../nodes/code-node.md) – Sandboxed Python vykdymas su savo priklausomybėmis
 - [Agentų mazgas](../nodes/agent-node.md) – Pasirinktiniai Python įrankiai, kurie veikia sandbox aplinkoje
 - [Vykdymo tokenai](./execution-tokens.md) – Apriboti JWT, skirti Workflow iškvietimui iš išorinių sistemų
+- [Run History Encryption](./run-history-encryption.md): Užšifruota vykdymo istorija su audituotu atrakinimu
 - [Apsaugos priemonės](./guardrails.md) – Blokuoti nesaugų turinį LLM ir Agentų mazguose
 - [Nustatymai](./user-settings.md) – Pakeiskite savo slaptažodį
 - [Kredencialų skirtukas](../tabs/credentials-tab.md) – Tvarkykite API raktus

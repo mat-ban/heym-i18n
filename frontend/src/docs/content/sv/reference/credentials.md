@@ -18,6 +18,7 @@ Credentials lagrar API-nycklar och hemligheter som används av workflow-noder. D
 | [Codex](../nodes/codex-node.md) | OpenAI Codex + GitHub | ChatGPT-prenumerationsinloggning (OAuth) eller en Codex access token för runner, plus en GitHub PAT för repository-operationer |
 | [OpenCode Go](../nodes/opencode-go-node.md) | OpenCode Go + GitHub | En OpenCode Go gateway API-nyckel (valfri bas-URL) för runner, plus en GitHub PAT för repository-operationer |
 | [Agent](../nodes/agent-node.md), [HTTP](../nodes/http-node.md), [GitHub](../nodes/github-node.md) | GitHub | GitHub personal access token (PAT) för GitHub API-anrop, GitHub-nodoperationer och MCP-integrationer |
+| [Agent](../nodes/agent-node.md), [MCP Call](../nodes/mcp-call-node.md) | MCP OAuth Login | Skapas av **OAuth Login** för en enda fjärr-MCP-server. Namnges `{agent} - {mcp}` på en agent, eller `{mcp} - login` på MCP Call. Skapas inte manuellt, delas som alla andra credentials och är inte tillgänglig som `$credentials`. |
 | [Jira](../nodes/jira-node.md) | Jira | Cloud e-post/API-token, Data Center användarnamn/lösenord eller personlig åtkomsttoken, Jira site bas-URL, distributionsläge och valfri REST API-version |
 | [Linear](../nodes/linear-node.md) | Linear | Personlig API-nyckel eller OAuth2 för teams, projekt, ärenden och kommentarer |
 | [HTTP](../nodes/http-node.md) | Bearer, Header | Autentisering för förfrågningar |
@@ -27,12 +28,15 @@ Credentials lagrar API-nycklar och hemligheter som används av workflow-noder. D
 | [RAG](../nodes/rag-node.md) | RAG: Qdrant + OpenAI, RAG: Psql + OpenAI, RAG: Custom Embeddings | Vektorlageranslutning (extern Qdrant, eller Heyms egen Postgres via pgvector), med OpenAI eller valfri OpenAI-kompatibel embedding-endpoint |
 | [Slack](../nodes/slack-node.md) | Slack | Webhook eller API-token |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | IMAP | Anslutning för inkommande brevlåda |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md) | Gmail (OAuth2) | Client ID + Client Secret + OAuth2-samtycke |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md), [Outlook Send](../nodes/outlook-send-node.md) | Outlook Mail (OAuth2) | Program-ID (klient) + Client Secret + Tenant + OAuth2-samtycke (`Mail.Send` för att skicka), eller en [Exchange Server-inloggning](./integrations.md#exchange-server-on-premises): e-post, `DOMAIN\user` och lösenord |
 | [Send Email](../nodes/send-email-node.md) | SMTP | E-postserver |
 | [Redis](../nodes/redis-node.md) | Redis | Anslutning |
 | [Grist](../nodes/grist-node.md) | Grist | API-nyckel + server-URL |
 | [Google Sheets](../nodes/google-sheets-node.md) | Google Sheets (OAuth2) | Client ID + Client Secret + OAuth2-samtycke |
 | [Google Drive](../nodes/google-drive-node.md) | Google Drive (OAuth2) | Client ID + Client Secret + OAuth2-samtycke |
 | [Google Meet](../nodes/google-meet-node.md) | `google_meet` | OAuth2 (`client_id`, `client_secret`) |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Outlook Calendar (OAuth2) | Exchange Server-inloggning (e-post, `DOMAIN\user`, lösenord), eller Program-ID (klient) + Client Secret + Tenant + OAuth2-samtycke |
 | [BigQuery](../nodes/bigquery-node.md) | BigQuery (OAuth2) | Client ID + Client Secret + OAuth2-samtycke |
 | [Supabase](../nodes/supabase-node.md) | Supabase | Projekt-URL + API-nyckel (+ valfritt standardschema) |
 | [ClickHouse](../nodes/clickhouse-node.md) | ClickHouse | Host + port + användarnamn/lösenord + databas (+ secure) |

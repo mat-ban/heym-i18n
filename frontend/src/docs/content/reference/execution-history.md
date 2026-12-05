@@ -15,6 +15,13 @@ Each execution stores:
 | **Node results** | Per-node outputs, status, and execution time |
 | **Status** | `success`, `error`, `pending`, `skipped`, or `failed` (see [Crash Recovery](#crash-recovery)) |
 | **trigger_source** | How the run was triggered (see [Triggers](./triggers.md)) |
+| **Started by** | The signed-in user who started the run, shown as an avatar and name in the run list (see [Who started a run](#who-started-a-run)) |
+
+## Who started a run
+
+Both history dialogs show the user's **avatar and name** (their Gravatar, or their initial) next to the trigger tag of a run that a signed-in user started: from the editor, through the API with a session, API key or [execution token](./execution-tokens.md), from [MCP](../tabs/mcp-tab.md) tools, from a [Board](../tabs/board-tab.md) card, or from Chat. Runs started by a trigger with no user (a schedule, a webhook without a session, Slack, Telegram and other messaging triggers) show only their tag. Chat and assistant runs in All History show your own name.
+
+Nothing is backfilled: runs recorded before this was added show no name. Deleting a user removes the name from their runs and keeps the runs.
 
 ## Accessing History
 
@@ -52,6 +59,14 @@ Click the **History** button (clock icon) to open the dialog.
 Opening a workflow at `/workflows/{workflowId}/{executionId}` automatically brings that execution onto the canvas — the same as selecting the run and choosing **Bring to Canvas**. This makes a specific past run shareable as a URL. If the execution can't be found (wrong or deleted id), the editor falls back to loading the plain workflow.
 
 Ctrl/Cmd+click a run in either history list to open that deep link in a new browser tab. The current tab and the open dialog stay as they are. Chat and assistant runs have no workflow, so the shortcut only selects them, like a plain click.
+
+### Canvas Re-run bar
+
+After **Bring to Canvas** (or opening an execution deep link), a dismissible action bar appears at the **bottom-center** of the canvas with two quick actions:
+
+- **Re-run** (orange) – Re-executes the workflow using the inputs from the brought history run.
+- **Re-run with Data** – Runs the workflow with the brought run's recorded node outputs **ephemerally pinned for that run only** (without modifying saved pins on the workflow or adding Edit History entries). Nodes you edited after bringing the run execute fresh so your changes are tested against pinned upstream data.
+  - When the brought run includes failed nodes (`error`), clicking **Re-run with Data** opens a menu so you can choose **Re-run failed nodes** (pin successful outputs and re-execute failed nodes) or **Don't re-run failed nodes** (pin all recorded outputs).
 
 ### Use cases
 
@@ -156,6 +171,20 @@ This is especially useful for portal runs and long-lived workflows that may wait
 
 Use **Copy** next to Inputs or Outputs to copy the JSON to the clipboard.
 
+## Encrypted runs
+
+When a workflow has **Encrypt run history** on, its runs show a lock icon and open as **Encrypted run** without inputs, outputs or node results. Click **Unlock** and confirm to decrypt the run on the server; the unlock is written to the audit log. A locked run cannot be brought to the canvas, and **Open live** on a running one asks for the same confirmation. See [Run History Encryption](./run-history-encryption.md).
+
+## Delete a run
+
+Hover a run in either list and click the trash icon that appears to delete that run only. A confirmation asks first, and deleting cannot be undone.
+
+- Only the workflow owner can delete a workflow run, as with **Clear history**. Runs of a workflow shared with you show no trash icon.
+- In All History you can also delete your own chat and assistant runs.
+- An [encrypted run](./run-history-encryption.md) can be deleted without unlocking it.
+- Sub-workflow runs of that run are entries in their own workflows' histories and stay.
+- Each deletion is written to the [audit log](./audit.md) as `workflow.history_delete`, and a refused attempt as `outcome=denied`.
+
 ## Clear History
 
 - **Per-workflow**: In the Editor history dialog, click **Clear history** to remove runs for the current workflow.
@@ -176,6 +205,7 @@ The canvas and dashboard history dialogs keep their run controls on one row and 
 - [Operations Runbook (L1): Queue backlog](./operations-runbook.md#queue-backlog-or-apparently-stuck-runs) - Distinguish queued, held, interrupted, and recovered executions before replay
 - [Triggers](./triggers.md) – How workflows are started; history records `trigger_source` (including `board` for runs started by [Board](../tabs/board-tab.md) card moves and follow-ups)
 - [Human-in-the-Loop](./human-in-the-loop.md) – Pending review URLs and resume behavior
+- [Run History Encryption](./run-history-encryption.md): Encrypt a workflow's runs and unlock them with an audit trail
 - [Edit History](./edit-history.md) – Version control for workflow saves (revert, diff)
 - [Quick Start](../getting-started/quick-start.md) – Build and run your first workflow
 - [Workflows Tab](../tabs/workflows-tab.md) – Create and manage workflows

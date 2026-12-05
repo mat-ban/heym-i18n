@@ -32,6 +32,7 @@ Noden forbindes til en enkelt MCP-server. Vælg en transporttype og udfyld de ti
 | `transport` | `sse` eller `streamable_http` |
 | `url` | Fuld URL til MCP-serveren (f.eks. `https://mcp.example.com/sse`). Understøtter DSL-udtryk. |
 | `headers` | JSON-objekt med HTTP-headers (f.eks. `{"Authorization": "Bearer ..."}`) |
+| OAuth Login | **OAuth Login** ved siden af **Fetch tools** logger dig ind, når URL'en er en konkret `http`- eller `https`-adresse. Legitimationsoplysningen hedder `{MCP name} - login`. En udtryks-URL skal opløses til en rigtig adresse før login. |
 | `timeoutSeconds` | Timeout pr. forbindelse i sekunder (standard: 30) |
 
 ### stdio

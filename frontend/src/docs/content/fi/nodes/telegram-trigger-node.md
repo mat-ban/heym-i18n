@@ -8,7 +8,7 @@
 |----------|-------|
 | Syötteet | 0 |
 | Tulosteet | 1 |
-| Tulos | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Tulos | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Parametrit
 
@@ -63,8 +63,6 @@ Kun solmu on aktivoitunut, alaspäin suuntautuvat solmut voivat käyttää seura
 | `$nodeLabel.message.from.id` | Telegram-käyttäjän ID |
 | `$nodeLabel.callback_query` | Takaisinkutsun payload, kun päivitys tuli inline-näppäimistöstä |
 | `$nodeLabel.headers` | Siivotut webhook-otsikot |
-| `$nodeLabel.triggered_by` | Käynnistyslähteen tunniste (`"telegram"`) |
-| `$nodeLabel.trigger_node_id` | Canvas-solmun ID, joka vastaanotti Telegram-päivityksen |
 | `$nodeLabel.triggered_at` | ISO-aikaleima tälle workflown suoritukselle |
 
 ## Esimerkkiworkflow
@@ -76,7 +74,7 @@ telegramTrigger → llm → telegram
 ```
 
 - **Telegram Trigger** -tunniste: `telegramEvent`
-- **LLM** -käyttäjäviesti: `"Vastaa lyhyesti tähän käyttäjäviestiin: $telegramEvent.message.text"`
+- **LLM** -käyttäjäviesti: `"Reply briefly to this user message: $telegramEvent.message.text"`
 - **Telegram** -chatId: `$telegramEvent.message.chat.id`
 
 ## Turvallisuus

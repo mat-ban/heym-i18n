@@ -65,11 +65,15 @@ Godkendelse er grunden til at blokken er ejer-specifik: `Anonymous` lader uauten
 
 **Ved fejl, kør workflow** (`error_workflow_id`) i workflow-niveauets **Egenskaber**-panel er ejer-specifik af samme grund: [fejl-workflowet](./features.md#error-workflow) kører med den fejlende kørsels legitimationsoplysninger og globale variable, som er ejerens for triggerede og anonyme kørsler. Samarbejdspartnere ser indstillingen skrivebeskyttet, og tilføjelse, udskiftning eller rydning som ikke-ejer afvises med `403`.
 
+De øvrige kørselsindstillinger i panelet er også kun for ejeren, fordi de former hver produktionskørsel og ejerens analyser: **Time saved per run** (`minutes_saved_per_run`), **Workflow timeout** (`workflow_timeout_seconds`), **Concurrency limit** (`concurrency_limit`, `concurrency_max_queue`, `concurrency_max_wait_seconds`), **Encrypt run history** og **Auto-recover runs** (`auto_recover_runs`). Bidragydere ser dem skrivebeskyttet, og API'et afviser en ikke-ejers ændring med `403`, uanset hvilken klient der sender den. En anmodning, der gentager de gemte værdier, gemmes stadig.
+
 Redigering af canvas, navn og beskrivelse er upåvirket.
 
 ### Eksekveringstokens
 
 En samarbejdspartner kan generere et eksekveringstoken for et workflow der er delt med dem. Kørslen tilskrives **den der genererede token**, så den bruger den brugers legitimationsoplysninger og globale variable, ikke ejerens. Kun et virkeligt anonymt kald – `auth_type: anonymous` uden kaldende bruger – kører i ejerens kontekst.
+
+[Heym-noden](../nodes/heym-node.md#access-scope) følger samme regel. Når en bidragyder kører workflowet, læser den de workflows og den kørselshistorik, som denne bidragyder kan nå. En Cron- eller anden udløst kørsel har ingen kalder, så den læser med ejerens rækkevidde, og en **Write**-bidragyder kan tilføje en sådan trigger. Del **Read** med personer, der ikke bør nå det, du kan nå.
 
 ## Planlagt til sletning
 

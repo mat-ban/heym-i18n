@@ -30,8 +30,7 @@ Een widget is een enkele grafiek op het raster. Ondersteunde grafiektypen:
 - **Entity relationships (DB)** (tabellen, velden, PK/FK-sleutels en verbindingen)
 - **Bar gauge** (één horizontale gauge per rij met een rood→groen verloop en een waarde, bijvoorbeeld vrije schijfruimte)
 - **Text** (een markdown-bericht, bijvoorbeeld een statusnotitie zoals "Laatste uitvoering om 19:47"; ondersteunt [interactieve selectievakjes](../nodes/chart-output-node.md#interactive-task-lists) wanneer de markdown statisch is, en [expliciete genummerde lijsten](../nodes/chart-output-node.md#numbered-lists) voor aangepaste of aflopende nummering)
-- **HTML** (your own HTML, CSS and JavaScript, filled in like the [HTML output mapper](../nodes/html-output-mapper-node.md) node. It runs in a sandboxed frame without network access or your Heym session; see [HTML widgets](#html-widgets))
-
+- **HTML** (uw eigen HTML, CSS en JavaScript in een sandboxed frame. Gebruik de [Action-uitvoer](../nodes/chart-output-node.md#action-output) om een knopklik en JSON-gegevens naar de workflow te sturen en de kaart met het resultaat bij te werken.)
 - **HITL** (uw openstaande menselijke beoordelingen. De kop toont `1/n pending`. De workflownaam opent die uitvoering op het canvas. **Approve**, **Request changes** en **Reject** lossen deze op. Het geschiedenis-pictogram naast de widgettitel opent die uitvoering in het geschiedenisdialoogvenster op deze pagina. De widget gebruikt geen bovenliggende rijen en elke persoon ziet zijn eigen wachtrij. Het kan in plaats daarvan de beoordelingen van één Workflow tonen, voor iedereen die die Workflow kan openen; zie [HITL-widgets](#hitl-widgets))
 
 Naast grafieken voert een **Run a workflow**-widget een van uw workflows rechtstreeks vanaf het dashboard uit: op een gesleept bestand, met de invoervelden ervan, of met een knop Run; zie [Run-widgets](#run-widgets).
@@ -77,6 +76,7 @@ Op het detaildashboard leest elke widget-workflow de waarde als `$page.record` (
 - **Recordformaat.** Het record komt uit de URL, dus het detaildashboard bepaalt wat het accepteert. In de instellingen ervan is **Detail page records** een van de volgende: ID's (letters, cijfers, `-`, `_` en `.`, tot 128 tekens; de standaardwaarde), getallen, UUID's of e-mailadressen. Elke andere waarde wordt geweigerd voordat een widget wordt uitgevoerd, en de widgets tonen "This page does not accept that record".
 - **Nog steeds uitgevoerd als de eigenaar.** Ook op een detailpagina worden widgets uitgevoerd als de eigenaar van het dashboard. Bouwers moeten `$page.record` alleen doorgeven waar een node het escapet, nooit rechtstreeks in querytekst.
 - **Caching.** Elke widget cachet zijn grafiek per record, gedurende dezelfde time-to-live als de widget, en bewaart de 50 meest recent gebruikte records.
+- **Checklists.** Het aanvinken van een selectievakje in een tekstwidget op een detailpagina wordt alleen voor dat record opgeslagen; andere records en het dashboard zonder record behouden de hunne (zie [Interactieve takenlijsten](../nodes/chart-output-node.md#interactive-task-lists)).
 
 ## Run-widgets
 

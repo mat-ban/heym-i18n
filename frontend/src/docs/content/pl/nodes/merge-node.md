@@ -35,7 +35,7 @@ Węzeł **Scalanie** oczekuje na wiele równoległych wejść i łączy je w jed
 }
 ```
 
-Należy podłączyć wiele gałęzi do węzła scalania. Węzeł oczekuje na wszystkie wejścia przed wygenerowaniem wyjścia.
+Należy podłączyć wiele gałęzi do węzła scalania. Węzeł oczekuje na wszystkie wejścia przed wygenerowaniem wyjścia. Gdy Condition lub Switch pomija gałąź za niektórymi wejściami, węzeł Merge uruchamia się z wejściami, które dotrą, a pominięte są nieobecne w `merged`. Gdy pominięte zostaną wszystkie wejścia, Merge i kolejne węzły również zostaną pominięte.
 
 ## Powiązane
 

@@ -8,7 +8,7 @@
 |----------|-------|
 | 输入 | 1 |
 | 输出 | 1 |
-| 输出 | `$nodeLabel.status`、`$nodeLabel.message_id`、`$nodeLabel.body`（接收） |
+| 输出 | `$nodeLabel.status`、`$nodeLabel.message_id`（发送）；`$nodeLabel.body`、`$nodeLabel.headers`、`$nodeLabel.message_id`、`$nodeLabel.routing_key`、`$nodeLabel.exchange`、`$nodeLabel.timestamp`（接收） |
 
 ## 参数
 
@@ -40,9 +40,31 @@
 
 ### 接收
 
-Trigger 模式：当消息到达时工作流启动。作为 Trigger 使用时无需传入边。
+触发模式：当消息从配置的队列到达时，workflow 启动。用作触发器时无需传入边。
 
-**输出：** `$nodeLabel.body`（消息 Payload）、`$nodeLabel.message_id`、`$nodeLabel.queue`
+**输出字段：**
+- `$nodeLabel.body`：消息 payload（解析后的 JSON 值，如果 JSON 无效则为原始文本）
+- `$nodeLabel.headers`：消息请求头字典（值经过规范化以兼容 JSON）
+- `$nodeLabel.message_id`：消息 ID 字符串或 `null`
+- `$nodeLabel.routing_key`：Routing key 字符串
+- `$nodeLabel.exchange`：Exchange 名称字符串
+- `$nodeLabel.timestamp`：消息时间戳，格式为 ISO 8601 字符串或 `null`
+
+#### 请求头规范化
+
+RabbitMQ 请求头在消息投递过程中会进行规范化，以确保完全兼容 JSON：
+- **datetime / date**：转换为 ISO 8601 字符串
+- **bytes / bytearray**：解码为 UTF-8 文本，无效的字节序列会被替换
+- **Decimal**：转换为字符串，以保留精确的数值精度，避免浮点舍入
+- **嵌套容器**：字典、数组和列表会递归转换
+
+#### 重试与死信处理
+
+当消息从 RabbitMQ 死信交换机（DLX）路由时，RabbitMQ 会在请求头中附加一个 `x-death` 数组。下游节点（例如 Condition 节点）可以使用表达式检查重试次数或路由元数据（其中 `trigger` 是接收节点的标签）：
+
+```javascript
+$trigger.headers["x-death"][0].count > 3
+```
 
 ## 示例 – 发送
 
@@ -55,6 +77,20 @@ Trigger 模式：当消息到达时工作流启动。作为 Trigger 使用时无
     "rabbitmqOperation": "send",
     "rabbitmqQueueName": "tasks",
     "rabbitmqMessageBody": "$userInput.body"
+  }
+}
+```
+
+## 示例 – 接收
+
+```json
+{
+  "type": "rabbitmq",
+  "data": {
+    "label": "incomingTask",
+    "credentialId": "rabbitmq-credential-uuid",
+    "rabbitmqOperation": "receive",
+    "rabbitmqQueueName": "tasks"
   }
 }
 ```

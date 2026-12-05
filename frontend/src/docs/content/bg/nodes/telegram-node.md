@@ -16,7 +16,7 @@
 |-----------|------|-------------|
 | `credentialId` | UUID | `telegram` удостоверение, съдържащо bot token |
 | `chatId` | expression | ID на целевия Chat, група или канал |
-| `message` | expression | Текст на изходящото съобщение. Поддържа [expressions](../reference/expression-dsl.md). |
+| `message` | expression | Текст на изходящото съобщение. Поддържа [expressions](../reference/expression-dsl.md). Задължително: празно съобщение води до грешка във възела. |
 
 ## Настройка
 
@@ -44,7 +44,7 @@
 
 | Expression | Описание |
 |------------|-------------|
-| `$nodeLabel.status` | `"sent"` при успех |
+| `$nodeLabel.status` | HTTP код на състоянието на отговора на Telegram (`200` при успех) |
 | `$nodeLabel.ok` | Флаг за успех на Telegram API |
 | `$nodeLabel.result` | Суров обект с резултат от `sendMessage` от Telegram |
 | `$nodeLabel.result.message_id` | ID на съобщението в Telegram |

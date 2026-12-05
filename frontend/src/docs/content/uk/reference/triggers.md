@@ -13,6 +13,8 @@ Workflow запускаються **trigger nodes** або **entry points**. К�
 | [Telegram Trigger](../nodes/telegram-trigger-node.md) | Запускається, коли Telegram надсилає оновлення bot webhook на webhook URL, специфічний для node. |
 | [Discord Trigger](../nodes/discord-trigger-node.md) | Запускається, коли Discord надсилає webhook Interactions API на endpoint, специфічний для node. |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | Опитує поштову скриньку IMAP і запускається один раз для кожного нововиявленого листа. With **Download attachments to Drive** on, it downloads each attachment to Heym Drive and outputs `attachments` and `file_ids`. |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md) | Опитує поштову скриньку, вкладку або мітку Gmail через Gmail API і запускається один раз для кожного нового листа. |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md) | Опитує поштову скриньку Outlook або Microsoft 365, Зосереджені вхідні або теку через Microsoft Graph і запускається один раз для кожного нового або позначеного листа. |
 | [Heym Trigger](../nodes/heym-trigger-node.md) | Запускається, коли Heym публікує подію платформи. Події в одному вікні dispatch надходять разом як масив. |
 | [WebSocket Trigger](../nodes/websocket-trigger-node.md) | Відкриває вихідне клієнтське з'єднання до зовнішнього socket і запускається на вибраних подіях socket. |
 | [File Upload Trigger](../nodes/file-upload-trigger-node.md) | Створює одноразовий upload URL і запускається, коли викликач надсилає великий multipart-файл. |
@@ -26,9 +28,11 @@ Workflow запускаються **trigger nodes** або **entry points**. К�
 | **Webhook/API** | `POST /api/workflows/{id}/execute` | `anonymous` / `jwt` / `header_auth` |
 | **MCP** | `POST /api/mcp/tools/call`, `/message`, `/sse` | заголовок `X-MCP-Key` або `Authorization: Bearer` (лише headers) |
 | **Portal** | `POST /api/portal/{slug}/execute` | Portal session token |
-| **Board** | [Board](../tabs/board-tab.md) переміщення картки / follow-up run у стовпець із workflow chain (`trigger_source="board"`) | JWT (власник board) |
+| **Board** | [Board](../tabs/board-tab.md) переміщення картки / follow-up run у стовпець із workflow chain (`trigger_source="board"`) | JWT (виконується як користувач, який перемістив, запустив або відповів на картку) |
 | **Cron** | Планувальник Cron (запускається кожні 60 с, обчислює cron expressions) | N/A |
 | **IMAP** | Менеджер IMAP trigger (leader worker, інтервал опитування для кожного node) | IMAP username/password |
+| **Gmail** | Менеджер тригерів Gmail (leader worker, інтервал опитування для кожного вузла) | Облікові дані OAuth2 Gmail |
+| **Outlook** | Менеджер тригерів Outlook (leader worker, інтервал опитування для кожного вузла) | Облікові дані OAuth2 Outlook Mail |
 | **WebSocket** | Менеджер вихідних WebSocket trigger (leader worker, постійні клієнтські з'єднання) | Опціональні headers для кожного node |
 | **File Upload** | `POST /api/file-intake/u/{token}` після створення слота | Одноразовий capability token |
 | **RabbitMQ** | Споживач RabbitMQ (leader worker) | N/A |
@@ -60,7 +64,15 @@ Workflow з `mcp_enabled=true` відображаються як tools для к
 
 ### IMAP
 
-Менеджер IMAP trigger працює в leader worker і перевіряє активні `imapTrigger` nodes згідно з налаштованим `pollIntervalMinutes`. Кожен node зберігає курсор IMAP (`UIDVALIDITY` + останній побачений UID). Input містить `email`, `triggered_by: "imap"`, `trigger_node_id` та `triggered_at`.
+Менеджер IMAP trigger працює в leader worker і перевіряє активні `imapTrigger` nodes згідно з налаштованим `pollIntervalMinutes`. Кожен node зберігає курсор IMAP (`UIDVALIDITY` + останній побачений UID). Input містить `email`, `triggered_by: "imap"`, `trigger_node_id` та `triggered_at`. Курсор також записує, до якої поштової скриньки він належить; спрямування вузла на іншу скриньку встановлює нову базову лінію.
+
+### Gmail
+
+Менеджер тригерів Gmail працює в leader worker і перевіряє активні вузли `gmailTrigger` за їхнім налаштованим `pollIntervalMinutes`. Кожен вузол зберігає в базі даних курсор: id історії Gmail, до якого він прочитав, і обліковий запис, якому він належить. Кожен лист береться шляхом переміщення курсора перед початком його запуску, тому він виконується лише один раз у всіх worker-ах та інстансах. Вхідні дані містять `email` (з Gmail `id`, `threadId` і `labelIds`), `triggered_by: "gmail"`, `trigger_node_id` і `triggered_at`. Після початку запуску застосовується дія вузла після запуску (позначити як прочитане, архівувати, перемістити до Кошика). Якщо ввімкнено **Download attachments to Drive**, вузол тригера під час запуску повторно отримує лист за його Gmail id, тому ці запуски залишаються на [головній інстансі](./cluster.md).
+
+### Outlook
+
+Менеджер тригерів Outlook працює в leader worker і перевіряє активні вузли `outlookTrigger` за їхнім налаштованим `pollIntervalMinutes`. Microsoft Graph не має id історії для всієї поштової скриньки, тому кожен вузол зберігає в базі даних невеликий знімок: за замовчуванням час отримання, до якого він прочитав, плюс листи, побачені за останні 10 хвилин, а з **Flagged email only** — позначені листи скриньки. Кожен лист береться шляхом оновлення знімка перед початком його запуску, тому він виконується лише один раз у всіх worker-ах та інстансах; якщо запуск не може початися, знімок відновлюється, і наступне опитування пробує знову. Вхідні дані містять `email` (з Outlook `id`, `conversationId`, `folderId` і `flagged`), `triggered_by: "outlook"`, `trigger_node_id` і `triggered_at`. Після початку запуску застосовується дія вузла після запуску (позначити як прочитане, перемістити до Архіву, перемістити до Видалених елементів). Якщо ввімкнено **Download attachments to Drive**, вузол тригера під час запуску повторно отримує лист за його Outlook id, тому ці запуски залишаються на [головній інстансі](./cluster.md).
 
 ### Heym Platform Events
 
@@ -100,7 +112,7 @@ Workflow із [лімітом одночасності](./webhooks.md#concurrenc
 | SSE streaming, Quick Drawer, Portal chat | Потік залишається відкритим і надсилає події `queued` |
 | Portal without streaming | Запит очікує на результат |
 | MCP | Результат `queued` для опитування через `heym_execution_status` |
-| Cron, IMAP, Google Drive / Sheets, WebSocket, RabbitMQ, Slack, Discord, Telegram, Heym events, error workflows, Dashboard run widgets | Trigger очікує на результат так само довго, як і запуск на іншому [екземплярі](./cluster.md). Запуск виконується в будь-якому випадку і записується в історію |
+| Cron, IMAP, Gmail, Outlook, Google Drive / Sheets, WebSocket, RabbitMQ, Slack, Discord, Telegram, Heym events, error workflows, Dashboard run widgets | Trigger очікує на результат так само довго, як і запуск на іншому [екземплярі](./cluster.md). Запуск виконується в будь-якому випадку і записується в історію |
 
 Коли черга заповнена, запуск не починається, а історія записує його як `queue_full`. Тестові запуски редактора, виклики під-workflow (вузол [Execute](../nodes/execute-node.md) та інструменти workflow агента), [Evals](../tabs/evals-tab.md), тестові запуски в режимі chat build та відновлення після перегляду ніколи не ставляться в чергу. Запуски карток [Board](../tabs/board-tab.md), запуски [File Upload](../nodes/file-upload-trigger-node.md), запуски, ініційовані інструментом run-workflow асистента ШІ, та workflow сповіщень про попередження також запускаються без очікування слота.
 
@@ -115,6 +127,8 @@ Workflow із [лімітом одночасності](./webhooks.md#concurrenc
 | `"Quick Drawer"` | Запуск із панелі quick-drawer редактора, включно із запусками файлів, завантажених із її зони перетягування |
 | `"cron"` | Планувальник Cron |
 | `"imap"` | Менеджер IMAP trigger |
+| `"gmail"` | Менеджер тригерів Gmail |
+| `"outlook"` | Менеджер тригерів Outlook |
 | `"websocket"` | Менеджер вихідних WebSocket trigger |
 | `"file_upload"` | Endpoint завантаження File Upload Trigger (посилання, створені через HTTP, MCP або полотно) |
 | `"dashboard"` | Запуски віджетів панелі керування та завантаження з віджета перетягування файлів |
@@ -135,6 +149,8 @@ Workflow із [лімітом одночасності](./webhooks.md#concurrenc
 - **Telegram**: `update` + `message` + опціональний `callback_query` + очищені `headers` + `triggered_by: "telegram"` + `trigger_node_id` + `triggered_at`
 - **Discord**: `interaction` + `type` + `data` + очищені `headers` + `triggered_by: "Discord"` + `trigger_node_id` + `triggered_at`
 - **IMAP**: `email` + `triggered_by: "imap"` + `trigger_node_id` + `triggered_at`
+- **Gmail**: `email` (з `id`, `threadId` і `labelIds`) + `triggered_by: "gmail"` + `trigger_node_id` + `triggered_at`
+- **Outlook**: `email` (з `id`, `conversationId`, `folderId` і `flagged`) + `triggered_by: "outlook"` + `trigger_node_id` + `triggered_at`
 - **WebSocket**: `eventName` + `url` + `triggered_by: "websocket"` + `message` / `connection` / `close`
 - **File Upload**: `file` + `uploaded_at` + `triggered_by: "file_upload"`
 - **RabbitMQ**: `message_data` + `triggered_by: "rabbitmq"`
@@ -145,7 +161,7 @@ Workflow із [лімітом одночасності](./webhooks.md#concurrenc
 
 - [Webhooks](./webhooks.md) – Webhook TTL, cache, rate limit, auth
 - [Workflow Structure](./workflow-structure.md) – Вузли та ребра
-- [Node Types](./node-types.md) – [Input](../nodes/input-node.md), [Cron](../nodes/cron-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Heym Trigger](../nodes/heym-trigger-node.md), [WebSocket Trigger](../nodes/websocket-trigger-node.md), [File Upload Trigger](../nodes/file-upload-trigger-node.md), [RabbitMQ](../nodes/rabbitmq-node.md)
+- [Node Types](./node-types.md) – [Input](../nodes/input-node.md), [Cron](../nodes/cron-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Gmail Trigger](../nodes/gmail-trigger-node.md), [Outlook Trigger](../nodes/outlook-trigger-node.md), [Heym Trigger](../nodes/heym-trigger-node.md), [WebSocket Trigger](../nodes/websocket-trigger-node.md), [File Upload Trigger](../nodes/file-upload-trigger-node.md), [RabbitMQ](../nodes/rabbitmq-node.md)
 - [Discord Trigger](../nodes/discord-trigger-node.md) – Webhook trigger взаємодій Discord
 - [Quick Start](../getting-started/quick-start.md) – Створення workflow з Input
 - [Portal](./portal.md) – Portal trigger та чат UI

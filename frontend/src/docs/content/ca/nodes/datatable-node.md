@@ -18,9 +18,9 @@ El node **DataTable** llegeix, escriu i gestiona dades a les taules de dades de 
 | `dataTableOperation` | string | Operació: `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove`, `upsert` |
 | `dataTableRowId` | expression | UUID de la fila (per a getById, update, remove) |
 | `dataTableData` | JSON string | Valors de les columnes: `{"column_name": "value"}` |
-| `dataTableFilter` | JSON string | Filtre (find/upsert/count). `find` i `count` admeten operadors `{"age": {"$gt": 18}}`; `upsert` utilitza coincidència exacta `{"column_name": "value"}` |
+| `dataTableFilter` | JSON string | Filtre (find/upsert/count). `find` i `count` admeten operadors `{"age": {"$gt": 18}}`; `upsert` utilitza coincidència exacta `{"column_name": "value"}`. Les columnes booleanes fan servir els valors JSON sense cometes `true` i `false`. |
 | `dataTableSort` | string | Columna d'ordenació, prefix `-` per a ordre descendent |
-| `dataTableLimit` | number | Nombre màxim de files retornades (per defecte: 100) |
+| `dataTableLimit` | number | Nombre màxim de files retornades. Un node afegit des del canvas comença a `100`; buit o `0` retorna totes les files coincidents |
 
 ## Operacions
 
@@ -34,6 +34,8 @@ El node **DataTable** llegeix, escriu i gestiona dades a les taules de dades de 
 | `update` | dataTableId, dataTableRowId, dataTableData | Actualitza la fila (fusiona les dades) |
 | `remove` | dataTableId, dataTableRowId | Elimina una fila |
 | `upsert` | dataTableId, dataTableFilter, dataTableData | Actualitza si es troba una coincidència; en cas contrari, insereix |
+
+`insert`, i `upsert` quan insereix, omplenen els valors per defecte de les columnes de la taula per a les columnes que les dades ometen, com fa la pestanya DataTable. El node no rebutja una fila per una columna obligatòria absent, un valor d'un altre tipus o una columna desconeguda, de manera que un workflow que escriu, per exemple, la sortida d'un model en una columna numèrica continua executant-se. Les columnes úniques s'apliquen, i `update` i `upsert` només comproven els valors que canvien.
 
 ## Exemple - Trobar files
 
@@ -95,7 +97,7 @@ En un filtre `find` o `count`, un valor simple significa igualtat; un valor d'ob
 | `$contains` | Coincidència de subcadena sense distinció de majúscules i minúscules |
 | `$in` | El valor és dins de la matriu donada |
 
-Exemple que en combina diversos: `{"status": "active", "is_active": true, "age": {"$gte": 18}, "plan": {"$in": ["pro", "team"]}, "name": {"$contains": "jo"}}`. Els operadors desconeguts s'ignoren. Els filtres d'`upsert` encara utilitzen valors de coincidència exacta per trobar la fila a actualitzar.
+Exemple que en combina diversos: `{"status": "active", "is_active": true, "age": {"$gte": 18}, "plan": {"$in": ["pro", "team"]}, "name": {"$contains": "jo"}}`. Un valor `null` coincideix amb cel·les nul·les o absents, i `{"$ne": null}` coincideix amb les cel·les que contenen un valor. Una cel·la esborrada a la graella de Data Tables conté una cadena buida, amb la qual `null` no coincideix: feu servir `""` per a ella. En un filtre `upsert`, `{"email": null}` troba una fila el correu de la qual és null o absent i l'actualitza, en lloc d'inserir una fila nova. Els operadors desconeguts s'ignoren. Els filtres d'`upsert` encara utilitzen valors de coincidència exacta per trobar la fila a actualitzar. Les columnes booleanes fan servir els valors JSON sense cometes `true` i `false`.
 
 També podeu filtrar per les metadades de la fila — `id`, `table_id`, `created_at`, `updated_at`, `created_by`, `updated_by` — que s'emmagatzemen com a columnes reals en lloc de dins de les vostres dades. Per a dates, passeu un valor complet per a comparacions de rang (p. ex. `{"created_at": {"$gt": "2026-06-04"}}`) o utilitzeu `$contains` per a una coincidència de text parcial (p. ex. `{"created_at": {"$contains": "2026-06-04"}}`). Si una de les vostres columnes té el mateix nom que un camp de metadades, la columna de dades té prioritat.
 

@@ -30,8 +30,7 @@ Widget je jedan grafikon na mreži. Podržani tipovi grafikona:
 - **Entity relationships (DB)** (tablice, polja, PK/FK ključevi i veze)
 - **Bar gauge** (jedan horizontalni mjerač po redu s crvenom→zelenom gradijentom i vrijednošću, npr. slobodni prostor na disku)
 - **Text** (markdown poruka, npr. statusna napomena poput "Posljednje izvršavanje u 19:47"; podržava [interaktivne potvrdne okvire](../nodes/chart-output-node.md#interactive-task-lists) kada je markdown statičan, i [izričite numerirane popise](../nodes/chart-output-node.md#numbered-lists) za prilagođeno ili silazno numeriranje)
-- **HTML** (your own HTML, CSS and JavaScript, filled in like the [HTML output mapper](../nodes/html-output-mapper-node.md) node. It runs in a sandboxed frame without network access or your Heym session; see [HTML widgets](#html-widgets))
-
+- **HTML** (vlastiti HTML, CSS i JavaScript u sandbox okviru. Upotrijebite [Action izlaz](../nodes/chart-output-node.md#action-output) za slanje klika gumba i JSON podataka u workflow i ažuriranje kartice rezultatom.)
 - **HITL** (vaši neodgovoreni ljudski pregledi. Naslov prikazuje `1/n pending`. Ime workflow-a otvara tu izvedbu na platnu. **Odobri**, **Zatraži promjene** i **Odbij** rješavaju to. Ikona povijesti pored naslova widgeta otvara tu izvedbu u dijalogu povijesti na ovoj stranici. Widget ne koristi uzvodne redove, a svaka osoba vidi svoju vlastitu čekajuću listu. Umjesto toga može prikazati provjere jednog Workflowa, za svakoga tko može otvoriti taj Workflow; pogledajte [HITL widgeti](#hitl-widgeti))
 
 Osim grafikona, widget **Run a workflow** pokreće jedan od vaših workflowa s nadzorne ploče: na ispuštenoj datoteci, sa svojim poljima za unos ili pomoću gumba Run; pogledajte [Widgeti za pokretanje](#run-widgets).
@@ -77,6 +76,7 @@ Na nadzornoj ploči s pojedinostima svaki workflow widgeta čita vrijednost kao 
 - **Format zapisa.** Zapis dolazi iz URL-a, pa nadzorna ploča s pojedinostima odlučuje što prihvaća. U njezinim postavkama **Detail page records** je jedno od sljedećeg: ID-ovi (slova, znamenke, `-`, `_` i `.`, do 128 znakova; zadano), brojevi, UUID-ovi ili adrese e-pošte. Svaka druga vrijednost odbija se prije pokretanja widgeta, a widgeti prikazuju "This page does not accept that record".
 - **I dalje se izvršava kao vlasnik.** Widgeti se i na stranici s pojedinostima izvršavaju kao vlasnik nadzorne ploče. Graditelji bi trebali prosljeđivati `$page.record` samo tamo gdje ga čvor escapa, nikada izravno u tekst upita.
 - **Keširanje.** Svaki widget kešira svoj grafikon po zapisu, za isto vrijeme trajanja (TTL) kao i sam widget, te čuva 50 najčešće korištenih zapisa.
+- **Popisi za provjeru.** Označavanje potvrdnog okvira u tekstualnom widgetu na stranici pojedinosti sprema se samo za taj zapis; ostali zapisi i nadzorna ploča bez zapisa zadržavaju svoj (vidi [Interaktivni popisi zadataka](../nodes/chart-output-node.md#interactive-task-lists)).
 
 ## Widgeti za pokretanje
 

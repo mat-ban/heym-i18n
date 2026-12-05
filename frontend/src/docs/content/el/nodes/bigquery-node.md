@@ -9,7 +9,7 @@
 | Είσοδοι | 1 |
 | Έξοδοι | 1 |
 | Διαπιστευτήριο | BigQuery (OAuth2) |
-| Έξοδος | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.errors` |
+| Έξοδος | `$nodeLabel.rows`, `$nodeLabel.totalRows`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.success` |
 
 ## Παράμετροι
 
@@ -53,10 +53,15 @@
 | Λειτουργία | Πεδίο εξόδου | Τύπος | Περιγραφή |
 |-----------|-------------|------|-------------|
 | `query` | `.rows` | array | Πίνακας αντικειμένων γραμμής (όνομα στήλης → τιμή) |
-| `query` | `.total` | number | Αριθμός γραμμών που επιστράφηκαν |
-| `query` | `.schema` | array | Πεδία σχήματος πίνακα |
+| `query` | `.totalRows` | number | Πλήθος γραμμών ολόκληρου του αποτελέσματος του query. Μπορεί να είναι μεγαλύτερο από το `.rows` όταν το `bqMaxResults` περιορίζει τις γραμμές που επιστρέφονται. Χρησιμοποιήστε το `.rows.length()` για το πλήθος των γραμμών που επιστράφηκαν. |
+| `query` | `.schema` | array | Πεδία σχήματος του πίνακα (`name`, `type`) |
 | `insertRows` | `.insertedCount` | number | Αριθμός γραμμών που εισήχθησαν επιτυχώς |
-| `insertRows` | `.errors` | array | Σφάλματα εισαγωγής ανά γραμμή (κενό σε πλήρη επιτυχία) |
+
+Όλες οι λειτουργίες επιστρέφουν `success: true` σε περίπτωση επιτυχίας.
+
+### Χειρισμός σφαλμάτων
+
+Τα σφάλματα εισαγωγής του BigQuery (όπως τα `insertErrors` που επιστρέφει το streaming API) προκαλούν αποτυχία της εκτέλεσης του node αντί να επιστρέφουν έναν πίνακα σφαλμάτων στην έξοδο. Όταν ένα node αποτυγχάνει, τα επόμενα nodes που είναι συνδεδεμένα μέσω του error handle του node λαμβάνουν το μήνυμα αποτυχίας στο `$nodeLabel.error`.
 
 ## Παράδειγμα – Εκτέλεση Query
 
@@ -74,7 +79,7 @@
 }
 ```
 
-Πρόσβαση στην έξοδο: `$getUsers.rows` (πίνακας αντικειμένων γραμμής), `$getUsers.rows[0].email`, `$getUsers.total`.
+Πρόσβαση στην έξοδο: `$getUsers.rows` (πίνακας αντικειμένων γραμμής), `$getUsers.rows[0].email`, `$getUsers.totalRows` (συνολικό πλήθος γραμμών του query), `$getUsers.rows.length()` (πλήθος γραμμών που επιστράφηκαν).
 
 ## Παράδειγμα – Εισαγωγή Γραμμής
 
@@ -97,6 +102,8 @@
   }
 }
 ```
+
+Πρόσβαση στην έξοδο: `$logEvent.insertedCount` (πλήθος γραμμών που εισήχθησαν), `$logEvent.success`.
 
 ## Σχετικά
 

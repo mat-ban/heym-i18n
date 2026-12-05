@@ -11,6 +11,7 @@ from ipaddress import IPv4Address, IPv6Address
 from typing import Any
 from urllib.parse import urlparse
 from uuid import UUID
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from app.services.ssrf_guard import guard_http_url
 
@@ -59,6 +60,33 @@ def _command_summary_result(summary: Any) -> Any:
     return result
 
 
+def _statement_start(sql: str) -> str:
+    """The SQL from its first keyword: whitespace, "(" and comments before it skipped.
+
+    ClickHouse reads `-- …` and `# …` to the end of the line and `/* … */` with nesting, so
+    `-- report\\nSELECT …` is a SELECT and must return its rows.
+    """
+    i, n = 0, len(sql)
+    while i < n:
+        if sql[i].isspace() or sql[i] == "(":
+            i += 1
+        elif sql.startswith("--", i) or sql[i] == "#":
+            end = sql.find("\n", i)
+            i = n if end < 0 else end + 1
+        elif sql.startswith("/*", i):
+            depth, i = 1, i + 2
+            while i < n and depth:
+                if sql.startswith("/*", i):
+                    depth, i = depth + 1, i + 2
+                elif sql.startswith("*/", i):
+                    depth, i = depth - 1, i + 2
+                else:
+                    i += 1
+        else:
+            break
+    return sql[i:]
+
+
 def _validate_identifier(value: str, kind: str) -> str:
     """Validate a table/column identifier; raise ValueError if unsafe."""
     normalized = str(value or "").strip()
@@ -78,6 +106,69 @@ def _ch_param_type(value: Any) -> str:
     if isinstance(value, float):
         return "Float64"
     return "String"
+
+
+_WRAPPER = re.compile(r"^(Nullable|LowCardinality)\((.*)\)$")
+_TRUE_TEXT = frozenset({"true", "1", "yes"})
+_FALSE_TEXT = frozenset({"false", "0", "no"})
+_COLUMN_ZONE = re.compile(r"'([^']+)'")
+
+
+def _column_zone(column_type: str) -> _dt.tzinfo:
+    """The zone a DateTime column names, else UTC.
+
+    The driver reads a datetime without an offset in the worker's local time zone, so the
+    same text would be stored differently depending on where the run happened.
+    """
+    match = _COLUMN_ZONE.search(column_type)
+    if match:
+        try:
+            return ZoneInfo(match.group(1))
+        except (ZoneInfoNotFoundError, ValueError):
+            pass
+    return _dt.timezone.utc
+
+
+def _coerce_text(value: Any, column_type: str | None) -> Any:
+    """A key-value field's text as the column's type; anything unreadable is left as is.
+
+    Every key-value field resolves to text, and the driver encodes text by the column
+    type: "false" is a true Bool, "" is 0 in a Nullable(Int32), a Date refuses a string.
+    """
+    if not isinstance(value, str) or not column_type:
+        return value
+    inner = column_type.strip()
+    nullable = False
+    while match := _WRAPPER.match(inner):
+        nullable = nullable or match.group(1) == "Nullable"
+        inner = match.group(2).strip()
+    text = value.strip()
+    if text == "" and nullable:
+        return None
+    try:
+        if inner == "Bool":
+            lowered = text.lower()
+            if lowered in _TRUE_TEXT:
+                return True
+            if lowered in _FALSE_TEXT:
+                return False
+            return value
+        if inner.startswith(("Int", "UInt")):
+            return int(text)
+        if inner.startswith("Float"):
+            return float(text)
+        if inner.startswith("Decimal"):
+            return Decimal(text)
+        if inner in ("Date", "Date32"):
+            return _dt.date.fromisoformat(text[:10])
+        if inner.startswith("DateTime"):
+            parsed = _dt.datetime.fromisoformat(text.replace("Z", "+00:00"))
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=_column_zone(inner))
+            return parsed
+    except (ValueError, ArithmeticError):
+        return value
+    return value
 
 
 class ClickHouseService:
@@ -151,13 +242,18 @@ class ClickHouseService:
         params: dict[str, Any] = {}
         for column, value in filters.items():
             col = _validate_identifier(column, "column")
+            if value is None:
+                # Bound as a String parameter, null reached ClickHouse as an empty string, so
+                # {"note": null} matched empty notes and left NULL ones out.
+                clauses.append(f"{col} IS NULL")
+                continue
             param_name = f"v_{col}"
             clauses.append(f"{col} = {{{param_name}:{_ch_param_type(value)}}}")
             params[param_name] = value
         return " WHERE " + " AND ".join(clauses), params
 
     def _is_read(self, sql: str) -> bool:
-        head = sql.strip().lstrip("(").upper()
+        head = _statement_start(sql).upper()
         return any(head.startswith(prefix) for prefix in _READ_PREFIXES)
 
     def query(self, sql: str, parameters: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -215,6 +311,13 @@ class ClickHouseService:
         rows = self._rows_to_dicts(result)
         return {"row": rows[0] if rows else None, "success": True}
 
+    def coerce_text_rows(self, table: str, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Key-value rows with each text value read as its column's type (DESCRIBE TABLE)."""
+        types = {column["name"]: column["type"] for column in self.list_columns(table)["columns"]}
+        return [
+            {key: _coerce_text(value, types.get(key)) for key, value in row.items()} for row in rows
+        ]
+
     def list_columns(self, table: str) -> dict[str, Any]:
         """Discover a table's columns (name + type) via DESCRIBE TABLE."""
         tbl = _validate_identifier(table, "table")
@@ -259,7 +362,10 @@ class ClickHouseService:
         for column, value in data.items():
             col = _validate_identifier(column, "column")
             name = f"set_{col}"
-            set_parts.append(f"{col} = {{{name}:{_ch_param_type(value)}}}")
+            # As a String parameter, null reached ClickHouse as an empty string. As a
+            # Nullable(String) one it is NULL, and a non-Nullable column refuses it.
+            param_type = "Nullable(String)" if value is None else _ch_param_type(value)
+            set_parts.append(f"{col} = {{{name}:{param_type}}}")
             params[name] = value
         where, where_params = self._build_where(filters)
         params.update(where_params)

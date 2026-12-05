@@ -20,10 +20,10 @@ Uzol **Grist** číta, zapisuje a spravuje údaje v tabuľkách Grist. Použite 
 | `gristTableId` | expression | ID tabuľky |
 | `gristRecordId` | expression | ID záznamu (operácie s jedným záznamom) |
 | `gristRecordData` | JSON string | Hodnoty polí pre vytvorenie/aktualizáciu. Použite **ID stĺpcov** (napr. `User_Name`), nie označenia. |
-| `gristRecordsData` | JSON string | Pole záznamov pre dávkové operácie |
+| `gristRecordsData` | JSON string | Pole záznamov pre dávkové operácie. Pri `updateRecords` je každý záznam `{"id": 1, "fields": {"Status": "Done"}}` alebo plochý tvar `{"id": 1, "Status": "Done"}`, kde každý kľúč okrem `id` je stĺpec |
 | `gristFilter` | JSON string | Filter: `{"Column_ID": [values]}` |
 | `gristSort` | string | Zoradenie: `Column_ID` alebo `-Column_ID` (zostupne) |
-| `gristLimit` | number | Maximálny počet záznamov (predvolené: 100) |
+| `gristLimit` | number | Maximálny počet záznamov. Uzol pridaný z plátna začína na `100`; prázdna hodnota vráti všetky záznamy |
 
 ## ID stĺpcov vs označenia
 

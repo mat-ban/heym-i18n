@@ -15,7 +15,8 @@
 | Parametri | Tyyppi | Kuvaus |
 |-----------|------|-------------|
 | `credentialId` | UUID | Slack-tunnistetiedot (webhook-osoite) [Tunnistetiedot](../tabs/credentials-tab.md) -välilehdeltä |
-| `message` | lauseke | Viestin teksti. Tukee [lausekkeita](../reference/expression-dsl.md). |
+| `message` | lauseke | Viestin teksti. Tukee [lausekkeita](../reference/expression-dsl.md). Webhook-tunnistetiedoilla tyhjä viesti epäonnistuttaa solmun, kuten myös viestin vaativat Bot-toiminnot. |
+| `slackAllowedUsers` | lauseke | Kuka voi vastata hyväksyntään, painikkeisiin tai lomakkeeseen: käyttäjätunnukset tai sähköpostit (pilkulla erotettuina, lauseke tai luettelo). Tyhjä sallii kenen tahansa kanavassa vastata; lauseke, joka ei ratkea kehenkään, epäonnistuttaa vaiheen. |
 
 ## Asennus
 
@@ -38,7 +39,7 @@
 
 Käytä [Virheenkäsittelijä](./error-handler-node.md) -solmun kanssa virhe-ilmoituksia varten:
 ```json
-"message": "Virhe solmussa $errorHandler.errorNode: $errorHandler.error"
+"message": "Virhe solmussa $errorHandler.error.node_label: $errorHandler.error.message"
 ```
 
 ## Egress-turvallisuus

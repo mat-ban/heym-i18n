@@ -8,7 +8,7 @@ De **Crawler**-node scrapet webpagina's met behulp van FlareSolverr, met optione
 |----------|-------|
 | Invoer | 1 |
 | Uitvoer | 1 |
-| Uitvoer | `$nodeLabel.body` (HTML of geëxtraheerde content) |
+| Uitvoer | `$nodeLabel.html`, `$nodeLabel.url`, `$nodeLabel.status` en `$nodeLabel.extracted` in de modus `extract` |
 
 ## Parameters
 
@@ -18,8 +18,8 @@ De **Crawler**-node scrapet webpagina's met behulp van FlareSolverr, met optione
 | `crawlerUrl` | expression | URL om te scrapen (ondersteunt expressies) |
 | `crawlerWaitSeconds` | number | Seconden om te wachten voordat wordt gescrapet (standaard: 0) |
 | `crawlerMaxTimeout` | number | Maximale timeout in ms (standaard: 60000) |
-| `crawlerMode` | string | `"basic"` of andere modi |
-| `crawlerSelectors` | array | CSS-selectors voor extractie. Elk: `{ selector, attribute? }` |
+| `crawlerMode` | string | `"basic"` retourneert de HTML van de pagina; `"extract"` voert ook `crawlerSelectors` uit (standaard: `"basic"`) |
+| `crawlerSelectors` | array | Alleen in de modus `extract`. Elk: `{ name, selector, attributes? }`; een selector zonder `name` wordt overgeslagen |
 
 ## Voorbeeld
 
@@ -31,13 +31,16 @@ De **Crawler**-node scrapet webpagina's met behulp van FlareSolverr, met optione
     "credentialId": "flaresolverr-credential-uuid",
     "crawlerUrl": "$userInput.body.url",
     "crawlerWaitSeconds": 2,
+    "crawlerMode": "extract",
     "crawlerSelectors": [
-      { "selector": "h1" },
-      { "selector": ".content", "attribute": "innerHTML" }
+      { "name": "title", "selector": "h1" },
+      { "name": "links", "selector": "a.post-link", "attributes": ["href"] }
     ]
   }
 }
 ```
+
+`$scrapePage.extracted.title` is een lijst met één `{"text": ...}`-object per overeenkomend element, en elk item in `$scrapePage.extracted.links` bevat ook zijn `href`. `$scrapePage.html` bevat de HTML van de pagina in beide modi.
 
 ## Egress-veiligheid
 

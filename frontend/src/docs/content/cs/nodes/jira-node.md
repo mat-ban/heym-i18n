@@ -1,6 +1,6 @@
 # Uzel Jira
 
-Uzel **Jira** propojuje workflow s Jira REST API pro automatizaci projektů, issue, komentářů, příloh, uživatelů, oznámení a přechodů. Výchozí operací je **Search Issues**.
+Uzel **Jira** propojuje workflow s Jira REST API pro automatizaci projektů, issue, komentářů, příloh, uživatelů, oznámení a přechodů. Nový uzel Jira začíná na **Search Issues**; uzel bez operace selže s „Jira node requires an operation“.
 
 ## Přehled
 
@@ -84,7 +84,7 @@ Textová pole podporující výrazy podporují [výrazy](../reference/expression
 | Pole | Používáno v | Poznámky |
 | --- | --- | --- |
 | `credentialId` | Všechny operace | UUID vlastněných přihlašovacích údajů Jira |
-| `jiraOperation` | Všechny operace | Výchozí hodnota je `searchIssues` |
+| `jiraOperation` | Všechny operace | Povinné. Editor nastaví `searchIssues` u nového uzlu |
 | `jiraProjectKey` | Create Issue | Klíč projektu, například `ENG` |
 | `jiraIssueKey` | Operace s issue, komentáři, přílohami, oznámeními a přechody | Klíč issue, například `ENG-123`, nebo číselné ID issue |
 | `jiraIssueType` | Create Issue | Výchozí hodnota je `Task` |

@@ -18,7 +18,7 @@ The **Vectorstores** tab manages vector stores used by [RAG](../nodes/rag-node.m
 ## Uploading Documents
 
 - **Upload files** – Drag and drop or pick several files. A store takes:
-  - **Documents** – PDF, Markdown, text, CSV and JSON
+  - **Documents** – PDF, Word (DOCX), Excel (XLSX), Markdown, text, CSV and JSON
   - **Images** – PNG, JPEG, TIFF, WebP and BMP, read with the same Tesseract OCR as the
     [Converter](../nodes/converter-node.md) node, language detected automatically
   - **Audio** – mp3, wav, ogg, opus (WhatsApp voice notes) and flac, transcribed with the Converter's Whisper model on your
@@ -26,6 +26,13 @@ The **Vectorstores** tab manages vector stores used by [RAG](../nodes/rag-node.m
     (`start_seconds`, `end_seconds`)
   - **Any other plain-text file** – a file such as `notes` or `README` is read as text when
     it is valid UTF-8
+- **Word documents** – the body is read in order: paragraphs, table rows, content controls and
+  text boxes. Tracked changes count as accepted. Headers, footers, footnotes and comments are
+  left out
+- **Excel workbooks** – every worksheet is read. Its first non-empty row names the columns, and
+  each row after it becomes one chunk, `Column: value | Column: value`, as a CSV row does. Each
+  chunk keeps its `sheet` and its `row` number as Excel shows it. A column without a name is
+  called by its letter, and formulas read as the value Excel last saved
 - **Scanned PDFs** – pages without a text layer are read with OCR, up to 200 such pages per file
 - **Background uploads** – audio and PDFs with scanned pages take minutes, so Heym reads them in
   the background. They show at the top of the store's items as *Transcribing* or *Reading scanned
@@ -35,8 +42,8 @@ The **Vectorstores** tab manages vector stores used by [RAG](../nodes/rag-node.m
 - **Duplicate handling** – Choose to override or skip duplicate filenames
 - **Progress** – Upload progress is shown during ingestion
 
-An image without readable text, an audio file without speech, and a binary file of another type
-are refused with a message.
+An image without readable text, a Word document or Excel workbook without text, an audio file
+without speech, and a binary file of another type are refused with a message.
 
 ## Managing Content
 
@@ -53,9 +60,28 @@ are refused with a message.
 
 ## Sharing
 
-- Share vector stores with other users by email
-- Shared stores appear with an indicator
-- Revoke sharing from the store card menu
+The owner shares a store with users by email or with a team, and picks a permission for each share:
+
+| Permission | What the user can do |
+|------------|----------------------|
+| **Read** | See the store and its documents, search it, and use it in RAG `search` operations |
+| **Write** | Everything Read allows, plus upload documents, delete documents and chunks, dismiss failed background uploads, and run RAG `insert`, `upsert` and `delete` operations |
+
+- Change a share's permission from the dialog's dropdown, or remove the share
+- Renaming, deleting and sharing the store stay with the owner
+- Shares created before permissions existed are **Read**
+- A user who reaches a store through several shares gets the strongest one
+- Shared stores show their permission on the card (**Shared · Read** or **Shared · Write**)
+- `POST /api/vector-stores/{id}/shares` and `/team-shares` accept `permission` (`read` or `write`, default `read`); posting an existing user or team again updates its permission
+
+## From Chat and MCP
+
+[Chat](./chat-tab.md), Heym Work's Chat, the `heym_chat` [MCP tool](./mcp-tab.md) and [A2A](../reference/a2a.md) treat your vector stores as knowledge bases:
+
+- **Ask a question** – When a store's name or description fits a question, such as "what does our refund policy say about digital goods?", Chat searches that store before it runs a workflow and answers from the matching chunks, naming the documents it used. It can search up to five stores in one step and says so when none of them covers the question
+- **List stores and documents** – Ask which knowledge bases you have, or which documents are in one; Chat lists each document with its chunk count
+- **Access** – Chat reaches the stores you own and the ones shared with you directly or through a team, and searches them through the same search endpoint as Heym Work
+- **Descriptions matter** – Every turn shows Chat the name and the first 200 characters of the description of up to 50 stores (it lists the rest on request), so a short description of what a store holds helps it pick the right one
 
 ## Using in Workflows
 

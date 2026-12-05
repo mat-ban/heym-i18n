@@ -20,10 +20,10 @@
 | `gristTableId` | expression | ID на таблица |
 | `gristRecordId` | expression | ID на запис (операции с един запис) |
 | `gristRecordData` | JSON string | Стойности на полета за създаване/актуализация. Използвайте **column IDs** (напр. `User_Name`), не етикети. |
-| `gristRecordsData` | JSON string | Масив от записи за групови операции |
+| `gristRecordsData` | JSON string | Масив от записи за пакетни операции. При `updateRecords` всеки запис е `{"id": 1, "fields": {"Status": "Done"}}` или плоската форма `{"id": 1, "Status": "Done"}`, където всеки ключ освен `id` е колона |
 | `gristFilter` | JSON string | Филтър: `{"Column_ID": [values]}` |
 | `gristSort` | string | Сортиране: `Column_ID` или `-Column_ID` (низходящо) |
-| `gristLimit` | number | Максимален брой записи (по подразбиране: 100) |
+| `gristLimit` | number | Максимален брой записи. Възел, добавен от canvas, започва от `100`; празно връща всеки запис |
 
 ## Column IDs срещу етикети
 

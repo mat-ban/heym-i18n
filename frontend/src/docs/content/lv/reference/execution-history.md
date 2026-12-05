@@ -13,6 +13,13 @@ Katra izpilde saglabā:
 | **Node results** | Katra mezgla izvades, statuss un izpildes laiks |
 | **Status** | `success`, `error`, `pending`, `skipped` vai `failed` (skatiet [Crash Recovery](#crash-recovery)) |
 | **trigger_source** | Kā izpilde tika aktivizēta (skatiet [Triggers](./triggers.md)) |
+| **Sāka** | Pieteicies lietotājs, kurš sāka izpildi, rādīts kā avatars un vārds izpildes sarakstā (skatiet [Kas sāka izpildi](#who-started-a-run)) |
+
+## Kas sāka izpildi
+
+Abi vēstures dialogi rāda lietotāja **avataru un vārdu** (viņa Gravatar vai iniciāli) blakus tādas izpildes trigera tagam, kuru sāka pieteicies lietotājs: no redaktora, caur API ar sesiju, API atslēgu vai [izpildes tokenu](./execution-tokens.md), no [MCP](../tabs/mcp-tab.md) rīkiem, no [Board](../tabs/board-tab.md) kartītes vai no Chata. Izpildes, kuras sāka trigeris bez lietotāja (grafiks, webhook bez sesijas, Slack, Telegram un citi ziņojumapmaiņas trigeri), rāda tikai savu tagu. Čata un asistenta izpildes Visā vēsturē rāda jūsu paša vārdu.
+
+Nekas netiek aizpildīts atpakaļejoši: izpildes, kas ierakstītas pirms šī papildinājuma, nerāda vārdu. Lietotāja dzēšana noņem vārdu no viņa izpildēm un patur izpildes.
 
 ## Piekļuve vēsturei
 
@@ -48,6 +55,14 @@ Noklikšķiniet uz pogas **History** (pulksteņa ikona), lai atvērtu dialogu.
 ### Izpildes deep link
 
 Atverot workflow vietnē `/workflows/{workflowId}/{executionId}`, šī izpilde tiek automātiski ielādēta kanvā — tāpat kā atlasot izpildi un izvēloties **Bring to Canvas**. Tas ļauj konkrētu iepriekšēju izpildi kopīgot kā URL. Ja izpilde nav atrodama (nepareizs vai dzēsts id), redaktors atgriežas pie parastā workflow ielādes.
+
+### Atkārtotas izpildes josla Canvas
+
+Pēc **Bring to Canvas** (vai izpildes tiešās saites atvēršanas) canvas **apakšējā centrā** parādās aizverama darbību josla ar divām ātrdarbībām:
+
+- **Izpildīt vēlreiz** (oranža) – Izpilda workflow vēlreiz, izmantojot pārnestās vēstures izpildes ievades.
+- **Izpildīt vēlreiz ar datiem** – Izpilda workflow ar pārnestās izpildes ierakstītajām mezglu izvadēm, kas **efemēri piestiprinātas tikai šai izpildei** (nemainot saglabātos pin uz workflow vai nepievienojot ierakstus Rediģēšanas vēsturē). Mezgli, kurus rediģējāt pēc izpildes pārnešanas, tiek izpildīti no jauna, lai jūsu izmaiņas tiktu pārbaudītas pret piestiprinātajiem upstream datiem.
+  - Ja pārnestā izpilde ietver neveiksmīgus mezglus (`error`), noklikšķinot **Izpildīt vēlreiz ar datiem**, atveras izvēlne, kurā varat izvēlēties **Izpildīt neveiksmīgos mezglus vēlreiz** (piestiprināt veiksmīgās izvades un izpildīt neveiksmīgos mezglus vēlreiz) vai **Neizpildīt neveiksmīgos mezglus vēlreiz** (piestiprināt visas ierakstītās izvades).
 
 ### Lietošanas gadījumi
 
@@ -153,6 +168,20 @@ Tas ir īpaši noderīgi portāla izpildēm un ilgstošiem workflow, kas var gai
 
 Izmantojiet **Copy** blakus Inputs vai Outputs, lai nokopētu JSON starpliktuvē.
 
+## Šifrētas izpildes
+
+Kad workflow ir ieslēgts **Encrypt run history**, tā izpildes rāda slēdzenes ikonu un atveras kā **Šifrēta izpilde** bez ievadēm, izvadēm vai mezglu rezultātiem. Noklikšķiniet uz **Atslēgt** un apstipriniet, lai serverī atšifrētu izpildi; atslēgšana tiek ierakstīta audita žurnālā. Aizslēgtu izpildi nevar pārnest uz canvas, un **Open live** notiekošai izpildei prasa to pašu apstiprinājumu. Skatiet [Izpildes vēstures šifrēšana](./run-history-encryption.md).
+
+## Izpildes dzēšana
+
+Novietojiet kursoru uz izpildes jebkurā sarakstā un noklikšķiniet uz parādītās atkritumu tvertnes ikonas, lai dzēstu tikai šo izpildi. Vispirms tiek prasīts apstiprinājums, un dzēšanu nevar atsaukt.
+
+- Tikai workflow īpašnieks var dzēst workflow izpildi, tāpat kā **Clear history** gadījumā. Ar jums koplietota workflow izpildes nerāda atkritumu tvertnes ikonu.
+- Visā vēsturē varat dzēst arī savas čata un asistenta izpildes.
+- [Šifrētu izpildi](./run-history-encryption.md) var dzēst bez atslēgšanas.
+- Šīs izpildes apakš-workflow izpildes ir ieraksti viņu pašu workflow vēsturēs un paliek.
+- Katra dzēšana tiek ierakstīta [audita žurnālā](./audit.md) kā `workflow.history_delete`, bet atteikts mēģinājums kā `outcome=denied`.
+
 ## Vēstures notīrīšana
 
 - **Katram workflow atsevišķi**: Redaktora vēstures dialogā noklikšķiniet uz **Clear history**, lai noņemtu pašreizējā workflow izpildes.
@@ -171,6 +200,7 @@ Kanvas un dashboard vēstures dialogi saglabā to izpildes vadīklas vienā rind
 
 - [Triggers](./triggers.md) – Kā tiek palaisti workflow; vēsture ieraksta `trigger_source` (tostarp `board` palaidēm, kas sāktas ar [Board](../tabs/board-tab.md) kartīšu pārvietošanu un turpmākām darbībām)
 - [Human-in-the-Loop](./human-in-the-loop.md) – Gaidošo pārskatīšanas URL un atsākšanas darbība
+- [Izpildes vēstures šifrēšana](./run-history-encryption.md): šifrējiet workflow izpildes un atslēdziet tās ar audita pēdu
 - [Edit History](./edit-history.md) – Versiju kontrole workflow saglabāšanai (atgriešana, diff)
 - [Quick Start](../getting-started/quick-start.md) – Izveidojiet un palaidiet savu pirmo workflow
 - [Workflows Tab](../tabs/workflows-tab.md) – Veidojiet un pārvaldiet workflow

@@ -39,8 +39,15 @@ Via de board-instellingen kan het board ook worden gedeeld met **gebruikers** (v
 - Alleen de **eigenaar** ziet het tandwiel en de verwijderknoppen, en alleen de eigenaar kan de
   board-instellingen, het Agentic Kanban Model of de delingen wijzigen.
 
-Chains op een gedeeld board worden altijd uitgevoerd met de referenties en het Agentic Kanban
-Model van de **eigenaar**, zodat samenwerkers nooit hun eigen referenties nodig hebben.
+### Wiens inloggegevens een run gebruikt
+
+Een chain wordt uitgevoerd als de gebruiker die hem **heeft gestart**: degene die de kaart heeft verplaatst, op **Run** heeft gedrukt of een kaart heeft beantwoord die bij de planningsstap wachtte. De workflows gebruiken de inloggegevens en globale variabelen van die gebruiker, net als een run die hij vanuit de editor start, ongeacht wie het board bezit of wie de workflow aan de kolom heeft toegevoegd. Globale variabelen die een workflow schrijft, worden ook voor die gebruiker opgeslagen.
+
+- Automatisch doorstromen behoudt dezelfde gebruiker: een kaart die iemand heeft verplaatst, voert de chain van elke volgende kolom uit als die persoon.
+- Nadat een [beoordeling of Codex-vraag](#human-in-the-loop-and-codex-questions) is beantwoord, loopt de rest van de chain nog steeds als de gebruiker die hem heeft gestart, niet als degene die heeft geantwoord.
+- Een workflow in de chain moet **gedeeld zijn met** de gebruiker die de run heeft gestart (of eigendom van die gebruiker zijn). Is dat niet zo, dan wordt die stap niet uitgevoerd: de kaart toont „*Workflow* did not run: it is not shared with the user who started the run“, wordt rood en de resterende stappen worden overgeslagen.
+- Een workflow die `$credentials.<name>` leest of een in een node geselecteerde credential gebruikt, werkt alleen voor medewerkers die die credential mogen gebruiken: deel hem met hen, of elke medewerker voegt een eigen credential met dezelfde naam toe.
+- Het Agentic Kanban Model blijft een boardinstelling: kaartmapping en uitvoersamenvattingen gebruiken voor iedereen het model van de eigenaar.
 
 ## Kaartbijlagen
 
@@ -164,6 +171,8 @@ Als de hervatte uitvoering mislukt, wordt de kaart rood en worden de resterende 
 ## Card details
 
 Card details open in a wide dialog on desktop and fit the viewport on phones.
+
+Bij het openen van een kaart wordt het adres bijgewerkt naar `/b/<board-id>/cards/<card-id>`. Kopieer die URL om naar de kaart terug te keren of deel hem met iemand die toegang heeft tot het board. Het laatste segment is de UUID die de [Heym-node](../nodes/heym-node.md#board-reads) gebruikt in **Get Board Card by ID**.
 Use **Preview** beside **Description** to view Markdown formatting, including unsaved
 edits. Choose **Edit** to return to the source text, then **Save description** to keep
 your changes. Label chips use brighter text in dark mode; hover over a shortened label

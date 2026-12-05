@@ -36,6 +36,7 @@ Cada workflow es pot exposar com a eina MCP:
 
 Les targetes de workflow mostren la descripció i una previsualització dels noms dels camps d'entrada perquè pugueu veure què espera cada eina abans d'habilitar-la.
 
+El nom d'eina d'un workflow és el seu nom en minúscules, amb els espais i els guions convertits en guions baixos i la resta de puntuació eliminada: «Invoice sync» passa a ser `invoice_sync`. Quan dos workflows exposats acaben amb el mateix nom, cadascun continua obtenint la seva pròpia eina: un conserva el nom simple i els altres reben `_2`, `_3`, etcètera. Els teus propis workflows van abans que els compartits amb tu (en un servidor amb nom, els del propietari del servidor), i dins de cada grup el més antic va primer. Un workflow millor classificat encara pot quedar-se el nom simple: un workflow teu més antic reanomenat amb aquest nom, o un de compartit més antic quan el nom simple el tenia un altre de compartit. Un workflow el nom del qual es converteixi en una de les eines pròpies de Heym, `heym_chat` o `heym_execution_status`, comença a `_2`. Dona noms diferents als workflows exposats quan els clients els cridin pel nom.
 
 ### Execucions en cua i heym_execution_status
 
@@ -50,7 +51,7 @@ Un workflow amb un [límit de concurrència](../reference/webhooks.md#concurrenc
 }
 ```
 
-El client sondeja l'eina `heym_execution_status` amb aquest `execution_id`. Retorna el mateix cos que l'[URL d'estat](../reference/webhooks.md#status-url): `queued` amb la posició actual, `running`, i després `success` o `error` amb les sortides. Només troba execucions de workflows exposats pel mateix servidor. L'eina apareix al servidor per defecte i a cada servidor amb nom només mentre almenys un dels seus workflows tingui un límit de concurrència. Quan la cua del workflow està plena, la crida retorna l'error "Concurrency queue is full".
+El client sondeja l'eina `heym_execution_status` amb aquest `execution_id`. Retorna el mateix cos que l'[URL d'estat](../reference/webhooks.md#status-url): `queued` amb la posició actual, `running`, i després `success` o `error` amb les sortides. En un workflow amb [historial d'execució xifrat](../reference/run-history-encryption.md), el resultat en cua també inclou un `run_token`; passa'l a `heym_execution_status` com a `run_token` per obtenir les sortides, que altrament tornen com a `null` amb `encrypted: true`. Només troba execucions de workflows exposats pel mateix servidor. L'eina apareix al servidor per defecte i a cada servidor amb nom només mentre almenys un dels seus workflows tingui un límit de concurrència. Quan la cua del workflow està plena, la crida retorna l'error "Concurrency queue is full".
 ## Agent Heym
 
 La secció **Heym Capabilities** converteix el motor de la pestanya Chat en una única eina MCP anomenada `heym_chat`. Habilitau-la al servidor predeterminat, a qualsevol servidor amb nom o a tots dos — cada superfície manté el seu propi commutador i la seva pròpia selecció de model.
@@ -63,12 +64,14 @@ Quan està activada, `heym_chat` apareix a `tools/list` juntament amb les eines 
 - Explicar on fallen els workflows i per què són lents: els workflows amb més execucions, més fallades i major lentitud, així com els tipus de nodes amb més temps, errors i crides en les darreres 1, 3 o 6 hores, 24 hores, 7 o 30 dies, o des de l'inici
 - Informa sobre l'historial d'execució d'un workflow: quantes vegades s'ha executat, recomptes d'estats, quan s'ha executat i, si es demana, les entrades, les sortides i els errors per Node d'una única execució
 - Informa sobre què s'està executant en aquest moment: quantes execucions estan actives, els noms dels seus workflows, quant de temps porta en execució cadascuna, el Node en què es troba actualment i un enllaç a l'execució en directe
-- Llista taulers, crea targetes i llegeix el detall de les targetes a la [pestanya Board](./board-tab.md)
+- Llegeix boards, columnes i detalls de les targetes directament amb les eines de board, i crea targetes quan es demani. Consulta la [pestanya Board](./board-tab.md).
 - Llistar els vostres dashboards (pàgines de Heym Work) i els seus widgets, identificar en quin dashboard es troba un workflow, afegir un nou widget i construir el seu workflow, situar un workflow existent com a widget, reanomenar o eliminar widgets o organitzar el disseny (vegeu [Dashboard › Des de Chat i MCP](./dashboard-tab.md#from-chat-and-mcp))
 - Inspeccionar taules de dades i files, crear taules, afegir o suprimir columnes, inserir, actualitzar o eliminar files i interconnectar taules en workflows
+- Llistar les teves bases de coneixement ([vector stores](./vectorstores-tab.md)) i els documents de cadascuna, i respondre preguntes a partir del seu contingut amb els documents d'origen: quan el nom o la descripció d'una base de coneixement encaixa amb una pregunta, `heym_chat` la cerca abans d'executar un workflow
 - Crear, editar i executar suites d'avaluació de prompts i d'agents ([Eval suites](./evals-tab.md#from-chat-and-mcp)), incloent la línia base d'un agent: reportada, construïda a partir d'execucions o especificada numèricament. El resultat llista l'enllaç d'Evals de cada suite desada.
 - Crear o actualitzar les vostres credencials a la pàgina pròpia de Heym (vegeu [Credencials](#credencials))
 - Llegeix equips i variables globals, i cerca a la documentació
+- Quan [Heym Work](../reference/heym-work.md) està connectat, respondre'n com tu mateix: les cantonades del teu món i les seves taules de dades, quants flows tens i com es van executar per última vegada, les teves skills amb recomptes i detalls, les cerques de Discover i els seus resultats, iniciar una cerca de Discover nova i cercar a la documentació de Heym Work (consulta [Chat › Preguntar sobre Heym Work](./chat-tab.md#preguntar-sobre-heym-work))
 - Aprova, edita o rebutja revisions pendents de human-in-the-loop
 
 Les capacitats afegides posteriorment a la pestanya Chat esdevenen disponibles automàticament a través de `heym_chat` — no hi ha cap commutador per capacitat que s'hagi de mantenir sincronitzat.
@@ -106,6 +109,19 @@ Per afegir una credencial o actualitzar-ne una de vostra, l'assistent obre el fo
 
 La pàgina només s'obre per al compte de Heym que ha iniciat la sol·licitud, de manera que un enllaç reenviat és inútil per a qualsevol altra persona. Un formulari roman obert durant 24 hores i es pot rebutjar des de la pàgina. Un cop el deseu o el declineu, el pas a la conversa de la pestanya Chat en mostra el resultat.
 
+
+### Memòria de l'agent
+
+Demana a `heym_chat` que afegeixi coneixement a un agent, per exemple: «Afegeix aquestes dades de producte a la memòria de l'agent de suport: …». El text s'insereix al [graf de memòria persistent](../reference/agent-persistent-memory.md) d'aquest agent amb les seves credencials i el seu model, igual que **AI insert** a l'editor de grafs, amb un màxim de 24.000 caràcters per inserció. Si la memòria persistent de l'agent està desactivada, el mateix pas l'activa com un desament normal, conservat a l'Edit History del workflow.
+
+Quan el teu missatge ja conté el coneixement, s'insereix de seguida. Quan no, per exemple «Activa la memòria de l'agent de suport, vull afegir algunes dades», Heym pregunta què cal inserir:
+
+| Client | Què passa |
+|--------|--------------|
+| Admet elicitació de formularis MCP | El client mostra un camp de text lliure que indica el workflow, l'agent i si s'activa la memòria. La crida espera fins a cinc minuts; el que escriguis s'insereix. Refusar-ho o deixar-ho buit no canvia res. |
+| Qualsevol altre | El resultat porta la pregunta. Respon amb el text i el mateix `conversation_id`, i l'assistent l'insereix. |
+
+Inserir requereix accés d'escriptura al workflow, i l'agent necessita credencials i un model.
 
 ### Credencial i model
 

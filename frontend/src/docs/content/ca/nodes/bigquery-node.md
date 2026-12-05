@@ -9,7 +9,7 @@ El node **BigQuery** executa consultes SQL i insereix files a conjunts de dades 
 | Entrades | 1 |
 | Sortides | 1 |
 | Credencial | BigQuery (OAuth2) |
-| Sortida | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.errors` |
+| Sortida | `$nodeLabel.rows`, `$nodeLabel.totalRows`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.success` |
 
 ## Paràmetres
 
@@ -53,10 +53,15 @@ Els tokens es renoven automàticament en segon pla — no cal cap gestió manual
 | Operació | Camp de sortida | Tipus | Descripció |
 |-----------|-------------|------|-------------|
 | `query` | `.rows` | array | Matriu d'objectes de fila (nom de columna → valor) |
-| `query` | `.total` | number | Nombre de files retornades |
-| `query` | `.schema` | array | Camps de l'esquema de la taula |
+| `query` | `.totalRows` | number | Nombre de files de tot el resultat de la consulta. Pot ser més gran que `.rows` quan `bqMaxResults` limita les files retornades. Feu servir `.rows.length()` per al nombre de files retornades. |
+| `query` | `.schema` | array | Camps de l'esquema de la taula (`name`, `type`) |
 | `insertRows` | `.insertedCount` | number | Nombre de files inserides correctament |
-| `insertRows` | `.errors` | array | Errors d'inserció per fila (buit si tot ha estat correcte) |
+
+Totes les operacions retornen `success: true` quan tenen èxit.
+
+### Gestió d'errors
+
+Els errors d'inserció de BigQuery (com els `insertErrors` que retorna l'API de streaming) fan que l'execució del node falli en lloc de retornar un array d'errors a la sortida. Quan un node falla, els nodes posteriors connectats mitjançant el handle d'error del node reben el missatge de fallada a `$nodeLabel.error`.
 
 ## Exemple – Executar una consulta
 
@@ -74,7 +79,7 @@ Els tokens es renoven automàticament en segon pla — no cal cap gestió manual
 }
 ```
 
-Accés a la sortida: `$getUsers.rows` (matriu d'objectes de fila), `$getUsers.rows[0].email`, `$getUsers.total`.
+Accés a la sortida: `$getUsers.rows` (array d'objectes de fila), `$getUsers.rows[0].email`, `$getUsers.totalRows` (nombre total de files de la consulta), `$getUsers.rows.length()` (nombre de files retornades).
 
 ## Exemple – Inserir una fila
 
@@ -97,6 +102,8 @@ Accés a la sortida: `$getUsers.rows` (matriu d'objectes de fila), `$getUsers.ro
   }
 }
 ```
+
+Accés a la sortida: `$logEvent.insertedCount` (nombre de files inserides), `$logEvent.success`.
 
 ## Relacionat
 

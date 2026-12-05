@@ -65,11 +65,15 @@ Authentication adalah alasan blok ini khusus pemilik: `Anonymous` memungkinkan p
 
 **On error, run workflow** (`error_workflow_id`) di panel **Properties** tingkat workflow bersifat khusus pemilik untuk alasan yang sama: [error workflow](./features.md#error-workflow) berjalan dengan credentials dan variabel global dari eksekusi yang gagal, yang merupakan milik pemilik untuk eksekusi yang dipicu dan anonim. Kolaborator melihat pengaturan ini hanya-baca, dan menambahkan, mengganti, atau membersihkannya sebagai non-pemilik ditolak dengan `403`.
 
+Setelan eksekusi lainnya di panel itu juga hanya untuk pemilik, karena membentuk setiap eksekusi produksi dan analitik pemilik: **Time saved per run** (`minutes_saved_per_run`), **Workflow timeout** (`workflow_timeout_seconds`), **Concurrency limit** (`concurrency_limit`, `concurrency_max_queue`, `concurrency_max_wait_seconds`), **Encrypt run history** dan **Auto-recover runs** (`auto_recover_runs`). Kolaborator melihatnya sebagai hanya-baca, dan API menolak perubahan non-pemilik dengan `403`, apa pun klien yang mengirimnya. Permintaan yang mengulang nilai tersimpan tetap disimpan.
+
 Mengedit kanvas, nama, dan deskripsi tidak terpengaruh.
 
 ### Execution token
 
 Seorang kolaborator dapat membuat execution token untuk workflow yang dibagikan kepada mereka. Eksekusi tersebut diatribusikan kepada **siapa pun yang membuat token**, sehingga menggunakan credentials dan variabel global pengguna tersebut, bukan milik pemilik. Hanya panggilan yang benar-benar anonim — `auth_type: anonymous` tanpa pemanggil — yang berjalan dalam konteks pemilik.
+
+[Node Heym](../nodes/heym-node.md#access-scope) mengikuti aturan yang sama. Saat kolaborator menjalankan workflow, node ini membaca workflow dan riwayat eksekusi yang dapat dijangkau kolaborator tersebut. Eksekusi Cron atau eksekusi yang dipicu lainnya tidak memiliki pemanggil, sehingga membaca dengan jangkauan pemilik, dan kolaborator dengan **Write** dapat menambahkan trigger tersebut. Bagikan **Read** kepada orang-orang yang tidak boleh menjangkau apa yang dapat Anda jangkau.
 
 ## Dijadwalkan untuk Dihapus
 

@@ -65,10 +65,14 @@ L'autenticació és la raó per la qual el bloc és exclusiu del propietari: `An
 
 **On error, run workflow** (`error_workflow_id`) al tauler **Properties** a nivell de workflow és exclusiu del propietari per la mateixa raó: el [workflow d'error](./features.md#error-workflow) s'executa amb les credencials i les variables globals de l'execució fallida, que són les del propietari per a execucions activades i anònimes. Els col·laboradors veuen la configuració en només lectura, i afegir-la, substituir-la o netejar-la com a no propietari es rebutja amb `403`.
 
+La resta de paràmetres d'execució d'aquest panell també són exclusius del propietari, perquè configuren cada execució de producció i les analítiques del propietari: **Time saved per run** (`minutes_saved_per_run`), **Workflow timeout** (`workflow_timeout_seconds`), **Concurrency limit** (`concurrency_limit`, `concurrency_max_queue`, `concurrency_max_wait_seconds`), **Encrypt run history** i **Auto-recover runs** (`auto_recover_runs`). Els col·laboradors els veuen en mode de només lectura, i l'API rebutja el canvi d'un no propietari amb `403`, sigui quin sigui el client que l'enviï. Una sol·licitud que repeteix els valors desats encara es desa.
+
 Editar el canvas, el nom i la descripció no es veu afectat.
 ### Tokens d'execució
 
 Un col·laborador pot generar un token d'execució per a un workflow compartit amb ell. L'execució s'atribueix a **qui ha generat el token**, de manera que utilitza les credencials i les variables globals d'aquest usuari, no les del propietari. Només una crida genuïnament anònima — `auth_type: anonymous` sense cap sol·licitant — s'executa en el context del propietari.
+
+El [node Heym](../nodes/heym-node.md#access-scope) segueix la mateixa regla. Quan un col·laborador executa el workflow, llegeix els workflows i l'historial d'execució que aquest col·laborador pot abastar. Una execució Cron o una altra execució desencadenada no té cridador, de manera que llegeix amb l'abast del propietari, i un col·laborador amb **Write** pot afegir aquest trigger. Comparteix **Read** amb les persones que no haurien d'abastar el que tu pots abastar.
 
 ## Programats per a eliminació
 

@@ -13,6 +13,13 @@ Cada ejecución almacena:
 | **Node results** | Salidas por nodo, estado y tiempo de ejecución |
 | **Status** | `success`, `error`, `pending`, `skipped` o `failed` (consulte [Recuperación ante fallos](#crash-recovery)) |
 | **trigger_source** | Cómo se activó la ejecución (consulte [Triggers](./triggers.md)) |
+| **Iniciado por** | El usuario que inició sesión y que inició la ejecución, mostrado como avatar y nombre en la lista de ejecuciones (ver [Quién inició una ejecución](#who-started-a-run)) |
+
+## Quién inició una ejecución
+
+Ambos diálogos de historial muestran el **avatar y el nombre** del usuario (su Gravatar o su inicial) junto a la etiqueta de disparo de una ejecución iniciada por un usuario con sesión: desde el editor, a través de la API con una sesión, una clave API o un [token de ejecución](./execution-tokens.md), desde herramientas [MCP](../tabs/mcp-tab.md), desde una tarjeta del [Board](../tabs/board-tab.md) o desde el Chat. Las ejecuciones iniciadas por un disparador sin usuario (una programación, un webhook sin sesión, Slack, Telegram y otros disparadores de mensajería) muestran solo su etiqueta. Las ejecuciones de chat y asistente en Todo el historial muestran tu propio nombre.
+
+No se rellena nada de forma retroactiva: las ejecuciones registradas antes de añadir esto no muestran ningún nombre. Eliminar un usuario quita el nombre de sus ejecuciones y conserva las ejecuciones.
 
 ## Acceso al historial
 
@@ -48,6 +55,14 @@ Haga clic en el botón **History** (icono de reloj) para abrir el cuadro de diá
 ### Enlace directo a la ejecución
 
 Abrir un workflow en `/workflows/{workflowId}/{executionId}` trae automáticamente esa ejecución al canvas, igual que seleccionar la ejecución y elegir **Bring to Canvas**. Esto permite compartir una ejecución pasada concreta como URL. Si no se encuentra la ejecución (id incorrecto o eliminado), el editor recurre a cargar el workflow sin más.
+
+### Barra de re-ejecución del lienzo
+
+Después de **Bring to Canvas** (o de abrir un enlace profundo de ejecución), aparece una barra de acciones descartable en la **parte inferior central** del lienzo con dos acciones rápidas:
+
+- **Volver a ejecutar** (naranja) – Vuelve a ejecutar el workflow usando las entradas de la ejecución del historial traída.
+- **Volver a ejecutar con datos** – Ejecuta el workflow con las salidas de nodos registradas de la ejecución traída **fijadas de forma efímera solo para esa ejecución** (sin modificar los pines guardados en el workflow ni añadir entradas al Historial de edición). Los nodos que editaste después de traer la ejecución se ejecutan de nuevo, para que tus cambios se prueben con los datos anteriores fijados.
+  - Cuando la ejecución traída incluye nodos fallidos (`error`), al hacer clic en **Volver a ejecutar con datos** se abre un menú para elegir **Volver a ejecutar nodos fallidos** (fijar las salidas correctas y volver a ejecutar los nodos fallidos) o **No volver a ejecutar nodos fallidos** (fijar todas las salidas registradas).
 
 ### Casos de uso
 
@@ -149,6 +164,20 @@ Esto resulta especialmente útil para ejecuciones de portal y workflows de larga
 
 Use **Copy** junto a Inputs u Outputs para copiar el JSON al portapapeles.
 
+## Ejecuciones cifradas
+
+Cuando un workflow tiene **Encrypt run history** activado, sus ejecuciones muestran un icono de candado y se abren como **Ejecución cifrada** sin entradas, salidas ni resultados de nodos. Haz clic en **Desbloquear** y confirma para descifrar la ejecución en el servidor; el desbloqueo se registra en el registro de auditoría. Una ejecución bloqueada no se puede traer al lienzo, y **Open live** en una ejecución en curso solicita la misma confirmación. Ver [Cifrado del historial de ejecuciones](./run-history-encryption.md).
+
+## Eliminar una ejecución
+
+Pasa el cursor sobre una ejecución en cualquiera de las listas y haz clic en el icono de papelera que aparece para eliminar solo esa ejecución. Primero se pide confirmación y la eliminación no se puede deshacer.
+
+- Solo el propietario del workflow puede eliminar una ejecución de workflow, igual que con **Clear history**. Las ejecuciones de un workflow compartido contigo no muestran icono de papelera.
+- En Todo el historial también puedes eliminar tus propias ejecuciones de chat y asistente.
+- Una [ejecución cifrada](./run-history-encryption.md) se puede eliminar sin desbloquearla.
+- Las ejecuciones de subworkflow de esa ejecución son entradas en los historiales de sus propios workflows y se conservan.
+- Cada eliminación se registra en el [registro de auditoría](./audit.md) como `workflow.history_delete`, y un intento denegado como `outcome=denied`.
+
 ## Borrar historial
 
 - **Por workflow**: en el diálogo de historial del Editor, haga clic en **Clear history** para eliminar las ejecuciones del workflow actual.
@@ -168,6 +197,7 @@ Los diálogos de historial del canvas y del panel conservan sus controles de eje
 
 - [Triggers](./triggers.md) – Cómo se inician los workflows; el historial registra `trigger_source` (incluido `board` para las ejecuciones iniciadas por movimientos de tarjetas y seguimientos de [Board](../tabs/board-tab.md))
 - [Human-in-the-Loop](./human-in-the-loop.md) – URLs de revisión pendientes y comportamiento de reanudación
+- [Cifrado del historial de ejecuciones](./run-history-encryption.md): cifra las ejecuciones de un workflow y desbloquéalas con una pista de auditoría
 - [Historial de edición](./edit-history.md) – Control de versiones para los guardados de workflows (revertir, comparar)
 - [Inicio rápido](../getting-started/quick-start.md) – Cree y ejecute su primer workflow
 - [Pestaña Workflows](../tabs/workflows-tab.md) – Cree y gestione workflows

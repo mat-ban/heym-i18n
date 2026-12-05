@@ -9,7 +9,7 @@ Il nodo **BigQuery** esegue query SQL e inserisce righe nei dataset di Google Bi
 | Input | 1 |
 | Output | 1 |
 | Credenziale | BigQuery (OAuth2) |
-| Output | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.errors` |
+| Output | `$nodeLabel.rows`, `$nodeLabel.totalRows`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.success` |
 
 ## Parametri
 
@@ -53,10 +53,15 @@ I Token vengono aggiornati automaticamente in background — non è richiesta al
 | Operazione | Campo di output | Tipo | Descrizione |
 |-----------|-------------|------|-------------|
 | `query` | `.rows` | array | Array di oggetti riga (nome colonna → valore) |
-| `query` | `.total` | number | Numero di righe restituite |
-| `query` | `.schema` | array | Campi dello schema della tabella |
+| `query` | `.totalRows` | number | Numero di righe dell'intero risultato della query. Può essere maggiore di `.rows` quando `bqMaxResults` limita le righe restituite. Usa `.rows.length()` per il numero di righe restituite. |
+| `query` | `.schema` | array | Campi dello schema della tabella (`name`, `type`) |
 | `insertRows` | `.insertedCount` | number | Numero di righe inserite correttamente |
-| `insertRows` | `.errors` | array | Errori di inserimento per riga (vuoto in caso di successo completo) |
+
+Tutte le operazioni restituiscono `success: true` in caso di successo.
+
+### Gestione degli errori
+
+Gli errori di inserimento BigQuery (come gli `insertErrors` restituiti dall'API di streaming) fanno fallire l'esecuzione del nodo invece di restituire un array di errori nell'output. Quando un nodo fallisce, i nodi a valle collegati tramite l'handle di errore del nodo ricevono il messaggio di errore in `$nodeLabel.error`.
 
 ## Esempio – Eseguire una query
 
@@ -74,7 +79,7 @@ I Token vengono aggiornati automaticamente in background — non è richiesta al
 }
 ```
 
-Accesso all'output: `$getUsers.rows` (array di oggetti riga), `$getUsers.rows[0].email`, `$getUsers.total`.
+Accesso all'output: `$getUsers.rows` (array di oggetti riga), `$getUsers.rows[0].email`, `$getUsers.totalRows` (numero totale di righe della query), `$getUsers.rows.length()` (numero di righe restituite).
 
 ## Esempio – Inserire una riga
 
@@ -97,6 +102,8 @@ Accesso all'output: `$getUsers.rows` (array di oggetti riga), `$getUsers.rows[0]
   }
 }
 ```
+
+Accesso all'output: `$logEvent.insertedCount` (numero di righe inserite), `$logEvent.success`.
 
 ## Correlati
 

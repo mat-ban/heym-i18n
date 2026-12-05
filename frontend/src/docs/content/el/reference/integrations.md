@@ -29,6 +29,9 @@
 | **Google Sheets** | [Google Sheets node](../nodes/google-sheets-node.md) | `client_id`, `client_secret` + συγκατάθεση OAuth2 |
 | **Google Drive** | [Google Drive node](../nodes/google-drive-node.md) | `client_id`, `client_secret` + συγκατάθεση OAuth2 (πλήρες πεδίο Drive) |
 | **Google Meet** | [Google Meet node](../nodes/google-meet-node.md) | `client_id`, `client_secret` + OAuth2 consent |
+| **Gmail** | [Gmail Trigger](../nodes/gmail-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md) | `client_id`, `client_secret` + συγκατάθεση Google OAuth (`gmail.modify`) |
+| **Outlook Mail** | [Outlook Trigger](../nodes/outlook-trigger-node.md), [Outlook Send](../nodes/outlook-send-node.md) | `client_id`, `client_secret`, `tenant` + συγκατάθεση Microsoft OAuth (`Mail.ReadWrite`, `Mail.Send`, `User.Read`, `offline_access`) |
+| **Outlook Calendar** | [Outlook Calendar node](../nodes/outlook-calendar-node.md) | `client_id`, `client_secret`, `tenant` + συγκατάθεση Microsoft OAuth (`Calendars.ReadWrite`, `User.Read`, `offline_access`) |
 | **BigQuery** | [BigQuery node](../nodes/bigquery-node.md) | `client_id`, `client_secret` + συγκατάθεση OAuth2 |
 | **Supabase** | [Supabase node](../nodes/supabase-node.md) | `supabase_url`, `supabase_key`, προαιρετικό `supabase_schema` |
 | **ClickHouse** | [ClickHouse node](../nodes/clickhouse-node.md) | `host`, `port`, `username`, `password`, `database`, `secure` |
@@ -627,8 +630,8 @@ Embeddings Inference, LM Studio, Together ή ένα hosted gateway — και κ
 
 | Πάροχος | Host | Θύρα | Σημειώσεις |
 |----------|------|------|-------|
-| Gmail | `smtp.gmail.com` | `587` | Απαιτείται [App Password](https://support.google.com/accounts/answer/185833) (πρέπει να είναι ενεργοποιημένος ο έλεγχος 2 βημάτων) |
-| Outlook / Office 365 | `smtp.office365.com` | `587` | Χρησιμοποιήστε τα διαπιστευτήρια του λογαριασμού Microsoft |
+| Gmail | `smtp.gmail.com` | `587` | Απαιτείται [App Password](https://support.google.com/accounts/answer/185833) (πρέπει να είναι ενεργοποιημένος ο έλεγχος 2 βημάτων). Ο [Gmail Send](../nodes/gmail-send-node.md) δεν χρειάζεται κανένα |
+| Outlook / Office 365 | `smtp.office365.com` | `587` | Χρησιμοποιήστε τα διαπιστευτήρια του λογαριασμού Microsoft. Ο [Outlook Send](../nodes/outlook-send-node.md) συνδέεται με OAuth αντ' αυτού |
 | Mailgun | `smtp.mailgun.org` | `587` | Χρησιμοποιήστε τα διαπιστευτήρια SMTP του Mailgun από τις ρυθμίσεις του domain σας |
 | SendGrid | `smtp.sendgrid.net` | `587` | Χρησιμοποιήστε το `apikey` ως όνομα χρήστη και ένα API key ως κωδικό πρόσβασης |
 | Προσαρμοσμένος / Self-hosted | το domain σας | `587` / `465` | Postfix, Exim, κ.λπ. |
@@ -916,6 +919,103 @@ rabbitmq-plugins enable rabbitmq_delayed_message_exchange
 
 Τα ονόματα των επιλογών είναι αυτά μεταξύ των οποίων επιλέγει το μοντέλο απόφασης, επομένως πρέπει να είναι διακριτά. Μία
 επιλογή δεν μπορεί να δείχνει σε άλλο Model Router.
+
+## Gmail (OAuth2)
+
+Το διαπιστευτήριο Gmail συνδέει το [Gmail Trigger](../nodes/gmail-trigger-node.md) και το [Gmail Send](../nodes/gmail-send-node.md) με το Gmail API χρησιμοποιώντας το ίδιο μοντέλο "Bring Your Own App" όπως τα άλλα διαπιστευτήρια Google.
+
+### Ρύθμιση
+
+1. Στο [Google Cloud Console](https://console.cloud.google.com), ενεργοποιήστε το **Gmail API**.
+2. Δημιουργήστε έναν OAuth client τύπου **Web application** και καταχωρίστε το `https://your-heym-domain/api/credentials/gmail/oauth/callback` ως εξουσιοδοτημένο redirect URI.
+3. Στο Heym Dashboard, **Credentials → New → Gmail (OAuth2)**, εισαγάγετε ένα όνομα, το Client ID και το Client Secret, στη συνέχεια κάντε κλικ στο **Connect** και συνδεθείτε με τον λογαριασμό Gmail που θέλετε να παρακολουθείτε.
+
+### Σημειώσεις
+
+- Το scope είναι `https://www.googleapis.com/auth/gmail.modify`: ανάγνωση και αποστολή αλληλογραφίας, αλλαγή ετικετών, μετακίνηση στον Κάδο. Δεν μπορεί να διαγράψει οριστικά αλληλογραφία.
+- Μετά τη σύνδεση, το διαπιστευτήριο εμφανίζει τη συνδεδεμένη διεύθυνση. Τα Token κρυπτογραφούνται και ανανεώνονται αυτόματα.
+- Η σύνδεση αποτυγχάνει με "enable the Gmail API" όταν το project του OAuth client έχει απενεργοποιημένο το Gmail API.
+- Για λογαριασμό Gmail, προτιμήστε αυτό το διαπιστευτήριο αντί για IMAP ή SMTP με app password: δεν απαιτεί app password, παρέχει στον trigger καρτέλες, ετικέτες, aliases και ενέργειες μετά την εκτέλεση, και στέλνει μέσω του Gmail Send.
+
+### Χρησιμοποιείται Από
+
+- [Gmail Trigger node](../nodes/gmail-trigger-node.md)
+- [Gmail Send node](../nodes/gmail-send-node.md)
+- [HTTP node](../nodes/http-node.md) μέσω του `$credentials.<name>`, το οποίο επιλύεται σε ένα νέο access token για κλήσεις Gmail API που δεν κάνουν τα nodes
+
+## Outlook Mail (OAuth2)
+
+Το διαπιστευτήριο Outlook Mail συνδέει το [Outlook Trigger](../nodes/outlook-trigger-node.md) και το [Outlook Send](../nodes/outlook-send-node.md) με το Microsoft Graph (ή, για τον δικό του Exchange Server ενός οργανισμού, με τις Exchange Web Services) με τη δική σας καταχώριση εφαρμογής, το ίδιο μοντέλο "Bring Your Own App" όπως τα διαπιστευτήρια Google. Λειτουργεί για λογαριασμούς Outlook.com, Hotmail και Live και για γραμματοκιβώτια εργασίας ή σχολείου Microsoft 365.
+
+### Ρύθμιση
+
+1. Στο [Microsoft Entra admin center](https://entra.microsoft.com), **App registrations → New registration**. Επιλέξτε τους υποστηριζόμενους τύπους λογαριασμών που ταιριάζουν με το ποιοι θα συνδεθούν.
+2. Προσθέστε ένα redirect URI τύπου **Web** `https://your-heym-domain/api/credentials/outlook/oauth/callback`.
+3. Στο **API permissions**, προσθέστε τις delegated άδειες Microsoft Graph `Mail.ReadWrite`, `Mail.Send`, `User.Read` και `offline_access`. Παραχωρήστε admin consent όταν το απαιτεί ο οργανισμός σας.
+4. Στο **Certificates & secrets**, δημιουργήστε ένα client secret και αντιγράψτε το **Value** του.
+5. Στο Heym Dashboard, **Credentials → New → Outlook Mail (OAuth2)**, εισαγάγετε ένα όνομα, το Application (client) ID, το client secret και το tenant, στη συνέχεια κάντε κλικ στο **Connect** και συνδεθείτε με το γραμματοκιβώτιο που θέλετε να παρακολουθείτε.
+
+### Σημειώσεις
+
+- Το **Tenant** είναι `common` από προεπιλογή (λογαριασμοί εργασίας, σχολείου και προσωπικοί). Χρησιμοποιήστε `organizations`, `consumers` ή το tenant id ή domain του οργανισμού σας για να περιορίσετε ποιοι μπορούν να συνδεθούν.
+- Το `Mail.ReadWrite` επιτρέπει στο Heym να διαβάζει αλληλογραφία, να τη σημειώνει ως αναγνωσμένη και να τη μετακινεί μεταξύ φακέλων. Το `Mail.Send` επιτρέπει στον Outlook Send να στέλνει ως ο λογαριασμός. Το Heym δεν διαγράφει ποτέ οριστικά αλληλογραφία.
+- Ένα διαπιστευτήριο που συνδέθηκε πριν από το Outlook Send διαθέτει μόνο `Mail.ReadWrite`. Οι triggers του συνεχίζουν να λειτουργούν· για αποστολή, προσθέστε το `Mail.Send` στην εφαρμογή και κάντε ξανά κλικ στο **Connect** στο διαπιστευτήριο.
+- Μετά τη σύνδεση, το διαπιστευτήριο εμφανίζει τη συνδεδεμένη διεύθυνση. Τα Token κρυπτογραφούνται και ανανεώνονται αυτόματα· η Microsoft περιστρέφει τα refresh token και το Heym κρατά το νεότερο.
+- Η σύνδεση αποτυγχάνει με "Allow Heym to read and organize your Outlook mail" όταν δεν παραχωρήθηκε το `Mail.ReadWrite`. Οι οργανισμοί που αποκλείουν τη συγκατάθεση χρηστών χρειάζονται πρώτα τη συγκατάθεση ενός διαχειριστή για την εφαρμογή.
+- Για Microsoft 365, προτιμήστε αυτό το διαπιστευτήριο αντί για IMAP και SMTP: το Exchange Online δεν δέχεται πλέον κωδικούς πρόσβασης μέσω IMAP και τους αποσύρει για SMTP.
+
+### Exchange Server (on-premises)
+
+Οι οργανισμοί που εκτελούν τον δικό τους Exchange Server (2013 ή νεότερο) αντί για Microsoft 365 συνδέονται χωρίς καταχώριση εφαρμογής. Στο διαπιστευτήριο, επιλέξτε **Sign in with → Exchange Server (on-premises)** και εισαγάγετε:
+
+- **Email Address**: το γραμματοκιβώτιο από το οποίο το Heym διαβάζει και στέλνει.
+- **User Name** (προαιρετικό): αν μείνει κενό, το Heym συνδέεται με τη διεύθυνση email, όπως το Outlook στο web. Εισαγάγετε `CONTOSO\jane` μόνο αν ο οργανισμός συνδέεται με όνομα χρήστη domain.
+- **Password**: ο κωδικός πρόσβασης Windows του χρήστη, ο ίδιος που χρησιμοποιείται για το Outlook.
+- **Server** (προαιρετικό): ο κεντρικός υπολογιστής του Outlook στο web χωρίς το `/owa`, όπως `mail.contoso.com`. Αν μείνει κενό, το Heym διαβάζει την εγγραφή SRV `_autodiscover._tcp` του domain.
+
+Κάντε κλικ στο **Test Connection** για να συνδεθείτε και να ανοίξετε τα εισερχόμενα πριν την αποθήκευση. Το Heym συνδέεται στο `https://<server>/EWS/Exchange.asmx` (Exchange Web Services) με NTLM, ή Basic όταν αυτό είναι το μόνο που προσφέρει ο διακομιστής, μέσω HTTPS με επαληθευμένο πιστοποιητικό. Η διεύθυνση του διακομιστή περνά τον ίδιο έλεγχο ιδιωτικού δικτύου όπως το HTTP node.
+
+- Ο κωδικός πρόσβασης αποθηκεύεται κρυπτογραφημένος και δεν εμφανίζεται ποτέ ξανά. Η επεξεργασία του διαπιστευτηρίου τον διατηρεί όταν το όνομα χρήστη και ο διακομιστής μένουν ίδια· η αλλαγή οποιουδήποτε από τα δύο τον ζητά ξανά.
+- Όταν ο Exchange απορρίπτει τον κωδικό πρόσβασης, ένας Outlook Trigger σταματά το polling μέχρι να ενημερωθεί το διαπιστευτήριο, ώστε ένας αλλαγμένος κωδικός να μην κλειδώνει ποτέ τον λογαριασμό domain.
+- Ο Exchange Server δεν έχει Focused Inbox, επομένως τα **Focused** και **Other** γραμματοκιβώτια του trigger δεν προσφέρονται. Το **Move to Archive** χρησιμοποιεί τον φάκελο Archive του γραμματοκιβωτίου, που βρίσκεται με βάση το όνομα.
+- Το `$credentials.<name>` δεν έχει τιμή για σύνδεση Exchange Server· δεν υπάρχει token για παράδοση.
+- Τα γραμματοκιβώτια Microsoft 365 χρησιμοποιούν την επιλογή λογαριασμού Microsoft: η Microsoft απενεργοποιεί τις Exchange Web Services στο Exchange Online.
+
+### Χρησιμοποιείται Από
+
+- [Outlook Trigger node](../nodes/outlook-trigger-node.md)
+- [Outlook Send node](../nodes/outlook-send-node.md)
+- [HTTP node](../nodes/http-node.md) μέσω του `$credentials.<name>`, το οποίο επιλύεται σε ένα νέο access token για κλήσεις αλληλογραφίας Microsoft Graph που δεν κάνουν τα nodes
+
+## Outlook Calendar (OAuth2)
+
+Το διαπιστευτήριο Outlook Calendar συνδέει τον [Outlook Calendar node](../nodes/outlook-calendar-node.md) με το Microsoft Graph με τη δική σας καταχώριση εφαρμογής, ή με έναν on-premises Exchange Server. Λειτουργεί για λογαριασμούς Outlook.com, Hotmail και Live και για ημερολόγια εργασίας ή σχολείου Microsoft 365. Είναι ξεχωριστό διαπιστευτήριο από το Outlook Mail, αλλά η ίδια καταχώριση εφαρμογής μπορεί να εξυπηρετήσει και τα δύο.
+
+### Ρύθμιση
+
+1. Στο [Microsoft Entra admin center](https://entra.microsoft.com), ανοίξτε το **App registrations** και επιλέξτε την εφαρμογή Outlook Mail σας ή δημιουργήστε μια νέα καταχώριση.
+2. Προσθέστε ένα redirect URI τύπου **Web** `https://your-heym-domain/api/credentials/outlook-calendar/oauth/callback`.
+3. Στο **API permissions**, προσθέστε τις delegated άδειες Microsoft Graph `Calendars.ReadWrite`, `User.Read` και `offline_access`. Παραχωρήστε admin consent όταν το απαιτεί ο οργανισμός σας.
+4. Στο **Certificates & secrets**, δημιουργήστε ένα client secret και αντιγράψτε το **Value** του.
+5. Στο Heym Dashboard, **Credentials → New → Outlook Calendar (OAuth2)**, εισαγάγετε ένα όνομα, το Application (client) ID, το client secret και το tenant, στη συνέχεια κάντε κλικ στο **Connect** και συνδεθείτε με τον λογαριασμό του ημερολογίου.
+
+### Σημειώσεις
+
+- Το **Tenant** είναι `common` από προεπιλογή (λογαριασμοί εργασίας, σχολείου και προσωπικοί). Χρησιμοποιήστε `organizations`, `consumers` ή το tenant id ή domain του οργανισμού σας για να περιορίσετε ποιοι μπορούν να συνδεθούν.
+- Το `Calendars.ReadWrite` επιτρέπει στο Heym να διαβάζει τα ημερολόγιά σας, να διαβάζει το free/busy ατόμων με τα οποία το μοιράζεται ο οργανισμός σας και να δημιουργεί, ενημερώνει ή διαγράφει γεγονότα στα δικά σας ημερολόγια. Δεν φτάνει στο γραμματοκιβώτιο ή στα ημερολόγια άλλων για εγγραφή.
+- Οι σύνδεσμοι Teams απαιτούν λογαριασμό εργασίας ή σχολείου· οι προσωπικοί λογαριασμοί δημιουργούν γεγονότα χωρίς σύνδεσμο.
+- Η σύνδεση αποτυγχάνει με "Allow Heym to read and edit your Outlook calendar" όταν δεν παραχωρήθηκε το `Calendars.ReadWrite`.
+- Μετά τη σύνδεση, το διαπιστευτήριο εμφανίζει τη συνδεδεμένη διεύθυνση. Τα Token κρυπτογραφούνται και ανανεώνονται αυτόματα· η Microsoft περιστρέφει τα refresh token και το Heym κρατά το νεότερο.
+
+### Exchange Server (on-premises)
+
+Επιλέξτε **Sign in with → Exchange Server (on-premises)** και εισαγάγετε τη διεύθυνση email του γραμματοκιβωτίου, τον κωδικό πρόσβασης Windows και, προαιρετικά, το όνομα χρήστη και τον διακομιστή, όπως για το [Outlook Mail](#exchange-server-on-premises). Το **Test Connection** ανοίγει το ημερολόγιο. Κάθε λειτουργία λειτουργεί: ο ελεύθερος χρόνος προέρχεται από το ημερολόγιο, το free/busy ενός συναδέλφου από τη διαθεσιμότητα του Exchange, και οι προσκλήσεις και ακυρώσεις αποστέλλονται από τον Exchange. Ο Exchange Server δεν έχει συναντήσεις Teams, επομένως τα γεγονότα δημιουργούνται χωρίς σύνδεσμο και το `teams_status` είναι `unavailable` όταν είναι ενεργό το **Add Teams meeting**.
+
+### Χρησιμοποιείται Από
+
+- [Outlook Calendar node](../nodes/outlook-calendar-node.md)
+- [HTTP node](../nodes/http-node.md) μέσω του `$credentials.<name>`, το οποίο επιλύεται σε ένα νέο access token για κλήσεις ημερολογίου Microsoft Graph που δεν κάνει το node
+
 ## Google Meet
 
 Read availability and create, update or delete calendar meetings with Google Meet conferences through OAuth2. Tokens refresh automatically. See the [Google Meet node](../nodes/google-meet-node.md) for full configuration and calendar permission requirements.

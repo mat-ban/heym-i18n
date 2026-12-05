@@ -107,6 +107,20 @@ Após a execução, `mask_sensitive_output()` mascara os valores das credenciais
 - [Tipos de Nó](./node-types.md) – Nós que utilizam credenciais ([LLM](../nodes/llm-node.md), [Agent](../nodes/agent-node.md), [Codex](../nodes/codex-node.md), [Jira](../nodes/jira-node.md), [Linear](../nodes/linear-node.md), [RAG](../nodes/rag-node.md), [Playwright](../nodes/playwright-node.md), [HTTP](../nodes/http-node.md), [Notion](../nodes/notion-node.md), [Sentry](../nodes/sentry-node.md), [Supabase](../nodes/supabase-node.md), [ClickHouse](../nodes/clickhouse-node.md), [Telegram](../nodes/telegram-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [Discord](../nodes/discord-node.md), [Discord Trigger](../nodes/discord-trigger-node.md), [Slack](../nodes/slack-node.md))
 - [Nó Agent](../nodes/agent-node.md) – Utiliza `credentialId` para LLM
 
+## Acesso à caixa de entrada do Gmail
+
+Compartilhar uma [credencial do Gmail](../nodes/gmail-trigger-node.md) permite que os workflows das pessoas com quem você a compartilha leiam todos os e-mails da caixa de correio conectada e marquem o e-mail como lido, o arquivem ou o movam para a Lixeira por meio da ação após a execução de um Gmail Trigger. Também permite que os workflows delas enviem e-mail como essa conta, e como seus endereços «Send mail as», por meio do [Gmail Send](../nodes/gmail-send-node.md). Não permite exclusão permanente. Compartilhe-a apenas com pessoas a quem você permitiria ler essa caixa de correio e escrever em nome dela. Apenas o proprietário da credencial pode reconectar a autorização do Google.
+
+## Acesso à caixa de entrada do Outlook
+
+Compartilhar uma [credencial do Outlook](../nodes/outlook-trigger-node.md) permite que os workflows das pessoas com quem você a compartilha leiam todos os e-mails da caixa de correio conectada e marquem o e-mail como lido ou o movam para Archive ou Deleted Items por meio da ação após a execução de um Outlook Trigger. Depois de conectada com `Mail.Send`, também permite que os workflows delas enviem e-mail como essa conta por meio do [Outlook Send](../nodes/outlook-send-node.md). Não permite exclusão permanente. Compartilhe-a apenas com pessoas a quem você permitiria ler essa caixa de correio e escrever em nome dela. Apenas o proprietário da credencial pode reconectar a autorização da Microsoft.
+
+Uma credencial Outlook Mail ou Outlook Calendar que faz login em um Exchange Server contém a senha do Windows desse usuário. Compartilhá-la permite que os workflows ajam como esse usuário na caixa de correio ou no calendário; a senha em si nunca é mostrada a ninguém, incluindo o proprietário, e apenas o proprietário pode alterá-la ou apontar a credencial para outro servidor.
+
+## Permissões do Outlook Calendar
+
+Compartilhar uma [credencial do Outlook Calendar](../nodes/outlook-calendar-node.md) permite que os workflows que a usam leiam os calendários da conta conectada e a disponibilidade das pessoas que a organização dela permite ver, e criem, alterem ou excluam eventos como a conta da Microsoft conectada, incluindo o envio de convites e cancelamentos. Não dá acesso à caixa de correio. Apenas o proprietário da credencial pode reconectar a autorização da Microsoft.
+
 ## Permissões de agenda do Google Meet
 
 O compartilhamento de uma [credencial Google Meet](../nodes/google-meet-node.md) permite que os workflows leiam os intervalos livres/ocupados das agendas acessíveis e criem, alterem ou excluam eventos como a conta Google conectada, incluindo o envio de convites e cancelamentos. O e-mail de participante do visitante não altera qual conta possui ou autoriza o evento. Apenas o proprietário da credencial pode reconectar a autorização Google.

@@ -22,7 +22,7 @@ Mazgas taip pat reikalauja **GitHub** kredencialo, kad galėtų klonuoti privač
 Vykdymo izoliacija pasirenkama naudojant `HEYM_OPENCODE_CLI_COMMAND`, lygiai taip pat kaip ir Codex mazge:
 
 - **Vietinis vystymas (`run.sh`)** palieka numatytąją reikšmę `opencode`, todėl OpenCode veikia kaip šeimininko subprocessas prieš klonuotą darbo aplinką — Docker nereikalingas, jokių papildomų vėliavų.
-- **Docker diegimai (`deploy.sh` ir vienas GHCR vaizdas)** nustato ją į `/usr/local/bin/heym-opencode-docker`, apvalkalą, kuris vykdo `opencode run` viduje **sustiprinto, laikino brolio konteinerio**, dalijantis OpenCode darbo aplinkos pavadinimu. On [Kubernetes](../getting-started/kubernetes.md) the same wrapper runs it as a restricted pod.
+- **Docker diegimai (`deploy.sh` ir vienas GHCR vaizdas)** nustato ją į `/usr/local/bin/heym-opencode-docker`, apvalkalą, kuris vykdo `opencode run` viduje **sustiprinto, laikino brolio konteinerio**, dalijantis OpenCode darbo aplinkos pavadinimu. [Kubernetes](../getting-started/kubernetes.md) aplinkoje tas pats wrapper vykdo jį kaip apribotą podą. Iš OpenCode darbo srities tomo prijungiama tik šio vykdymo darbo sritis ir jos `.oc-home` katalogas.
 
 Sustiprintas vykdytojo konteineris atmeta visas Linux galimybes, nustato `no-new-privileges`, naudoja tik skaitymo režimo šaknį su tmpfs `/tmp` ir taiko pid/memory/CPU apribojimus. Tinklo išėjimas leidžiamas (OpenCode turi pasiekti modelio vartotojo sąsają). **GitHub tokenas niekada nėra dedamas į konteinerį** — visi git ir GitHub veiksmai vykdomi šeimininko pusėje, todėl tik OpenCode API raktas ir saugyklos failai yra viduje.
 
@@ -41,7 +41,7 @@ OpenCode Go modelių sąrašas dažnai keičiasi, todėl **Modelio** laukas užp
 | Saugyklos URL | HTTPS GitHub saugyklos URL; palaiko išraiškas |
 | Pagrindinė šaka | Šaka, kurią reikia klonuoti prieš OpenCode vykdymą, numatytoji `main` |
 | Modelis | OpenCode Go modelis (gyvas paieškos išskleidžiamasis sąrašas, `opencode-go/<model>`); tuščias naudoja vykdytojo numatytąją reikšmę |
-| Mąstymo variantas | Neprivalomas; atitinka `opencode run --variant` modeliams, kurie palaiko mąstymo pastangas |
+| Mąstymo variantas | Neprivalomas; siunčiamas kaip `--model provider/model#variant`. Modelis be šio varianto veikia su numatytąja reikšme |
 | Uždavinio Prompt | Programavimo užduotis OpenCode; palaiko išraiškas, tokias kaip `$input.text` |
 | Publikavimo režimas | Kaip pakeitimai pristatomi (žr. žemiau esančią lentelę) |
 | Šakos pavadinimas | Darbo šaka PR/commit režimuose, numatytoji `opencode/$executionId` |

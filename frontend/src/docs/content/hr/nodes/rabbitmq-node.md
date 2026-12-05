@@ -8,7 +8,7 @@
 |----------|-------|
 | Ulazi | 1 |
 | Izlazi | 1 |
-| Izlaz | `$nodeLabel.status`, `$nodeLabel.message_id`, `$nodeLabel.body` (primanje) |
+| Izlaz | `$nodeLabel.status`, `$nodeLabel.message_id` (slanje); `$nodeLabel.body`, `$nodeLabel.headers`, `$nodeLabel.message_id`, `$nodeLabel.routing_key`, `$nodeLabel.exchange`, `$nodeLabel.timestamp` (primanje) |
 
 ## Parametri
 
@@ -40,9 +40,31 @@ Objavljuje poruku u red čekanja ili exchange.
 
 ### Primanje
 
-Trigger način rada: workflow se pokreće kada poruka stigne. Dolazni edge nije potreban kada se koristi kao trigger.
+Način triggera: workflow se pokreće kada s konfiguriranog reda stigne poruka. Nije potreban dolazni brid kada se koristi kao trigger.
 
-**Izlaz:** `$nodeLabel.body` (payload poruke), `$nodeLabel.message_id`, `$nodeLabel.queue`
+**Izlazna polja:**
+- `$nodeLabel.body`: Payload poruke (analizirana JSON vrijednost ili izvorni tekst ako je JSON nevažeći)
+- `$nodeLabel.headers`: Rječnik zaglavlja poruke (vrijednosti normalizirane za JSON kompatibilnost)
+- `$nodeLabel.message_id`: ID poruke kao string ili `null`
+- `$nodeLabel.routing_key`: Routing key kao string
+- `$nodeLabel.exchange`: Naziv exchangea kao string
+- `$nodeLabel.timestamp`: Vremenska oznaka poruke formatirana kao ISO 8601 string ili `null`
+
+#### Normalizacija zaglavlja
+
+Zaglavlja RabbitMQ-a normaliziraju se tijekom dostave poruka kako bi se osigurala potpuna JSON kompatibilnost:
+- **datetime / date**: Pretvaraju se u ISO 8601 stringove
+- **bytes / bytearray**: Dekodiraju se kao UTF-8 tekst sa zamijenjenim nevažećim bajt sekvencama
+- **Decimal**: Pretvaraju se u stringove kako bi se očuvala točna numerička preciznost bez zaokruživanja pokretnog zareza
+- **Ugniježđeni spremnici**: Rječnici, polja i liste pretvaraju se rekurzivno
+
+#### Obrada ponovnih pokušaja i dead-letter
+
+Kada se poruke usmjeravaju iz RabbitMQ dead-letter exchangea (DLX), RabbitMQ prilaže polje `x-death` zaglavljima. Nizvodni čvorovi (poput čvora Condition) mogu pregledavati brojeve ponovnih pokušaja ili metapodatke usmjeravanja pomoću izraza (gdje je `trigger` oznaka čvora za primanje):
+
+```javascript
+$trigger.headers["x-death"][0].count > 3
+```
 
 ## Primjer – Slanje
 
@@ -55,6 +77,20 @@ Trigger način rada: workflow se pokreće kada poruka stigne. Dolazni edge nije 
     "rabbitmqOperation": "send",
     "rabbitmqQueueName": "tasks",
     "rabbitmqMessageBody": "$userInput.body"
+  }
+}
+```
+
+## Primjer – Primanje
+
+```json
+{
+  "type": "rabbitmq",
+  "data": {
+    "label": "incomingTask",
+    "credentialId": "rabbitmq-credential-uuid",
+    "rabbitmqOperation": "receive",
+    "rabbitmqQueueName": "tasks"
   }
 }
 ```

@@ -18,9 +18,9 @@
 | `dataTableOperation` | string | Operacija: `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove`, `upsert` |
 | `dataTableRowId` | expression | Eilutės UUID (naudojama getById, update, remove) |
 | `dataTableData` | JSON string | Stulpelių reikšmės: `{"column_name": "value"}` |
-| `dataTableFilter` | JSON string | Filtras (find/upsert/count). `find` ir `count` palaiko operatorius `{"age": {"$gt": 18}}`; `upsert` naudoja tikslius atitikmenis `{"column_name": "value"}` |
+| `dataTableFilter` | JSON string | Filtras (find/upsert/count). `find` ir `count` palaiko operatorius `{"age": {"$gt": 18}}`; `upsert` naudoja tikslius atitikmenis `{"column_name": "value"}`. Loginiai stulpeliai naudoja JSON reikšmes be kabučių `true` ir `false`. |
 | `dataTableSort` | string | Rūšiavimo stulpelis, prefiksas `-` mažėjimui |
-| `dataTableLimit` | number | Maksimalus grąžinamų eilučių skaičius (numatytasis: 100) |
+| `dataTableLimit` | number | Maksimalus grąžinamų eilučių skaičius. Iš drobės pridėtas mazgas pradedamas nuo `100`; tuščia arba `0` grąžina visas atitinkančias eilutes |
 
 ## Operacijos
 
@@ -34,6 +34,8 @@
 | `update` | dataTableId, dataTableRowId, dataTableData | Atnaujinti eilutę (sujungia duomenis) |
 | `remove` | dataTableId, dataTableRowId | Ištrinti eilutę |
 | `upsert` | dataTableId, dataTableFilter, dataTableData | Atnaujinti, jei rastas atitikmuo, kitaip įterpti |
+
+`insert` ir `upsert`, kai įterpia, užpildo lentelės stulpelių numatytąsias reikšmes stulpeliams, kuriuos duomenys praleidžia, kaip tai daro DataTable skirtukas. Mazgas neatmeta eilutės dėl trūkstamo privalomo stulpelio, kito tipo reikšmės ar nežinomo stulpelio, todėl workflow, kuris, pavyzdžiui, įrašo modelio išvestį į skaičių stulpelį, toliau veikia. Unikalūs stulpeliai taikomi, o `update` ir `upsert` tikrina tik tas reikšmes, kurias keičia.
 
 ## Pavyzdys - Rasti Eiles
 
@@ -95,7 +97,7 @@ Rezultatas yra prieinamas kaip `$activeAdults.count`. Tuščias arba praleistas 
 | `$contains` | Nereikšminis dalies atitikimas |
 | `$in` | Reikšmė yra nurodytame masyve |
 
-Pavyzdys, derinantis kelis: `{"status": "active", "is_active": true, "age": {"$gte": 18}, "plan": {"$in": ["pro", "team"]}, "name": {"$contains": "jo"}}`. Nežinomi operatoriai ignoruojami. `upsert` filtrai vis tiek naudoja tikslius atitikmenis, kad rastų eilutę, kurią reikia atnaujinti.
+Pavyzdys, derinantis kelis: `{"status": "active", "is_active": true, "age": {"$gte": 18}, "plan": {"$in": ["pro", "team"]}, "name": {"$contains": "jo"}}`. Reikšmė `null` atitinka langelius, kurie yra null arba kurių nėra, o `{"$ne": null}` atitinka langelius, kuriuose yra reikšmė. Data Tables tinklelyje išvalytas langelis turi tuščią eilutę, kurios `null` neatitinka: naudokite jam `""`. `upsert` filtre `{"email": null}` randa eilutę, kurios el. paštas yra null arba jo nėra, ir ją atnaujina, o ne įterpia naują eilutę. Nežinomi operatoriai ignoruojami. `upsert` filtrai vis tiek naudoja tikslius atitikmenis, kad rastų eilutę, kurią reikia atnaujinti. Loginiai stulpeliai naudoja JSON reikšmes be kabučių `true` ir `false`.
 
 Taip pat galite filtruoti pagal eilutės metaduomenis — `id`, `table_id`, `created_at`, `updated_at`, `created_by`, `updated_by` — kurie saugomi kaip tikri stulpeliai, o ne jūsų duomenų viduje. Datoms perduokite pilną reikšmę diapazono palyginimams (pvz., `{"created_at": {"$gt": "2026-06-04"}}`) arba naudokite `$contains` daliniam teksto atitikimui (pvz., `{"created_at": {"$contains": "2026-06-04"}}`). Jei vienas iš jūsų stulpelių pavadintas taip pat kaip metaduomenų laukas, duomenų stulpelis turi pirmenybę.
 

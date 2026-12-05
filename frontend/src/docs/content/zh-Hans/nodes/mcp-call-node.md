@@ -32,6 +32,7 @@
 | `transport` | `sse` 或 `streamable_http` |
 | `url` | MCP 服务器的完整 URL（例如 `https://mcp.example.com/sse`）。支持 DSL 表达式。 |
 | `headers` | HTTP 请求头的 JSON 对象（例如 `{"Authorization": "Bearer ..."}`） |
+| OAuth Login | **OAuth Login** 位于 **Fetch tools** 旁边，当 URL 是具体的 `http` 或 `https` 地址时为您登录。凭据名称为 `{MCP name} - login`。表达式 URL 必须先解析为实际地址才能登录。 |
 | `timeoutSeconds` | 每次连接的超时时间（秒）（默认值：30） |
 
 ### stdio

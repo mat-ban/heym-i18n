@@ -13,6 +13,8 @@ Sākuma node (bez ienākošajām šķautnēm), kas uzsāk izpildi:
 | [Telegram Trigger](../nodes/telegram-trigger-node.md) | Palaidjas, kad Telegram nosūta bota webhook atjauninājumu uz node specifisko webhook URL. |
 | [Discord Trigger](../nodes/discord-trigger-node.md) | Palaidjas, kad Discord nosūta Interactions API webhook uz node specifisko endpoint. |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | Aptaujā IMAP pastkasti un palaidjas vienu reizi par katru jaunu atrasto e-pastu. With **Download attachments to Drive** on, it downloads each attachment to Heym Drive and outputs `attachments` and `file_ids`. |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md) | Pieprasa Gmail pastkasti, cilni vai etiketi, izmantojot Gmail API, un startē vienu reizi katram jaunam e-pasta ziņojumam. |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md) | Pieprasa Outlook vai Microsoft 365 pastkasti, fokusēto iesūtni vai mapi, izmantojot Microsoft Graph, un startē vienu reizi katram jaunam vai atzīmētam e-pasta ziņojumam. |
 | [Heym Trigger](../nodes/heym-trigger-node.md) | Palaidjas, kad Heym publicē platformas notikumu. Notikumi vienā nosūtīšanas logā ierodas kopā kā masīvs. |
 | [WebSocket Trigger](../nodes/websocket-trigger-node.md) | Atver izejošu klienta savienojumu uz ārēju socket un palaidjas uz atlasītajiem socket notikumiem. |
 | [File Upload Trigger](../nodes/file-upload-trigger-node.md) | Izveido vienreiz lietojamu augšupielādes URL un palaidjas, kad izsaucējs nosūta lielu multipart failu. |
@@ -26,9 +28,11 @@ Sākuma node (bez ienākošajām šķautnēm), kas uzsāk izpildi:
 | **Webhook/API** | `POST /api/workflows/{id}/execute` | `anonymous` / `jwt` / `header_auth` |
 | **MCP** | `POST /api/mcp/tools/call`, `/message`, `/sse` | `X-MCP-Key` header vai `Authorization: Bearer` (tikai headers) |
 | **Portal** | `POST /api/portal/{slug}/execute` | Portāla sesijas token |
-| **Board** | [Board](../tabs/board-tab.md) kartītes pārvietošana / papildu palaišana kolonnā ar workflow ķēdi (`trigger_source="board"`) | JWT (board īpašnieks) |
+| **Board** | [Board](../tabs/board-tab.md) kartītes pārvietošana / papildu palaišana kolonnā ar workflow ķēdi (`trigger_source="board"`) | JWT (darbojas kā lietotājs, kurš pārvietoja, palaida vai atbildēja uz kartīti) |
 | **Cron** | Cron plānotājs (darbojas ik pēc 60s, izvērtē cron izteiksmes) | N/A |
 | **IMAP** | IMAP triggera pārvaldnieks (leader worker, node specifisks aptaujas intervāls) | IMAP lietotājvārds/parole |
+| **Gmail** | Gmail trigeru pārvaldnieks (leader worker, aptaujas intervāls katram mezglam) | Gmail OAuth2 akreditācijas dati |
+| **Outlook** | Outlook trigeru pārvaldnieks (leader worker, aptaujas intervāls katram mezglam) | Outlook Mail OAuth2 akreditācijas dati |
 | **WebSocket** | Izejošo WebSocket triggeru pārvaldnieks (leader worker, pastāvīgi klienta savienojumi) | Neobligāti node specifiski headers |
 | **File Upload** | `POST /api/file-intake/u/{token}` pēc slota izveides | Vienreiz lietojams capability token |
 | **RabbitMQ** | RabbitMQ patērētājs (leader worker) | N/A |
@@ -60,7 +64,15 @@ Cron plānotājs darbojas ik pēc 60 sekundēm, atrod workflow ar aktīviem `cro
 
 ### IMAP
 
-IMAP triggera pārvaldnieks darbojas leader worker un pārbauda aktīvos `imapTrigger` node pēc to konfigurētā `pollIntervalMinutes`. Katrs node saglabā IMAP kursoru (`UIDVALIDITY` + pēdējais redzētais UID). Ievade ietver `email`, `triggered_by: "imap"`, `trigger_node_id` un `triggered_at`.
+IMAP triggera pārvaldnieks darbojas leader worker un pārbauda aktīvos `imapTrigger` node pēc to konfigurētā `pollIntervalMinutes`. Katrs node saglabā IMAP kursoru (`UIDVALIDITY` + pēdējais redzētais UID). Ievade ietver `email`, `triggered_by: "imap"`, `trigger_node_id` un `triggered_at`. Kursors arī reģistrē, kurai pastkastei tas pieder; mezgla virzīšana uz citu pastkasti nosaka jaunu bāzes līniju.
+
+### Gmail
+
+Gmail trigeru pārvaldnieks darbojas leader worker un pārbauda aktīvos `gmailTrigger` mezglus atbilstoši to konfigurētajam `pollIntervalMinutes`. Katrs mezgls datubāzē glabā kursoru: Gmail vēstures id, līdz kuram tas ir lasījis, un kontu, kuram tas pieder. Katrs e-pasta ziņojums tiek paņemts, pārvietojot kursoru pirms tā izpildes sākuma, tāpēc tas izpildās tikai vienu reizi visos workeros un instancēs. Ievade ietver `email` (ar Gmail `id`, `threadId` un `labelIds`), `triggered_by: "gmail"`, `trigger_node_id` un `triggered_at`. Pēc izpildes sākuma tiek lietota mezgla darbība pēc izpildes (atzīmēt kā lasītu, arhivēt, pārvietot uz Miskasti). Kad **Download attachments to Drive** ir ieslēgts, trigera mezgls izpildes laikā atkārtoti iegūst e-pasta ziņojumu pēc tā Gmail id, tāpēc šīs izpildes paliek [galvenajā instancē](./cluster.md).
+
+### Outlook
+
+Outlook trigeru pārvaldnieks darbojas leader worker un pārbauda aktīvos `outlookTrigger` mezglus atbilstoši to konfigurētajam `pollIntervalMinutes`. Microsoft Graph nav vēstures id visai pastkastei, tāpēc katrs mezgls datubāzē glabā nelielu momentuzņēmumu: pēc noklusējuma saņemšanas laiku, līdz kuram tas ir lasījis, plus pēdējo 10 minūšu laikā redzētos e-pasta ziņojumus un ar **Flagged email only** pastkastes atzīmētos e-pasta ziņojumus. Katrs e-pasta ziņojums tiek paņemts, atjauninot momentuzņēmumu pirms tā izpildes sākuma, tāpēc tas izpildās tikai vienu reizi visos workeros un instancēs; ja izpildi nevar sākt, momentuzņēmums tiek atjaunots un nākamā aptauja mēģina vēlreiz. Ievade ietver `email` (ar Outlook `id`, `conversationId`, `folderId` un `flagged`), `triggered_by: "outlook"`, `trigger_node_id` un `triggered_at`. Pēc izpildes sākuma tiek lietota mezgla darbība pēc izpildes (atzīmēt kā lasītu, pārvietot uz Arhīvu, pārvietot uz Dzēstajiem vienumiem). Kad **Download attachments to Drive** ir ieslēgts, trigera mezgls izpildes laikā atkārtoti iegūst e-pasta ziņojumu pēc tā Outlook id, tāpēc šīs izpildes paliek [galvenajā instancē](./cluster.md).
 
 ### Heym platformas notikumi
 
@@ -95,7 +107,7 @@ Darbplūsma ar [vienlaicības ierobežojumu](./webhooks.md#concurrency-limit-and
 | SSE streaming, Quick Drawer, Portal chat | Straumēšana paliek atvērta un nosūta `queued` notikumus |
 | Portal without streaming | Pieprasījums gaida rezultātu |
 | MCP | `queued` rezultāts aptaujai ar `heym_execution_status` |
-| Cron, IMAP, Google Drive / Sheets, WebSocket, RabbitMQ, Slack, Discord, Telegram, Heym events, error workflows, Dashboard run widgets | Trigger gaida rezultātu tikpat ilgi, cik gaidītu izpilde citā [instancē](./cluster.md). Izpilde notiek jebkurā gadījumā un tiek ierakstīta vēsturē |
+| Cron, IMAP, Gmail, Outlook, Google Drive / Sheets, WebSocket, RabbitMQ, Slack, Discord, Telegram, Heym events, error workflows, Dashboard run widgets | Trigger gaida rezultātu tikpat ilgi, cik gaidītu izpilde citā [instancē](./cluster.md). Izpilde notiek jebkurā gadījumā un tiek ierakstīta vēsturē |
 
 Kad rinda ir pilna, izpilde netiek sākta un vēsturē tā tiek reģistrēta kā `queue_full`. Redaktora testa izpildes, apakš-darbplūsmu izsaukumi ([Execute](../nodes/execute-node.md) node un aģenta darbplūsmas rīki), [Evals](../tabs/evals-tab.md), tērzēšanas veidošanas režīma testa izpildes un pārskatīšanas atsākšanas nekad netiek ievietotas rindā. [Board](../tabs/board-tab.md) karšu izpildes, [File Upload](../nodes/file-upload-trigger-node.md) izpildes, AI asistenta run-workflow rīka palaistās izpildes un brīdinājumu paziņojumu darbplūsmas arī sākas, negaidot brīvu vietu.
 
@@ -110,6 +122,8 @@ Izpildes vēsture reģistrē `trigger_source` katram ieejas punktam:
 | `"Quick Drawer"` | Palaide no redaktora quick-drawer paneļa, tostarp failu izpildes, kas augšupielādētas no tā nomešanas zonas |
 | `"cron"` | Cron grafiks |
 | `"imap"` | IMAP trigger pārvaldnieks |
+| `"gmail"` | Gmail trigeru pārvaldnieks |
+| `"outlook"` | Outlook trigeru pārvaldnieks |
 | `"websocket"` | Izejošais WebSocket trigger pārvaldnieks |
 | `"file_upload"` | Faila augšupielādes trigger augšupielādes endpoint (saites, kas izveidotas caur HTTP, MCP vai audeklu) |
 | `"dashboard"` | Informācijas paneļa logrīku izpildes un augšupielādes no failu nomešanas logrīka |
@@ -130,6 +144,8 @@ Izpildes vēsture reģistrē `trigger_source` katram ieejas punktam:
 - **Telegram**: `update` + `message` + neobligāts `callback_query` + sanitizēti `headers` + `triggered_by: "telegram"` + `trigger_node_id` + `triggered_at`
 - **Discord**: `interaction` + `type` + `data` + sanitizēti `headers` + `triggered_by: "Discord"` + `trigger_node_id` + `triggered_at`
 - **IMAP**: `email` + `triggered_by: "imap"` + `trigger_node_id` + `triggered_at`
+- **Gmail**: `email` (ar `id`, `threadId` un `labelIds`) + `triggered_by: "gmail"` + `trigger_node_id` + `triggered_at`
+- **Outlook**: `email` (ar `id`, `conversationId`, `folderId` un `flagged`) + `triggered_by: "outlook"` + `trigger_node_id` + `triggered_at`
 - **WebSocket**: `eventName` + `url` + `triggered_by: "websocket"` + `message` / `connection` / `close`
 - **Faila augšupielāde**: `file` + `uploaded_at` + `triggered_by: "file_upload"`
 - **RabbitMQ**: `message_data` + `triggered_by: "rabbitmq"`
@@ -140,7 +156,7 @@ Izpildes vēsture reģistrē `trigger_source` katram ieejas punktam:
 
 - [Webhooks](./webhooks.md) – Webhook TTL, kešatmiņa, pieprasījumu limits, autentifikācija
 - [Workflow struktūra](./workflow-structure.md) – Mezgli un savienojumi
-- [Mezglu tipi](./node-types.md) – [Ievade](../nodes/input-node.md), [Cron](../nodes/cron-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Heym Trigger](../nodes/heym-trigger-node.md), [WebSocket Trigger](../nodes/websocket-trigger-node.md), [Faila augšupielādes trigger](../nodes/file-upload-trigger-node.md), [RabbitMQ](../nodes/rabbitmq-node.md)
+- [Mezglu tipi](./node-types.md) – [Ievade](../nodes/input-node.md), [Cron](../nodes/cron-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Gmail Trigger](../nodes/gmail-trigger-node.md), [Outlook Trigger](../nodes/outlook-trigger-node.md), [Heym Trigger](../nodes/heym-trigger-node.md), [WebSocket Trigger](../nodes/websocket-trigger-node.md), [Faila augšupielādes trigger](../nodes/file-upload-trigger-node.md), [RabbitMQ](../nodes/rabbitmq-node.md)
 - [Discord Trigger](../nodes/discord-trigger-node.md) – Discord mijiedarbības webhook trigger
 - [Ātrā sākšana](../getting-started/quick-start.md) – Izveidojiet workflow ar Ievadi
 - [Portal](./portal.md) – Portal trigger un chat UI

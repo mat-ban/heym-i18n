@@ -55,7 +55,7 @@ Drive ファイルの Team 共有は Team メンバーにとって読み取り�
 - `GET/POST/DELETE /api/workflows/{id}/team-shares` – POST の body は `permission`（`read` または `write`、デフォルトは `write`）を受け付けます。既存の Team を再度 POST すると、その権限が更新されます
 - `GET/POST/DELETE /api/credentials/{id}/team-shares`
 - `GET/POST/DELETE /api/global-variables/{id}/team-shares`
-- `GET/POST/DELETE /api/vector-stores/{id}/team-shares`
+- `GET/POST/DELETE /api/vector-stores/{id}/team-shares` – POST 本文は `permission` を受け付けます（`read` または `write`、デフォルトは `read`）。既存のチームを再投稿すると権限が更新されます
 - `PATCH /api/files/{id}/team-sharing`
 
 ## 関連項目

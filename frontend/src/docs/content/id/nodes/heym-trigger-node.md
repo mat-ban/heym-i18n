@@ -24,7 +24,7 @@ Node **Heym Trigger** memulai sebuah workflow ketika Heym sendiri mempublikasika
 | `heym.started` | Platform Heym dimulai | Seluruh instance: setiap subscriber menerimanya |
 | `workflow.created` | Sebuah workflow dibuat | Hanya subscriber milik pemilik workflow tersebut |
 | `workflow.updated` | Sebuah workflow disimpan | Hanya subscriber milik pemilik workflow tersebut |
-| `workflow.deleted` | Sebuah workflow dihapus | Hanya subscriber milik pemilik workflow tersebut |
+| `workflow.deleted` | Sebuah workflow dihapus segera atau saat penghapusan terjadwalnya dijalankan | Hanya subscriber milik pemilik workflow tersebut |
 
 Widget dashboard disimpan sebagai workflow secara internal, tetapi widget tersebut tidak pernah menghasilkan event `workflow.*`.
 
@@ -82,7 +82,7 @@ Event disimpan selama **7 hari** lalu dihapus.
 { "version": "1.4.2", "started_at": "2026-08-11T09:30:00+00:00" }
 ```
 
-`workflow.deleted` membawa nama yang ditangkap tepat sebelum penghapusan, karena baris workflow sudah tidak ada pada saat Anda membaca event tersebut.
+`workflow.deleted` membawa nama yang ditangkap tepat sebelum penghapusan, karena baris workflow sudah tidak ada pada saat Anda membaca event tersebut. Saat penghapusan dijadwalkan dan dijalankan oleh pembersihan malam, bukan oleh seseorang, `actor_user_id` bernilai `null`; gunakan `owner_id` untuk melihat milik siapa workflow tersebut.
 
 ## Contoh Workflow
 

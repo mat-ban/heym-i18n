@@ -1,6 +1,6 @@
 # Jira uzol
 
-Uzol **Jira** prepája workflowy s Jira REST API pre automatizáciu projektov, issue, komentárov, príloh, používateľov, upozornení a prechodov. Predvolená operácia je **Search Issues**.
+Uzol **Jira** prepája workflowy s Jira REST API pre automatizáciu projektov, issue, komentárov, príloh, používateľov, upozornení a prechodov. Nový uzol Jira začína na **Search Issues**; uzol bez operácie zlyhá s „Jira node requires an operation“.
 
 ## Prehľad
 
@@ -86,7 +86,7 @@ Textové polia podporujúce výrazy podporujú [výrazy](../reference/expression
 | Pole | Používa | Poznámky |
 | --- | --- | --- |
 | `credentialId` | Všetky operácie | UUID vlastnených prihlasovacích údajov Jira |
-| `jiraOperation` | Všetky operácie | Predvolená hodnota je `searchIssues` |
+| `jiraOperation` | Všetky operácie | Povinné. Editor nastaví `searchIssues` na novom uzle |
 | `jiraProjectKey` | Create Issue | Kľúč projektu, napríklad `ENG` |
 | `jiraIssueKey` | Operácie s issue, komentármi, prílohami, upozorneniami a prechodmi | Kľúč issue, napríklad `ENG-123`, alebo číselné ID issue |
 | `jiraIssueType` | Create Issue | Predvolená hodnota je `Task` |

@@ -40,6 +40,10 @@ Quando `REDIS_URL` está configurado, os limites de taxa são partilhados entre 
 
 Todas as chaves de API, URLs de webhook e tokens bearer armazenados no painel [Credenciais](../tabs/credentials-tab.md) são encriptados em repouso com AES-256 (Fernet) antes de serem escritos na base de dados. A chave é derivada da variável de ambiente `ENCRYPTION_KEY`. Os scripts `run.sh` e `deploy.sh` geram automaticamente um valor forte quando esta está vazia; a aplicação recusa iniciar se `ENCRYPTION_KEY` estiver vazia ou mantida num valor de exemplo conhecido.
 
+## Encriptação do histórico de execuções
+
+O proprietário de um workflow pode ativar **Encrypt run history** para que as entradas, saídas e resultados de nós das novas execuções sejam armazenados com AES-256-GCM sob uma chave por proprietário. O segredo da chave é envolvido com `ENCRYPTION_KEY`, nunca sai do servidor e é novamente encriptado pela [rotação de chaves](#rotating-the-key). Ver uma execução encriptada exige um desbloqueio explícito e auditado. Ver [Run History Encryption](./run-history-encryption.md).
+
 ## Chave de API MCP
 
 A chave de API MCP é utilizada para autenticar clientes MCP externos que se ligam ao endpoint `/api/mcp/sse`. Quando a ligação SSE é estabelecida, é emitido um token de sessão de curta duração (1 hora) que é incorporado no URL do endpoint de mensagens em vez da chave de API real, evitando que a chave apareça nos registos de acesso do servidor. Consulte o [Separador MCP](../tabs/mcp-tab.md) para a configuração.
@@ -118,6 +122,7 @@ Os limites do sandbox são constantes em vez de variáveis de ambiente — 512 M
 - [Nó de Código](../nodes/code-node.md) – Execução de Python em sandbox com as suas próprias dependências
 - [Nó de Agente](../nodes/agent-node.md) – Ferramentas Python personalizadas que são executadas na sandbox
 - [Tokens de Execução](./execution-tokens.md) – JWTs com âmbito definido para invocar workflows a partir de sistemas externos
+- [Run History Encryption](./run-history-encryption.md): Histórico de execuções encriptado com desbloqueio auditado
 - [Guardrails](./guardrails.md) – Bloqueie conteúdo inseguro em nós LLM e de Agente
 - [Definições](./user-settings.md) – Altere a sua palavra-passe
 - [Separador Credenciais](../tabs/credentials-tab.md) – Faça a gestão das chaves de API

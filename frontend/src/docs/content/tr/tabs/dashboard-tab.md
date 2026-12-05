@@ -30,8 +30,7 @@ Bir widget, ızgara üzerindeki tek bir grafikdir. Desteklenen grafik türleri:
 - **Entity relationships (DB)** (tablolar, alanlar, PK/FK anahtarları ve bağlantılar)
 - **Bar gauge** (kırmızıdan yeşile gradyanlı ve değerli, her satır için bir yatay gösterge, örn. boş disk alanı)
 - **Text** (bir markdown mesajı, örn. "Son çalıştırma 19:47'de" gibi bir durum notu; markdown statik olduğunda [etkileşimli onay kutularını](../nodes/chart-output-node.md#interactive-task-lists) ve özel veya azalan numaralandırma için [açık numaralı listeleri](../nodes/chart-output-node.md#numbered-lists) destekler)
-- **HTML** (your own HTML, CSS and JavaScript, filled in like the [HTML output mapper](../nodes/html-output-mapper-node.md) node. It runs in a sandboxed frame without network access or your Heym session; see [HTML widgets](#html-widgets))
-
+- **HTML** (korumalı bir çerçevede kendi HTML, CSS ve JavaScript'iniz. Bir düğme tıklamasını ve JSON verilerini workflow'a göndermek ve kartı sonuçla güncellemek için [Action çıktısını](../nodes/chart-output-node.md#action-output) kullanın.)
 - **HITL** (bekleyen insan incelemeleriniz. Başlık `1/n pending` gösterir. Workflow adı, o çalıştırmayı canvas üzerinde açar. **Approve**, **Request changes** ve **Reject** bunu çözer. Widget başlığının yanındaki geçmiş simgesi, o çalıştırmayı bu sayfadaki geçmiş iletişim kutusunda açar. Widget, üst kaynak satırlarını kullanmaz ve her kişi kendi kuyruğunu görür. Bunun yerine, bu Workflow'u açabilen herkes için tek bir Workflow'un incelemelerini gösterebilir; bkz. [HITL widget'ları](#hitl-widgetlari))
 
 Grafiklerin yanı sıra, bir **Run a workflow** widget'ı workflow'larınızdan birini doğrudan dashboard üzerinden çalıştırır: bırakılan bir dosya üzerinde, giriş alanlarıyla veya bir Run düğmesiyle; bkz. [Çalıştırma widget'ları](#run-widgets).
@@ -77,6 +76,7 @@ Ayrıntı dashboard'unda her widget workflow'u değeri `$page.record` olarak oku
 - **Kayıt biçimi.** Kayıt URL'den gelir, bu nedenle neyi kabul edeceğine ayrıntı dashboard'u karar verir. Ayarlarında **Detail page records** şunlardan biridir: kimlikler (harfler, rakamlar, `-`, `_` ve `.`, 128 karaktere kadar; varsayılan), sayılar, UUID'ler veya e-posta adresleri. Başka herhangi bir değer bir widget çalışmadan önce reddedilir ve widget'lar "This page does not accept that record" mesajını gösterir.
 - **Yine sahibinin çalıştırması.** Widget'lar bir ayrıntı sayfasında da dashboard sahibi olarak çalışır. Oluşturucular `$page.record` değerini yalnızca bir düğümün onu kaçış karakteriyle koruduğu (escape ettiği) yerlere iletmeli, asla doğrudan sorgu metnine eklememelidir.
 - **Önbelleğe alma.** Her widget grafiğini kayıt başına, widget ile aynı yaşam süresi (TTL) boyunca önbelleğe alır ve en son kullanılan 50 kaydı tutar.
+- **Kontrol listeleri.** Bir ayrıntı sayfasında metin widget'ındaki onay kutusunu işaretlemek yalnızca o kayıt için kaydedilir; diğer kayıtlar ve kaydı olmayan dashboard kendi durumunu korur (bkz. [Etkileşimli görev listeleri](../nodes/chart-output-node.md#interactive-task-lists)).
 
 ## Çalıştırma widget'ları
 

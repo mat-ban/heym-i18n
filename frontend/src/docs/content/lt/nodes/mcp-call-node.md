@@ -32,6 +32,7 @@ Mazgas jungiasi prie vieno MCP serverio. Pasirinkite transportą ir užpildykite
 | `transport` | `sse` arba `streamable_http` |
 | `url` | Pilnas MCP serverio URL (pvz., `https://mcp.example.com/sse`). Palaiko DSL išraiškas. |
 | `headers` | JSON objektas su HTTP antraštėmis (pvz., `{"Authorization": "Bearer ..."}`) |
+| OAuth Login | **OAuth Login** šalia **Fetch tools** prisijungia, kai URL yra konkretus `http` arba `https` adresas. Kredencialai pavadinami `{MCP name} - login`. Išraiškos URL prieš prisijungimą turi būti išspręstas į tikrą adresą. |
 | `timeoutSeconds` | Laikas per ryšį sekundėmis (numatytas: 30) |
 
 ### stdio

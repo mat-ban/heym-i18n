@@ -29,6 +29,11 @@ De plaatsing wordt bepaald op basis van de nodes van de workflow voordat de uitv
 | File Upload-trigger | De upload komt terecht op de schijf van main |
 | Send Email | Bedrijfsmatige SMTP-relays staan doorgaans slechts één bronadres toe |
 | Plugin-nodes | Een plugin is geïnstalleerd op de schijf van één instantie |
+| Slack-bestandsbewerkingen | Gedownloade en verzonden bestanden staan in Heym Drive |
+| IMAP Trigger met **Download attachments to Drive** aan | De bijlagen worden tijdens de uitvoering in Heym Drive opgeslagen |
+| Gmail Trigger met **Download attachments to Drive** aan | De bijlagen worden tijdens de uitvoering in Heym Drive opgeslagen |
+| Outlook Trigger met **Download attachments to Drive** aan | De bijlagen worden tijdens de uitvoering in Heym Drive opgeslagen |
+| Gmail Send of Outlook Send met **Attachments** ingesteld (of aan een agent overgelaten) | De bijlagen worden gelezen van Heym Drive op de schijf van main |
 
 **Al het overige wordt gedistribueerd** — inclusief de Code-node, Playwright en Agent Python-tools. Elke instantie draait dezelfde image met een eigen Docker-socket, dus een sandbox is geen reden om een uitvoering op main te houden, en dit zijn de meest CPU-intensieve nodes in het product.
 

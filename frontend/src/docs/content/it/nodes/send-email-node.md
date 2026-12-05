@@ -1,6 +1,6 @@
 # Send Email
 
-Il nodo **Send Email** invia email tramite SMTP. Utilizzarlo per notifiche, avvisi ed email transazionali.
+Il nodo **Send Email** invia email tramite SMTP. Utilizzarlo per notifiche, avvisi ed email transazionali. Per inviare da un account Gmail o da una casella Outlook o Microsoft 365 senza password SMTP, usate [Gmail Send](./gmail-send-node.md) o [Outlook Send](./outlook-send-node.md): hanno gli stessi campi.
 
 ## Panoramica
 
@@ -30,8 +30,8 @@ Allegare file dal proprio [Drive](./drive-node.md) passando uno o più ID file d
 
 Aggiungere una credenziale SMTP con server, porta, email e password. Il mittente visibile è il campo facoltativo **From** della credenziale; se From è vuoto, l'invio avviene con il nome utente. Server SMTP comuni:
 
-- Gmail: `smtp.gmail.com`, porta 587 (richiesta App Password)
-- Outlook: `smtp.office365.com`, porta 587
+- Gmail: `smtp.gmail.com`, porta 587 (richiesta App Password). [Gmail Send](./gmail-send-node.md) non ne richiede alcuna.
+- Outlook: `smtp.office365.com`, porta 587. [Outlook Send](./outlook-send-node.md) accede invece con OAuth.
 
 ## Esempio
 
@@ -56,6 +56,8 @@ Il valore `attachments` sopra riportato fa riferimento a un nodo [Drive](./drive
 ## Correlati
 
 - [Node Types](../reference/node-types.md) – Panoramica di tutti i tipi di nodo
+- [Gmail Send](./gmail-send-node.md) – Inviare da un account Gmail
+- [Outlook Send](./outlook-send-node.md) – Inviare da una casella Outlook o Microsoft 365
 - [Error Handler](./error-handler-node.md) – Inviare un'email in caso di errore
 - [Credentials Tab](../tabs/credentials-tab.md) – Aggiungere credenziali SMTP
 - [Third-Party Integrations](../reference/integrations.md#smtp-email) – Configurazione dei provider SMTP (Gmail, Outlook, Mailgun, SendGrid)

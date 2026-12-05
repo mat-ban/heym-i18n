@@ -35,7 +35,7 @@ Vozlišče **Združitev** čaka na več vzporednih vhodov in jih združi v en sa
 }
 ```
 
-Povežite več vej z vozliščem združitve. Vozlišče čaka na vse vhode, preden ustvari izhod.
+Povežite več vej z vozliščem združitve. Vozlišče čaka na vse vhode, preden ustvari izhod. Ko Condition ali Switch preskoči vejo za nekaterimi vhodi, vozlišče Merge se izvede z vhodi, ki prispejo, preskočeni pa v `merged` manjkajo. Ko so preskočeni vsi vhodi, se preskočita tudi Merge in vozlišča za njim.
 
 ## Sorodno
 

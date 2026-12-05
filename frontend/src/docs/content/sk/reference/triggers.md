@@ -13,6 +13,8 @@ Počiatočné uzly (bez vstupných hrán), ktoré iniciujú vykonávanie:
 | [Telegram Trigger](../nodes/telegram-trigger-node.md) | Spustí sa, keď Telegram odošle webhook aktualizáciu bota na webhook URL špecifickú pre daný uzol. |
 | [Discord Trigger](../nodes/discord-trigger-node.md) | Spustí sa, keď Discord odošle webhook Interactions API na endpoint špecifický pre daný uzol. |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | Pravidelne kontroluje IMAP schránku a spustí sa raz pre každý novozistený e-mail. With **Download attachments to Drive** on, it downloads each attachment to Heym Drive and outputs `attachments` and `file_ids`. |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md) | Dotazuje schránku, kartu alebo štítok Gmailu cez Gmail API a spustí sa raz pre každý nový e-mail. |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md) | Dotazuje schránku Outlook alebo Microsoft 365, zameranú doručenú poštu alebo priečinok cez Microsoft Graph a spustí sa raz pre každý nový alebo označený e-mail. |
 | [Heym Trigger](../nodes/heym-trigger-node.md) | Spustí sa, keď Heym publikuje platformovú udalosť. Udalosti v jednom okne doručenia prichádzajú spolu ako pole. |
 | [WebSocket Trigger](../nodes/websocket-trigger-node.md) | Otvorí odchádzajúce klientske pripojenie k externému socketu a spustí sa pri vybraných udalostiach socketu. |
 | [File Upload Trigger](../nodes/file-upload-trigger-node.md) | Vytvorí jednorazovú upload URL a spustí sa, keď volajúciodošle veľký multipart súbor. |
@@ -26,9 +28,11 @@ Počiatočné uzly (bez vstupných hrán), ktoré iniciujú vykonávanie:
 | **Webhook/API** | `POST /api/workflows/{id}/execute` | `anonymous` / `jwt` / `header_auth` |
 | **MCP** | `POST /api/mcp/tools/call`, `/message`, `/sse` | `X-MCP-Key` hlavička alebo `Authorization: Bearer` (iba hlavičky) |
 | **Portál** | `POST /api/portal/{slug}/execute` | Token relácie portálu |
-| **Board** | [Board](../tabs/board-tab.md) presun karty / následné spustenie do stĺpca s reťazou workflowov (`trigger_source="board"`) | JWT (vlastník boardu) |
+| **Board** | [Board](../tabs/board-tab.md) presun karty / následné spustenie do stĺpca s reťazou workflowov (`trigger_source="board"`) | JWT (beží ako používateľ, ktorý kartu presunul, spustil alebo na ňu odpovedal) |
 | **Cron** | Cron plánovač (spúšťa sa každých 60 s, vyhodnocuje cron výrazy) | N/A |
 | **IMAP** | Správca IMAP triggerov (leader worker, interval dotazovania podľa uzla) | IMAP používateľské meno/heslo |
+| **Gmail** | Správca triggerov Gmailu (leader worker, interval dopytovania pre každý uzol) | Prihlasovací údaj OAuth2 Gmailu |
+| **Outlook** | Správca triggerov Outlooku (leader worker, interval dopytovania pre každý uzol) | Prihlasovací údaj OAuth2 Outlook Mail |
 | **WebSocket** | Správca odchádzajúcich WebSocket triggerov (leader worker, trvalé klientske pripojenia) | Voliteľné hlavičky podľa uzla |
 | **File Upload** | `POST /api/file-intake/u/{token}` po vytvorení slotu | Jednorazový capability token |
 | **RabbitMQ** | RabbitMQ konzument (leader worker) | N/A |
@@ -60,7 +64,15 @@ Cron plánovač sa spúšťa každých 60 sekúnd, vyhľadá workflowy s aktívn
 
 ### IMAP
 
-Správca IMAP triggerov beží v leader workeri a kontroluje aktívne `imapTrigger` uzly podľa ich nakonfigurovaného `pollIntervalMinutes`. Každý uzol ukladá IMAP kurzor (`UIDVALIDITY` + naposledy videné UID). Vstup obsahuje `email`, `triggered_by: "imap"`, `trigger_node_id` a `triggered_at`.
+Správca IMAP triggerov beží v leader workeri a kontroluje aktívne `imapTrigger` uzly podľa ich nakonfigurovaného `pollIntervalMinutes`. Každý uzol ukladá IMAP kurzor (`UIDVALIDITY` + naposledy videné UID). Vstup obsahuje `email`, `triggered_by: "imap"`, `trigger_node_id` a `triggered_at`. Kurzor tiež zaznamenáva, do ktorej schránky patrí; nasmerovanie uzla na inú schránku založí novú základňu.
+
+### Gmail
+
+Správca triggerov Gmailu beží v leader workeri a kontroluje aktívne uzly `gmailTrigger` podľa ich nakonfigurovaného `pollIntervalMinutes`. Každý uzol ukladá do databázy kurzor: id histórie Gmailu, do ktorého prečítal, a účet, ku ktorému patrí. Každý e-mail je prevzatý posunutím kurzora pred začiatkom jeho behu, takže sa spustí iba raz naprieč všetkými workermi a inštanciami. Vstup obsahuje `email` (s `id`, `threadId` a `labelIds` Gmailu), `triggered_by: "gmail"`, `trigger_node_id` a `triggered_at`. Po začatí behu sa použije akcia uzla po behu (označiť ako prečítané, archivovať, presunúť do Koša). Pri zapnutom **Download attachments to Drive** uzol triggera počas behu znovu načíta e-mail podľa jeho id Gmailu, takže tieto behy zostanú na [hlavnej inštancii](./cluster.md).
+
+### Outlook
+
+Správca triggerov Outlooku beží v leader workeri a kontroluje aktívne uzly `outlookTrigger` podľa ich nakonfigurovaného `pollIntervalMinutes`. Microsoft Graph nemá id histórie pre celú schránku, takže každý uzol uchováva v databáze malú snímku: predvolene čas prijatia, do ktorého prečítal, plus e-maily videné za posledných 10 minút a pri **Flagged email only** označené e-maily schránky. Každý e-mail je prevzatý aktualizáciou snímky pred začiatkom jeho behu, takže sa spustí iba raz naprieč všetkými workermi a inštanciami; ak sa beh nemôže spustiť, snímka sa obnoví a ďalšia požiadavka to skúsi znova. Vstup obsahuje `email` (s `id`, `conversationId`, `folderId` a `flagged` Outlooku), `triggered_by: "outlook"`, `trigger_node_id` a `triggered_at`. Po začatí behu sa použije akcia uzla po behu (označiť ako prečítané, presunúť do Archívu, presunúť do Odstránenej pošty). Pri zapnutom **Download attachments to Drive** uzol triggera počas behu znovu načíta e-mail podľa jeho id Outlooku, takže tieto behy zostanú na [hlavnej inštancii](./cluster.md).
 
 ### Heym Platform Events
 
@@ -101,7 +113,7 @@ Workflow s [limitom súbehu](./webhooks.md#concurrency-limit-and-queued-runs) za
 | SSE streaming, Quick Drawer, Portal chat | Stream zostáva otvorený a odosiela udalosti `queued` |
 | Portal without streaming | Požiadavka čaká na výsledok |
 | MCP | Výsledok `queued` na dopytovanie pomocou `heym_execution_status` |
-| Cron, IMAP, Google Drive / Sheets, WebSocket, RabbitMQ, Slack, Discord, Telegram, Heym events, error workflows, Dashboard run widgets | Trigger čaká na výsledok rovnako dlho, ako by čakalo spustenie na inej [inštancii](./cluster.md). Spustenie sa vykoná v každom prípade a zapíše sa do histórie |
+| Cron, IMAP, Gmail, Outlook, Google Drive / Sheets, WebSocket, RabbitMQ, Slack, Discord, Telegram, Heym events, error workflows, Dashboard run widgets | Trigger čaká na výsledok rovnako dlho, ako by čakalo spustenie na inej [inštancii](./cluster.md). Spustenie sa vykoná v každom prípade a zapíše sa do histórie |
 
 Keď je rad plný, spustenie sa nezačne a história ho zaznamená ako `queue_full`. Testovacie spustenia editora, volania podriadených workflowov (uzol [Execute](../nodes/execute-node.md) a workflow nástroje agenta), [Evals](../tabs/evals-tab.md), testovacie spustenia v režime zostavovania chatu a obnovenia po revízii sa do radu nikdy nezaradzujú. Spustenia kariet na nástenke [Board](../tabs/board-tab.md), spustenia [File Upload](../nodes/file-upload-trigger-node.md), spustenia iniciované nástrojom run-workflow AI asistenta a notifikačné workflowy upozornení sa tiež spúšťajú bez čakania na slot.
 
@@ -116,6 +128,8 @@ História spustení zaznamenáva `trigger_source` pre každý vstupný bod:
 | `"Quick Drawer"` | Spustenie z panela quick-drawer v editore, vrátane spustení so súbormi nahranými z jeho zóny na presunutie |
 | `"cron"` | Plánovač Cron |
 | `"imap"` | Správca triggerov IMAP |
+| `"gmail"` | Správca triggerov Gmailu |
+| `"outlook"` | Správca triggerov Outlooku |
 | `"websocket"` | Správca odchádzajúcich triggerov WebSocket |
 | `"file_upload"` | Endpoint na nahrávanie triggera nahrávania súborov (odkazy vytvorené cez HTTP, MCP alebo plátno) |
 | `"dashboard"` | Spustenia widgetov nástenky a nahrania z widgetu na presunutie súboru |
@@ -136,6 +150,8 @@ História spustení zaznamenáva `trigger_source` pre každý vstupný bod:
 - **Telegram**: `update` + `message` + voliteľný `callback_query` + sanitizované `headers` + `triggered_by: "telegram"` + `trigger_node_id` + `triggered_at`
 - **Discord**: `interaction` + `type` + `data` + sanitizované `headers` + `triggered_by: "Discord"` + `trigger_node_id` + `triggered_at`
 - **IMAP**: `email` + `triggered_by: "imap"` + `trigger_node_id` + `triggered_at`
+- **Gmail**: `email` (vrátane `id`, `threadId` a `labelIds`) + `triggered_by: "gmail"` + `trigger_node_id` + `triggered_at`
+- **Outlook**: `email` (vrátane `id`, `conversationId`, `folderId` a `flagged`) + `triggered_by: "outlook"` + `trigger_node_id` + `triggered_at`
 - **WebSocket**: `eventName` + `url` + `triggered_by: "websocket"` + `message` / `connection` / `close`
 - **Nahrávanie súborov**: `file` + `uploaded_at` + `triggered_by: "file_upload"`
 - **RabbitMQ**: `message_data` + `triggered_by: "rabbitmq"`
@@ -146,7 +162,7 @@ História spustení zaznamenáva `trigger_source` pre každý vstupný bod:
 
 - [Webhooky](./webhooks.md) – TTL webhooku, cache, rate limit, autentifikácia
 - [Štruktúra workflowu](./workflow-structure.md) – Uzly a hrany
-- [Typy uzlov](./node-types.md) – [Vstup](../nodes/input-node.md), [Cron](../nodes/cron-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Heym Trigger](../nodes/heym-trigger-node.md), [WebSocket Trigger](../nodes/websocket-trigger-node.md), [File Upload Trigger](../nodes/file-upload-trigger-node.md), [RabbitMQ](../nodes/rabbitmq-node.md)
+- [Typy uzlov](./node-types.md) – [Vstup](../nodes/input-node.md), [Cron](../nodes/cron-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Gmail Trigger](../nodes/gmail-trigger-node.md), [Outlook Trigger](../nodes/outlook-trigger-node.md), [Heym Trigger](../nodes/heym-trigger-node.md), [WebSocket Trigger](../nodes/websocket-trigger-node.md), [File Upload Trigger](../nodes/file-upload-trigger-node.md), [RabbitMQ](../nodes/rabbitmq-node.md)
 - [Discord Trigger](../nodes/discord-trigger-node.md) – Trigger webhooku interakcií Discord
 - [Rýchly štart](../getting-started/quick-start.md) – Vytvorte workflow so vstupom
 - [Portál](./portal.md) – Trigger portálu a chat UI

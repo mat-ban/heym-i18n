@@ -16,7 +16,7 @@
 |------------|-------|-----------|
 | `credentialId` | UUID | `telegram` kredencialas, turintis bot token |
 | `chatId` | išraiška | Tikslinė pokalbio, grupės ar kanalo ID |
-| `message` | išraiška | Išeinančios žinutės tekstas. Palaiko [išraiškas](../reference/expression-dsl.md). |
+| `message` | išraiška | Išeinančios žinutės tekstas. Palaiko [išraiškas](../reference/expression-dsl.md). Privaloma: tuščias pranešimas sukelia mazgo klaidą. |
 
 ## Nustatymas
 
@@ -44,7 +44,7 @@
 
 | Išraiška | Aprašymas |
 |----------|-----------|
-| `$nodeLabel.status` | `"sent"` sėkmės atveju |
+| `$nodeLabel.status` | Telegram atsakymo HTTP būsenos kodas (`200` sėkmės atveju) |
 | `$nodeLabel.ok` | Telegram API sėkmės žymuo |
 | `$nodeLabel.result` | Žali `sendMessage` rezultato objektas iš Telegram |
 | `$nodeLabel.result.message_id` | Telegram žinutės ID |

@@ -113,6 +113,7 @@ Sonraki düğümlerde `$Availability.available_slots` veya `$Booking.meet_url` d
 
 ## İlgili
 
+- [Outlook Calendar](outlook-calendar-node.md) Outlook ve Microsoft 365 için
 - [Credentials](../reference/credentials.md)
 - [Üçüncü Taraf Entegrasyonları](../reference/integrations.md)
 - [Kimlik Bilgisi Paylaşımı](../reference/credentials-sharing.md)

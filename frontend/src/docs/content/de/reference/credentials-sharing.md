@@ -107,6 +107,20 @@ Nach der Ausführung maskiert `mask_sensitive_output()` Anmeldedaten-Werte in Au
 - [Knotentypen](./node-types.md) – Knoten, die Anmeldedaten verwenden ([LLM](../nodes/llm-node.md), [Agent](../nodes/agent-node.md), [Codex](../nodes/codex-node.md), [Jira](../nodes/jira-node.md), [Linear](../nodes/linear-node.md), [RAG](../nodes/rag-node.md), [Playwright](../nodes/playwright-node.md), [HTTP](../nodes/http-node.md), [Notion](../nodes/notion-node.md), [Sentry](../nodes/sentry-node.md), [Supabase](../nodes/supabase-node.md), [ClickHouse](../nodes/clickhouse-node.md), [Telegram](../nodes/telegram-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [Discord](../nodes/discord-node.md), [Discord Trigger](../nodes/discord-trigger-node.md), [Slack](../nodes/slack-node.md))
 - [Agent-Knoten](../nodes/agent-node.md) – Verwendet `credentialId` für LLM
 
+## Gmail-Postfachzugriff
+
+Durch das Teilen von [Gmail-Anmeldedaten](../nodes/gmail-trigger-node.md) können die Workflows der Personen, mit denen du sie teilst, jede E-Mail im verbundenen Postfach lesen und E-Mails als gelesen markieren, archivieren oder über eine Aktion nach dem Lauf eines Gmail-Triggers in den Papierkorb verschieben. Außerdem können ihre Workflows über [Gmail senden](../nodes/gmail-send-node.md) E-Mails als dieses Konto und als dessen unter „Send mail as“ eingerichtete Adressen senden. Ein dauerhaftes Löschen ist nicht möglich. Teile es nur mit Personen, denen du erlauben würdest, dieses Postfach zu lesen und in seinem Namen zu schreiben. Nur der Eigentümer der Anmeldedaten kann die Google-Autorisierung erneut verbinden.
+
+## Outlook-Postfachzugriff
+
+Durch das Teilen von [Outlook-Anmeldedaten](../nodes/outlook-trigger-node.md) können die Workflows der Personen, mit denen du sie teilst, jede E-Mail im verbundenen Postfach lesen und E-Mails als gelesen markieren oder über eine Aktion nach dem Lauf eines Outlook-Triggers nach Archive oder Deleted Items verschieben. Sobald sie mit `Mail.Send` verbunden sind, können ihre Workflows außerdem über [Outlook senden](../nodes/outlook-send-node.md) E-Mails als dieses Konto senden. Ein dauerhaftes Löschen ist nicht möglich. Teile es nur mit Personen, denen du erlauben würdest, dieses Postfach zu lesen und in seinem Namen zu schreiben. Nur der Eigentümer der Anmeldedaten kann die Microsoft-Autorisierung erneut verbinden.
+
+Outlook Mail- oder Outlook Calendar-Anmeldedaten, die sich bei einem Exchange Server anmelden, enthalten das Windows-Passwort dieses Benutzers. Wenn du sie teilst, können Workflows als dieser Benutzer auf dem Postfach oder Kalender agieren; das Passwort selbst wird niemandem angezeigt, auch nicht dem Eigentümer, und nur der Eigentümer kann es ändern oder die Anmeldedaten auf einen anderen Server verweisen.
+
+## Berechtigungen für Outlook Calendar
+
+Durch das Teilen von [Outlook Calendar-Anmeldedaten](../nodes/outlook-calendar-node.md) können Workflows, die sie verwenden, die Kalender des verbundenen Kontos und die Frei/Gebucht-Informationen von Personen lesen, die ihre Organisation einsehen lässt, und Termine als verbundenes Microsoft-Konto erstellen, ändern oder löschen, einschließlich des Versendens von Einladungen und Absagen. Es gewährt keinen Zugriff auf das Postfach. Nur der Eigentümer der Anmeldedaten kann die Microsoft-Autorisierung erneut verbinden.
+
 ## Berechtigungen für Google Meet-Kalender
 
 Durch das Teilen von [Google Meet-Anmeldedaten](../nodes/google-meet-node.md) können Workflows die Frei/Gebucht-Intervalle zugänglicher Kalender lesen sowie Termine als verbundenes Google-Konto erstellen, ändern oder löschen, einschließlich des Versendens von Einladungen und Absagen. Die Teilnehmer-E-Mail des Besuchers ändert nichts daran, welches Konto den Termin besitzt oder autorisiert. Nur der Eigentümer der Anmeldedaten kann die Google-Autorisierung erneut verbinden.

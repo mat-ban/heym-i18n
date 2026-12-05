@@ -64,6 +64,11 @@ NODE_CREDENTIAL_FIELDS: dict[str, tuple[CredentialField, ...]] = {
     "github": (_field("credentialId", CredentialType.github),),
     "googleDrive": (_field("credentialId", CredentialType.google_drive),),
     "googleMeet": (_field("credentialId", CredentialType.google_meet),),
+    "gmailSend": (_field("credentialId", CredentialType.gmail),),
+    "gmailTrigger": (_field("credentialId", CredentialType.gmail),),
+    "outlookSend": (_field("credentialId", CredentialType.outlook),),
+    "outlookTrigger": (_field("credentialId", CredentialType.outlook),),
+    "outlookCalendar": (_field("credentialId", CredentialType.outlook_calendar),),
     "googleDriveTrigger": (_field("credentialId", CredentialType.google_drive),),
     "googleSheets": (_field("credentialId", CredentialType.google_sheets),),
     "googleSheetsTrigger": (_field("credentialId", CredentialType.google_sheets),),
@@ -151,6 +156,20 @@ CREDENTIAL_TYPE_PURPOSE: dict[CredentialType, str] = {
         "Drive API over http for operations the node lacks"
     ),
     CredentialType.google_meet: "Google OAuth client for Calendar events and availability; Google Meet node",
+    CredentialType.gmail: (
+        "Google OAuth client for Gmail; Gmail Trigger and Gmail Send nodes, Gmail API over "
+        "http for operations the nodes lack"
+    ),
+    CredentialType.outlook: (
+        "Microsoft OAuth app for Outlook and Microsoft 365 mail, or a domain sign-in to an "
+        "on-premises Exchange Server (EWS); Outlook Trigger and Outlook Send nodes, Microsoft "
+        "Graph mail API over http for operations the nodes lack (OAuth only)"
+    ),
+    CredentialType.outlook_calendar: (
+        "Microsoft OAuth app for Outlook and Microsoft 365 calendars, or a domain sign-in to an "
+        "on-premises Exchange Server (EWS); Outlook Calendar node, Microsoft Graph calendar API "
+        "over http for operations the node lacks (OAuth only)"
+    ),
     CredentialType.bigquery: "Google OAuth client for BigQuery; BigQuery node",
     CredentialType.supabase: "Supabase project URL and key; Supabase node",
     CredentialType.notion: (
@@ -168,6 +187,11 @@ CREDENTIAL_TYPE_PURPOSE: dict[CredentialType, str] = {
     CredentialType.model_router: (
         "Picks one of the user's LLM credentials per request; LLM and Agent nodes"
     ),
+    CredentialType.agent_mcp_login: (
+        "OAuth login for one remote MCP server, created only by OAuth Login on an Agent "
+        "or MCP Call connection. It can be shared like any other credential. Do not create "
+        "or edit it, and do not send it as an HTTP header."
+    ),
 }
 
 # Suggested header key per HTTP-capable type; None when the credential carries its own
@@ -183,6 +207,9 @@ _DEFAULT_HEADER_KEYS: dict[CredentialType, str | None] = {
     CredentialType.google_sheets: "Authorization",
     CredentialType.google_drive: "Authorization",
     CredentialType.google_meet: "Authorization",
+    CredentialType.gmail: "Authorization",
+    CredentialType.outlook: "Authorization",
+    CredentialType.outlook_calendar: "Authorization",
     CredentialType.github: "Authorization",
     CredentialType.notion: "Authorization",
     CredentialType.sentry: "Authorization",
@@ -248,6 +275,8 @@ async def load_credential_catalog(db: AsyncSession, user_id: uuid.UUID) -> list[
     owned: list[CatalogCredential] = []
     shared: list[CatalogCredential] = []
     for credential_id, name, credential_type, owner_id in result.all():
+        if credential_type == CredentialType.agent_mcp_login:
+            continue
         is_shared = owner_id != user_id
         target = shared if is_shared else owned
         target.append(CatalogCredential(credential_id, name, credential_type, shared=is_shared))

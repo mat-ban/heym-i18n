@@ -16,7 +16,7 @@ Węzeł **Telegram** wysyła wiadomość przez Telegram Bot API. Należy go uży
 |-----------|------|-------------|
 | `credentialId` | UUID | Dane logowania `telegram` zawierające token bota |
 | `chatId` | expression | ID docelowego czatu, grupy lub kanału |
-| `message` | expression | Tekst wiadomości wychodzącej. Obsługuje [wyrażenia](../reference/expression-dsl.md). |
+| `message` | expression | Tekst wiadomości wychodzącej. Obsługuje [wyrażenia](../reference/expression-dsl.md). Wymagane: pusta wiadomość powoduje błąd węzła. |
 
 ## Konfiguracja
 
@@ -44,7 +44,7 @@ Węzeł **Telegram** wysyła wiadomość przez Telegram Bot API. Należy go uży
 
 | Wyrażenie | Opis |
 |------------|-------------|
-| `$nodeLabel.status` | `"sent"` w przypadku sukcesu |
+| `$nodeLabel.status` | Kod statusu HTTP odpowiedzi Telegram (`200` w przypadku sukcesu) |
 | `$nodeLabel.ok` | Flaga sukcesu Telegram API |
 | `$nodeLabel.result` | Surowy obiekt wyniku `sendMessage` zwrócony przez Telegram |
 | `$nodeLabel.result.message_id` | ID wiadomości Telegram |

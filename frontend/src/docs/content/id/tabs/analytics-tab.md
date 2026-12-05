@@ -15,11 +15,13 @@ Tab **Analytics** menampilkan metrik eksekusi dan tren untuk Workflow Anda. Pant
 
 ## Rentang Waktu
 
-- **1h**, **3h**, **6h** – 1 jam, 3 jam, atau 6 jam terakhir. Analitik disimpan per jam, sehingga ini menghitung jam awal jendela secara penuh: Jam Terakhir pada pukul 15:20 mencakup rentang dari 14:00 hingga sekarang
+- **1h**, **3h**, **6h** – 1 jam, 3 jam, atau 6 jam terakhir
 - **24j** – 24 jam terakhir
 - **7h** – 7 hari terakhir
 - **30h** – 30 hari terakhir
 - **Semua** – Seluruh riwayat yang tersedia
+
+Analitik disimpan per jam, sehingga setiap jendela menghitung jam saat dimulai secara penuh: Jam Terakhir pada pukul 15:20 mencakup rentang dari 14:00 hingga sekarang, dan 24j pada pukul 15:20 mencakup rentang dari 15:00 hari sebelumnya hingga sekarang.
 
 ## Filter Workflow
 

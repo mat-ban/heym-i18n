@@ -36,6 +36,7 @@ Jeder Workflow kann als MCP-Tool bereitgestellt werden:
 
 Workflow-Karten zeigen die Beschreibung und eine Vorschau der Eingabefeldnamen, damit Sie vor der Aktivierung sehen, welche Parameter jedes Tool erwartet.
 
+Der Tool-Name eines Workflows ist sein Name in Kleinbuchstaben, wobei Leerzeichen und Bindestriche zu Unterstrichen werden und sonstige Satzzeichen entfallen: „Invoice sync“ wird zu `invoice_sync`. Haben zwei bereitgestellte Workflows denselben Namen, erhält jeder dennoch ein eigenes Tool: Einer behält den einfachen Namen, die anderen bekommen `_2`, `_3` und so weiter. Eigene Workflows kommen vor mit Ihnen geteilten (auf einem benannten Server denen des Server-Eigentümers), und innerhalb jeder Gruppe kommt der älteste zuerst. Ein vorrangiger Workflow kann den einfachen Namen dennoch übernehmen: ein älterer eigener Workflow, der auf diesen Namen umbenannt wurde, oder ein älterer geteilter, wenn der einfache Name auf einem anderen geteilten lag. Trägt ein Workflow einen Namen, der zu einem von Heyms eigenen Tools wird, `heym_chat` oder `heym_execution_status`, beginnt er bei `_2`. Geben Sie bereitgestellten Workflows eindeutige Namen, wenn Clients sie über den Namen aufrufen.
 
 ### Warteschlangen-Ausführungen und heym_execution_status
 
@@ -50,7 +51,7 @@ Ein Workflow mit einem [Parallelitätslimit](../reference/webhooks.md#concurrenc
 }
 ```
 
-Der Client fragt das Tool `heym_execution_status` mit dieser `execution_id` ab. Es gibt denselben Body wie die [Status-URL](../reference/webhooks.md#status-url) zurück: `queued` mit der aktuellen Position, `running`, dann `success` oder `error` mit den Ausgaben. Es findet nur Ausführungen von Workflows, die derselbe Server bereitstellt. Das Tool wird auf dem Standard-Server und auf jedem benannten Server nur aufgeführt, solange mindestens einer seiner Workflows ein Parallelitätslimit hat. Wenn die Warteschlange des Workflows voll ist, gibt der Aufruf den Fehler „Concurrency queue is full“ zurück.
+Der Client fragt das Tool `heym_execution_status` mit dieser `execution_id` ab. Es gibt denselben Body wie die [Status-URL](../reference/webhooks.md#status-url) zurück: `queued` mit der aktuellen Position, `running`, dann `success` oder `error` mit den Ausgaben. Bei einem Workflow mit [verschlüsselter Ausführungshistorie](../reference/run-history-encryption.md) enthält das Warteschlangenergebnis außerdem ein `run_token`; übergeben Sie es `heym_execution_status` als `run_token`, um die Ausgaben zu erhalten, die andernfalls als `null` mit `encrypted: true` zurückkommen. Es findet nur Ausführungen von Workflows, die derselbe Server bereitstellt. Das Tool wird auf dem Standard-Server und auf jedem benannten Server nur aufgeführt, solange mindestens einer seiner Workflows ein Parallelitätslimit hat. Wenn die Warteschlange des Workflows voll ist, gibt der Aufruf den Fehler „Concurrency queue is full“ zurück.
 ## Heym Agent
 
 Der Abschnitt **Heym Capabilities** verwandelt die Engine des Reiters Chat in ein einziges MCP-Tool namens `heym_chat`. Aktivieren Sie es auf dem Standard-Server, auf einem beliebigen benannten Server oder auf beiden — jede Oberfläche verwaltet ihren eigenen Schalter und ihre eigene Modellauswahl.
@@ -63,12 +64,14 @@ Wenn es aktiviert ist, erscheint `heym_chat` in `tools/list` neben Ihren Workflo
 - Erklären, wo Workflows fehlschlagen und warum sie langsam sind: die Workflows, die am häufigsten liefen, am häufigsten fehlschlugen und am langsamsten sind, sowie die Knotentypen mit der meisten Zeit, Fehlern und Aufrufen über die letzten 1, 3 oder 6 Stunden, 24 Stunden, 7 oder 30 Tage oder die gesamte Zeit
 - Den Ausführungsverlauf eines Workflows abrufen: wie oft er lief, Statuszahlen, Zeitpunkte sowie auf Anfrage die Eingaben, Ausgaben und Fehler pro Knoten eines einzelnen Laufs
 - Abrufen, was gerade ausgeführt wird: wie viele Ausführungen aktiv sind, ihre Workflow-Namen, wie lange jede bereits läuft, bei welchem Knoten sie sich aktuell befindet, sowie einen Link zum Live-Lauf
-- Boards auflisten, Karten erstellen und Kartendetails im [Reiter Board](./board-tab.md) lesen
+- Boards, Spalten und Kartendetails direkt mit Board-Tools lesen und Karten auf Anfrage erstellen. Siehe [Reiter Board](./board-tab.md).
 - Auflisten Ihrer Dashboards (Seiten von Heym Work) samt Widgets, Ermitteln, auf welchem Dashboard sich ein Workflow befindet, Hinzufügen eines neuen Widgets zu einem Dashboard und Erstellen seines Workflows, Ablegen eines bestehenden Workflows als Widget auf einem Dashboard, Umbenennen oder Löschen von Widgets oder Aufräumen des Dashboard-Layouts (siehe [Dashboard › Aus Chat und MCP](./dashboard-tab.md#aus-chat-und-mcp))
 - Datentabellen und Zeilen inspizieren, Tabellen erstellen, Spalten hinzufügen oder entfernen, Zeilen einfügen, aktualisieren oder löschen und Tabellen in Workflows einbinden
+- Ihre Wissensdatenbanken ([Vector Stores](./vectorstores-tab.md)) und die Dokumente darin auflisten und Fragen anhand ihrer Inhalte mit den Quelldokumenten beantworten: Wenn Name oder Beschreibung einer Wissensdatenbank zu einer Frage passt, durchsucht `heym_chat` sie, bevor ein Workflow ausgeführt wird
 - Erstellen, Bearbeiten und Ausführen von Prompt- und Agent-[Eval-Suiten](./evals-tab.md#aus-chat-und-mcp), einschließlich der Baseline eines Agenten: berichtet, aus Läufen erstellt oder als Zahlen angegeben. Das Ergebnis führt den Evals-Link jeder im Aufruf gespeicherten Suite auf.
 - Erstellen oder aktualisieren Sie Ihre Anmeldedaten auf Heyms eigener Seite (siehe [Anmeldedaten](#anmeldedaten))
 - Teams und globale Variablen lesen sowie die Dokumentation durchsuchen
+- Wenn [Heym Work](../reference/heym-work.md) verbunden ist, aus ihm als Sie selbst antworten: die Ecken Ihrer Welt und ihre Datentabellen, wie viele Flows Sie haben und wie sie zuletzt liefen, Ihre Skills mit Anzahlen und Details, Discover-Suchen und ihre Ergebnisse, eine neue Discover-Suche starten und die Dokumentation von Heym Work durchsuchen (siehe [Chat › Fragen zu Heym Work](./chat-tab.md#fragen-zu-heym-work))
 - Ausstehende Human-in-the-Loop-Prüfungen genehmigen, bearbeiten oder ablehnen
 
 Fähigkeiten, die später zum Reiter Chat hinzugefügt werden, stehen automatisch über `heym_chat` zur Verfügung — es gibt keinen separaten Schalter pro Fähigkeit, der synchron gehalten werden müsste.
@@ -106,6 +109,19 @@ Um Anmeldedaten hinzuzufügen oder eigene zu aktualisieren, öffnet der Assisten
 
 Die Seite öffnet sich nur für das Heym-Konto, das die Anfrage gestartet hat, sodass ein weitergeleiteter Link für andere unbrauchbar ist. Ein Formular bleibt 24 Stunden lang geöffnet und kann auf der Seite abgelehnt werden. Sobald Sie es speichern oder ablehnen, zeigt der Schritt in der Konversation des Reiters Chat das Ergebnis.
 
+
+### Agentengedächtnis
+
+Bitten Sie `heym_chat`, einem Agenten Wissen hinzuzufügen, zum Beispiel: „Füge diese Produktfakten dem Gedächtnis des Support-Agenten hinzu: …“. Der Text wird mit den eigenen Anmeldedaten und dem eigenen Modell des Agenten in dessen [persistenten Gedächtnisgraphen](../reference/agent-persistent-memory.md) eingefügt, genauso wie **KI einfügen** im Graph-Editor, mit höchstens 24.000 Zeichen pro Einfügung. Ist das persistente Gedächtnis des Agenten ausgeschaltet, schaltet derselbe Schritt es im Rahmen einer normalen Speicherung ein, die in der Edit History des Workflows erhalten bleibt.
+
+Enthält Ihre Nachricht das Wissen bereits, wird es sofort eingefügt. Andernfalls, zum Beispiel bei „Schalte das Gedächtnis des Support-Agenten ein, ich möchte einige Fakten hinzufügen“, fragt Heym, was eingefügt werden soll:
+
+| Client | Verhalten |
+|--------|--------------|
+| Unterstützt MCP-Form-Elicitation | Der Client zeigt ein Freitextfeld, das den Workflow, den Agenten und ob das Gedächtnis eingeschaltet wird nennt. Der Aufruf wartet bis zu fünf Minuten; alles Eingetippte wird eingefügt. Ablehnen oder Leerlassen ändert nichts. |
+| Alle anderen | Das Ergebnis enthält die Frage. Antworten Sie mit dem Text und derselben `conversation_id`, und der Assistent fügt ihn ein. |
+
+Einfügen erfordert Schreibzugriff auf den Workflow, und der Agent benötigt Anmeldedaten und ein Modell.
 
 ### Anmeldedaten und Modell
 

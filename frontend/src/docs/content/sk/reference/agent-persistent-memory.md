@@ -17,6 +17,29 @@ Zapnite ho vo vlastnostiach uzla agenta (**Persistent memory (graph)**). Ružov�
 
 Dialógové okno vykresľuje entity ako animovaný graf s rozložením riadeným silami – farebné kruhy s veľkosťou podľa počtu prepojení a zoskupené podľa typu entity – plus úpravy a navigáciu (prispôsobenie zobrazenia, usporiadanie rozloženia, klávesové skratky). Môžete **manuálne pridávať, upravovať alebo odstraňovať** uzly a hrany; výbery vzťahov Source/Target sú prehľadávateľné pre grafy s mnohými entitami. Výber uzla zobrazuje jeho odchádzajúce a prichádzajúce prepojenia, pričom na každé sa dá kliknúť a prejsť na daný uzol. Zmeny sa aplikujú iba na graf **tohto** agenta (graf pre uzol na plátne, ktorého mozog ste otvorili).
 
+### Vkladanie pomocou AI a Vymazať všetko
+
+Dve tlačidlá sú v pravom hornom rohu dialógu vedľa **Znova načítať**:
+
+| Tlačidlo | Čo robí |
+|--------|--------------|
+| **Vkladanie pomocou AI** (iskry) | Otvorí textové pole. Vložte poznámky, e-mail alebo dokument a stlačte **Vložiť** (Cmd/Ctrl+Enter). Prihlasovací údaj a model agenta prečítajú text a extrahujú entity a vzťahy, ktoré sa zlúčia do tohto grafu rovnakým spôsobom ako extrakcia po spustení: existujúca entita (rovnaký názov, bez ohľadu na veľkosť písmen) získa nové vlastnosti a nový zamestnávateľ alebo miesto nahradí staré prepojenie. Vkladanie pomocou AI nikdy entitu neodstráni. Text môže mať až 24 000 znakov. |
+| **Vymazať všetko** (kôš) | Po potvrdení odstráni všetky entity a vzťahy v grafe tohto agenta. Grafy peerov zostanú nedotknuté. Túto akciu nemožno vrátiť späť. |
+
+Vkladanie pomocou AI je zakázané, kým pri uzle agenta nie je vybraný tak **prihlasovací údaj**, ako aj **model**; prejdením na tlačidlo zistíte dôvod. Vymazať všetko je zakázané, kým je graf prázdny. Ani jedna akcia sa nezapisuje do histórie Ctrl+Z dialógu a obe ju vymažú, pretože predchádzajúce kroky už nemusia platiť. Obe vyžadujú prístup na zápis k workflow.
+
+### Z chatu a MCP
+
+[Chat](../tabs/chat-tab.md) a nástroj MCP `heym_chat` môžu vykonať rovnaké vkladanie pomocou AI. Napríklad: „Pridaj tieto produktové údaje do pamäte agenta podpory: …“. Asistent nájde agenta (ak má workflow viac agentov, opýta sa ktorého) a vloží text z vašej správy. Ak požiadate bez textu, napríklad „Zapni pamäť agenta podpory, aby som ju mohol naplniť“, opýta sa, čo vložiť:
+
+| Kde | Ako text zadáte |
+|-------|-----------------------|
+| Karta Chat, Heym Work Chat | Karta s otázkou s voľným textom v konverzácii |
+| Klient MCP s elicitáciou formulára | Vlastné textové pole klienta; volanie čaká až päť minút |
+| Iní klienti MCP | Otázka vo výsledku; odpovedzte textom a rovnakým `conversation_id` |
+
+Prihlasovací údaj a model agenta extrahujú text (až 24 000 znakov na vloženie) do tohto grafu. Ak je `persistentMemoryEnabled` vypnuté, rovnaký krok ho zapne, uložené ako uloženie v editore, pričom predchádzajúca verzia zostane v histórii úprav. Neúspešné vloženie nič nezmení. Vkladanie vyžaduje prístup na zápis k workflow.
+
 ## Zdieľanie s inými agentmi
 
 V dialógovom okne pamäťového grafu vám **Share memory with other agents** umožňuje pripojiť **partnerské uzly**, ktoré môžu tento graf používať za behu:

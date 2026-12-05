@@ -20,7 +20,7 @@ HTTP/1.1 405 Method Not Allowed
 Allow: GET
 ```
 
-Uma exceção: requisições que carregam `?test_run=true` ignoram a verificação. É isso que o botão **Run** do editor e o painel de debug enviam, então um workflow configurado como `GET` permanece testável de dentro do produto.
+Uma exceção: as próprias execuções de teste do editor ignoram a verificação. O botão **Run** e o painel de depuração enviam `?test_run=true` a partir de uma sessão autenticada que pode abrir o workflow, então um workflow definido como `GET` continua testável dentro do produto. Para qualquer outro chamador, `test_run=true` é verificado como uma chamada normal.
 
 ### Métodos sem corpo
 
@@ -46,8 +46,10 @@ O corpo da requisição é passado como `body` para os Nós [Input](../nodes/inp
 
 - **JSON bruto** – por exemplo, `{"userId": "123", "action": "create"}`
 - **Formato encapsulado** – `{"inputs": {...}, "test_run": false}`
+- **Form-encoded** – `application/x-www-form-urlencoded`, como Twilio, comandos slash do Slack e Mailgun enviam. Os campos chegam como um objeto (`$input.body.From`, `$input.body.Body`); um campo enviado mais de uma vez é uma lista.
 
-Ao usar o formato encapsulado, `inputs` é extraído e passado como `body`. `test_run` ignora o rate limiting e o cache de resposta. Você também pode enviar `?test_run=true` como parâmetro de query ao postar JSON bruto.
+
+Ao usar o formato encapsulado, `inputs` é extraído e passado como `body`. `test_run` marca a execução de teste do próprio editor, que ignora o limite de taxa e o cache de respostas e usa as saídas fixadas dos nós. Ele só vale a partir de uma sessão autenticada que pode abrir o workflow; para qualquer outro chamador, a requisição é executada como uma chamada de produção normal. Você também pode enviar `?test_run=true` como parâmetro de consulta ao postar JSON bruto.
 
 ## Modos de Corpo da Requisição
 
@@ -90,7 +92,7 @@ Configure `cache_ttl_seconds` por workflow. Quando definido e maior que 0:
 | `cache_ttl_seconds` = 0 ou null | Cache desabilitado |
 | `cache_ttl_seconds` > 0 | Respostas em cache por esse número de segundos |
 
-Requisições `test_run` ignoram o cache (sem leitura, sem escrita).
+As próprias execuções de teste do editor ignoram o cache (sem leitura, sem escrita). Um `test_run=true` de qualquer outro chamador lê e grava nele como uma chamada normal.
 
 Quando o cache de resposta está habilitado no diálogo cURL, **Clear cache** remove imediatamente as respostas em cache do workflow atual.
 
@@ -107,12 +109,12 @@ Configure por workflow: `rate_limit_requests` e `rate_limit_window_seconds`.
 | `rate_limit_requests` | Máximo de requisições permitidas na janela |
 | `rate_limit_window_seconds` | Duração da janela em segundos |
 
-Requisições `test_run` ignoram o rate limiting.
+As próprias execuções de teste do editor ignoram o limite de taxa. Um `test_run=true` enviado sem uma sessão autenticada que possa abrir o workflow está sujeito ao limite de taxa como qualquer outra chamada.
 <a id="concurrency-limit-and-queued-runs"></a>
 
 ## Limite de simultaneidade e execuções em fila
 
-Um workflow pode limitar quantas execuções de produção rodam ao mesmo tempo. Ative o **Limite de simultaneidade** no painel **Properties** no nível do workflow e configure **Execuções simultâneas máx**. Proprietários e colaboradores com acesso de edição podem alterá-lo. O limite fica desativado por padrão.
+Um workflow pode limitar quantas execuções de produção rodam ao mesmo tempo. Ative o **Limite de simultaneidade** no painel **Properties** no nível do workflow e configure **Execuções simultâneas máx**. Apenas o proprietário do workflow pode alterá-lo; os colaboradores o veem como somente leitura. O limite fica desativado por padrão.
 
 Enquanto o limite for atingido, novas execuções aguardam em uma fila FIFO (primeiro a entrar, primeiro a sair). Isso abrange todos os pontos de entrada de produção: este endpoint, o [endpoint de streaming](./sse-streaming.md), o [Portal](./portal.md), o [Quick Drawer](./quick-drawer.md), [MCP](../tabs/mcp-tab.md) e cada [trigger](./triggers.md). As execuções de teste do próprio editor sempre iniciam imediatamente e não ocupam um slot. O envio de `test_run=true` sem uma sessão autenticada capaz de abrir o workflow não ignora a fila.
 
@@ -142,11 +144,13 @@ Uma chamada que inicia imediatamente se comporta exatamente como descrito em For
 | `queue.size` | Execuções aguardando no momento |
 | `queue.running` | Execuções ocupando um slot no momento |
 | `queue.limit` | Limite de simultaneidade do workflow |
-| `status_token` | Apenas workflows anônimos. Retornado uma única vez, nesta resposta |
+| `status_token` | Workflows anônimos e workflows com [histórico de execução criptografado](./run-history-encryption.md). Retornado uma vez, nesta resposta |
 
 ### Status URL
 
 `GET /api/workflows/{workflow_id}/executions/{execution_id}/status` responde com o estado da execução. Chame-o com as mesmas credenciais que iniciaram a execução: uma sessão ou JWT, um [token de execução](./execution-tokens.md) ou o cabeçalho personalizado do workflow. Um workflow anônimo não possui credenciais para validar; envie o `status_token` do 202 no cabeçalho `X-Heym-Run-Token`. O token nunca é lido da query string. Um token incorreto ou ausente recebe `404`, da mesma forma que uma execução desconhecida.
+
+Em um workflow com [histórico de execução criptografado](./run-history-encryption.md), as saídas só são retornadas quando a requisição também carrega o `status_token` da execução em `X-Heym-Run-Token`, independentemente da credencial usada. Sem ele, o corpo contém o status, `encrypted: true` e `outputs: null`.
 
 ```json
 {

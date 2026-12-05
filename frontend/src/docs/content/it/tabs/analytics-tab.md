@@ -15,11 +15,13 @@ La scheda **Analytics** mostra metriche di esecuzione e tendenze per i workflow.
 
 ## Intervallo temporale
 
-- **1h**, **3h**, **6h** – Ultima ora, 3 ore o 6 ore. Le analisi sono registrate su base oraria, pertanto conteggiano per intero l'ora di inizio della finestra: Ultima ora alle 15:20 copre dalle 14:00 fino ad ora
+- **1h**, **3h**, **6h** – Ultima ora, 3 ore o 6 ore
 - **24h** – Ultime 24 ore
 - **7d** – Ultimi 7 giorni
 - **30d** – Ultimi 30 giorni
 - **All** – Intera cronologia disponibile
+
+Le analisi sono registrate su base oraria, pertanto ogni finestra conteggia per intero l'ora in cui inizia: Ultima ora alle 15:20 copre dalle 14:00 fino ad ora, e 24h alle 15:20 coprono dalle 15:00 del giorno prima fino ad ora.
 
 ## Filtro workflow
 

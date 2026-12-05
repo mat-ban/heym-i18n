@@ -61,7 +61,7 @@ A workflow that writes to the sheet it watches causes its own `updated` events. 
 | `$nodeLabel.sheet_name` | Watched tab |
 | `$nodeLabel.triggered_at` | When the change was seen |
 
-For `deleted`, `row` holds only `rowIndex`, the row number it last had.
+`row` võtmed moodustatakse samamoodi, nagu Google Sheetsi sõlme `readRange` rida võtmetab: iga pealkiri hoiab oma veeru lahtrit (korduv pealkiri viimast sellist veergu, tühjad pealkirjad võtit `""`), seejärel pärast `rowIndex`-it lahtrid, mida ükski pealkiri ei kata (iga tühja pealkirjaga veerg, mis hoiab samuti `""` võtit; varasem korduva pealkirjaga veerg; veerg pärast päiserivi lõppu) veeru tähega võtmetatuna või `C_2`-ga, kui see võti on juba hõivatud. `deleted` puhul sisaldab `row` ainult `rowIndex`-it, viimast reanumbrit.
 
 ## What Heym Stores
 

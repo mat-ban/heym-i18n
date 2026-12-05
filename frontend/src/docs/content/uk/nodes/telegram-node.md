@@ -16,7 +16,7 @@
 |-----------|------|-------------|
 | `credentialId` | UUID | Облікові дані `telegram`, що містять token бота |
 | `chatId` | expression | Ідентифікатор чату, групи або каналу призначення |
-| `message` | expression | Текст вихідного повідомлення. Підтримує [expressions](../reference/expression-dsl.md). |
+| `message` | expression | Текст вихідного повідомлення. Підтримує [expressions](../reference/expression-dsl.md). Обов'язково: порожнє повідомлення спричиняє помилку вузла. |
 
 ## Налаштування
 
@@ -44,7 +44,7 @@
 
 | Expression | Опис |
 |------------|-------------|
-| `$nodeLabel.status` | `"sent"` у разі успіху |
+| `$nodeLabel.status` | HTTP-код стану відповіді Telegram (`200` у разі успіху) |
 | `$nodeLabel.ok` | Прапорець успіху Telegram API |
 | `$nodeLabel.result` | Необроблений об'єкт результату `sendMessage` від Telegram |
 | `$nodeLabel.result.message_id` | Ідентифікатор повідомлення Telegram |

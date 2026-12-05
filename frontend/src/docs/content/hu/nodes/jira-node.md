@@ -1,6 +1,6 @@
 # Jira csomópont
 
-A **Jira** csomópont a workflow-kat a Jira REST API-hoz kapcsolja projekt-, issue-, megjegyzés-, melléklet-, felhasználó-, értesítés- és állapotátmenet-automatizáláshoz. Az alapértelmezett művelet a **Search Issues**.
+A **Jira** csomópont a workflow-kat a Jira REST API-hoz kapcsolja projekt-, issue-, megjegyzés-, melléklet-, felhasználó-, értesítés- és állapotátmenet-automatizáláshoz. Az új Jira csomópont **Search Issues** művelettel indul; a művelet nélküli csomópont a következő hibával áll le: „Jira node requires an operation”.
 
 ## Áttekintés
 
@@ -84,7 +84,7 @@ A kifejezéseket támogató szövegmezők támogatják a [kifejezéseket](../ref
 | Mező | Mely műveletek használják | Megjegyzések |
 | --- | --- | --- |
 | `credentialId` | Minden művelet | Saját tulajdonú Jira hitelesítési adat UUID-ja |
-| `jiraOperation` | Minden művelet | Alapértelmezés: `searchIssues` |
+| `jiraOperation` | Minden művelet | Kötelező. A szerkesztő új csomóponton `searchIssues` értékre állítja |
 | `jiraProjectKey` | Create Issue | Projektkulcs, például `ENG` |
 | `jiraIssueKey` | Issue-, komment-, melléklet-, értesítési és tranzíciós műveletek | Issue-kulcs, például `ENG-123`, vagy numerikus issue-azonosító |
 | `jiraIssueType` | Create Issue | Alapértelmezés: `Task` |

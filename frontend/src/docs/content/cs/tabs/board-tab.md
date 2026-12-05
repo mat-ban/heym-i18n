@@ -38,8 +38,15 @@ s oprávněním `read` nebo `write`:
 - Pouze **vlastník** vidí ozubené kolo a tlačítka pro smazání a pouze vlastník může měnit
   nastavení boardu, jeho Agentic Kanban Model nebo jeho sdílení.
 
-Řetězce na sdíleném boardu vždy běží s **vlastníkovými** přihlašovacími údaji a Agentic Kanban
-Modelem, takže spolupracovníci nikdy nepotřebují své vlastní.
+### Čí přihlašovací údaje běh používá
+
+Řetězec běží jako uživatel, který jej **spustil**: ten, kdo přesunul kartu, stiskl **Run** nebo odpověděl na kartu čekající v kroku plánování. Jeho workflow používají přihlašovací údaje a globální proměnné tohoto uživatele, stejně jako běh spuštěný z editoru, bez ohledu na to, kdo board vlastní nebo kdo přidal workflow do sloupce. Globální proměnné zapsané workflow se ukládají také pro tohoto uživatele.
+
+- Automatický postup zachovává stejného uživatele: karta, kterou někdo přesunul, spouští řetězec každého dalšího sloupce jako tento uživatel.
+- Po zodpovězení [revize nebo otázky Codex](#human-in-the-loop-and-codex-questions) běží zbytek řetězce stále jako uživatel, který jej spustil, nikoli jako ten, kdo odpověděl.
+- Workflow v řetězci musí být **sdílen** s uživatelem, který běh spustil (nebo mu patřit). Pokud není, tento krok se nespustí: karta zobrazí „*Workflow* did not run: it is not shared with the user who started the run“, zčervená a zbývající kroky se přeskočí.
+- Workflow, který čte `$credentials.<name>` nebo používá přihlašovací údaje vybrané v uzlu, funguje jen pro spolupracovníky, kteří mohou tyto údaje používat: sdílejte je s nimi, nebo si každý spolupracovník přidá vlastní údaje se stejným názvem.
+- Agentic Kanban Model zůstává nastavením boardu: mapování karet a souhrny výstupů používají model vlastníka pro všechny.
 
 ## Přílohy karet
 
@@ -161,6 +168,8 @@ Pokud obnovený běh selže, karta zčervená a zbývající články se přesko
 ## Card details
 
 Card details open in a wide dialog on desktop and fit the viewport on phones.
+
+Otevření karty změní adresu na `/b/<board-id>/cards/<card-id>`. Zkopírujte tuto URL pro návrat ke kartě nebo pro její sdílení s osobou, která má přístup k boardu. Poslední segment je UUID, které [uzel Heym](../nodes/heym-node.md#board-reads) přebírá v **Get Board Card by ID**.
 Use **Preview** beside **Description** to view Markdown formatting, including unsaved
 edits. Choose **Edit** to return to the source text, then **Save description** to keep
 your changes. Label chips use brighter text in dark mode; hover over a shortened label

@@ -20,11 +20,13 @@ Jokaisella sarakkeella on seuraavat ominaisuudet:
 |----------|-------------|
 | Nimi | Sarakkeen näyttönimi |
 | Tyyppi | `string`, `number`, `boolean`, `date` tai `json` |
-| Pakollinen | Onko sarake pakollinen uusille riveille |
+| Pakollinen | Täytyykö uusilla riveillä olla arvo tässä sarakkeessa. `null` ja tyhjä teksti lasketaan puuttuviksi; `0` ja `false` ovat arvoja |
 | Yksilöllinen | Onko sarakkeen arvojen oltava uniikkeja |
-| Oletusarvo | Automaattisesti täytettävä arvo, jos rivi jättää sarakkeen tyhjäksi |
+| Oletusarvo | Täytetään automaattisesti, kun rivi jättää tämän sarakkeen pois tai jättää pakollisen sarakkeen tyhjäksi |
 
 Sarakkeita voi lisätä, muokata ja poistaa taulukon yksityiskohtanäkymän yläosasta.
+
+Säännöt koskevat, kun rivejä lisätään, tuodaan CSV:stä tai luodaan erissä. Rivin muokkaus tarkistaa vain muokkauksen muuttamat arvot, joten jo sääntöä rikkova rivi (esimerkiksi ennen säännön käyttöönottoa kirjoitettu) pysyy muokattavana. **Unique**-asetuksen käyttöönotto sarakkeelle tai yksilöllisen sarakkeen tyypin muuttaminen hylätään, kunnes kaksi riviä jakaa arvon siinä, ja viesti nimeää yhden tällaisen arvon. Vertailu on rivien käyttämä: `1` ja `1.0` ovat yksi luku, ja tyhjät arvot ja boolean-sarakkeet ohitetaan.
 
 ## Sarakkeiden luonti tekoälyllä
 

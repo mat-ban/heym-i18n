@@ -101,7 +101,7 @@ Els Skills amplien el context del sistema de l'agent i poden afegir eines de Pyt
 - **Forma**: `AgentSkill` = `{ id, name, content, files?, timeoutSeconds? }`
 - **Contingut**: S'anteposa a la instrucció del sistema (unit amb `---`)
 - **Eines de Python**: Per a cada skill amb fitxers `.py`, s'afegeix una eina `skill_{skill_name}`
-- **Execució**: `skill_python_executor.py` executa scripts amb `uv run python` en un directori temporal; els arguments com a JSON a stdin, el resultat com a JSON a stdout
+- **Execució**: `skill_python_executor.py` executa el skill dins de la sandbox. L'eina accepta `script` (un dels fitxers `.py` propis del skill; per defecte `main.py`, `run.py` o el primer), `args` (argv, mai a través d'una shell; `{output_dir}` és la carpeta els fitxers de la qual arriben a Drive) i `input` (stdin). Una crida només amb `input` manté la forma antiga: l'entrada, o els arguments com a JSON, a stdin. El resultat és el stdout del script, llegit com a JSON quan és JSON
 
 Els Skills es poden afegir arrossegant un fitxer `.zip` o `.md` a l'àrea de Skills de la configuració del [Node Agent](../nodes/agent-node.md).
 

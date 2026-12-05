@@ -12,6 +12,8 @@ Heym надає різноманітні типи вузлів для побуд
 | [Slack Trigger](../nodes/slack-trigger-node.md) | Trigger, коли Slack надсилає webhook Events API | 1 |
 | [Discord Trigger](../nodes/discord-trigger-node.md) | Trigger, коли Discord надсилає webhook взаємодії застосунку | 1 |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | Trigger, коли до поштової скриньки IMAP надходить новий лист | 1 |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md) | Запускається, коли до поштової скриньки, вкладки або мітки Gmail надходить новий лист; може позначити його як прочитане, архівувати або перемістити до Кошика | 1 |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md) | Запускається, коли новий або позначений лист надходить до поштової скриньки Outlook або Microsoft 365, Зосереджених вхідних або теки; може позначити його як прочитане, архівувати або перемістити до Видалених елементів | 1 |
 | [Heym Trigger](../nodes/heym-trigger-node.md) | Trigger, коли Heym публікує подію платформи (пакетний масив) | 1 |
 | [WebSocket Trigger](../nodes/websocket-trigger-node.md) | Trigger від вихідного з'єднання до зовнішнього сервера WebSocket | 1 |
 | [File Upload Trigger](../nodes/file-upload-trigger-node.md) | Створює одноразове посилання для завантаження та запускається, коли завантажено великий файл | 1 |
@@ -50,7 +52,7 @@ Heym надає різноманітні типи вузлів для побуд
 | [Code](../nodes/code-node.md) | Запускає Python у тимчасовій, ізольованій від мережі пісочниці з власним requirements.txt | 1 | 1 |
 | [Variable](../nodes/variable-node.md) | Встановлює або отримує змінну (локальну для workflow або [глобальну](./global-variables.md)) | 1 | 1 |
 | [Execute](../nodes/execute-node.md) | Викликає інший workflow | 1 | 1 |
-| [Heym](../nodes/heym-node.md) | Читає workflow Heym та історію виконань | 1 | 1 |
+| [Heym](../nodes/heym-node.md) | Читає Heym workflows, історію запусків і канбан-дошки або надсилає повідомлення до Heym Chat | 1 | 1 (2 з Send Chat Message) |
 
 ## Вузли інтеграції
 
@@ -62,6 +64,8 @@ Heym надає різноманітні типи вузлів для побуд
 | [Slack](../nodes/slack-node.md) | Надсилайте повідомлення Slack | 1 | 1 |
 | [Discord](../nodes/discord-node.md) | Надсилайте повідомлення Discord webhook | 1 | 1 |
 | [Send Email](../nodes/send-email-node.md) | Надсилайте електронні листи через SMTP | 1 | 1 |
+| [Gmail Send](../nodes/gmail-send-node.md) | Надсилає листи з облікового запису Gmail, за бажанням як одну з його адрес Send mail as | 1 | 1 |
+| [Outlook Send](../nodes/outlook-send-node.md) | Надсилає листи з поштової скриньки Outlook або Microsoft 365, за бажанням як псевдонім або спільну скриньку | 1 | 1 |
 | [Redis](../nodes/redis-node.md) | Операції Redis (set, get, hasKey, deleteKey) | 1 | 1 |
 | [Grist](../nodes/grist-node.md) | Читання/запис електронних таблиць Grist | 1 | 1 |
 | [GitHub](../nodes/github-node.md) | Керуйте репозиторіями, користувачами, issues, pull requests, reviews, releases, Actions workflows і файлами через GitHub REST API | 1 | 1 |
@@ -70,6 +74,7 @@ Heym надає різноманітні типи вузлів для побуд
 | [Google Sheets](../nodes/google-sheets-node.md) | Читання/запис Google Sheets через OAuth2 | 1 | 1 |
 | [Google Drive](../nodes/google-drive-node.md) | Переглядайте, завантажуйте, оновлюйте та видаляйте файли Google Drive через OAuth2 | 1 | 1 |
 | [Google Meet](../nodes/google-meet-node.md) | Зчитування доступності та створення, оновлення або видалення запрошень Meet | 1 | 1 |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Читає доступність Outlook або Microsoft 365 і створює, оновлює або видаляє запрошення з посиланнями Teams | 1 | 1 |
 | [BigQuery](../nodes/bigquery-node.md) | Виконуйте SQL-запити та вставляйте рядки в BigQuery | 1 | 1 |
 | [Supabase](../nodes/supabase-node.md) | Виконуйте запити та змінюйте таблиці Supabase через PostgREST | 1 | 1 |
 | [ClickHouse](../nodes/clickhouse-node.md) | Виконуйте SQL, CRUD та операції підрахунку в ClickHouse | 1 | 1 |

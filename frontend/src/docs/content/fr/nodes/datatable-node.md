@@ -18,9 +18,9 @@ Le nœud **DataTable** lit, écrit et gère les données dans les DataTables Hey
 | `dataTableOperation` | string | Opération : `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove`, `upsert` |
 | `dataTableRowId` | expression | UUID de la ligne (pour getById, update, remove) |
 | `dataTableData` | chaîne JSON | Valeurs des colonnes : `{"column_name": "value"}` |
-| `dataTableFilter` | chaîne JSON | Filtre (find/upsert/count). `find` et `count` prennent en charge les opérateurs `{"age": {"$gt": 18}}` ; `upsert` utilise une correspondance exacte `{"column_name": "value"}` |
+| `dataTableFilter` | chaîne JSON | Filtre (find/upsert/count). `find` et `count` prennent en charge les opérateurs `{"age": {"$gt": 18}}` ; `upsert` utilise une correspondance exacte `{"column_name": "value"}`. Les colonnes booléennes utilisent les valeurs JSON non entre guillemets `true` et `false`. |
 | `dataTableSort` | string | Colonne de tri, préfixe `-` pour un tri décroissant |
-| `dataTableLimit` | number | Nombre maximal de lignes renvoyées (par défaut : 100) |
+| `dataTableLimit` | number | Nombre maximal de lignes renvoyées. Un nœud ajouté depuis le canvas démarre à `100` ; vide ou `0` renvoie toutes les lignes correspondantes |
 
 ## Opérations
 
@@ -34,6 +34,8 @@ Le nœud **DataTable** lit, écrit et gère les données dans les DataTables Hey
 | `update` | dataTableId, dataTableRowId, dataTableData | Met à jour la ligne (fusionne les données) |
 | `remove` | dataTableId, dataTableRowId | Supprime une ligne |
 | `upsert` | dataTableId, dataTableFilter, dataTableData | Met à jour si une correspondance est trouvée, insère sinon |
+
+`insert`, et `upsert` lorsqu'il insère, remplissent les valeurs par défaut des colonnes de la table pour les colonnes que les données omettent, comme le fait l'onglet DataTable. Le nœud ne rejette pas une ligne pour une colonne obligatoire manquante, une valeur d'un autre type ou une colonne inconnue, afin qu'un workflow qui écrit, par exemple, une sortie de modèle dans une colonne numérique continue de s'exécuter. Les colonnes uniques sont appliquées, et `update` et `upsert` ne vérifient que les valeurs qu'ils modifient.
 
 ## Exemple - Rechercher des lignes
 
@@ -95,7 +97,7 @@ Dans un filtre `find` ou `count`, une valeur simple signifie « égal à » ; un
 | `$contains` | Correspondance de sous-chaîne insensible à la casse |
 | `$in` | La valeur figure dans le tableau fourni |
 
-Exemple combinant plusieurs opérateurs : `{"status": "active", "is_active": true, "age": {"$gte": 18}, "plan": {"$in": ["pro", "team"]}, "name": {"$contains": "jo"}}`. Les opérateurs inconnus sont ignorés. Les filtres `upsert` utilisent toujours des valeurs à correspondance exacte pour trouver la ligne à mettre à jour.
+Exemple combinant plusieurs opérateurs : `{"status": "active", "is_active": true, "age": {"$gte": 18}, "plan": {"$in": ["pro", "team"]}, "name": {"$contains": "jo"}}`. Une valeur `null` correspond aux cellules nulles ou absentes, et `{"$ne": null}` correspond aux cellules qui contiennent une valeur. Une cellule effacée dans la grille Data Tables contient une chaîne vide, à laquelle `null` ne correspond pas : utilisez `""` pour celle-ci. Dans un filtre `upsert`, `{"email": null}` trouve une ligne dont l'e-mail est null ou absent et la met à jour, au lieu d'insérer une nouvelle ligne. Les opérateurs inconnus sont ignorés. Les filtres `upsert` utilisent toujours des valeurs à correspondance exacte pour trouver la ligne à mettre à jour. Les colonnes booléennes utilisent les valeurs JSON non entre guillemets `true` et `false`.
 
 Vous pouvez également filtrer sur les métadonnées de ligne — `id`, `table_id`, `created_at`, `updated_at`, `created_by`, `updated_by` — qui sont stockées comme de véritables colonnes plutôt qu'à l'intérieur de vos données. Pour les dates, indiquez une valeur complète pour les comparaisons de plage (par ex. `{"created_at": {"$gt": "2026-06-04"}}`) ou utilisez `$contains` pour une correspondance textuelle partielle (par ex. `{"created_at": {"$contains": "2026-06-04"}}`). Si l'une de vos propres colonnes porte le même nom qu'un champ de métadonnées, la colonne de données est prioritaire.
 

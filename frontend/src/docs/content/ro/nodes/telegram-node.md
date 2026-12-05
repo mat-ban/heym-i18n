@@ -16,7 +16,7 @@ Nodul **Telegram** trimite un mesaj prin Telegram Bot API. Utilizați-l pentru r
 |-----------|------|-------------|
 | `credentialId` | UUID | Acreditarea `telegram` care conține token-ul botului |
 | `chatId` | expresie | ID-ul chat-ului, grupului sau canalului destinație |
-| `message` | expresie | Textul mesajului de ieșire. Suportă [expresii](../reference/expression-dsl.md). |
+| `message` | expresie | Textul mesajului de ieșire. Suportă [expresii](../reference/expression-dsl.md). Obligatoriu: un mesaj gol face nodul să eșueze. |
 
 ## Configurare
 
@@ -44,7 +44,7 @@ Nodul **Telegram** trimite un mesaj prin Telegram Bot API. Utilizați-l pentru r
 
 | Expresie | Descriere |
 |------------|-------------|
-| `$nodeLabel.status` | `"sent"` în caz de succes |
+| `$nodeLabel.status` | Codul de stare HTTP al răspunsului Telegram (`200` în caz de succes) |
 | `$nodeLabel.ok` | Indicatorul de succes al Telegram API |
 | `$nodeLabel.result` | Obiectul brut `sendMessage` returnat de Telegram |
 | `$nodeLabel.result.message_id` | ID-ul mesajului Telegram |

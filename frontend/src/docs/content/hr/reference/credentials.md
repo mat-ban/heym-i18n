@@ -18,6 +18,7 @@ Vjerodajnice pohranjuju API ključeve i tajne koje koriste čvorovi u workflow-i
 | [Codex](../nodes/codex-node.md) | OpenAI Codex + GitHub | Prijava za ChatGPT pretplatu (OAuth) ili pristupni token za Codex za izvršitelja, plus GitHub PAT za operacije s repozitorijem |
 | [OpenCode Go](../nodes/opencode-go-node.md) | OpenCode Go + GitHub | API ključ za OpenCode Go gateway (opcionalni osnovni URL) za izvršitelja, plus GitHub PAT za operacije s repozitorijem |
 | [Agent](../nodes/agent-node.md), [HTTP](../nodes/http-node.md), [GitHub](../nodes/github-node.md) | GitHub | Osobni pristupni token (PAT) za GitHub API pozive, operacije s GitHub čvorovima i MCP integracije |
+| [Agent](../nodes/agent-node.md), [MCP Call](../nodes/mcp-call-node.md) | MCP OAuth Login | Stvara **OAuth Login** za jedan udaljeni MCP poslužitelj. Naziva se `{agent} - {mcp}` na agentu ili `{mcp} - login` u MCP Call. Ne stvara se ručno, dijeli se kao svaki drugi credential i nije dostupan kao `$credentials`. |
 | [Jira](../nodes/jira-node.md) | Jira | Cloud email/API token, Data Center korisničko ime/lozinka ili osobni pristupni token, osnovni URL Jira stranice, način implementacije i opcionalna verzija REST API-a |
 | [Linear](../nodes/linear-node.md) | Linear | Osobni API ključ ili OAuth2 za timove, projekte, probleme i komentare |
 | [HTTP](../nodes/http-node.md) | Bearer, Header | Autentifikacija za zahtjeve |
@@ -27,12 +28,15 @@ Vjerodajnice pohranjuju API ključeve i tajne koje koriste čvorovi u workflow-i
 | [RAG](../nodes/rag-node.md) | RAG: Qdrant + OpenAI, RAG: Psql + OpenAI, RAG: Custom Embeddings | Veza s vektorskim spremištem (vanjski Qdrant, ili Heym-ov vlastiti Postgres putem pgvector), s OpenAI ili bilo kojim OpenAI-kompatibilnim endpointom za ugradnju |
 | [Slack](../nodes/slack-node.md) | Slack | Webhook ili API token |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | IMAP | Veza s dolaznom poštom |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md) | Gmail (OAuth2) | Klijent ID + Klijent tajna + OAuth2 suglasnost |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md), [Outlook Send](../nodes/outlook-send-node.md) | Outlook Mail (OAuth2) | ID aplikacije (klijenta) + Client Secret + Tenant + OAuth2 pristanak (`Mail.Send` za slanje) ili [prijava na Exchange Server](./integrations.md#exchange-server-on-premises): e-mail, `DOMAIN\user` i lozinka |
 | [Send Email](../nodes/send-email-node.md) | SMTP | Mail server |
 | [Redis](../nodes/redis-node.md) | Redis | Veza |
 | [Grist](../nodes/grist-node.md) | Grist | API ključ + URL servera |
 | [Google Sheets](../nodes/google-sheets-node.md) | Google Sheets (OAuth2) | Klijent ID + Klijent tajna + OAuth2 suglasnost |
 | [Google Drive](../nodes/google-drive-node.md) | Google Drive (OAuth2) | Klijent ID + Klijent tajna + OAuth2 suglasnost |
 | [Google Meet](../nodes/google-meet-node.md) | `google_meet` | OAuth2 (`client_id`, `client_secret`) |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Outlook Calendar (OAuth2) | Prijava na Exchange Server (e-mail, `DOMAIN\user`, lozinka) ili ID aplikacije (klijenta) + Client Secret + Tenant + OAuth2 pristanak |
 | [BigQuery](../nodes/bigquery-node.md) | BigQuery (OAuth2) | Klijent ID + Klijent tajna + OAuth2 suglasnost |
 | [Supabase](../nodes/supabase-node.md) | Supabase | URL projekta + API ključ (+ opcionalni zadani shema) |
 | [ClickHouse](../nodes/clickhouse-node.md) | ClickHouse | Host + port + korisničko ime/lozinka + baza podataka (+ sigurno) |

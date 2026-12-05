@@ -21,7 +21,7 @@
 | `fallbackCredentialId` | UUID (προαιρετικό) | Εφεδρικό διαπιστευτήριο όταν το κύριο αποτύχει |
 | `fallbackModel` | string (προαιρετικό) | Εφεδρικό μοντέλο όταν το κύριο αποτύχει |
 
-Προσθέστε διαπιστευτήρια στην καρτέλα [Διαπιστευτήρια](../tabs/credentials-tab.md). Η λίστα μοντέλων φορτώνεται από το επιλεγμένο διαπιστευτήριο. Εάν το κύριο διαπιστευτήριο ή μοντέλο επιστρέψει σφάλμα, ο κόμβος επαναλαμβάνει αυτόματα με το εφεδρικό διαπιστευτήριο και μοντέλο πριν αποτύχει.
+Προσθέστε διαπιστευτήρια στην καρτέλα [Διαπιστευτήρια](../tabs/credentials-tab.md). Η λίστα μοντέλων φορτώνεται από το επιλεγμένο διαπιστευτήριο. Εάν το κύριο διαπιστευτήριο ή μοντέλο επιστρέψει σφάλμα, ο κόμβος επαναλαμβάνει αυτόματα με το εφεδρικό διαπιστευτήριο και μοντέλο πριν αποτύχει. Όταν το σφάλμα προκύπτει αφού ο agent έχει ήδη καλέσει εργαλεία, το εφεδρικό μοντέλο συνεχίζει από αυτό το σημείο με την ίδια συνομιλία, επομένως αυτά τα εργαλεία δεν εκτελούνται ξανά. Ένα εφεδρικό μοντέλο που χρησιμοποιεί διαφορετικό format API (για παράδειγμα Chat Completions και το Responses API) ξεκινά από την αρχή από το prompt.
 
 ### Prompts
 
@@ -115,9 +115,6 @@ Markdown.
 ## Εργαλεία Canvas Node
 
 Μπορείτε να συνδέσετε έναν υποστηριζόμενο workflow node στη λαβή **tools** ενός agent, ώστε ο agent να μπορεί να καλέσει αυτόν τον node κατά την εκτέλεση. Αυτό μετατρέπει υπάρχουσες ενέργειες και μετασχηματισμούς του καμβά σε εργαλεία που μπορούν να κληθούν, χωρίς να χρειάζεται να γράψετε Python.
-
-
-> **Sandbox.** Python tools run as untrusted code in a hardened, isolated sandbox by default (a Docker container, or a restricted pod on Kubernetes) (no network, no Docker socket, read-only filesystem, non-root). Imports are limited to an allowlist of safe standard-library modules. See [Security → Python Tool Sandbox](../reference/security.md#python-tool-sandbox) for configuration (`HEYM_PYTHON_TOOL_SANDBOX`).
 
 
 Χρησιμοποιήστε τα εργαλεία canvas node όταν θέλετε ο agent να αποφασίζει πότε θα εκτελεστεί ένας διαμορφωμένος node, διατηρώντας παράλληλα τα διαπιστευτήρια, τα στατικά πεδία και τις ρυθμίσεις που αφορούν το workflow στο UI του node.
@@ -257,6 +254,7 @@ def count_characters(text: str) -> int:
 |-------|-------------|
 | `url` | URL του endpoint SSE. Υποστηρίζει εκφράσεις (π.χ. `$userInput.serverUrl`). |
 | `headers` | JSON object για auth/προσαρμοσμένες κεφαλίδες. Οι τιμές υποστηρίζουν εκφράσεις. |
+| OAuth Login | Για ένα συγκεκριμένο URL `http` ή `https`, το **OAuth Login** δίπλα στο **Fetch tools** σάς συνδέει. Το Heym αποθηκεύει το token ως διαπιστευτήριο με όνομα `{agent name} - {MCP name}`. Το workflow διατηρεί μόνο το id του διαπιστευτηρίου. |
 
 **Streamable HTTP** (απομακρυσμένος διακομιστής):
 
@@ -264,6 +262,7 @@ def count_characters(text: str) -> int:
 |-------|-------------|
 | `url` | URL του endpoint MCP (π.χ. `https://example.com/mcp`). Υποστηρίζει εκφράσεις. |
 | `headers` | JSON object για auth/προσαρμοσμένες κεφαλίδες. Οι τιμές υποστηρίζουν εκφράσεις. |
+| OAuth Login | Το ίδιο κουμπί **OAuth Login** όπως στο SSE. Το αποθηκευμένο διαπιστευτήριο μπορεί να κοινοποιηθεί σε άλλο χρήστη ή σε μια ομάδα. |
 
 ## Δεξιότητες
 
@@ -280,6 +279,8 @@ def count_characters(text: str) -> int:
 Οι Δεξιότητες μπορούν να προστεθούν με απόθεση αρχείου `.zip` ή `.md` στην περιοχή Δεξιοτήτων.
 Αφού αναπτύξετε μια κάρτα Δεξιότητας, αποθέστε οποιοδήποτε αρχείο σε αυτή τη Δεξιότητα για να επισυνάψετε ή να αντικαταστήσετε ένα συνοδευτικό αρχείο, συμπεριλαμβανομένων δυαδικών assets όπως PDF και εικόνες.
 Χρησιμοποιήστε το κουμπί λήψης σε μια κάρτα Δεξιότητας για να εξαγάγετε αυτή τη Δεξιότητα ως αρχείο `.zip` για δημιουργία αντιγράφου ασφαλείας ή επαναχρησιμοποίηση σε άλλο workflow.
+
+Ένα Skill με αρχεία Python δίνει στον agent ένα εργαλείο, `skill_<name>`. Ο agent το καλεί με `script` (οποιοδήποτε αρχείο `.py` του Skill, με τη διαδρομή του), `args` (ορίσματα γραμμής εντολών, ως ξεχωριστές συμβολοσειρές) και `input` (την τυπική είσοδο του script). Χωρίς `script`, το εργαλείο εκτελεί το `main.py` ή το `run.py`, αλλιώς το πρώτο αρχείο Python. Το sandbox δεν έχει shell, Node.js, npm ή LibreOffice, οπότε ένα Skill γραμμένο για shell (`python scripts/fill.py form.pdf out/`) εκτελείται μέσω του εργαλείου: ο agent περνά αυτό το script και αυτά τα ορίσματα. Τα αρχεία που γράφει το script στον φάκελο που ορίζει η μεταβλητή περιβάλλοντος `_OUTPUT_DIR`, ή στο `{output_dir}` που χρησιμοποιείται στο `args`, αποθηκεύονται στο Drive, όπως στο [File Generation](../reference/file-generation.md). Οι κλήσεις ενός Skill σε μία εκτέλεση του agent μοιράζονται έναν χώρο εργασίας: ένα αρχείο που έγραψε προηγούμενη κλήση παραμένει στο `{output_dir}` για τις επόμενες κλήσεις, ώστε ένα Skill να μπορεί να δημιουργήσει ένα έγγραφο και μετά να το ελέγξει ή να το μετατρέψει, και μόνο τα νέα ή τροποποιημένα αρχεία αποθηκεύονται ξανά. Ο χώρος εργασίας αφαιρείται όταν τελειώσει το node του agent. Ένα script που τερματίζει με μη μηδενικό κωδικό αναφέρεται στον agent ως σφάλμα, μαζί με το τέλος του stderr του.
 
 Ενεργοποιήστε το **Drive files** σε μια Δεξιότητα μόνο όταν ο κώδικας Python της χρειάζεται να διαβάζει αρχεία από το Heym Drive. Οι ενεργοποιημένες Δεξιότητες λαμβάνουν έναν παραγόμενο βοηθό `heym_drive.py` κατά τον χρόνο εκτέλεσης και μπορούν να καλούν τις `list_drive_files`, `get_drive_file`, `get_drive_file_path`, `read_drive_file`, `read_drive_text` ή `read_drive_base64` με ένα αναγνωριστικό αρχείου Drive ή ακριβές όνομα αρχείου. Η αναζήτηση με όνομα αρχείου χρησιμοποιεί το νεότερο προσβάσιμο αποτέλεσμα. Οι απενεργοποιημένες Δεξιότητες δεν λαμβάνουν τον βοηθό.
 
@@ -412,6 +413,8 @@ endpoint. Με ένα διαπιστευτήριο Google παραμένει α�
 - [Quick Start](../getting-started/quick-start.md) – Βασικό workflow με LLM και εκφράσεις
 - [Credentials Tab](../tabs/credentials-tab.md) – Προσθήκη API keys για τον agent
 - [MCP Tab](../tabs/mcp-tab.md) – Διαμόρφωση MCP για εργαλεία workflow
-## File analysis
+## Ανάλυση αρχείων
 
-File analysis turns on by itself. When the agent's input or its resolved message carries a file of the run (a PDF, spreadsheet, CSV, DOCX, JSON or text file uploaded through the workflow's File Upload trigger or written by one of its nodes), the agent opens it in an isolated Python sandbox with no network. It gets `list_files`, `inspect_file` and `run_python` tools to explore large files without loading entire documents into context. See [File Analysis](../reference/file-analysis.md).
+Η ανάλυση αρχείων ενεργοποιείται μόνη της. Όταν η είσοδος του agent ή το επιλυμένο μήνυμά του περιέχει ένα αρχείο της εκτέλεσης (PDF, υπολογιστικό φύλλο, CSV, DOCX, JSON ή αρχείο κειμένου που ανέβηκε μέσω του File upload trigger του workflow ή γράφτηκε από έναν από τους κόμβους του), ο agent το ανοίγει σε απομονωμένο Python sandbox χωρίς δίκτυο. Λαμβάνει `list_files`, `inspect_file` και `run_python` για αυτά τα αρχεία σε αυτή την εκτέλεση: εξετάζει πρώτα το αρχείο και μετά διαβάζει μόνο ό,τι χρειάζεται η εργασία, αντί να παραλάβει ολόκληρο το αρχείο. Τα αρχεία που γράφει στο `heym_files.out_dir()` αποθηκεύονται στο Drive και εμφανίζονται στα `_generated_files` του agent.
+
+Περάστε το αρχείο στο μήνυμα, για παράδειγμα `Summarize the risks in $Upload.file.id`. Ο agent ανοίγει μόνο τα αρχεία που έφερε η είσοδός του· τα άλλα αρχεία του Drive παραμένουν κλειστά γι' αυτόν, ό,τι id κι αν περιέχει ένα μήνυμα. Δείτε [Ανάλυση αρχείων](../reference/file-analysis.md) για τα εργαλεία, τα όρια και το μοντέλο ασφαλείας.

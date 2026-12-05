@@ -29,6 +29,11 @@ Plasarea este decisă pe baza nodurilor workflow-ului înainte de începerea rul
 | Trigger File Upload | Încărcarea ajunge pe discul lui main |
 | Send Email | Releele SMTP corporative permit de obicei doar o singură adresă sursă |
 | Noduri de plugin | Un plugin este instalat pe discul unei singure instanțe |
+| Operații cu fișiere Slack | Fișierele descărcate și trimise rezidă în Heym Drive |
+| IMAP Trigger cu **Download attachments to Drive** activat | Atașamentele sunt salvate în Heym Drive în timpul rulării |
+| Gmail Trigger cu **Download attachments to Drive** activat | Atașamentele sunt salvate în Heym Drive în timpul rulării |
+| Outlook Trigger cu **Download attachments to Drive** activat | Atașamentele sunt salvate în Heym Drive în timpul rulării |
+| Gmail Send sau Outlook Send cu **Attachments** setat (sau lăsat unui agent) | Atașamentele sunt citite din Heym Drive pe discul lui main |
 
 **Orice altceva este distribuit** — inclusiv nodul Code, Playwright și uneltele Python ale Agentului. Fiecare instanță rulează aceeași imagine cu propriul socket Docker, astfel încât un sandbox nu este un motiv pentru a păstra o rulare pe main, iar acestea sunt nodurile cele mai consumatoare de CPU din produs.
 

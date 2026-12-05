@@ -65,10 +65,14 @@ La autenticación es la razón por la que el bloque es exclusivo del propietario
 
 **On error, run workflow** (`error_workflow_id`) en el panel **Properties** a nivel de workflow es exclusivo del propietario por la misma razón: el [error workflow](./features.md#error-workflow) se ejecuta con las credenciales y variables globales de la ejecución fallida, que son las del propietario para ejecuciones con trigger y anónimas. Los colaboradores ven la configuración en modo de solo lectura, y añadirla, reemplazarla o borrarla como no propietario se rechaza con `403`.
 
+Los demás ajustes de ejecución de ese panel también son exclusivos del propietario, porque configuran cada ejecución de producción y las analíticas del propietario: **Time saved per run** (`minutes_saved_per_run`), **Workflow timeout** (`workflow_timeout_seconds`), **Concurrency limit** (`concurrency_limit`, `concurrency_max_queue`, `concurrency_max_wait_seconds`), **Encrypt run history** y **Auto-recover runs** (`auto_recover_runs`). Los colaboradores los ven en solo lectura, y la API rechaza el cambio de un no propietario con `403`, sea cual sea el cliente que lo envíe. Una solicitud que repite los valores almacenados aún se guarda.
+
 La edición del canvas, el nombre y la descripción no se ve afectada.
 ### Tokens de ejecución
 
 Un colaborador puede acuñar un token de ejecución para un workflow compartido con él. La ejecución se atribuye a **quien acuñó el token**, por lo que utiliza las credenciales y variables globales de ese usuario, no las del propietario. Solo una llamada genuinamente anónima — `auth_type: anonymous` sin invocador — se ejecuta en el contexto del propietario.
+
+El [nodo Heym](../nodes/heym-node.md#access-scope) sigue la misma regla. Cuando un colaborador ejecuta el workflow, lee los workflows y el historial de ejecución a los que ese colaborador puede llegar. Una ejecución Cron u otra ejecución activada no tiene llamador, por lo que lee con el alcance del propietario, y un colaborador con **Write** puede añadir ese disparador. Comparte **Read** con las personas que no deberían llegar a lo que tú puedes llegar.
 
 ## Programados para eliminación
 

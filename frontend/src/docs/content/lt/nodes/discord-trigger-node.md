@@ -8,7 +8,7 @@
 |---------|-------|
 | Įvestys | 0 |
 | Išvestys | 1 |
-| Išvestis | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Išvestis | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Parametrai
 
@@ -54,8 +54,6 @@ Po to, kai mazgas suveikia, žemyn esantys mazgai gali pasiekti:
 | `$nodeLabel.data.name` | Slash komandos pavadinimas, kai taikoma |
 | `$nodeLabel.data.options` | Slash komandos parinkčių masyvas |
 | `$nodeLabel.headers` | Sanitizuoti webhook antraštės |
-| `$nodeLabel.triggered_by` | Suveikimo šaltinio etiketė (`"Discord"`) |
-| `$nodeLabel.trigger_node_id` | Drobės mazgo ID, kuris gavo Discord sąveiką |
 | `$nodeLabel.triggered_at` | ISO laiko žymė šiam workflow vykdymui |
 
 ## Pavyzdinis Workflow
@@ -67,7 +65,7 @@ discordTrigger → llm → output
 ```
 
 - **Discord Trigger** etiketė: `discordEvent`
-- **LLM** vartotojo žinutė: `"Atsakykite į šią Discord komandą: $discordEvent.data.name"`
+- **LLM** vartotojo žinutė: `"Reply to this Discord command: $discordEvent.data.name"`
 - **Išvestis** žinutė: `$llm.text`
 
 ## Saugumas

@@ -107,6 +107,20 @@ Pēc izpildes `mask_sensitive_output()` maskē akreditācijas datu vērtības iz
 - [Mezglu tipi](./node-types.md) – Mezgli, kas izmanto akreditācijas datus ([LLM](../nodes/llm-node.md), [Agent](../nodes/agent-node.md), [Codex](../nodes/codex-node.md), [Jira](../nodes/jira-node.md), [Linear](../nodes/linear-node.md), [RAG](../nodes/rag-node.md), [Playwright](../nodes/playwright-node.md), [HTTP](../nodes/http-node.md), [Notion](../nodes/notion-node.md), [Sentry](../nodes/sentry-node.md), [Supabase](../nodes/supabase-node.md), [ClickHouse](../nodes/clickhouse-node.md), [Telegram](../nodes/telegram-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [Discord](../nodes/discord-node.md), [Discord Trigger](../nodes/discord-trigger-node.md), [Slack](../nodes/slack-node.md))
 - [Agent mezgls](../nodes/agent-node.md) – Izmanto `credentialId` LLM vajadzībām
 
+## Piekļuve Gmail iesūtnei
+
+[Gmail akreditācijas datu](../nodes/gmail-trigger-node.md) koplietošana ļauj to cilvēku darbplūsmām, ar kuriem tos koplietojat, lasīt katru savienotās iesūtnes e-pastu un ar Gmail Trigger izpildes pēc-darbību atzīmēt e-pastu kā lasītu, arhivēt to vai pārvietot uz Miskasti. Tā arī ļauj viņu darbplūsmām sūtīt e-pastu kā šim kontam un kā tā Send mail as adresēm, izmantojot [Gmail Send](../nodes/gmail-send-node.md). Tā nepieļauj pastāvīgu dzēšanu. Koplietojiet tos tikai ar cilvēkiem, kuriem jūs ļautu lasīt šo iesūtni un rakstīt tās vārdā. Tikai akreditācijas datu īpašnieks var atkārtoti izveidot savienojumu ar savu Google autorizāciju.
+
+## Piekļuve Outlook iesūtnei
+
+[Outlook akreditācijas datu](../nodes/outlook-trigger-node.md) koplietošana ļauj to cilvēku darbplūsmām, ar kuriem tos koplietojat, lasīt katru savienotās iesūtnes e-pastu un ar Outlook Trigger izpildes pēc-darbību atzīmēt e-pastu kā lasītu vai pārvietot to uz Archive vai Deleted Items. Kad tie ir pievienoti ar `Mail.Send`, tā arī ļauj viņu darbplūsmām sūtīt e-pastu kā šim kontam, izmantojot [Outlook Send](../nodes/outlook-send-node.md). Tā nepieļauj pastāvīgu dzēšanu. Koplietojiet tos tikai ar cilvēkiem, kuriem jūs ļautu lasīt šo iesūtni un rakstīt tās vārdā. Tikai akreditācijas datu īpašnieks var atkārtoti izveidot savienojumu ar savu Microsoft autorizāciju.
+
+Outlook Mail vai Outlook Calendar akreditācijas dati, kas piesakās Exchange Server, satur šī lietotāja Windows paroli. To koplietošana ļauj darbplūsmām darboties kā šim lietotājam iesūtnē vai kalendārā; pati parole nekad netiek parādīta nevienam, tostarp īpašniekam, un tikai īpašnieks var to mainīt vai novirzīt akreditācijas datus uz citu serveri.
+
+## Outlook Calendar atļaujas
+
+[Outlook Calendar akreditācijas datu](../nodes/outlook-calendar-node.md) koplietošana ļauj tos izmantojošām darbplūsmām lasīt savienotā konta kalendārus un to cilvēku brīvs/aizņemts statusu, kurus tā organizācija ļauj redzēt, un izveidot, mainīt vai dzēst pasākumus kā savienotais Microsoft konts, tostarp nosūtot ielūgumus un atcelšanas. Tā nedod piekļuvi iesūtnei. Tikai akreditācijas datu īpašnieks var atkārtoti izveidot savienojumu ar savu Microsoft autorizāciju.
+
 ## Google Meet kalendāra atļaujas
 
 [Google Meet akreditācijas datu](../nodes/google-meet-node.md) kopīgošana ļauj darbplūsmām lasīt pieejamo kalendāru brīvs/aizņemts intervālus un izveidot, mainīt vai dzēst pasākumus kā pievienotajam Google kontam, tostarp nosūtīt ielūgumus un atcelšanas paziņojumus. Apmeklētāja dalībnieka e-pasts nemaina to, kuram kontam pieder pasākums vai kurš to autorizē. Tikai akreditācijas datu īpašnieks var atkārtoti izveidot savienojumu ar savu Google autorizāciju.

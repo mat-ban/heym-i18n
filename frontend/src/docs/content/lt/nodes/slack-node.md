@@ -15,7 +15,8 @@
 | Parametras | Tipas | Aprašymas |
 |-----------|------|-------------|
 | `credentialId` | UUID | Slack kredencialas (webhook URL) iš [Kredencialų](../tabs/credentials-tab.md) |
-| `message` | išraiška | Žinutės tekstas. Palaiko [išraiškas](../reference/expression-dsl.md). |
+| `message` | išraiška | Žinutės tekstas. Palaiko [išraiškas](../reference/expression-dsl.md). Naudojant Webhook prisijungimo duomenis, tuščia žinutė sukelia mazgo klaidą, kaip ir Bot operacijose, kurioms reikia žinutės. |
+| `slackAllowedUsers` | išraiška | Kas gali atsakyti į patvirtinimą, mygtukus ar formą: naudotojo ID ar el. pašto adresai (atskirti kableliais, išraiška arba sąrašas). Tuščia leidžia atsakyti bet kam kanale; išraiška, kuri nieko neatitinka, sukelia žingsnio klaidą. |
 
 ## Nustatymas
 
@@ -38,7 +39,7 @@
 
 Naudokite su [Klaidų tvarkytoju](./error-handler-node.md) pranešimams apie nesėkmes:
 ```json
-"message": "Error in $errorHandler.errorNode: $errorHandler.error"
+"message": "Error in $errorHandler.error.node_label: $errorHandler.error.message"
 ```
 
 ## Išėjimo saugumas

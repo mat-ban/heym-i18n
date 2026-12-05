@@ -7,6 +7,8 @@ stores the file, runs the workflow synchronously, and returns its output.
 """
 
 import asyncio
+import logging
+import mimetypes
 import uuid
 from datetime import datetime, timezone
 
@@ -21,12 +23,15 @@ from app.db.session import async_session_maker, get_db
 from app.services import file_intake_service, file_storage
 from app.services.execution_cancellation import clear_execution, register_execution
 from app.services.hitl_service import build_public_base_url
+from app.services.pending_execution import needs_local_pending_persist, persist_pending_execution
 from app.services.result_stream import stream_result
 from app.services.secret_tokens import hash_secret
 from app.services.upload_limits import read_upload_file_limited
+from app.services.workflow_access import user_has_workflow_access
 from app.services.workflow_executor import ExecutionResult, WorkflowCancelledError, execute_workflow
 
 router = APIRouter(prefix="/file-intake", tags=["file-intake"])
+logger = logging.getLogger(__name__)
 
 
 def _client_ip(request: Request) -> str | None:
@@ -48,10 +53,41 @@ async def get_slot_status(
         raise HTTPException(status_code=404, detail="Upload slot not found")
 
     workflow = await db.get(Workflow, slot.workflow_id)
-    if workflow is None or workflow.owner_id != current_user.id:
+    # The owner, or the collaborator whose canvas run minted the slot while they can still
+    # open the workflow; anyone else gets the same 404 as an unknown slot.
+    allowed = workflow is not None and (
+        workflow.owner_id == current_user.id
+        or (
+            slot.created_by_user_id == current_user.id
+            and await user_has_workflow_access(db, workflow, current_user.id)
+        )
+    )
+    if not allowed:
         raise HTTPException(status_code=404, detail="Upload slot not found")
 
-    result: dict = {"status": slot.status, "run_id": slot.run_id, "run": None}
+    now = datetime.now(timezone.utc)
+    expires = slot.expires_at
+    if expires.tzinfo is None:
+        expires = expires.replace(tzinfo=timezone.utc)
+
+    status_str = slot.status
+    if status_str == "pending" and now > expires:
+        status_str = "expired"
+
+    consumed_at_iso = None
+    if slot.consumed_at:
+        consumed_at = slot.consumed_at
+        if consumed_at.tzinfo is None:
+            consumed_at = consumed_at.replace(tzinfo=timezone.utc)
+        consumed_at_iso = consumed_at.isoformat()
+
+    result: dict = {
+        "status": status_str,
+        "run_id": slot.run_id,
+        "run": None,
+        "expires_at": expires.isoformat(),
+        "consumed_at": consumed_at_iso,
+    }
     if slot.status == "consumed" and slot.run_id:
         try:
             history = await db.get(ExecutionHistory, uuid.UUID(slot.run_id))
@@ -143,7 +179,18 @@ async def upload_to_slot(
         raise
 
     mime = file.content_type or "application/octet-stream"
-    if not file_intake_service.is_mime_allowed(slot.allowed_mime, mime, file.filename or ""):
+    allowed = file_intake_service.is_mime_allowed(slot.allowed_mime, mime, file.filename or "")
+    if mime == "application/octet-stream":
+        # curl and many other clients send a type they cannot name as octet-stream
+        # (curl names only images, text, HTML, PDF and XML), so judge it by its extension
+        # as well. A compressed file (`report.csv.gz`) is not what its inner extension says.
+        guessed, encoding = mimetypes.guess_type(file.filename or "")
+        if guessed and encoding is None:
+            allowed = allowed or file_intake_service.is_mime_allowed(
+                slot.allowed_mime, guessed, file.filename or ""
+            )
+            mime = guessed
+    if not allowed:
         await reject(
             "rejected_mime",
             status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
@@ -234,6 +281,7 @@ async def upload_to_slot(
                     actor_user_id=workflow.owner_id,
                     cancel_event=cancel_event,
                     execution_id=str(execution_id),
+                    timeout_seconds=getattr(workflow, "workflow_timeout_seconds", None),
                 )
             except WorkflowCancelledError as exc:
                 execution_result = ExecutionResult(
@@ -242,21 +290,46 @@ async def upload_to_slot(
                     outputs={"error": str(exc)},
                     execution_time_ms=0.0,
                 )
+            except Exception:
+                logger.exception("Upload-triggered workflow execution failed for slot %s", slot.id)
+                execution_result = ExecutionResult(
+                    workflow_id=workflow.id,
+                    status="error",
+                    outputs={"error": "Workflow execution failed"},
+                    execution_time_ms=0.0,
+                )
 
-            history = ExecutionHistory(
-                id=execution_id,
-                workflow_id=workflow.id,
-                inputs={
-                    "file": file_payload,
-                    **({"body": slot.initial_inputs} if slot.initial_inputs else {}),
-                },
-                outputs=execution_result.outputs,
-                node_results=execution_result.node_results,
-                status=execution_result.status,
-                execution_time_ms=execution_result.execution_time_ms,
-                trigger_source=file_intake_service.upload_trigger_source(slot.mint_source),
-            )
-            db.add(history)
+            history_inputs = {
+                "file": file_payload,
+                **({"body": slot.initial_inputs} if slot.initial_inputs else {}),
+            }
+            trigger_source = file_intake_service.upload_trigger_source(slot.mint_source)
+            if needs_local_pending_persist(execution_result):
+                # A run paused for review goes through the same fork as every other
+                # trigger, which mints the review request a reviewer answers.
+                history, _ = await persist_pending_execution(
+                    db=db,
+                    workflow=workflow,
+                    enriched_inputs=history_inputs,
+                    execution_result=execution_result,
+                    trigger_source=trigger_source,
+                    credentials_owner_id=workflow.owner_id,
+                    trace_user_id=workflow.owner_id,
+                    public_base_url=base,
+                    history_entry_id=execution_id,
+                )
+            else:
+                history = ExecutionHistory(
+                    id=execution_id,
+                    workflow_id=workflow.id,
+                    inputs=history_inputs,
+                    outputs=execution_result.outputs,
+                    node_results=execution_result.node_results,
+                    status=execution_result.status,
+                    execution_time_ms=execution_result.execution_time_ms,
+                    trigger_source=trigger_source,
+                )
+                db.add(history)
             await db.flush()
 
             slot.run_id = str(history.id)
@@ -271,7 +344,7 @@ async def upload_to_slot(
                 file_size=stored.size_bytes,
                 mime=mime,
             )
-            if execution_result.status not in ("success", "completed"):
+            if execution_result.status not in ("success", "completed", "pending"):
                 await file_intake_service.write_audit(
                     db,
                     event="run_failed",

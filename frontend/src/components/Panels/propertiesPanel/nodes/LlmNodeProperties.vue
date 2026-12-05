@@ -11,6 +11,8 @@ import Textarea from "@/components/ui/Textarea.vue";
 import type { GuardrailCategory, ReasoningEffort } from "@/types/workflow";
 import { usePropertiesPanelContext } from "../usePropertiesPanelController";
 import { useResponsesApiCapability } from "../useResponsesApiCapability";
+import { useWholeNumberSetting } from "../wholeNumberSetting";
+import { useTemperatureSetting } from "./nodeTemperature";
 
 const {
   workflowStore,
@@ -78,6 +80,32 @@ const fallbackBlocksResponses = computed((): boolean => {
 function handleResponsesApiChange(enabled: boolean): void {
   updateNodeData("responsesApiEnabled", enabled);
 }
+
+const {
+  draft: requestTimeoutDraft,
+  error: requestTimeoutError,
+  handleInput: handleRequestTimeoutInput,
+  handleBlur: handleRequestTimeoutBlur,
+  handleFocus: handleRequestTimeoutFocus,
+} = useWholeNumberSetting({
+  selectedNode,
+  updateNodeData,
+  fieldKey: "requestTimeoutSeconds",
+  min: 1,
+  defaultValue: 60,
+  fieldName: "Request timeout",
+});
+
+const {
+  draft: temperatureDraft,
+  error: temperatureError,
+  handleInput: handleTemperatureInputChange,
+  handleBlur: handleTemperatureBlur,
+  handleFocus: handleTemperatureFocus,
+} = useTemperatureSetting({
+  selectedNode,
+  updateNodeData,
+});
 </script>
 
 <template>
@@ -430,15 +458,25 @@ function handleResponsesApiChange(enabled: boolean): void {
           v-else
           class="space-y-2"
         >
-          <Label>Temperature</Label>
+          <Label for="llm-temperature">Temperature</Label>
           <Input
+            id="llm-temperature"
             type="number"
-            :model-value="selectedNode.data.temperature || 0.7"
+            :model-value="temperatureDraft"
             min="0"
             max="2"
             step="0.1"
-            @update:model-value="updateNodeData('temperature', parseFloat($event as string))"
+            :error="Boolean(temperatureError)"
+            @update:model-value="handleTemperatureInputChange"
+            @blur="handleTemperatureBlur"
+            @focus="handleTemperatureFocus"
           />
+          <p
+            v-if="temperatureError"
+            class="text-xs text-destructive"
+          >
+            {{ temperatureError }}
+          </p>
         </div>
       </div>
 
@@ -446,12 +484,21 @@ function handleResponsesApiChange(enabled: boolean): void {
         <Label>Request Timeout (seconds)</Label>
         <Input
           type="number"
-          :model-value="String(selectedNode.data.requestTimeoutSeconds ?? 60)"
+          :model-value="requestTimeoutDraft"
           min="1"
           max="3600"
           placeholder="60"
-          @update:model-value="updateNodeData('requestTimeoutSeconds', parseInt($event, 10) || 60)"
+          :error="Boolean(requestTimeoutError)"
+          @update:model-value="handleRequestTimeoutInput"
+          @blur="handleRequestTimeoutBlur"
+          @focus="handleRequestTimeoutFocus"
         />
+        <p
+          v-if="requestTimeoutError"
+          class="text-xs text-destructive"
+        >
+          {{ requestTimeoutError }}
+        </p>
         <p class="text-xs text-muted-foreground">
           Max seconds to wait for the model response before timing out
         </p>

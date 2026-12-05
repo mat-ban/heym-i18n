@@ -35,7 +35,7 @@ Noden **Merge** väntar på flera parallella indata och kombinerar dem till en e
 }
 ```
 
-Flera grenar ansluts till merge-noden. Noden väntar på samtliga indata innan utdata produceras.
+Flera grenar ansluts till merge-noden. Noden väntar på samtliga indata innan utdata produceras. När en Condition eller Switch hoppar över grenen bakom vissa indata körs Merge-noden med de indata som anländer, och de överhoppade saknas i `merged`. När alla indata hoppas över hoppas även Merge och noderna efter den över.
 
 ## Relaterat
 

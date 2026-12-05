@@ -36,6 +36,7 @@ Každý workflow môže byť sprístupnený ako nástroj MCP:
 
 Karty workflowov zobrazujú popis a náhľad názvov vstupných polí, takže vidíte, čo každý nástroj očakáva, ešte pred jeho povolením.
 
+Názov nástroja workflow je jeho názov malými písmenami, pričom medzery a pomlčky sa zmenia na podčiarkovníky a ostatná interpunkcia sa odstráni: „Invoice sync“ sa zmení na `invoice_sync`. Keď dva vystavené workflow skončia s rovnakým názvom, každý napriek tomu dostane vlastný nástroj: jeden si ponechá jednoduchý názov a ostatné dostanú `_2`, `_3` a tak ďalej. Vaše vlastné workflow majú prednosť pred workflow zdieľanými s vami (na pomenovanom serveri pred workflow vlastníka servera) a v rámci každej skupiny ide najstarší prvý. Workflow s vyšším poradím však môže jednoduchý názov prevziať: staršie vaše workflow premenované na tento názov alebo staršie zdieľané workflow, ak bol jednoduchý názov na inom zdieľanom. Workflow, ktorého názov sa zmení na jeden z vlastných nástrojov Heym, `heym_chat` alebo `heym_execution_status`, začína na `_2`. Dávajte vystaveným workflow odlišné názvy, ak ich klienti volajú podľa názvu.
 
 ### Spustenia v rade a heym_execution_status
 
@@ -50,7 +51,7 @@ Workflow s [limitom súbežnosti](../reference/webhooks.md#concurrency-limit-and
 }
 ```
 
-Klient dopytuje nástroj `heym_execution_status` s týmto `execution_id`. Vracia rovnaké telo ako [URL stavu](../reference/webhooks.md#status-url): `queued` s aktuálnou pozíciou, `running` a potom `success` alebo `error` s výstupmi. Nájde iba behy workflows, ktoré vystavuje rovnaký server. Nástroj je uvedený na predvolenom serveri a na každom pomenovanom serveri len vtedy, ak aspoň jeden z jeho workflows má limit súbežnosti. Keď je rad plný, volanie vráti chybu „Concurrency queue is full“.
+Klient dopytuje nástroj `heym_execution_status` s týmto `execution_id`. Vracia rovnaké telo ako [URL stavu](../reference/webhooks.md#status-url): `queued` s aktuálnou pozíciou, `running` a potom `success` alebo `error` s výstupmi. Pri workflow so [šifrovanou históriou spustení](../reference/run-history-encryption.md) obsahuje výsledok v rade aj `run_token`; odovzdajte ho `heym_execution_status` ako `run_token`, aby ste získali výstupy, ktoré sa inak vracajú ako `null` s `encrypted: true`. Nájde iba behy workflows, ktoré vystavuje rovnaký server. Nástroj je uvedený na predvolenom serveri a na každom pomenovanom serveri len vtedy, ak aspoň jeden z jeho workflows má limit súbežnosti. Keď je rad plný, volanie vráti chybu „Concurrency queue is full“.
 ## Heym Agent
 
 Sekcia **Heym Capabilities** mení engine karty Chat na jediný nástroj MCP s názvom `heym_chat`. Povoľte ho na predvolenom serveri, na ktoromkoľvek pomenovanom serveri alebo na oboch — každé rozhranie si zachováva vlastný prepínač a výber modelu.
@@ -63,12 +64,14 @@ Keď je zapnutý, `heym_chat` sa zobrazuje v `tools/list` spolu s nástrojmi Va�
 - Vysvetlenie, kde workflow zlyhávajú a prečo sú pomalé: workflow s najvyšším počtom spustení, chýb a najdlhším trvaním, ako aj typy uzlov s najväčším časom, chybami a volaniami za posledné 1, 3 alebo 6 hodín, 24 hodín, 7 alebo 30 dní alebo za celé obdobie
 - Podávať históriu behov jedného workflowu: koľkokrát bežal, počty stavov, kedy bežal, a na požiadanie vstupy, výstupy a chyby jednotlivých uzlov jedného behu
 - Podávať, čo práve beží: koľko spustení je aktívnych, ich názvy workflowov, ako dlho každé beží, na ktorom uzle sa práve nachádza, a odkaz na živý beh
-- Zoznamovať nástenky, vytvárať karty a čítať detail karty na [karte Board](./board-tab.md)
+- Čítajte boards, stĺpce a podrobnosti kariet priamo pomocou nástrojov board a vytvárajte karty na požiadanie. Pozri [kartu Board](./board-tab.md).
 - Zoznam dashboardov (stránok Heym Work) a ich widgetov, zistenie, na ktorom dashboarde sa workflow nachádza, pridanie nového widgetu a zostavenie jeho workflow, umiestnenie existujúceho workflow ako widgetu, premenovanie alebo odstránenie widgetov či usporiadanie rozloženia (pozri [Dashboard › Z Chatu a MCP](./dashboard-tab.md#from-chat-and-mcp))
 - Kontrola dátových tabuliek a riadkov, vytváranie tabuliek, pridávanie alebo odstraňovanie stĺpcov, vkladanie, aktualizácia alebo mazanie riadkov a prepájanie tabuliek vo workflow
+- Vypisujte svoje znalostné bázy ([vector stores](./vectorstores-tab.md)) a dokumenty v každej z nich a odpovedajte na otázky na základe ich obsahu so zdrojovými dokumentmi: keď názov alebo popis znalostnej bázy zodpovedá otázke, `heym_chat` ju prehľadá pred spustením workflow
 - Vytváranie, úprava a spúšťanie evaluačných sád promptov a agentov ([Eval suites](./evals-tab.md#from-chat-and-mcp)), vrátane východiskového stavu agenta: nahláseného, zostaveného z behov alebo zadaného číselne. Výsledok uvádza odkaz Evals pre každú uloženú sadu.
 - Vytvoriť alebo aktualizovať svoje prihlasovacie údaje na vyhradenej stránke Heym (pozrite si [Prihlasovacie údaje](#prihlasovacie-údaje))
 - Čítať tímové a globálne premenné a prehľadávať dokumentáciu
+- Keď je [Heym Work](../reference/heym-work.md) pripojený, odpovedajte z neho ako vy: kúty vášho sveta a ich dátové tabuľky, koľko máte flows a ako naposledy prebehli, vaše skills s počtami a podrobnosťami, vyhľadávania Discover a ich výsledky, spustenie nového vyhľadávania Discover a prehľadanie dokumentácie Heym Work (pozri [Chat › Otázky o Heym Work](./chat-tab.md#otázky-o-heym-work))
 - Schvaľovať, upravovať alebo odmietať čakajúce human-in-the-loop kontroly
 
 Schopnosti pridané do karty Chat neskôr sa prostredníctvom `heym_chat` sprístupnia automaticky — neexistuje žiadny prepínač pre jednotlivé schopnosti, ktorý by bolo potrebné udržiavať v synchronizácii.
@@ -101,6 +104,19 @@ Ak chcete pridať prihlasovacie údaje alebo aktualizovať vlastné, asistent ot
 
 Stránka sa otvorí len pre účet Heym, ktorý požiadavku inicioval, takže preposlaný odkaz je pre kohokoľvek iného nepoužiteľný. Formulár zostáva otvorený 24 hodín a možno ho zo stránky odmietnuť. Po uložení alebo odmietnutí krok v konverzácii na karte Chat zobrazí výsledok.
 
+
+### Pamäť agenta
+
+Požiadajte `heym_chat`, aby pridal znalosti agentovi, napríklad: „Pridaj tieto produktové informácie do pamäte agenta podpory: …“. Text sa vloží do [grafu trvalej pamäte](../reference/agent-persistent-memory.md) daného agenta s jeho vlastnými prihlasovacími údajmi a modelom, rovnako ako **AI insert** v editore grafu, najviac 24 000 znakov na vloženie. Ak je trvalá pamäť agenta vypnutá, ten istý krok ju zapne ako bežné uloženie, ktoré zostane v Edit History workflow.
+
+Ak vaša správa znalosti už obsahuje, vložia sa okamžite. Ak nie, napríklad „Zapni pamäť agenta podpory, chcem pridať niekoľko informácií“, Heym sa opýta, čo vložiť:
+
+| Klient | Čo sa stane |
+|--------|--------------|
+| Podporuje MCP form elicitation | Klient zobrazí pole voľného textu s názvom workflow, agenta a informáciou, či sa pamäť zapne. Volanie čaká až päť minút; čokoľvek napíšete, sa vloží. Odmietnutie alebo ponechanie prázdneho poľa nič nemení. |
+| Čokoľvek iné | Výsledok obsahuje otázku. Odpovedzte textom a rovnakým `conversation_id` a asistent ho vloží. |
+
+Vloženie vyžaduje oprávnenie zápisu k workflow a agent potrebuje prihlasovací údaj a model.
 
 ### Prihlasovacie údaje a model
 

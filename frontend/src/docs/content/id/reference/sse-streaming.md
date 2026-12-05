@@ -89,7 +89,7 @@ data: {"type":"execution_complete","status":"success","outputs":{"LLM":{"text":"
 - Workflow `anonymous`, `jwt`, dan `header_auth` berperilaku sama seperti endpoint webhook biasa
 - caching respons tetap berlaku saat `cache_ttl_seconds` dikonfigurasi
 - pembatasan laju workflow tetap berlaku saat `rate_limit_requests` dan `rate_limit_window_seconds` dikonfigurasi
-- `test_run` melewati cache dan pembatasan laju, sama seperti perilakunya untuk `/execute`
+- uji coba milik editor melewati cache dan pembatasan laju, sama seperti perilakunya untuk `/execute`; `test_run=true` dari pemanggil lain dijalankan sebagai panggilan normal
 
 ## Terkait
 

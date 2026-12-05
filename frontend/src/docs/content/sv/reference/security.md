@@ -40,6 +40,10 @@ När `REDIS_URL` är konfigurerad delas hastighetsgränserna mellan alla backend
 
 Alla API-nycklar, webhook-URL:er och bearer-tokens som lagras i panelen [Credentials](../tabs/credentials-tab.md) krypteras i vila med AES-256 (Fernet) innan de skrivs till databasen. Nyckeln härleds från miljövariabeln `ENCRYPTION_KEY`. Skripten `run.sh` och `deploy.sh` genererar automatiskt ett starkt värde när det är tomt; applikationen vägrar starta om `ENCRYPTION_KEY` är tom eller lämnad vid en känd platshållare.
 
+## Kryptering av körningshistorik
+
+Ägaren av ett workflow kan slå på **Encrypt run history** så att indata, utdata och nodresultat för nya körningar lagras med AES-256-GCM under en nyckel per ägare. Nyckelns hemlighet lindas med `ENCRYPTION_KEY`, lämnar aldrig servern och krypteras om av [nyckelrotation](#rotating-the-key). Att visa en krypterad körning kräver en uttrycklig, granskad upplåsning. Se [Run History Encryption](./run-history-encryption.md).
+
 ## MCP API-nyckel
 
 MCP API-nyckeln används för att autentisera externa MCP-klienter som ansluter till endpointen `/api/mcp/sse`. När SSE-anslutningen upprättas utfärdas en kortlivad (1 timme) sessionstoken som bäddas in i meddelandeendpointens URL istället för den riktiga API-nyckeln, vilket förhindrar att nyckeln visas i serverns åtkomstloggar. Se [MCP-fliken](../tabs/mcp-tab.md) för konfiguration.
@@ -116,6 +120,7 @@ Sandbox-gränser är konstanter snarare än miljövariabler — 512 MB minne, en
 - [Code Node](../nodes/code-node.md) – Sandboxad Python-körning med egna beroenden
 - [Agent Node](../nodes/agent-node.md) – Anpassade Python-verktyg som körs i sandboxen
 - [Execution Tokens](./execution-tokens.md) – Avgränsade JWT:er för att anropa Workflows från externa system
+- [Run History Encryption](./run-history-encryption.md): Krypterad körningshistorik med granskad upplåsning
 - [Guardrails](./guardrails.md) – Blockera osäkert innehåll i LLM- och Agent-noder
 - [Inställningar](./user-settings.md) – Ändra lösenord
 - [Credentials-fliken](../tabs/credentials-tab.md) – Hantera API-nycklar

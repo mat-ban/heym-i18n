@@ -13,6 +13,13 @@ Svako izvršavanje pohranjuje:
 | **Rezultati čvorova** | Izlazi po čvorovima, status i vrijeme izvršavanja |
 | **Status** | `success`, `error`, `pending`, `skipped` ili `failed` (vidi [Obnova nakon pada](#crash-recovery)) |
 | **trigger_source** | Kako je pokretanje inicirano (vidi [Okidači](./triggers.md)) |
+| **Pokrenuo** | Prijavljeni korisnik koji je pokrenuo izvršenje, prikazan kao avatar i ime na popisu izvršenja (vidi [Tko je pokrenuo izvršenje](#who-started-a-run)) |
+
+## Tko je pokrenuo izvršenje
+
+Oba dijaloga povijesti prikazuju **avatar i ime** korisnika (njegov Gravatar ili inicijal) pokraj oznake trigera izvršenja koje je pokrenuo prijavljeni korisnik: iz editora, putem API-ja sa sessionom, API ključem ili [tokenom izvršenja](./execution-tokens.md), iz [MCP](../tabs/mcp-tab.md) alata, s kartice [Board](../tabs/board-tab.md) ili iz Chata. Izvršenja pokrenuta triggerom bez korisnika (raspored, webhook bez sessiona, Slack, Telegram i drugi messaging trigeri) prikazuju samo svoju oznaku. Chat i assistant izvršenja u Cijeloj povijesti prikazuju vaše vlastito ime.
+
+Ništa se ne popunjava retroaktivno: izvršenja zabilježena prije dodavanja ovoga ne prikazuju ime. Brisanje korisnika uklanja ime iz njegovih izvršenja i zadržava izvršenja.
 
 ## Pristup Povijesti
 
@@ -48,6 +55,14 @@ Kliknite na gumb **Povijest** (ikona sata) za otvaranje dijaloga.
 ### Duboka poveznica izvršavanja
 
 Otvaranje workflow-a na `/workflows/{workflowId}/{executionId}` automatski donosi to izvršavanje na platno — isto kao odabir pokretanja i odabir **Donesi na Platno**. Ovo čini određeno prošlo pokretanje dijeljivim kao URL. Ako se izvršavanje ne može pronaći (pogrešan ili izbrisan id), uređivač se vraća na učitavanje običnog workflow-a.
+
+### Traka za ponovno pokretanje na Canvasu
+
+Nakon **Bring to Canvas** (ili otvaranja izravne poveznice na izvršenje) na **dnu, po sredini** canvasa pojavljuje se traka radnji koja se može zatvoriti, s dvije brze radnje:
+
+- **Ponovno pokreni** (narančasto) – Ponovno izvršava workflow koristeći ulaze iz dohvaćenog izvršenja povijesti.
+- **Ponovno pokreni s podacima** – Izvršava workflow sa zabilježenim izlazima čvorova dohvaćenog izvršenja **efemerno prikvačenima samo za to izvršenje** (bez izmjene spremljenih pinova na workflowu ili dodavanja unosa u Povijest uređivanja). Čvorovi koje ste uredili nakon dohvaćanja izvršenja izvršavaju se iznova, tako da se vaše izmjene testiraju prema prikvačenim upstream podacima.
+  - Kada dohvaćeno izvršenje uključuje neuspjele čvorove (`error`), klik na **Ponovno pokreni s podacima** otvara izbornik u kojem možete odabrati **Ponovno pokreni neuspjele čvorove** (prikvači uspješne izlaze i ponovno izvrši neuspjele čvorove) ili **Ne pokreći ponovno neuspjele čvorove** (prikvači sve zabilježene izlaze).
 
 ### Primjeri korištenja
 
@@ -152,6 +167,20 @@ Ovo je posebno korisno za portalna izvršavanja i dugotrajne workflow-e koji mog
 
 Koristite **Kopiraj** pored Ulaza ili Izlaza kako biste kopirali JSON u međuspremnik.
 
+## Šifrirana izvršenja
+
+Kada workflow ima uključeno **Encrypt run history**, njegova izvršenja prikazuju ikonu lokota i otvaraju se kao **Šifrirano izvršenje** bez ulaza, izlaza ili rezultata čvorova. Kliknite **Otključaj** i potvrdite da biste dešifrirali izvršenje na poslužitelju; otključavanje se upisuje u audit log. Zaključano izvršenje ne može se dohvatiti na canvas, a **Open live** kod izvršenja koje je u tijeku traži istu potvrdu. Vidi [Šifriranje povijesti izvršenja](./run-history-encryption.md).
+
+## Brisanje izvršenja
+
+Prijeđite mišem preko izvršenja na bilo kojem popisu i kliknite ikonu kante koja se pojavi da biste izbrisali samo to izvršenje. Najprije se traži potvrda, a brisanje se ne može poništiti.
+
+- Samo vlasnik workflowa može izbrisati izvršenje workflowa, kao i kod **Clear history**. Izvršenja workflowa koji je podijeljen s vama ne prikazuju ikonu kante.
+- U Cijeloj povijesti možete izbrisati i vlastita chat i assistant izvršenja.
+- [Šifrirano izvršenje](./run-history-encryption.md) može se izbrisati bez otključavanja.
+- Izvršenja pod-workflowa tog izvršenja unosi su u povijestima njihovih vlastitih workflowa i ostaju.
+- Svako brisanje upisuje se u [audit log](./audit.md) kao `workflow.history_delete`, a odbijeni pokušaj kao `outcome=denied`.
+
 ## Očisti Povijest
 
 - **Po workflow-u**: U dijalogu povijesti Uređivača, kliknite **Očisti povijest** kako biste uklonili izvršavanja za trenutni workflow.
@@ -170,6 +199,7 @@ Dijalozi povijesti platna i nadzorne ploče zadržavaju svoje kontrole izvođenj
 
 - [Triggers](./triggers.md) – Kako se pokreću workflows; povijesni zapisi `trigger_source` (uključujući `board` za izvršenja pokrenuta pomicanjem kartica u [Board](../tabs/board-tab.md) i nastavcima)
 - [Human-in-the-Loop](./human-in-the-loop.md) – URL-ovi na čekanju za pregled i ponašanje nastavka
+- [Šifriranje povijesti izvršenja](./run-history-encryption.md): šifrirajte izvršenja workflowa i otključajte ih s auditnim tragom
 - [Edit History](./edit-history.md) – Kontrola verzija za spremanja workflow-a (vrati, razlika)
 - [Quick Start](../getting-started/quick-start.md) – Izradite i pokrenite svoj prvi workflow
 - [Workflows Tab](../tabs/workflows-tab.md) – Kreirajte i upravljajte workflow-ima

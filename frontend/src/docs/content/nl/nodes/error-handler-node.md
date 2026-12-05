@@ -8,14 +8,14 @@ De **Error Handler**-node vangt fouten op van elke node in de workflow. Indien a
 |----------|-------|
 | Invoer | 0 (geactiveerd bij fout) |
 | Uitvoer | 1 |
-| Uitvoer | `$nodeLabel.error`, `$nodeLabel.errorNode`, `$nodeLabel.errorNodeType`, `$nodeLabel.timestamp` |
+| Uitvoer | `$nodeLabel.error.message`, `$nodeLabel.error.node_label`, `$nodeLabel.error.node_type`, `$nodeLabel.error.node_id`, en `$nodeLabel.message` wanneer `message` is ingesteld |
 
 ## Parameters
 
 | Parameter | Type | Beschrijving |
 |-----------|------|-------------|
 | `label` | string | Node-identificatie (camelCase) |
-| `message` | expression | Optioneel. Standaard: `$error.message` |
+| `message` | expression | Optioneel. Standaard (vooraf ingevuld op het canvas): `$error.message`. De tekst wordt als `message` aan de uitvoer toegevoegd. Daarin beschrijven `$error.message`, `$error.node_label`, `$error.node_type` en `$error.node_id` de fout |
 
 ## Foutcontext
 
@@ -23,10 +23,10 @@ Wanneer de error handler wordt uitgevoerd, zijn deze velden beschikbaar:
 
 | Veld | Beschrijving |
 |-------|-------------|
-| `$errorHandler.error` | Foutmelding als string |
-| `$errorHandler.errorNode` | Label van de node die is mislukt |
-| `$errorHandler.errorNodeType` | Type van de mislukte node |
-| `$errorHandler.timestamp` | Wanneer de fout is opgetreden |
+| `$errorHandler.error.message` | Foutmelding als string |
+| `$errorHandler.error.node_label` | Label van de node die is mislukt |
+| `$errorHandler.error.node_type` | Type van de mislukte node |
+| `$errorHandler.error.node_id` | ID van de node die is mislukt |
 
 ## Gebruiksscenario's
 
@@ -49,12 +49,12 @@ Slechts één Error Handler per workflow.
 
 Verbind met Output voor een aangepaste foutrespons:
 ```json
-{"message": "Error: $errorHandler.error at $errorHandler.errorNode"}
+{"message": "Error: $errorHandler.error.message at $errorHandler.error.node_label"}
 ```
 
 Of verbind met Slack voor meldingen:
 ```json
-{"message": "Workflow failed: $errorHandler.error in $errorHandler.errorNode"}
+{"message": "Workflow failed: $errorHandler.error.message in $errorHandler.error.node_label"}
 ```
 
 ## Gerelateerd

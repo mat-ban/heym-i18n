@@ -80,7 +80,7 @@ Trình duyệt báo cáo đường dẫn, vì vậy dòng `page.view` hiển th�
 
 ### Workflow
 
-`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_clear` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
+`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_unlock` · `workflow.live_run_unlock` · `workflow.history_clear` · `workflow.history_delete` · `workflow.run_history_encryption` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
 
 `workflow.run` được ghi khi một lượt chạy được khởi động qua API: nút Run của trình chỉnh sửa, endpoint execute với một phiên, khóa API hoặc webhook, cổng chat và các công cụ MCP. Nó ghi lại ai đã bắt đầu, bằng cách nào và kết thúc ra sao:
 
@@ -92,10 +92,16 @@ Trình duyệt báo cáo đường dẫn, vì vậy dòng `page.view` hiển th�
 
 Các lượt chạy được bắt đầu bởi lịch trình, node trigger, hàng đợi hoặc sự kiện không phải là dòng kiểm toán. Chúng thực thi trên bất kỳ phiên bản nào tiếp nhận chúng và được ghi vào Lịch sử chạy cùng với nguồn trigger và phiên bản đã chạy chúng.
 
+`workflow.history_delete` được ghi khi ai đó xóa một lần chạy khỏi Lịch sử. Nó mang `execution_id` và `encrypted` đối với lần chạy workflow; cộng tác viên cố gắng sẽ nhận `outcome=denied` với `reason=not_owner`. Việc xóa lần chạy chat của chính bạn được ghi với `run_type=chat`.
+
 `workflow.history_view` được ghi khi ai đó mở lịch sử chạy của một workflow. Tra cứu nhỏ hiển thị lượt chạy gần đây nhất của workflow trên canvas hoặc trong danh sách không được kiểm toán.
 
 
 `workflow.history_view` ghi lại `owned=false` khi một cộng tác viên đọc lịch sử chạy của người khác. `workflow.delete` ghi lại `outcome=denied` với `reason=not_owner` khi một cộng tác viên cố gắng xóa.
+
+`workflow.history_unlock` được ghi mỗi khi ai đó mở khóa một [lần chạy được mã hóa](./run-history-encryption.md), dù họ là ai: chủ sở hữu, cộng tác viên hay quản trị viên instance. Nó mang `execution_id`, `owned`, `permission` (`write` hoặc `read`) và `admin`. Người dùng không có quyền truy cập workflow nhận `outcome=denied`, và một lần chạy không thể giải mã được nữa nhận `outcome=failure` với `reason=undecryptable`. `workflow.live_run_unlock` được ghi khi ai đó xác nhận đang xem một lần chạy được mã hóa vẫn đang chạy trên canvas, với các trường tương tự. `workflow.run_history_encryption` được ghi khi chủ sở hữu bật hoặc tắt mã hóa, với `enabled` và `previous`; cộng tác viên cố gắng sẽ nhận `outcome=denied` với `reason=not_owner`.
+
+[winston.audit] audit action=workflow.history_unlock outcome=success actor_id=8f2c1b04-3d5a-4f21-9c7e-1a2b3c4d5e6f actor_email=alex@example.com target=workflow:3a91d7e2-55c8-4b19-b0a1-9e8d7c6b5a43 target_name="Payroll intake" execution_id=c1d2e3f4-0a1b-4c2d-8e3f-5a6b7c8d9e0f owned=false permission=read admin=false
 
 ### Credential
 
@@ -107,7 +113,7 @@ Các lượt chạy được bắt đầu bởi lịch trình, node trigger, hà
 | Tài nguyên | Hành động |
 |----------|---------|
 | Variables | `variable.create` · `update` · `delete` · `bulk_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
-| Vector stores | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
+| Vector stores | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_update` · `share_remove` · `team_share_add` · `team_share_update` · `team_share_remove` |
 | Alerts | `alert.create` · `update` · `delete` · `event_acknowledge` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` · `disable_on_access_revoke` |
 | Data tables | `data_table.create` · `update` · `delete` · `clone` · `row_create` · `row_update` · `row_delete` · `rows_clear` · `rows_bulk_create` · `import_csv` · `export_csv` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
 | Dashboards | `dashboard.create` · `update` · `delete` · `widget_create` · `widget_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |

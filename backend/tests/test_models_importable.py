@@ -25,6 +25,9 @@ _MODULES = (
     "app.services.trace_metrics",
     "app.services.schedule_events",
     "app.services.run_history_list",
+    "app.services.run_history_meta",
+    "app.services.url_redaction",
+    "app.services.doc_index",
 )
 _PROBE = (
     "import importlib, sys\n"

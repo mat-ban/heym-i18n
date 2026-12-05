@@ -101,7 +101,7 @@ Jis naudojamas, kai HITL yra įjungtas, kai `isOrchestrator` su `subAgentLabels`
 - **Forma**: `AgentSkill` = `{ id, name, content, files?, timeoutSeconds? }`
 - **Turinys**: Pridedamas prie sistemos instrukcijos (sujungtas su `---`)
 - **Python įrankiai**: Kiekvienam įgūdžiui su `.py` failais pridedamas `skill_{skill_name}` įrankis
-- **Vykdymas**: `skill_python_executor.py` vykdo skriptus su `uv run python` laikinoje direktorijoje; argumentai kaip JSON stdin, rezultatas kaip JSON stdout
+- **Vykdymas**: `skill_python_executor.py` vykdo skill sandboxe. Įrankis priima `script` (vieną iš paties skillo `.py` failų; pagal nutylėjimą `main.py`, `run.py` arba pirmąjį), `args` (argv, niekada per shell; `{output_dir}` yra aplankas, kurio failai pasiekia Drive) ir `input` (stdin). Kvietimas su vien tik `input` išlaiko senąją formą: įvestis arba argumentai kaip JSON stdin. Rezultatas yra skripto stdout, skaitomas kaip JSON, kai tai JSON
 
 Įgūdžiai gali būti pridėti, tiesiog vilkdami `.zip` arba `.md` failą į Įgūdžių sritį [Agent Node](../nodes/agent-node.md) konfigūracijoje.
 

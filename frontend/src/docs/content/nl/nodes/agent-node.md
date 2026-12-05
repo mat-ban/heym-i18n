@@ -3,9 +3,6 @@
 De **AI Agent**-node is een LLM-node met tool calling. Deze kan Python-tools uitvoeren, verbonden canvas-nodes als tools aanroepen, verbinding maken met MCP-servers, skills gebruiken, optioneel fungeren als orchestrator die delegeert naar andere agent-nodes, andere workflows als tools aanroepen en pauzeren voor [menselijke beoordeling](../reference/human-in-the-loop.md).
 
 
-> **Sandbox.** Python tools run as untrusted code in a hardened, isolated sandbox by default (a Docker container, or a restricted pod on Kubernetes) (no network, no Docker socket, read-only filesystem, non-root). Imports are limited to an allowlist of safe standard-library modules. See [Security → Python Tool Sandbox](../reference/security.md#python-tool-sandbox) for configuration (`HEYM_PYTHON_TOOL_SANDBOX`).
-
-
 ## Overzicht
 
 | Eigenschap | Waarde |
@@ -25,7 +22,7 @@ De **AI Agent**-node is een LLM-node met tool calling. Deze kan Python-tools uit
 | `fallbackCredentialId` | UUID (optioneel) | Fallback-referentie wanneer de primaire faalt |
 | `fallbackModel` | string (optioneel) | Fallback-model wanneer de primaire faalt |
 
-Voeg referenties toe in het tabblad [Referenties](../tabs/credentials-tab.md). De modellenlijst wordt geladen vanuit de geselecteerde referentie. Als de primaire referentie of het primaire model een fout retourneert, probeert de node automatisch opnieuw met de fallback-referentie en het fallback-model voordat deze faalt.
+Voeg referenties toe in het tabblad [Referenties](../tabs/credentials-tab.md). De modellenlijst wordt geladen vanuit de geselecteerde referentie. Als de primaire referentie of het primaire model een fout retourneert, probeert de node automatisch opnieuw met de fallback-referentie en het fallback-model voordat deze faalt. Wanneer de fout optreedt nadat de agent al tools heeft aangeroepen, gaat het fallbackmodel vanaf dat punt verder met hetzelfde gesprek, zodat die tools niet opnieuw worden uitgevoerd. Een fallback met een ander API-formaat (bijvoorbeeld Chat Completions en de Responses-API) begint opnieuw vanaf de prompt.
 
 ### Prompts
 
@@ -250,6 +247,7 @@ Voorbeeld — Slack MCP:
 |-------|-------------|
 | `url` | SSE-endpoint-URL. Ondersteunt expressies (bijv. `$userInput.serverUrl`). |
 | `headers` | JSON-object voor authenticatie-/aangepaste headers. Waarden ondersteunen expressies. |
+| OAuth Login | Voor een concrete `http`- of `https`-URL meldt **OAuth Login** naast **Fetch tools** u aan. Heym slaat het token op als een credential met de naam `{agent name} - {MCP name}`. De workflow bewaart alleen de id van de credential. |
 
 **Streamable HTTP** (externe server):
 
@@ -257,6 +255,7 @@ Voorbeeld — Slack MCP:
 |-------|-------------|
 | `url` | MCP-endpoint-URL (bijv. `https://example.com/mcp`). Ondersteunt expressies. |
 | `headers` | JSON-object voor authenticatie-/aangepaste headers. Waarden ondersteunen expressies. |
+| OAuth Login | Dezelfde knop **OAuth Login** als bij SSE. De opgeslagen credential kan met een andere gebruiker of een team worden gedeeld. |
 
 ## Skills
 
@@ -273,6 +272,8 @@ Skills zijn SKILL.md-instructies plus optionele Python-bestanden en meegeleverde
 Skills kunnen worden toegevoegd door een `.zip`- of `.md`-bestand naar het Skills-gebied te slepen.
 Nadat u een skill-kaart hebt uitgevouwen, kunt u een bestand naar die skill slepen om een meegeleverd bestand toe te voegen of te vervangen, inclusief binaire assets zoals PDF's en afbeeldingen.
 Gebruik de downloadknop op een skill-kaart om die skill als `.zip`-archief te exporteren voor back-up of hergebruik in een andere workflow.
+
+Een Skill met Python-bestanden geeft de agent één tool, `skill_<name>`. De agent roept deze aan met `script` (elk `.py`-bestand van de Skill, via het pad), `args` (opdrachtregelargumenten, als afzonderlijke tekenreeksen) en `input` (de standaardinvoer van het script). Zonder `script` voert de tool `main.py` of `run.py` uit, anders het eerste Python-bestand. De sandbox heeft geen shell, Node.js, npm of LibreOffice, dus een Skill die voor een shell is geschreven (`python scripts/fill.py form.pdf out/`) loopt via de tool: de agent geeft dat script en die argumenten door. Bestanden die het script schrijft naar de map die de omgevingsvariabele `_OUTPUT_DIR` noemt, of naar `{output_dir}` in `args`, worden opgeslagen in Drive, zoals in [File Generation](../reference/file-generation.md). Aanroepen van een Skill binnen één agentrun delen een werkruimte: een bestand dat een eerdere aanroep schreef, blijft in `{output_dir}` voor latere aanroepen, zodat een Skill een document kan maken en het daarna kan controleren of converteren, en alleen nieuwe of gewijzigde bestanden worden opnieuw opgeslagen. De werkruimte wordt verwijderd wanneer het agentknooppunt eindigt. Een script dat met een niet-nul code eindigt, wordt aan de agent gemeld als een fout, met het einde van de stderr.
 
 Schakel **Drive files** alleen in voor een skill wanneer de Python-code ervan bestanden uit Heym Drive moet lezen. Ingeschakelde skills ontvangen tijdens runtime een gegenereerde `heym_drive.py`-helper en kunnen `list_drive_files`, `get_drive_file`, `get_drive_file_path`, `read_drive_file`, `read_drive_text` of `read_drive_base64` aanroepen met een Drive-bestands-id of exacte bestandsnaam. Opzoeken op bestandsnaam gebruikt de nieuwste toegankelijke overeenkomst. Uitgeschakelde skills ontvangen de helper niet.
 
@@ -405,6 +406,8 @@ Compressie is automatisch en altijd actief voor Agent-nodes. Het is **niet** van
 - [Quick Start](../getting-started/quick-start.md) – Basisworkflow met LLM en expressies
 - [Referenties-tabblad](../tabs/credentials-tab.md) – API-sleutels toevoegen voor de agent
 - [MCP-tabblad](../tabs/mcp-tab.md) – MCP configureren voor workflow-tools
-## File analysis
+## Bestandsanalyse
 
-File analysis turns on by itself. When the agent's input or its resolved message carries a file of the run (a PDF, spreadsheet, CSV, DOCX, JSON or text file uploaded through the workflow's File Upload trigger or written by one of its nodes), the agent opens it in an isolated Python sandbox with no network. It gets `list_files`, `inspect_file` and `run_python` tools to explore large files without loading entire documents into context. See [File Analysis](../reference/file-analysis.md).
+Bestandsanalyse schakelt zichzelf in. Wanneer de invoer van de agent of zijn opgeloste bericht een bestand van de run bevat (een PDF, spreadsheet, CSV, DOCX, JSON of tekstbestand dat is geüpload via de File upload trigger van de workflow of is geschreven door een van zijn nodes), opent de agent het in een geïsoleerde Python-sandbox zonder netwerk. Hij krijgt `list_files`, `inspect_file` en `run_python` voor die bestanden in die run: hij inspecteert het bestand eerst en leest vervolgens alleen wat de taak nodig heeft, in plaats van het hele bestand te ontvangen. Bestanden die hij naar `heym_files.out_dir()` schrijft, worden in Drive opgeslagen en in de `_generated_files` van de agent vermeld.
+
+Geef het bestand mee in het bericht, bijvoorbeeld `Summarize the risks in $Upload.file.id`. De agent opent alleen de bestanden die zijn invoer meebracht; andere Drive-bestanden blijven voor hem gesloten, welke id een bericht ook bevat. Zie [Bestandsanalyse](../reference/file-analysis.md) voor de tools, limieten en het beveiligingsmodel.

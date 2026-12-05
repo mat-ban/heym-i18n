@@ -33,6 +33,12 @@ De **Execute**-node roept een andere workflow (sub-workflow) aan en geeft invoer
 }
 ```
 
+## Foutafhandeling
+
+Wanneer de uitgevoerde sub-workflow mislukt, mislukt de Execute-node met het foutbericht van de sub-workflow, waardoor de aanroepende run als mislukt wordt gemarkeerd (`status: "error"`). Om fouten van sub-workflows af te handelen zonder dat de bovenliggende workflow mislukt, schakelt u **On Error** (`onErrorEnabled`) in de instellingen van de node in om de uitvoering via de fouttak te laten lopen.
+
+> **Opmerking over nieuwe pogingen:** met **Retry on failure** ingeschakeld op de Execute-node voert elke poging de hele sub-workflow opnieuw vanaf het begin uit. Stappen met neveneffecten (zoals het aanmaken van tabelrijen, het schrijven van bestanden of het verzenden van externe meldingen) die vóór de fout van de sub-workflow zijn uitgevoerd, worden bij elke nieuwe poging opnieuw uitgevoerd.
+
 ## Niet wachten
 
 Wanneer `executeDoNotWait: true`, stuurt de node de sub-workflow naar een achtergrondthread en retourneert onmiddellijk:

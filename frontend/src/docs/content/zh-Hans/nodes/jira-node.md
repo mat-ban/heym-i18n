@@ -1,6 +1,6 @@
 # Jira
 
-**Jira** 节点将工作流连接到 Jira REST API，用于项目、问题、评论、附件、用户、通知和状态转换的自动化。默认操作为 **Search Issues**。
+**Jira** 节点将工作流连接到 Jira REST API，用于项目、问题、评论、附件、用户、通知和状态转换的自动化。新建 Jira 节点从 **Search Issues** 开始；没有操作的节点会失败并提示“Jira node requires an operation”。
 
 ## 概述
 
@@ -84,7 +84,7 @@
 | 字段 | 使用者 | 说明 |
 | --- | --- | --- |
 | `credentialId` | 所有操作 | 所属 Jira 凭据 UUID |
-| `jiraOperation` | 所有操作 | 默认为 `searchIssues` |
+| `jiraOperation` | 所有操作 | 必填。编辑器会在新节点上设置 `searchIssues` |
 | `jiraProjectKey` | Create Issue | 项目键，例如 `ENG` |
 | `jiraIssueKey` | Issue、comment、attachment、notification 和 transition 操作 | Issue 键，例如 `ENG-123` 或数字 issue ID |
 | `jiraIssueType` | Create Issue | 默认为 `Task` |

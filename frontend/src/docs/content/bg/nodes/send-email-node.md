@@ -1,6 +1,6 @@
 # Изпращане на имейл
 
-**Send Email** node изпраща имейли чрез SMTP. Използвайте го за нотификации, известия и транзакционни имейли.
+**Send Email** node изпраща имейли чрез SMTP. Използвайте го за нотификации, известия и транзакционни имейли. За изпращане от Gmail акаунт или пощенска кутия Outlook или Microsoft 365 без SMTP парола използвайте [Gmail Send](./gmail-send-node.md) или [Outlook Send](./outlook-send-node.md): те имат същите полета.
 
 ## Преглед
 
@@ -30,8 +30,8 @@
 
 Добавете SMTP удостоверение със сървър, порт, имейл и парола. Видимият подател е незадължителното поле **From** на удостоверението; при празно From изпращането става от името на потребителското име. Често използвани SMTP сървъри:
 
-- Gmail: `smtp.gmail.com`, порт 587 (изисква се App Password)
-- Outlook: `smtp.office365.com`, порт 587
+- Gmail: `smtp.gmail.com`, порт 587 (изисква се App Password). [Gmail Send](./gmail-send-node.md) не се нуждае от такъв.
+- Outlook: `smtp.office365.com`, порт 587. [Outlook Send](./outlook-send-node.md) вместо това влиза с OAuth.
 
 ## Пример
 
@@ -56,6 +56,8 @@
 ## Свързани
 
 - [Типове nodes](../reference/node-types.md) – Преглед на всички типове nodes
+- [Gmail Send](./gmail-send-node.md) – Изпращане от Gmail акаунт
+- [Outlook Send](./outlook-send-node.md) – Изпращане от пощенска кутия Outlook или Microsoft 365
 - [Error Handler](./error-handler-node.md) – Изпращане на имейл при грешка
 - [Раздел Удостоверения](../tabs/credentials-tab.md) – Добавяне на SMTP удостоверения
 - [Интеграции с трети страни](../reference/integrations.md#smtp-email) – Настройка на SMTP доставчик (Gmail, Outlook, Mailgun, SendGrid)

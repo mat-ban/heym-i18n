@@ -15,7 +15,7 @@
 | Parametrs | Tips | Apraksts |
 |-----------|------|-------------|
 | `credentialId` | UUID | `discord` akreditācijas dati, kas satur incoming webhook URL |
-| `message` | expression | Izejošā ziņojuma teksts. Atbalsta [expressions](../reference/expression-dsl.md). |
+| `message` | expression | Izejošā ziņojuma teksts. Atbalsta [expressions](../reference/expression-dsl.md). Obligāti: tukšs ziņojums izraisa mezgla kļūmi. |
 | `username` | expression | Neobligāta attēlojamā vārda aizstāšana šim ziņojumam |
 | `avatarUrl` | expression | Neobligāta avatara URL aizstāšana šim ziņojumam |
 

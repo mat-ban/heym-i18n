@@ -44,7 +44,7 @@ Aby przywrócić poprzednią wersję:
 3. Potwierdź operację
 4. Bieżący workflow zostanie zastąpiony wybraną wersją; strona zostanie odświeżona
 
-Przywrócenie tworzy nowy stan „bieżący” — w razie potrzeby można przywrócić ponownie.
+Przywrócenie jest zapisem: zastępowany stan zostaje zachowany jako najnowsza wersja, więc można do niego przywrócić, aby cofnąć przywrócenie. Triggery są ponownie synchronizowane jak przy każdym zapisie.
 
 ## Czyszczenie historii
 

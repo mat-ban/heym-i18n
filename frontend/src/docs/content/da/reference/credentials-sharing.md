@@ -107,6 +107,20 @@ Efter udførelse maskerer `mask_sensitive_output()` legitimationsværdier i outp
 - [Node-typer](./node-types.md) – Noder, der bruger legitimationsoplysninger ([LLM](../nodes/llm-node.md), [Agent](../nodes/agent-node.md), [Codex](../nodes/codex-node.md), [Jira](../nodes/jira-node.md), [Linear](../nodes/linear-node.md), [RAG](../nodes/rag-node.md), [Playwright](../nodes/playwright-node.md), [HTTP](../nodes/http-node.md), [Notion](../nodes/notion-node.md), [Sentry](../nodes/sentry-node.md), [Supabase](../nodes/supabase-node.md), [ClickHouse](../nodes/clickhouse-node.md), [Telegram](../nodes/telegram-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [Discord](../nodes/discord-node.md), [Discord Trigger](../nodes/discord-trigger-node.md), [Slack](../nodes/slack-node.md))
 - [Agent Node](../nodes/agent-node.md) – Bruger `credentialId` til LLM
 
+## Adgang til Gmail-postkassen
+
+Deling af en [Gmail-legitimationsoplysning](../nodes/gmail-trigger-node.md) giver workflows tilhørende de personer, du deler den med, mulighed for at læse hver e-mail i den tilsluttede postkasse og markere e-mailen som læst, arkivere den eller flytte den til Papirkurven via en Gmail Triggers handling efter kørslen. Det giver også deres workflows mulighed for at sende e-mail som den konto, og som dens Send mail as-adresser, via [Gmail Send](../nodes/gmail-send-node.md). Det tillader ikke permanent sletning. Del den kun med personer, som du ville lade læse den postkasse og skrive i dens navn. Kun ejeren af legitimationsoplysningerne kan genoprette forbindelsen til sin Google-autorisation.
+
+## Adgang til Outlook-postkassen
+
+Deling af en [Outlook-legitimationsoplysning](../nodes/outlook-trigger-node.md) giver workflows tilhørende de personer, du deler den med, mulighed for at læse hver e-mail i den tilsluttede postkasse og markere e-mailen som læst eller flytte den til Archive eller Deleted Items via en Outlook Triggers handling efter kørslen. Når den er tilsluttet med `Mail.Send`, giver den også deres workflows mulighed for at sende e-mail som den konto via [Outlook Send](../nodes/outlook-send-node.md). Det tillader ikke permanent sletning. Del den kun med personer, som du ville lade læse den postkasse og skrive i dens navn. Kun ejeren af legitimationsoplysningerne kan genoprette forbindelsen til sin Microsoft-autorisation.
+
+En Outlook Mail- eller Outlook Calendar-legitimationsoplysning, der logger ind på en Exchange Server, indeholder den pågældende brugers Windows-adgangskode. Deling af den giver workflows mulighed for at handle som den bruger på postkassen eller kalenderen; selve adgangskoden vises aldrig for nogen, heller ikke ejeren, og kun ejeren kan ændre den eller pege legitimationsoplysningerne mod en anden server.
+
+## Tilladelser til Outlook Calendar
+
+Deling af en [Outlook Calendar-legitimationsoplysning](../nodes/outlook-calendar-node.md) giver workflows, der bruger den, mulighed for at læse den tilsluttede kontos kalendere og ledig/optaget-status for personer, som dens organisation tillader den at se, og oprette, ændre eller slette begivenheder som den tilsluttede Microsoft-konto, herunder afsendelse af invitationer og aflysninger. Den giver ingen adgang til postkassen. Kun ejeren af legitimationsoplysningerne kan genoprette forbindelsen til sin Microsoft-autorisation.
+
 ## Tilladelser til Google Meet-kalender
 
 Deling af en [Google Meet-legitimationsoplysning](../nodes/google-meet-node.md) giver workflows mulighed for at læse ledig/optaget-intervaller for tilgængelige kalendere og oprette, ændre eller slette begivenheder som den tilknyttede Google-konto, herunder afsendelse af invitationer og aflysninger. Den besøgendes deltager-e-mail ændrer ikke, hvilken konto der ejer eller godkender begivenheden. Kun ejeren af legitimationsoplysningen kan genoprette forbindelsen til sin Google-autorisation.

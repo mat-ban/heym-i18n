@@ -8,13 +8,24 @@ Nodul **Slack Trigger** este un punct de intrare fără date de intrare care pri
 |----------|-------|
 | Intrări | 0 |
 | Ieșiri | 1 |
-| Ieșire | `$nodeLabel.event`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id` |
+| Ieșire | `$nodeLabel.event`, `$nodeLabel.headers` |
 
 ## Parametri
 
 | Parametru | Tip | Descriere |
 |-----------|------|-------------|
-| `credentialId` | UUID | Acreditarea `slack_trigger` care conține signing secret-ul |
+| `credentialId` | UUID | Acreditarea `slack_trigger`, sau o acreditare `slack_bot` cu un signing secret |
+| `slackEventScope` | string | Ce pornește o execuție: `all` (implicit, fiecare eveniment), `messages` (mesajul unei persoane într-un canal sau DM), `directMessages` (DM către bot), `mentions` (botul este menționat), `channel` (mesaje într-un canal) |
+| `slackEventChannel` | string | ID-ul canalului pentru domeniul `channel`, de ex. `C0123ABCD` |
+| `slackEventFilesOnly` | boolean | **Doar mesaje cu fișiere**: o execuție pornește numai când mesajul conține fișiere. Adăugați după trigger un nod [Slack](./slack-node.md) cu **Download files** pentru a le salva în Heym Drive. |
+
+## O singură aplicație Slack, mai multe workflow-uri
+
+O aplicație Slack are un singur Request URL în Event Subscriptions. Folosiți URL-ul de evenimente al acreditării, `<Heym URL>/api/slack/events/<credential id>`, afișat în panoul nodului și în dialogul acreditării Slack Bot. Fiecare Slack Trigger care folosește acreditarea primește evenimentele aplicației, iar fiecare pornește doar pentru propriul domeniu: un workflow poate răspunde la DM-uri în timp ce altul urmărește `#support`. URL-ul de webhook propriu al nodului funcționează în continuare când doar acel workflow trebuie să primească aplicația.
+
+## Mesaje directe
+
+Pentru a porni pe DM-uri, aplicația are nevoie de domeniul `im:history`, de evenimentul de bot `message.im` și de **Messages Tab** activat cu „Allow users to send Slash commands and messages from the messages tab”. Manifestul dintr-o acreditare Slack Bot le configurează pe toate trei. Un DM sosește cu `$nodeLabel.event.channel_type` setat la `im`, iar un răspuns la `$nodeLabel.event.channel` răspunde în același DM.
 
 ## Ghid de configurare
 
@@ -56,9 +67,8 @@ După declanșarea nodului, nodurile din aval pot accesa:
 | `$nodeLabel.event.user` | ID-ul utilizatorului Slack care a declanșat evenimentul |
 | `$nodeLabel.event.channel` | ID-ul canalului |
 | `$nodeLabel.event.ts` | Marca temporală a evenimentului |
+| `$nodeLabel.event.files` | Fișiere partajate cu mesajul, dacă există |
 | `$nodeLabel.headers` | Anteturile HTTP sanitizate de la Slack |
-| `$nodeLabel.triggered_by` | Eticheta sursei de declanșare (`"Slack"`) |
-| `$nodeLabel.trigger_node_id` | ID-ul nodului din canvas care a primit evenimentul Slack |
 
 ## Exemplu de workflow
 
@@ -84,5 +94,3 @@ slackTrigger → llm → slack
 - Heym răspunde cu `200 OK` imediat și rulează workflow-ul în fundal — aceasta satisface cerința Slack de răspuns în 3 secunde
 - Webhook URL-ul este derivat din ID-ul nodului și nu se modifică niciodată, chiar și după redenumirea workflow-ului
 - Este necesar un singur nod `slackTrigger` per workflow; utilizați noduri **Switch** sau **Condition** în aval pentru a direcționa diferite tipuri de evenimente
-
-When messages contain file attachments, attachment metadata is provided in the trigger payload for downstream nodes to download or analyze.

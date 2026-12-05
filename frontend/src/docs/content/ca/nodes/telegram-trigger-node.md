@@ -8,7 +8,7 @@ El node **Trigger de Telegram** és un punt d'entrada sense entrades que inicia 
 |----------|-------|
 | Entrades | 0 |
 | Sortides | 1 |
-| Sortida | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Sortida | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Paràmetres
 
@@ -63,8 +63,6 @@ Un cop el node s'activa, els nodes posteriors poden accedir a:
 | `$nodeLabel.message.from.id` | ID d'usuari de Telegram |
 | `$nodeLabel.callback_query` | Payload del callback quan l'actualització prové d'un teclat en línia |
 | `$nodeLabel.headers` | Capçaleres del webhook saneades |
-| `$nodeLabel.triggered_by` | Etiqueta d'origen del trigger (`"telegram"`) |
-| `$nodeLabel.trigger_node_id` | ID del node del canvas que ha rebut l'actualització de Telegram |
 | `$nodeLabel.triggered_at` | Marca de temps ISO per a aquesta execució del workflow |
 
 ## Workflow d'exemple

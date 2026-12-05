@@ -55,7 +55,7 @@ Team shares за ресурс:
 - `GET/POST/DELETE /api/workflows/{id}/team-shares` – POST body приема `permission` (`read` или `write`, по подразбиране `write`); повторното подаване на съществуващ team обновява неговото разрешение
 - `GET/POST/DELETE /api/credentials/{id}/team-shares`
 - `GET/POST/DELETE /api/global-variables/{id}/team-shares`
-- `GET/POST/DELETE /api/vector-stores/{id}/team-shares`
+- `GET/POST/DELETE /api/vector-stores/{id}/team-shares` – тялото на POST приема `permission` (`read` или `write`, по подразбиране `read`); повторното изпращане на съществуващ екип актуализира разрешението му
 - `PATCH /api/files/{id}/team-sharing`
 
 ## Свързани

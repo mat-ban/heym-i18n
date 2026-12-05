@@ -13,6 +13,13 @@ Minden végrehajtás a következőket tárolja:
 | **Node results** | Csomópontonkénti kimenetek, állapot és végrehajtási idő |
 | **Status** | `success`, `error`, `pending`, `skipped` vagy `failed` (lásd [Crash Recovery](#crash-recovery)) |
 | **trigger_source** | A futtatás kiváltásának módja (lásd [Triggers](./triggers.md)) |
+| **Indította** | A bejelentkezett felhasználó, aki elindította a futtatást, avatar és név formájában megjelenítve a futtatások listájában (lásd [Ki indított egy futtatást](#who-started-a-run)) |
+
+## Ki indított egy futtatást
+
+Mindkét előzménydialógus megjeleníti a felhasználó **avatarját és nevét** (Gravatarját vagy kezdőbetűjét) a bejelentkezett felhasználó által indított futtatás trigger-címkéje mellett: a szerkesztőből, az API-n keresztül munkamenettel, API-kulccsal vagy [végrehajtási tokennel](./execution-tokens.md), az [MCP](../tabs/mcp-tab.md)-eszközökből, egy [Board](../tabs/board-tab.md)-kártyáról vagy a Chatből. A felhasználó nélküli triggerrel indított futtatások (ütemezés, munkamenet nélküli webhook, Slack, Telegram és más üzenetküldő triggerek) csak a címkéjüket jelenítik meg. A Teljes előzményekben a chat- és asszisztensfuttatások a saját nevét jelenítik meg.
+
+Semmi sem kerül visszamenőleges kitöltésre: a funkció hozzáadása előtt rögzített futtatások nem jelenítenek meg nevet. Egy felhasználó törlése eltávolítja a nevet a futtatásaiból, és megtartja a futtatásokat.
 
 ## Az előzmények elérése
 
@@ -48,6 +55,14 @@ A **Bring to Canvas** betölti egy kiválasztott futtatás bemeneteit és csomó
 ### Végrehajtás deep link
 
 Egy workflow megnyitása a `/workflows/{workflowId}/{executionId}` címen automatikusan a vászonra hozza az adott végrehajtást – ugyanúgy, mint a futtatás kiválasztása és a **Bring to Canvas** választása. Ez lehetővé teszi egy adott korábbi futtatás URL-ként történő megosztását. Ha a végrehajtás nem található (hibás vagy törölt azonosító), a szerkesztő visszaáll a sima workflow betöltésére.
+
+### Újrafuttatási sáv a Canvasen
+
+A **Bring to Canvas** (vagy egy futtatás közvetlen linkjének megnyitása) után a canvas **alján, középen** megjelenik egy bezárható műveletsáv két gyors művelettel:
+
+- **Újrafuttatás** (narancssárga) – Újrafuttatja a workflow-t a behozott előzményfuttatás bemeneteivel.
+- **Újrafuttatás adatokkal** – A workflow-t a behozott futtatás rögzített csomópontkimeneteivel futtatja, amelyek **csak erre a futtatásra érvényesen, efemer módon rögzítve** vannak (a workflow mentett pinjeinek módosítása és a Szerkesztési előzmények bejegyzéseinek hozzáadása nélkül). A futtatás behozatala után szerkesztett csomópontok frissen futnak le, így a módosításai a rögzített upstream adatokkal szemben kerülnek tesztelésre.
+  - Ha a behozott futtatás sikertelen csomópontokat tartalmaz (`error`), az **Újrafuttatás adatokkal** gombra kattintva egy menü nyílik meg, ahol kiválaszthatja a **Sikertelen csomópontok újrafuttatása** (a sikeres kimenetek rögzítése és a sikertelen csomópontok újrafuttatása) vagy a **Sikertelen csomópontok ne fussanak újra** (az összes rögzített kimenet rögzítése) lehetőséget.
 
 ### Használati esetek
 
@@ -153,6 +168,20 @@ Ez különösen hasznos portál futtatások és hosszú életű workflow-k eset�
 
 A **Másolás** gombot használja a Bemenetek vagy Kimenetek mellett a JSON vágólapra másolásához.
 
+## Titkosított futtatások
+
+Ha egy workflow-n be van kapcsolva az **Encrypt run history**, a futtatásai lakat ikont mutatnak, és **Titkosított futtatásként** nyílnak meg bemenetek, kimenetek és csomópont-eredmények nélkül. Kattintson a **Feloldás** gombra, és erősítse meg a futtatás szerveren történő visszafejtéséhez; a feloldás bekerül az auditnaplóba. A zárolt futtatás nem hozható be a canvasra, és egy futó futtatásnál az **Open live** ugyanezt a megerősítést kéri. Lásd [A futtatási előzmények titkosítása](./run-history-encryption.md).
+
+## Futtatás törlése
+
+Vigye az egérmutatót egy futtatás fölé bármelyik listában, és kattintson a megjelenő kuka ikonra, hogy csak azt a futtatást törölje. Először megerősítést kér, és a törlés nem vonható vissza.
+
+- Csak a workflow tulajdonosa törölhet workflow-futtatást, akárcsak a **Clear history** esetén. A Önnel megosztott workflow futtatásai nem jelenítenek meg kuka ikont.
+- A Teljes előzményekben a saját chat- és asszisztensfuttatásait is törölheti.
+- Egy [titkosított futtatás](./run-history-encryption.md) feloldás nélkül is törölhető.
+- Az adott futtatás al-workflow-futtatásai a saját workflow-juk előzményeinek bejegyzései, és megmaradnak.
+- Minden törlés bekerül az [auditnaplóba](./audit.md) `workflow.history_delete` néven, az elutasított kísérlet pedig `outcome=denied` néven.
+
 ## Előzmények törlése
 
 - **Workflow-nként**: A Szerkesztő előzmény párbeszédablakában kattintson az **Előzmények törlése** lehetőségre az aktuális workflow futtatásainak eltávolításához.
@@ -171,6 +200,7 @@ A vászon és az irányítópult előzményei párbeszédablakai egy sorban tart
 
 - [Triggers](./triggers.md) – Hogyan indulnak el a workflow-k; az előzmények rögzítik a `trigger_source` értéket (beleértve a `board` értéket a [Board](../tabs/board-tab.md) kártyamozgatásai és utókövetései által indított futtatásokhoz)
 - [Human-in-the-Loop](./human-in-the-loop.md) – Függőben lévő felülvizsgálati URL-ek és folytatási viselkedés
+- [A futtatási előzmények titkosítása](./run-history-encryption.md): a workflow futtatásainak titkosítása és feloldása auditnyommal
 - [Edit History](./edit-history.md) – Verziókezelés a workflow-mentésekhez (visszaállítás, diff)
 - [Quick Start](../getting-started/quick-start.md) – Építse meg és futtassa első workflow-ját
 - [Workflows Tab](../tabs/workflows-tab.md) – Workflow-k létrehozása és kezelése

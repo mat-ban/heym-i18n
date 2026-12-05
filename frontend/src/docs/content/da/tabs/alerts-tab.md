@@ -58,7 +58,7 @@ Oprettelse af en alarm gennemgår fem trin.
 
 Gennemgangstrinet besvarer det spørgsmål, der faktisk betyder noget før lagring: *hvor ofte ville dette have udløst over de sidste 24 timer?*
 
-Den rapporterer antal udløsninger og den højeste observerede værdi i forhold til grænseværdien. Hvis den angiver, at betingelsen ville have udløst 400 gange, justeres grænseværdien før lagring i stedet for efter modtagelse af alarm. Det er muligt at udvide tilbagelooket til 3 eller 7 dage.
+Den rapporterer antal udløsninger og den højeste observerede værdi i forhold til grænseværdien. Med standardindstillingen for gennotifikation tælles en hændelse, der strækker sig over flere vinduer, én gang, fordi alarmen udløses, når målingen krydser grænseværdien, og venter på, at den kommer sig, før den udløses igen. Med en cooldown tælles den igen i hver cooldownperiode, så længe overtrædelsen varer. Hvis den angiver, at betingelsen ville have udløst 400 gange, justeres grænseværdien før lagring i stedet for efter modtagelse af alarm. Det er muligt at udvide tilbagelooket til 3 eller 7 dage.
 
 ## AI-udkast
 

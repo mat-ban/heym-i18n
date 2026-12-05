@@ -8,14 +8,14 @@ Node **Error Handler** menangkap error dari node mana pun dalam workflow. Saat n
 |----------|-------|
 | Input | 0 (dipicu saat error) |
 | Output | 1 |
-| Output | `$nodeLabel.error`, `$nodeLabel.errorNode`, `$nodeLabel.errorNodeType`, `$nodeLabel.timestamp` |
+| Output | `$nodeLabel.error.message`, `$nodeLabel.error.node_label`, `$nodeLabel.error.node_type`, `$nodeLabel.error.node_id`, dan `$nodeLabel.message` saat `message` diatur |
 
 ## Parameter
 
 | Parameter | Tipe | Deskripsi |
 |-----------|------|-------------|
 | `label` | string | Pengenal node (camelCase) |
-| `message` | expression | Opsional. Default: `$error.message` |
+| `message` | expression | Opsional. Default (terisi otomatis di canvas): `$error.message`. Teksnya ditambahkan ke output sebagai `message`. Di dalamnya, `$error.message`, `$error.node_label`, `$error.node_type`, dan `$error.node_id` mendeskripsikan kegagalan |
 
 ## Konteks Error
 
@@ -23,10 +23,10 @@ Saat error handler berjalan, field-field berikut tersedia:
 
 | Field | Deskripsi |
 |-------|-------------|
-| `$errorHandler.error` | String pesan error |
-| `$errorHandler.errorNode` | Label dari node yang gagal |
-| `$errorHandler.errorNodeType` | Tipe dari node yang gagal |
-| `$errorHandler.timestamp` | Waktu terjadinya error |
+| `$errorHandler.error.message` | String pesan error |
+| `$errorHandler.error.node_label` | Label dari node yang gagal |
+| `$errorHandler.error.node_type` | Tipe dari node yang gagal |
+| `$errorHandler.error.node_id` | ID dari node yang gagal |
 
 ## Kasus Penggunaan
 
@@ -49,12 +49,12 @@ Hanya satu Error Handler per workflow.
 
 Hubungkan ke Output untuk respons error kustom:
 ```json
-{"message": "Error: $errorHandler.error at $errorHandler.errorNode"}
+{"message": "Error: $errorHandler.error.message at $errorHandler.error.node_label"}
 ```
 
 Atau hubungkan ke Slack untuk notifikasi:
 ```json
-{"message": "Workflow failed: $errorHandler.error in $errorHandler.errorNode"}
+{"message": "Workflow failed: $errorHandler.error.message in $errorHandler.error.node_label"}
 ```
 
 ## Terkait

@@ -98,7 +98,7 @@ Heym sisältää [RAG / Vector Store -solmun](../nodes/rag-node.md) ja hallitun 
 - Valita vektoritaustajärjestelmän: **Qdrant** (ulkoinen palvelin) tai **Postgres (pgvector)**, joka tallentaa vektorit Heymin omaan tietokantaan ilman erillistä palvelua
 - Lisätä dokumentteja vektorivarastoon suoraan työnkulun solmusta
 - Suorittaa semanttista hakua ja syöttää tulokset LLM- tai Agent-solmuun
-- Viitata tuloksiin lausekkeilla kuten `$ragNode.results.map("item.payload.content").join("\n\n")`
+- Viitata tuloksiin lausekkeilla kuten `$ragNode.results.map("item.text").join("\n\n")`
 
 Heymissä RAG on kaksi solmua, joissa on täysi hallinta embeddingeistä ja hakemisesta.
 
@@ -156,7 +156,7 @@ Osoita toinen Heym-instanssi samaan PostgreSQL-tietokantaan, niin se liittyy ty�
 - **Sarakkeen workflow-ketjut** – Kortin siirtäminen sarakkeeseen käynnistää kyseisen sarakkeen workflow-ketjun; **Agentic Kanban -malli** (tunnuksesi + malli) yhdistää kortin sisällön workflow-syötteiksi ja muuntaa tulosteet takaisin luettavaksi tekstiksi
 - **Kortin liitteet** – Pudota tiedostoja kortille; asiakirjat puretaan tekstiksi ja kuvat välitetään näkökykyisille malleille ennen jokaista suoritusta
 - **Live-suorituskanvaasi** – Avaa aktiivinen suoritus kortin sisällä ja seuraa sen etenemistä todellisella workflow-kanvaasilla solmu solmulta
-- **Tiimijakaminen** – Jaa taulukoita käyttäjille tai tiimeille luku-/kirjoitusoikeuksin; jaettujen taulukoiden ketjut suoritetaan omistajan tunnuksilla, joten yhteistyökumppanit eivät koskaan tarvitse omiaan
+- **Tiimijakaminen** – Jaa taulukoita käyttäjille tai tiimeille luku-/kirjoitusoikeuksin; ketju suoritetaan sen käynnistäneen käyttäjänä, omilla tunnuksilla ja globaaleilla muuttujilla, kuten editorissa
 - **Virheiden näkyvyys** – Epäonnistuneet kortit näyttävät virhehistorian ilmaisimen, ja jatkosuoritukset voivat keskeytyä odottamaan kommentteja
 
 Taulukko on alustan natiivipinta: kortit, workflow't, tunnukset ja live-suoritukset sijaitsevat kaikki yhdessä paikassa.

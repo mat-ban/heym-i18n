@@ -33,6 +33,12 @@
 }
 ```
 
+## Kļūdu apstrāde
+
+Kad izpildītais sub-workflow neizdodas, Execute mezgls neizdodas ar sub-workflow kļūdas ziņojumu un atzīmē izsaucošo palaišanu kā neizdevušos (`status: "error"`). Lai apstrādātu sub-workflow kļūdas, neļaujot neizdoties vecākā workflow, iespējojiet **On Error** (`onErrorEnabled`) mezgla iestatījumos, lai izpildi novirzītu uz kļūdu zaru.
+
+> **Piezīme par atkārtotiem mēģinājumiem:** ja Execute mezglā ir iespējots **Retry on failure**, katrs mēģinājums no jauna izpilda visu sub-workflow no sākuma. Darbības ar blakusefektiem (piemēram, tabulas rindu izveide, failu rakstīšana vai ārēju paziņojumu sūtīšana), kas tika izpildītas pirms sub-workflow kļūmes, tiks izpildītas no jauna katrā mēģinājumā.
+
 ## Negaidīt
 
 Kad `executeDoNotWait: true`, mezgls nosūta apakš-workflow uz fona pavedienu un nekavējoties atgriež:

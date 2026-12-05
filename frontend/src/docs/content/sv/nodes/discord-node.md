@@ -15,7 +15,7 @@ Noden **Discord** skickar ett meddelande till en Discord-kanal via en Incoming W
 | Parameter | Typ | Beskrivning |
 |-----------|-----|-------------|
 | `credentialId` | UUID | `discord`-autentiseringsuppgift som innehåller URL:en för incoming webhook |
-| `message` | expression | Utgående meddelandetext. Stöder [uttryck](../reference/expression-dsl.md). |
+| `message` | expression | Utgående meddelandetext. Stöder [uttryck](../reference/expression-dsl.md). Krävs: ett tomt meddelande gör att noden misslyckas. |
 | `username` | expression | Valfri åsidosättning av visningsnamn för detta meddelande |
 | `avatarUrl` | expression | Valfri åsidosättning av avatar-URL för detta meddelande |
 

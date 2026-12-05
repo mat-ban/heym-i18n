@@ -55,7 +55,7 @@ Team share per sumber daya:
 - `GET/POST/DELETE /api/workflows/{id}/team-shares` – body POST menerima `permission` (`read` atau `write`, default `write`); mengirimkan team yang sudah ada kembali akan memperbarui izinnya
 - `GET/POST/DELETE /api/credentials/{id}/team-shares`
 - `GET/POST/DELETE /api/global-variables/{id}/team-shares`
-- `GET/POST/DELETE /api/vector-stores/{id}/team-shares`
+- `GET/POST/DELETE /api/vector-stores/{id}/team-shares` – isi POST menerima `permission` (`read` atau `write`, default `read`); mengirim ulang tim yang sudah ada akan memperbarui izinnya
 - `PATCH /api/files/{id}/team-sharing`
 
 ## Terkait

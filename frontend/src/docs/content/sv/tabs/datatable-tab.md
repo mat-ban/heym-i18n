@@ -20,11 +20,13 @@ Varje kolumn har:
 |----------|-------------|
 | Name | Kolumnens visningsnamn |
 | Type | `string`, `number`, `boolean`, `date` eller `json` |
-| Required | Huruvida nya rader måste innehålla denna kolumn |
+| Required | Om nya rader måste ha ett värde i den här kolumnen. `null` och tom text räknas som saknade; `0` och `false` är värden |
 | Unique | Huruvida värden måste vara unika över alla rader |
-| Default Value | Fylls i automatiskt när en rad utelämnar denna kolumn |
+| Default Value | Fylls i automatiskt när en rad utelämnar den här kolumnen eller lämnar en obligatorisk kolumn tom |
 
 Kolumner kan läggas till, redigeras eller tas bort från sidhuvudet i tabellens detaljvy.
+
+Reglerna gäller när rader läggs till, importeras från CSV eller skapas i bulk. När en rad redigeras kontrolleras bara de värden som redigeringen ändrar, så en rad som redan bryter mot en regel (till exempel en som skrevs innan regeln slogs på) förblir redigerbar. Att slå på **Unique** för en kolumn, eller ändra typen på en unik kolumn, nekas så länge två rader delar ett värde i den, och meddelandet namnger ett sådant värde. Jämförelsen är den som raderna använder: `1` och `1.0` är ett tal, och tomma värden och booleska kolumner hoppas över.
 
 ## Generera kolumner med AI
 

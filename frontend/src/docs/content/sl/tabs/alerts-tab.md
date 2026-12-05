@@ -58,7 +58,7 @@ Ustvarjanje opozorila poteka v petih korakih.
 
 Korak Pregled odgovarja na vprašanje, ki je dejansko pomembno, preden shranite: *v zadnjih 24 urah, koliko pogosto bi se to aktiviralo?*
 
-Poroča o številu aktivacij in najvišji opazovani vrednosti v primerjavi z vašo mejo. Če pravi, da bi se pogoj aktiviral 400-krat, popravite mejo pred shranjevanjem, namesto da bi bili obveščeni. Lahko razširite pogled na 3 ali 7 dni.
+Poroča o številu aktivacij in najvišji opazovani vrednosti v primerjavi z vašo mejo. Pri privzeti nastavitvi ponovnega obveščanja se incident, ki sega v več oken, šteje enkrat, ker se opozorilo sproži, ko metrika preseže mejo, in počaka na obnovitev, preden se sproži znova. S cooldownom se šteje znova v vsakem obdobju cooldowna, dokler kršitev traja. Če pravi, da bi se pogoj aktiviral 400-krat, popravite mejo pred shranjevanjem, namesto da bi bili obveščeni. Lahko razširite pogled na 3 ali 7 dni.
 
 ## AI Osnutek
 

@@ -215,6 +215,7 @@ Vytvárajte objekty/dictionary pomocou syntaxe so zloženými zátvorkami s ľub
 - `join(separator, list)` - Spojenie listu
 - `replace(text, old, new)` - Nahradenie textu
 - `regexReplace(text, pattern, replacement)` - Nahradenie pomocou regex patternu
+- `hash(text)` - MD5 hash textu
 - `base64Encode(text)` - Kódovanie UTF-8 textu ako štandardný Base64
 - `base64Decode(text)` - Dekódovanie štandardného Base64 do UTF-8 textu
 - `toJson(text)` - Parsovanie JSON stringu na objekt, pole alebo hodnotu
@@ -230,7 +231,7 @@ Vytvárajte objekty/dictionary pomocou syntaxe so zloženými zátvorkami s ľub
 - `.contains(text)` - Kontrola, či obsahuje podstring
 - `.startswith(prefix)` / `.endswith(suffix)` - Kontrola prefixu/sufixu
 - `.indexOf(text)` - Nájdenie pozície (vráti -1, ak sa nenájde)
-- `.replace(old, new)` - Nahradenie prvého výskytu
+- `.replace(old, new)` - Nahradenie všetkých výskytov (rovnako ako `.replaceAll`)
 - `.replaceAll(old, new)` - Nahradenie všetkých výskytov
 - `.regexReplace(pattern, replacement)` - Nahradenie pomocou regex patternu
 - `.hash()` - MD5 hash stringu

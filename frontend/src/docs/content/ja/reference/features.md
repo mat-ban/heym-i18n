@@ -8,7 +8,7 @@ Heym のすべての機能を包括的に概観します。各セクションで
 
 ### [Introduction](../getting-started/introduction.md)
 
-Heym は、本番環境で AI エージェントを実行および統制するためのインフラストラクチャです。ビジュアルキャンバス上でエージェントシステムを構築し、自信を持って運用できます。エージェントのオーケストレーション、ビジネスプロセスの自動化、すべての実行の検査、そして自社インフラストラクチャ上での人間による制御を維持できます。ビジュアル Workflow、AI 搭載ノード（[LLM](../nodes/llm-node.md)、[Agent Node](../nodes/agent-node.md)、[Qdrant RAG](../nodes/rag-node.md)）、[AI Assistant](./ai-assistant.md)、各種インテグレーション（[HTTP](../nodes/http-node.md)、[GitHub](../nodes/github-node.md)、[Jira](../nodes/jira-node.md)、[Notion](../nodes/notion-node.md)、[WebSocket Send](../nodes/websocket-send-node.md)、[Telegram](../nodes/telegram-node.md)、[Slack](../nodes/slack-node.md)、受信 [IMAP Trigger](../nodes/imap-trigger-node.md) メール、送信 [Send Email](../nodes/send-email-node.md)）、[Cron](../nodes/cron-node.md) によるスケジューリング、そしてエンドユーザー向けの [Portal](./portal.md) チャットポータルをサポートしています。
+Heym は、本番環境で AI エージェントを実行および統制するためのインフラストラクチャです。ビジュアルキャンバス上でエージェントシステムを構築し、自信を持って運用できます。エージェントのオーケストレーション、ビジネスプロセスの自動化、すべての実行の検査、そして自社インフラストラクチャ上での人間による制御を維持できます。ビジュアル Workflow、AI 搭載ノード（[LLM](../nodes/llm-node.md)、[Agent Node](../nodes/agent-node.md)、[Qdrant RAG](../nodes/rag-node.md)）、[AI Assistant](./ai-assistant.md)、各種インテグレーション（[HTTP](../nodes/http-node.md)、[GitHub](../nodes/github-node.md)、[Jira](../nodes/jira-node.md)、[Notion](../nodes/notion-node.md)、[WebSocket Send](../nodes/websocket-send-node.md)、[Telegram](../nodes/telegram-node.md)、[Slack](../nodes/slack-node.md)、受信 [IMAP Trigger](../nodes/imap-trigger-node.md)、[Gmail Trigger](../nodes/gmail-trigger-node.md)、[Outlook Trigger](../nodes/outlook-trigger-node.md) メール、送信 [Send Email](../nodes/send-email-node.md)、[Gmail Send](../nodes/gmail-send-node.md)、[Outlook Send](../nodes/outlook-send-node.md)）、[Cron](../nodes/cron-node.md) によるスケジューリング、そしてエンドユーザー向けの [Portal](./portal.md) チャットポータルをサポートしています。
 
 [Core Concepts](../getting-started/core-concepts.md)、[Node Types](./node-types.md)、[Third-Party Integrations](./integrations.md) もご参照ください。
 
@@ -26,7 +26,7 @@ Why Heym では、エージェントのライフサイクル（構築、オー�
 
 ### [Core Concepts](../getting-started/core-concepts.md)
 
-Workflow は、エッジで接続されたノードの有向グラフです。実行は Trigger ノード（[Input](../nodes/input-node.md)、[Cron](../nodes/cron-node.md)、[Telegram Trigger](../nodes/telegram-trigger-node.md)、[Discord Trigger](../nodes/discord-trigger-node.md)、[IMAP Trigger](../nodes/imap-trigger-node.md)、[Heym Trigger](../nodes/heym-trigger-node.md)、[WebSocket Trigger](../nodes/websocket-trigger-node.md)）から処理ノードを経て [Output](../nodes/output-node.md) ノードへと流れます。各ノードは type、data（設定）、inputs/outputs を持ち、エッジがデータフローを定義します。ノードは [Expression DSL](./expression-dsl.md) 式（`$nodeLabel.field` など）を介して上流のデータを参照します。独立したノードは自動的に[並列](./parallel-execution.md)で実行されます。
+Workflow は、エッジで接続されたノードの有向グラフです。実行は Trigger ノード（[Input](../nodes/input-node.md)、[Cron](../nodes/cron-node.md)、[Telegram Trigger](../nodes/telegram-trigger-node.md)、[Discord Trigger](../nodes/discord-trigger-node.md)、[IMAP Trigger](../nodes/imap-trigger-node.md)、[Gmail Trigger](../nodes/gmail-trigger-node.md)、[Outlook Trigger](../nodes/outlook-trigger-node.md)、[Heym Trigger](../nodes/heym-trigger-node.md)、[WebSocket Trigger](../nodes/websocket-trigger-node.md)）から処理ノードを経て [Output](../nodes/output-node.md) ノードへと流れます。各ノードは type、data（設定）、inputs/outputs を持ち、エッジがデータフローを定義します。ノードは [Expression DSL](./expression-dsl.md) 式（`$nodeLabel.field` など）を介して上流のデータを参照します。独立したノードは自動的に[並列](./parallel-execution.md)で実行されます。
 
 [Triggers](./triggers.md)、[Parallel Execution](./parallel-execution.md)、[Workflow Structure](./workflow-structure.md) もご参照ください。
 
@@ -65,6 +65,14 @@ IMAP Trigger ノードは、設定可能な分間隔で受信トレイをポー�
 
 受信内容のトリアージと応答 Workflow には、[Send Email](../nodes/send-email-node.md)、[LLM](../nodes/llm-node.md)、[Slack](../nodes/slack-node.md) と組み合わせて使用できます。
 
+#### [Gmail Trigger](../nodes/gmail-trigger-node.md)
+
+Gmail Trigger ノードは、Google OAuth credential を使用して Gmail API 経由で Gmail または Google Workspace のメールボックスを監視し、新しいメールごとに Workflow を開始します。出力は IMAP Trigger と同じ `email` に、Gmail のメッセージ id、スレッド id、ラベルを加えたものです。受信トレイ、受信トレイの 1 つのタブ（Primary、Social、Promotions、Updates、Forums）、Important、Starred、Sent、受信したすべてのメール、またはラベルを監視できます。選択したエイリアス（Send mail as、プラスアドレス、Workspace のエイリアス）に送信されたメールに実行を限定することもできます。また、実行の開始後にメールを既読にする、アーカイブする、またはゴミ箱に移動することもできます。**Download attachments to Drive** は IMAP Trigger と同様に機能します。Gmail のサポートトリアージ、ラベル駆動の請求書取り込み、受信トレイゼロの自動化にご活用ください。同じアカウントから回答するには [Gmail Send](../nodes/gmail-send-node.md) を使用します。
+
+#### [Outlook Trigger](../nodes/outlook-trigger-node.md)
+
+Outlook Trigger ノードは、Microsoft OAuth credential を使用して Microsoft Graph 経由で Outlook.com または Microsoft 365 のメールボックスを監視し、新しいメールごとに Workflow を開始します。出力は IMAP Trigger と同じ `email` に、Outlook のメッセージ id、会話 id、フォルダー、カテゴリ、フラグを加えたものです。受信トレイ、Focused または Other、重要度の高いメール、Sent Items、受信したすべてのメール、または 1 つのメールフォルダーを監視できます。**Flagged email only** は、メールにフラグを付けたときに実行を開始します（古いメールも含まれます）。選択したエイリアスに送信されたメールに実行を限定することもできます。また、実行の開始後にメールを既読にする、Archive に移動する、または Deleted Items に移動することもできます。**Download attachments to Drive** は IMAP Trigger と同様に機能します。Microsoft 365 のサポートトリアージ、フォルダー駆動の請求書取り込み、フラグからタスクへのフォローアップにご活用ください。同じメールボックスから回答するには [Outlook Send](../nodes/outlook-send-node.md) を使用します。
+
 #### [Heym Trigger](../nodes/heym-trigger-node.md)
 
 Heym Trigger ノードは、Heym 自身がプラットフォームイベント（`heym.started`、`workflow.created`、`workflow.updated`、`workflow.deleted`）を発行した際に Workflow を開始します。配信はバッチ処理され、1 つの 5 秒間のディスパッチウィンドウ内で発行されたすべてのイベントが、単一の実行で `$nodeLabel.events` として到着します（常に配列です）。各イベントは一意のデータベース制約を通じて取得されるため、稼働している worker、container、マシンの数に関わらず、購読しているノードごとに正確に 1 回だけ発火します。Workflow 変更の監査証跡、デプロイの通知、インスタンスのヘルスダイジェストなどにご活用ください。
@@ -73,7 +81,9 @@ Heym Trigger ノードは、Heym 自身がプラットフォームイベント�
 
 #### [Heym](../nodes/heym-node.md)
 
-Heym ノードは、3 つの操作を通じて Heym 自身のデータを読み取ります。`listWorkflows` はオーナーがアクセス可能なすべての Workflow をノード数とタイムスタンプとともに返し、`getWorkflow` は 1 つの Workflow のノードとエッジの構造を返し、`getExecutionHistory` は実行履歴のエントリを新しい順に返します（ステータス、時間枠、件数のフィルターを任意で指定可能）。あわせてステータス別にグループ化された合計も返します。結果は、そのノードが属する Workflow のオーナーにスコープされるため、cron、ポータル、イベントによって開始された実行でも、手動実行と同じデータが返されます。`getWorkflow` は完全なノード設定を返すため、ハードコードされたキーや Token について Workflow を監査することが可能になります。Workflow のオーナーがエディターで既に開くことのできる範囲を超えるものは一切公開しません。Credential は不要です。
+Heym ノードは、3 つの操作を通じて Workflow のデータを読み取ります。`listWorkflows` は実行ユーザーがアクセス可能なすべての Workflow をノード数とタイムスタンプとともに返し、`getWorkflow` は 1 つの Workflow のノードとエッジの構造を返し、`getExecutionHistory` は実行履歴のエントリを新しい順に返します（ステータス、時間枠、件数のフィルターを任意で指定可能）。あわせてステータス別にグループ化された合計も返します。結果は、その実行が属するユーザーにスコープされます。これは、その実行の credential が解決されるのと同じユーザーです。キャンバス、API、Chat、または MCP から実行した人は自身のアクセス範囲で読み取り、Cron、ポータル、イベント、その他の Trigger による実行は Workflow オーナーのアクセス範囲で読み取ります。**Write** の共同編集者はそのような Trigger を追加できるため、オーナーがアクセスできる範囲に到達すべきでない人には **Read** を共有してください。`getWorkflow` は完全なノード設定を返すため、ハードコードされたキーや Token について Workflow を監査することが可能になります。実行ユーザーがエディターで既に開くことのできる範囲を超えるものは一切公開しません。Credential は不要です。ボード操作 `getBoard`、`getBoardColumn`、`getBoardCardId` は、ボードの権限でかんばんボードを読み取ります。**Send Chat Message**（`sendChatMessage`）は、Chat タブ、MCP `heym_chat`、A2A と同じアシスタントである Heym Chat にメッセージを送信します。使用するモデルは、実行ユーザーの Chat 既定モデルです。つまり、Workflow を実行した人、または Cron などの Trigger による実行では Workflow オーナーです。3 つのスイッチで制御します。**Don't save chat history** は一時的な会話でターンを実行し、その会話は終了後に削除されます。**Continue a conversation** は ID で指定した会話に書き込み、その会話が存在しない場合は失敗します。**Don't wait for the reply** は、ターンがバックグラウンドで完了する間、Workflow を先に進めます。返信を待ち、チャット履歴を保存する場合、ノードには 2 つの出力があります。ターンが完了したときの OUT と、アシスタントが明確化の質問をするか credential フォームを開いたときの QUESTION です。待機しない場合、または履歴を保存しない場合は、OUT のみになります。
+
+同じノードは、ボードとその列を読み取り、列のカードを一覧表示し、UUID でカードを取得できます。カードの読み取りにはボードの権限が使用されます。各カードには、[Board タブ](../tabs/board-tab.md#card-details)でその詳細を開くパスが含まれます。
 
 #### [WebSocket Trigger](../nodes/websocket-trigger-node.md)
 
@@ -106,7 +116,7 @@ RabbitMQ ノードは、RabbitMQ のキューおよび exchange との間でメ�
 
 #### [Error Handler](../nodes/error-handler-node.md)
 
-Error Handler ノードは、Workflow 内のいずれかのノードが失敗した際に自動的に実行されます。入力エッジは不要で、エンジンによってトリガーされます。出力には、エラーメッセージ、失敗したノードのラベル、ノードタイプ、タイムスタンプが含まれます。[Slack](../nodes/slack-node.md)、[Telegram](../nodes/telegram-node.md)、[Send Email](../nodes/send-email-node.md) を介した通知の送信、エラーのログ記録、カスタムエラーレスポンスの返却などに使用します。
+Error Handler ノードは、Workflow 内のいずれかのノードが失敗した際に自動的に実行されます。入力エッジは不要で、エンジンによってトリガーされます。出力は、メッセージ、失敗したノードのラベル、タイプ、id（`$errorHandler.error.message`、`.error.node_label`、`.error.node_type`、`.error.node_id`）を含む `error` と、ノードの `message` フィールドをレンダリングした `message` です（キャンバス上のノードでは `$error.message` が事前入力されます）。[Slack](../nodes/slack-node.md)、[Telegram](../nodes/telegram-node.md)、[Send Email](../nodes/send-email-node.md) を介した通知の送信、エラーのログ記録、カスタムエラーレスポンスの返却などに使用します。
 
 キャンバス上でエラーを処理する代わりに、Workflow は失敗を別の Workflow に委譲することもできます。詳細は [Error Workflow](#error-workflow) を参照してください。キャンバスにすでに Error Handler ノードが含まれている場合、Error Workflow は**呼び出されません**（ローカルのハンドラーが優先されます）。
 
@@ -162,7 +172,7 @@ RAG / Vector Store ノードは、検索拡張生成（retrieval-augmented gener
 
 #### [MCP Call Node](../nodes/mcp-call-node.md)
 
-MCP Call ノードは、LLM がどのツールを呼び出すかを決定することなく、特定の [MCP](../tabs/mcp-tab.md) ツールを直接呼び出します。設計時に実行するツールを正確に把握している場合 — ワークフロー内での決定論的で単一ステップの MCP ツール実行 — に使用します。接続（SSE、Streamable HTTP、または stdio。[Agent Node](../nodes/agent-node.md) の MCP 接続と同じフィールド）を構成し、**Fetch Tools** をクリックしてドロップダウンを populate し、ツールを選択して、ツールの input schema から自動レンダリングされる引数フィールドを入力します。各引数は静的な値、または `$userInput.body.text` のような [DSL 式](./expression-dsl.md) を受け付けます。結果は `$nodeLabel.result` として利用できます（パース可能であれば JSON オブジェクト、そうでなければ文字列）。MCP Call ノードは、キャンバスツールとして [Agent Node](../nodes/agent-node.md) に接続することはできません。
+MCP Call ノードは、LLM がどのツールを呼び出すかを決定することなく、特定の [MCP](../tabs/mcp-tab.md) ツールを直接呼び出します。設計時に実行するツールを正確に把握している場合 — ワークフロー内での決定論的で単一ステップの MCP ツール実行 — に使用します。接続（SSE、Streamable HTTP、または stdio。[Agent Node](../nodes/agent-node.md) の MCP 接続と同じフィールド）を構成し、**Fetch Tools** をクリックしてドロップダウンを populate し、ツールを選択して、ツールの input schema から自動レンダリングされる引数フィールドを入力します。SSE および Streamable HTTP では、サーバーが対話的なサインインを要求する場合、**Fetch Tools** の横に **OAuth Login** も表示されます。ログインは credential として保存され、他の credential と同様に共有できます。各引数は静的な値、または `$userInput.body.text` のような [DSL 式](./expression-dsl.md) を受け付けます。結果は `$nodeLabel.result` として利用できます（パース可能であれば JSON オブジェクト、そうでなければ文字列）。MCP Call ノードは、キャンバスツールとして [Agent Node](../nodes/agent-node.md) に接続することはできません。
 
 [Agent Node](../nodes/agent-node.md)、[MCP](../tabs/mcp-tab.md)、[Expression DSL](./expression-dsl.md) も参照してください。
 
@@ -170,13 +180,13 @@ MCP Call ノードは、LLM がどのツールを呼び出すかを決定する�
 
 #### [Condition](../nodes/condition-node.md)
 
-Condition ノードは、if/else 式に基づいてワークフローを分岐させます。2 つの出力ハンドルを持ちます。1 つは条件が truthy の場合、もう 1 つは falsy の場合です。条件式には [Expression DSL](./expression-dsl.md) の比較演算子と論理演算子を使用します。ノードは入力を選択されたブランチへパススルーします。
+Condition ノードは、if/else 式に基づいてワークフローを分岐させます。2 つの出力ハンドルを持ちます。1 つは条件が truthy の場合、もう 1 つは falsy の場合です。条件式には [Expression DSL](./expression-dsl.md) の比較演算子と論理演算子を使用します。ノードは自身の `branch` のみを出力します。以前のノードのフィールドは、それぞれのラベルで参照してください。
 
 [Switch](../nodes/switch-node.md)、[Throw Error](../nodes/throw-error-node.md)、[Expression DSL](./expression-dsl.md) も参照してください。
 
 #### [Switch](../nodes/switch-node.md)
 
-Switch ノードは、値を case と照合することによって、実行を異なるパスへルーティングします。評価する式と case 値のリストを構成します。各 case は source handle を取得し、一致しない値には default handle が使用されます。入力は一致したブランチへパススルーされます。
+Switch ノードは、値を case と照合することによって、実行を異なるパスへルーティングします。評価する式と case 値のリストを構成します。各 case は source handle を取得し、一致しない値には default handle が使用されます。ノードは自身の `branch` と、式が評価した値である `value` を出力します（`default` の場合はどの case にも一致しなかったことを意味します）。以前のノードのフィールドは、それぞれのラベルで参照してください。
 
 二値分岐には [Condition](../nodes/condition-node.md) を、ルーティングされたパスを再結合するには [Merge](../nodes/merge-node.md) を使用します。マッチングルールは [Expression DSL](./expression-dsl.md) で説明されています。
 
@@ -256,6 +266,14 @@ Discord ノードは、Incoming Webhook を介して Discord チャンネルに�
 
 Send Email ノードは、SMTP を介してメールを送信します。SMTP の[credential](./credentials.md)と、宛先、件名、本文のための [Expression DSL](./expression-dsl.md) 式を設定します。通知、アラート、トランザクションメールに使用できます。出力には status、to、subject が含まれます。
 
+#### [Gmail Send](../nodes/gmail-send-node.md)
+
+Gmail Send ノードは、Gmail または Google Workspace のアカウントから、Gmail API 経由でメールを送信します。Gmail Trigger と同じ `gmail` credential を使用し、アプリパスワードは不要です。Send Email のすべてのフィールド（To、Cc、Bcc、Subject、プレーンテキストの代替を含む HTML またはテキストの Body、Drive の添付ファイル）に加えて、アカウントの「Send mail as」アドレスから 1 つを選ぶ任意の **From** があります。アカウントが送信できないアドレスを指定した場合、置き換えられるのではなく、ノードが失敗します。送信されたメールはアカウントの Sent mail に保存され、出力には送信元アドレスと Gmail のメッセージ id、スレッド id が追加されます。
+
+#### [Outlook Send](../nodes/outlook-send-node.md)
+
+Outlook Send ノードは、Outlook.com または Microsoft 365 のメールボックスから、Microsoft Graph 経由でメールを送信し、Outlook Trigger と同じ `outlook` credential を使用します。Send Email のすべてのフィールドに加えて、アカウントが送信者として使用できるエイリアスまたは共有メールボックスを指定する任意の **From** があります。3 MB 以上の添付ファイルは分割してアップロードされ、送信されたメールは Sent Items に保存されます。送信には `Mail.Send` 権限が必要です。このノードより前に接続された Outlook credential は一度再接続する必要があり、ノードはそのことを credential の下に表示します。
+
 [IMAP Trigger](../nodes/imap-trigger-node.md) は、受信メールを処理することで Send Email を補完します。これらを組み合わせることで、Workflow は共有受信トレイに届いたメールを読み取り、AI ノードで要約または分類し、フォローアップやエスカレーションのメッセージを送信できます。[Telegram Trigger](../nodes/telegram-trigger-node.md) と [Telegram ノード](../nodes/telegram-node.md) は、ボット駆動のチャット Workflow に対して同じ受信・送信パターンを提供します。
 
 双方向の通知フローには、[LLM](../nodes/llm-node.md)、[Agent Node](../nodes/agent-node.md)、[Third-Party Integrations](./integrations.md) とも相性が良いです。
@@ -271,6 +289,12 @@ Redis ノードは、set、get、hasKey、deleteKey といった Redis 操作を
 Grist ノードは、Grist スプレッドシート内のデータを読み取り、書き込み、管理します。操作には getRecord、getRecords、createRecord、updateRecord、deleteRecord、listTables、listColumns が含まれます。ドキュメント ID、テーブル ID を指定し、create/update の場合はカラム ID を使用してレコードデータを指定します。CRUD、バッチ更新、スプレッドシートの自動化に使用できます。
 
 [Google Sheets](../nodes/google-sheets-node.md)、[DataTable](../nodes/datatable-node.md)、[Third-Party Integrations](./integrations.md) も参照してください。
+
+#### [Outlook Calendar](../nodes/outlook-calendar-node.md)
+
+[Outlook Calendar ノード](../nodes/outlook-calendar-node.md)は、Outlook.com および Microsoft 365 の仕事用または学校用カレンダーに対して、Microsoft Graph 経由で同じことを行います。空き時間を読み取り、Microsoft Teams リンク付きのイベントを作成、更新、削除します。Microsoft ログインで **Outlook Calendar (OAuth2)** credential を接続してください。これは Outlook Mail とは別の credential で、同じ Entra アプリを使用できます。カレンダーフィールドには `primary`、自分のカレンダー名のいずれか、またはカレンダー ID を指定します。読み取りの場合は、他の人のメールアドレスも指定でき、Outlook のスケジューリングアシスタントと同様にその人の空き時間を読み取ります。Busy、Tentative、Away のイベントは時間をブロックし、Free と Working elsewhere はブロックしません。読み取りは、現在から翌月の 1 日まで、最大 60 日間が既定です。タイトル、説明、時刻、タイムゾーン、場所、参加者のメールアドレスは、式と Agent の自動入力を受け付けます。招待、更新、キャンセルは Outlook からメールで送信されます。
+
+**Add Teams meeting**（`ocTeamsMeeting`）は作成時に既定でオンで、アカウントが許可している場合は Teams リンクを追加します。個人用アカウントでは、イベントは `teams_status: "unavailable"` 付きで作成されます。**Include Busy Event Details**（`ocIncludeBusyDetails`）は既定でオフで、`title` と `attendees` を `busy_slots` に追加します。
 
 #### [Google Sheets](../nodes/google-sheets-node.md)
 
@@ -426,7 +450,7 @@ Throw Error ノードは、Workflow の実行を即座に停止し、カスタ�
 ## Reference
 ### [ノードタイプ](./node-types.md)
 
-Heym は多様なノードタイプを提供しています。[Input](../nodes/input-node.md)、[Cron](../nodes/cron-node.md)、[Telegram Trigger](../nodes/telegram-trigger-node.md)、[Discord Trigger](../nodes/discord-trigger-node.md)、[IMAP Trigger](../nodes/imap-trigger-node.md)、[Slack Trigger](../nodes/slack-trigger-node.md)、[Heym Trigger](../nodes/heym-trigger-node.md)、[RabbitMQ](../nodes/rabbitmq-node.md)、[Error Handler](../nodes/error-handler-node.md) などの Trigger。[LLM](../nodes/llm-node.md)、[Decision](../nodes/decision-node.md)、[Agent Node](../nodes/agent-node.md)、[Codex](../nodes/codex-node.md)、[OpenCode Go](../nodes/opencode-go-node.md)、[Qdrant RAG](../nodes/rag-node.md)、[MCP Call](../nodes/mcp-call-node.md) などの AI ノード。[Condition](../nodes/condition-node.md)、[Switch](../nodes/switch-node.md)、[Merge](../nodes/merge-node.md)、[Loop](../nodes/loop-node.md) などのロジックノード。[Set](../nodes/set-node.md)、[Converter](../nodes/converter-node.md)、[Code](../nodes/code-node.md)、[Variable](../nodes/variable-node.md)、[Execute](../nodes/execute-node.md)、[Heym](../nodes/heym-node.md) などのデータノード。[HTTP](../nodes/http-node.md)、[GitHub](../nodes/github-node.md)、[Jira](../nodes/jira-node.md)、[Linear](../nodes/linear-node.md)、[Notion](../nodes/notion-node.md)、[Sentry](../nodes/sentry-node.md)、[Telegram](../nodes/telegram-node.md)、[Slack](../nodes/slack-node.md)、[Discord](../nodes/discord-node.md)、[Send Email](../nodes/send-email-node.md)、[Redis](../nodes/redis-node.md)、[Grist](../nodes/grist-node.md)、[Google Sheets](../nodes/google-sheets-node.md)、[Google Drive](../nodes/google-drive-node.md)、[BigQuery](../nodes/bigquery-node.md)、[Supabase](../nodes/supabase-node.md)、[ClickHouse](../nodes/clickhouse-node.md)、[DataTable](../nodes/datatable-node.md)、[Drive](../nodes/drive-node.md) などのインテグレーション。[Crawler](../nodes/crawler-node.md)、[Playwright](../nodes/playwright-node.md) などの自動化ノード。そして [Wait](../nodes/wait-node.md)、[Output](../nodes/output-node.md)、[JSON output mapper](../nodes/json-output-mapper-node.md)、[HTML output mapper](../nodes/html-output-mapper-node.md)、[Console Log](../nodes/console-log-node.md)、[Throw Error](../nodes/throw-error-node.md)、[Disable Node](../nodes/disable-node.md)、[Enable Node](../nodes/enable-node.md)、[Sticky Note](../nodes/sticky-note-node.md) などのユーティリティです。ノードの設定には `$input.text` や `$nodeLabel.field` のような式を使用します。
+Heym は多様なノードタイプを提供しています。[Input](../nodes/input-node.md)、[Cron](../nodes/cron-node.md)、[Telegram Trigger](../nodes/telegram-trigger-node.md)、[Discord Trigger](../nodes/discord-trigger-node.md)、[IMAP Trigger](../nodes/imap-trigger-node.md)、[Gmail Trigger](../nodes/gmail-trigger-node.md)、[Outlook Trigger](../nodes/outlook-trigger-node.md)、[Slack Trigger](../nodes/slack-trigger-node.md)、[Heym Trigger](../nodes/heym-trigger-node.md)、[RabbitMQ](../nodes/rabbitmq-node.md)、[Error Handler](../nodes/error-handler-node.md) などの Trigger。[LLM](../nodes/llm-node.md)、[Decision](../nodes/decision-node.md)、[Agent Node](../nodes/agent-node.md)、[Codex](../nodes/codex-node.md)、[OpenCode Go](../nodes/opencode-go-node.md)、[Qdrant RAG](../nodes/rag-node.md)、[MCP Call](../nodes/mcp-call-node.md) などの AI ノード。[Condition](../nodes/condition-node.md)、[Switch](../nodes/switch-node.md)、[Merge](../nodes/merge-node.md)、[Loop](../nodes/loop-node.md) などのロジックノード。[Set](../nodes/set-node.md)、[Converter](../nodes/converter-node.md)、[Code](../nodes/code-node.md)、[Variable](../nodes/variable-node.md)、[Execute](../nodes/execute-node.md)、[Heym](../nodes/heym-node.md) などのデータノード。[HTTP](../nodes/http-node.md)、[GitHub](../nodes/github-node.md)、[Jira](../nodes/jira-node.md)、[Linear](../nodes/linear-node.md)、[Notion](../nodes/notion-node.md)、[Sentry](../nodes/sentry-node.md)、[Telegram](../nodes/telegram-node.md)、[Slack](../nodes/slack-node.md)、[Discord](../nodes/discord-node.md)、[Send Email](../nodes/send-email-node.md)、[Gmail Send](../nodes/gmail-send-node.md)、[Outlook Send](../nodes/outlook-send-node.md)、[Redis](../nodes/redis-node.md)、[Grist](../nodes/grist-node.md)、[Google Sheets](../nodes/google-sheets-node.md)、[Google Drive](../nodes/google-drive-node.md)、[Outlook Calendar](../nodes/outlook-calendar-node.md)、[BigQuery](../nodes/bigquery-node.md)、[Supabase](../nodes/supabase-node.md)、[ClickHouse](../nodes/clickhouse-node.md)、[DataTable](../nodes/datatable-node.md)、[Drive](../nodes/drive-node.md) などのインテグレーション。[Crawler](../nodes/crawler-node.md)、[Playwright](../nodes/playwright-node.md) などの自動化ノード。そして [Wait](../nodes/wait-node.md)、[Output](../nodes/output-node.md)、[JSON output mapper](../nodes/json-output-mapper-node.md)、[HTML output mapper](../nodes/html-output-mapper-node.md)、[Console Log](../nodes/console-log-node.md)、[Throw Error](../nodes/throw-error-node.md)、[Disable Node](../nodes/disable-node.md)、[Enable Node](../nodes/enable-node.md)、[Sticky Note](../nodes/sticky-note-node.md) などのユーティリティです。ノードの設定には `$input.text` や `$nodeLabel.field` のような式を使用します。
 
 [Triggers](./triggers.md)、[Third-Party Integrations](./integrations.md)、[Parallel Execution](./parallel-execution.md) もあわせてご参照ください。
 
@@ -481,6 +505,8 @@ AI アシスタントは、Debug パネルから開くチャットパネルで�
 キャンバス上の任意のノードの上にある **AI** をクリックすると、そのノードのみを変更または修正できます。パネルには変更中のノードが表示され（実行後の最新の結果を含む）、**Change this node as ...**、**Fix error in this node ...**、**Other** が提供されます。そのノードのみが更新され、ワークフローの残りの部分とレイアウトはそのまま残ります。[AI Assistant › 単一ノードの変更](./ai-assistant.md#changing-one-node) を参照してください。
 
 Workflow がレコードを保存する場合、アシスタントは使用する[データテーブル](../tabs/datatable-tab.md)を尋ねるか、Workflow が必要とするカラムを持つテーブルを作成します。[AI アシスタント › データテーブル](./ChatおよびMCP `heym_chat`は、所有者または書き込みアクセス権を使用して列と行を直接編集することもでき、列の削除やすべての行の消去の前に確認を求めます。 ChatおよびMCP `heym_chat`は、所有者または書き込みアクセス権を使用して列と行を直接編集することもでき、列の削除やすべての行の消去の前に確認を求めます。 ai-assistant.md#data-tables)をご参照ください。
+
+Chat および MCP `heym_chat` は、[vector store](../tabs/vectorstores-tab.md)からも質問に回答します。ストアの名前または説明が質問に合致する場合、Workflow を実行する前にそのストアを検索し、回答の出典となったドキュメントを示します。詳細は [Vectorstores › Chat と MCP から](../tabs/vectorstores-tab.md#from-chat-and-mcp)をご参照ください。
 
 現在の Workflow に [Agent ノード](../nodes/agent-node.md)のスキルが含まれている場合、アシスタントは各スキルの `SKILL.md` のみを Workflow コンテキストに送信します。添付された `.py` ファイルとバイナリのスキルアセットは、リクエスト前に除外されるため、大きなスキルバンドルがモデルのコンテキストウィンドウをオーバーフローさせることはありません。
 
@@ -542,7 +568,7 @@ Heym は、ノード間に相互依存関係がない場合、それらを並列
 
 ### [Agent Persistent Memory](./agent-persistent-memory.md)
 
-オプションの [Agent ノード](../nodes/agent-node.md)ごとのナレッジグラフで、Postgres に保存されます。エンティティ、型、プロパティ、および有向リレーションシップで構成されます。`persistentMemoryEnabled` が true の場合、実行ごとにグラフがシステム Prompt に要約されます。正常に完了した後、[LLM](../nodes/llm-node.md) がバックグラウンドで構造化された更新を抽出します。REST CRUD は `/api/workflows/{workflow_id}/nodes/{canvas_node_id}/agent-memory/...` 以下に配置されています。エディターはノード上のピンク色の脳のコントロールから開きます。
+オプションの [Agent ノード](../nodes/agent-node.md)ごとのナレッジグラフで、Postgres に保存されます。エンティティ、型、プロパティ、および有向リレーションシップで構成されます。`persistentMemoryEnabled` が true の場合、実行ごとにグラフがシステム Prompt に要約されます。正常に完了した後、[LLM](../nodes/llm-node.md) がバックグラウンドで構造化された更新を抽出します。REST CRUD は `/api/workflows/{workflow_id}/nodes/{canvas_node_id}/agent-memory/...` 以下に配置されています。エディターはノード上のピンク色の脳のコントロールから開きます。[Chat](../tabs/chat-tab.md) および MCP `heym_chat` ツールは、リクエストに応じてエージェントのグラフにナレッジを挿入でき、オフになっている場合は `persistentMemoryEnabled` をオンにします。リクエストにテキストが含まれていない場合、クライアントが対応していれば自由記述の MCP フォーム elicitation を通じて、そうでなければチャットの質問として、ユーザーにテキストを求めます。
 
 [Agent ノード](../nodes/agent-node.md)、[Agent Architecture](./agent-architecture.md)、および [Traces](../tabs/traces-tab.md) も参照してください。
 
@@ -571,15 +597,19 @@ cURL ダイアログでは、[webhook](./webhooks.md) 実行を Server-Sent Even
 [Webhooks](./webhooks.md)、[Execution History](./execution-history.md)、および [LLM](../nodes/llm-node.md) も参照してください。
 ### [Triggers](./triggers.md)
 
-Workflow は、Trigger ノード（[Input](../nodes/input-node.md)、[Cron](../nodes/cron-node.md)、[Telegram Trigger](../nodes/telegram-trigger-node.md)、[Discord Trigger](../nodes/discord-trigger-node.md)、[IMAP Trigger](../nodes/imap-trigger-node.md)、[Heym Trigger](../nodes/heym-trigger-node.md)、[RabbitMQ](../nodes/rabbitmq-node.md) の受信）またはエントリーポイント（[Webhook/API](./webhooks.md)、[MCP](../tabs/mcp-tab.md)、[Portal](./portal.md)、Cron スケジューラー、Telegram webhook、Discord interaction webhook、IMAP trigger manager、RabbitMQ consumer、Editor 実行）によって開始されます。各 Trigger は独自の Endpoint またはバックグラウンドプロセスを持ちます。[Cron](../nodes/cron-node.md) は 60 秒ごとに実行され、[Telegram Trigger](../nodes/telegram-trigger-node.md) ノードは bot webhook を受信し、[Discord Trigger](../nodes/discord-trigger-node.md) ノードは署名済みの interaction webhook を受信し、[IMAP Trigger](../nodes/imap-trigger-node.md) ノードは設定されたポーリング間隔で実行されます。[Input](../nodes/input-node.md) ノードは webhook リクエストから body、headers、query を受信します。
+Workflow は、Trigger ノード（[Input](../nodes/input-node.md)、[Cron](../nodes/cron-node.md)、[Telegram Trigger](../nodes/telegram-trigger-node.md)、[Discord Trigger](../nodes/discord-trigger-node.md)、[IMAP Trigger](../nodes/imap-trigger-node.md)、[Gmail Trigger](../nodes/gmail-trigger-node.md)、[Outlook Trigger](../nodes/outlook-trigger-node.md)、[Heym Trigger](../nodes/heym-trigger-node.md)、[RabbitMQ](../nodes/rabbitmq-node.md) の受信）またはエントリーポイント（[Webhook/API](./webhooks.md)、[MCP](../tabs/mcp-tab.md)、[Portal](./portal.md)、Cron スケジューラー、Telegram webhook、Discord interaction webhook、IMAP trigger manager、Gmail trigger manager、Outlook trigger manager、RabbitMQ consumer、Editor 実行）によって開始されます。各 Trigger は独自の Endpoint またはバックグラウンドプロセスを持ちます。[Cron](../nodes/cron-node.md) は 60 秒ごとに実行され、[Telegram Trigger](../nodes/telegram-trigger-node.md) ノードは bot webhook を受信し、[Discord Trigger](../nodes/discord-trigger-node.md) ノードは署名済みの interaction webhook を受信し、[IMAP Trigger](../nodes/imap-trigger-node.md)、[Gmail Trigger](../nodes/gmail-trigger-node.md) および [Outlook Trigger](../nodes/outlook-trigger-node.md) ノードは設定されたポーリング間隔で実行されます。[Input](../nodes/input-node.md) ノードは webhook リクエストから body、headers、query を受信します。
 
 [Node Types](./node-types.md)、[Webhooks](./webhooks.md)、[Parallel Execution](./parallel-execution.md) も参照してください。
 
 ### [Execution History](./execution-history.md)
 
-Execution history は Workflow の実行を記録します。入力、出力、ノードの結果、ステータス、Trigger のソースが含まれます。Editor ツールバー、Docs ビュー、Dashboard ヘッダー、または [Evals](../tabs/evals-tab.md) ビューからアクセスできます。Workflow ごとの履歴には開いている Workflow の実行が表示され、全履歴ビューには Workflow とチャット全体の実行が表示されます。現在実行中の Execution は、両方のダイアログの上部に **Open live** および **Cancel** アクションとともに表示されます。Open live は [SSE](./sse-streaming.md) を介して Editor を既存の Execution に接続し、完了したノードを復元し、現在および保留中のノードをパルス表示し、別の実行を開始することなく Debug ログを追記します。Bring to Canvas は完了した実行の入力とノード出力を読み込み、再実行やデバッグに使用できるようにします。ディープリンク `/workflows/{workflowId}/{executionId}` は、ライブ実行と完了した実行の両方をサポートします。[Human-in-the-Loop](./human-in-the-loop.md) で一時停止された実行は、公開レビュー URL とエージェントの `review` ブランチから実行された通知ノードを含め、`pending` として即座に保存されます。実行中にサーバーが再起動した場合、中断された実行は自動的に復旧されます。同じ入力で最初から再実行され、完了として表示されます（**Recovered** とマークされます）。これは Workflow ごとの **Auto-recover runs** トグルで制御され、代わりに `skipped` として記録することもできます。
+Execution history は Workflow の実行を記録します。入力、出力、ノードの結果、ステータス、Trigger のソースが含まれます。Editor ツールバー、Docs ビュー、Dashboard ヘッダー、または [Evals](../tabs/evals-tab.md) ビューからアクセスできます。Workflow ごとの履歴には開いている Workflow の実行が表示され、全履歴ビューには Workflow とチャット全体の実行が表示されます。現在実行中の Execution は、両方のダイアログの上部に **Open live** および **Cancel** アクションとともに表示されます。Open live は [SSE](./sse-streaming.md) を介して Editor を既存の Execution に接続し、完了したノードを復元し、現在および保留中のノードをパルス表示し、別の実行を開始することなく Debug ログを追記します。Bring to Canvas は完了した実行の入力とノード出力を読み込み、再実行やデバッグに使用できるようにします。ディープリンク `/workflows/{workflowId}/{executionId}` は、ライブ実行と完了した実行の両方をサポートします。[Human-in-the-Loop](./human-in-the-loop.md) で一時停止された実行は、公開レビュー URL とエージェントの `review` ブランチから実行された通知ノードを含め、`pending` として即座に保存されます。実行中にサーバーが再起動した場合、中断された実行は自動的に復旧されます。同じ入力で最初から再実行され、完了として表示されます（**Recovered** とマークされます）。これは Workflow ごとの **Auto-recover runs** トグルで制御され、代わりに `skipped` として記録することもできます。サインインしたユーザーが開始した実行には、そのユーザーのアバターと名前が表示され、Workflow のオーナーはどちらのダイアログからでも単一の実行を削除できます。どちらも[監査ログ](./audit.md)に記録されます。
 
 [SSE Streaming](./sse-streaming.md)、[Human-in-the-Loop](./human-in-the-loop.md)、[Traces](../tabs/traces-tab.md) も参照してください。
+
+### [実行履歴の暗号化](./run-history-encryption.md)
+
+実行を既定で誰にも（Workflow オーナーやインスタンス管理者にも）表示してはならない本番 Workflow では、オーナーは Workflow レベルの **Properties** パネルで **Encrypt run history** をオンにできます。その時点から、Workflow のすべての実行（エディターのテスト実行とサブ Workflow の実行を含む）は、入力、出力、ノードの結果を、API が決して返さないオーナーごとのキーで AES-256-GCM により暗号化して保存します。両方の履歴ダイアログは、そのような実行をロックアイコン付きで、データなしで表示します。少なくとも読み取りアクセス権を持つ人は誰でも **Unlock** をクリックして確認し、そのリクエストのためにサーバー上で復号された実行を表示できます。そのような Workflow の実行中 Run をキャンバスで監視する場合も、最初に同じ確認を求められます。すべての Unlock と設定の変更は[監査ログ](./audit.md)に記録されます。Chat および MCP の実行履歴ツール、[Heym ノード](../nodes/heym-node.md)、Evals のサンプル入力は、暗号化された実行を除外し、スキップした件数を報告します。一方、カウント、実行時間、Analytics、アラートには引き続き含まれます。キューに登録された実行の残存キュー行も封緘され、そのステータス URL は、キューの応答が返した実行 Token がある場合にのみ出力を返します。設定をオフにすると、新しい実行にのみ影響します。[Workflow Analysis](./workflow-analysis.md) レポートは、個人データを処理する Workflow や共有されている Workflow にこれを推奨しており、[Heym Work](./heym-work.md) は同じ監査済みステップを通じて実行を解除します。
 
 ### Execution Highlights
 
@@ -602,7 +632,7 @@ Workflow は、失敗時に実行する別の Workflow を指定できます。W
 
 ### 同時実行制限
 
-各ワークフローは、ワークフローレベルの **Properties** パネルにある **同時実行制限** で同時に実行される本番実行数を制限できます。オーナーおよび編集アクセス権を持つ共同編集者が変更でき、デフォルトでは無効になっています。制限に達すると、[webhook](./webhooks.md#concurrency-limit-and-queued-runs) および [ストリーミング](./sse-streaming.md) endpoint、[Portal](./portal.md)、[Quick Drawer](./quick-drawer.md)、[MCP](../tabs/mcp-tab.md)、および各 [trigger](./triggers.md) からの新しい実行は、[クラスタ](./cluster.md) のすべてのインスタンスにわたってカウントされる先入れ先出し (FIFO) キューで待機します。エディタのテスト実行、サブワークフロー呼び出し、[Evals](../tabs/evals-tab.md)、およびレビューの再開はキューに入れられず、[Board](../tabs/board-tab.md) カードの実行、ファイルアップロードの実行、AI アシスタントの run-workflow ツールによって開始された実行、およびアラート通知ワークフローはスロットを待たずに開始されます。待機する必要がある webhook 呼び出しは、`execution_id`、同じ認証情報で応答するステータス URL、順位、キューのサイズ、および実行中のカウントとともに直ちに `202 Accepted` を受け取ります。MCP クライアントも同様に受け取り、`heym_execution_status` ツールをポーリングします。オプションの **最大キューサイズ** は超過した呼び出しを `429` で拒否し、オプションの **最大待機時間** は待機時間が長すぎた実行を `expired` として記録します。待機中の実行は [実行履歴](./execution-history.md) に **キュー内 n/m** として表示され、そこでキャンセルできます。
+各ワークフローは、ワークフローレベルの **Properties** パネルにある **同時実行制限** で同時に実行される本番実行数を制限できます。Workflow のオーナーのみが変更でき、デフォルトでは無効になっています。制限に達すると、[webhook](./webhooks.md#concurrency-limit-and-queued-runs) および [ストリーミング](./sse-streaming.md) endpoint、[Portal](./portal.md)、[Quick Drawer](./quick-drawer.md)、[MCP](../tabs/mcp-tab.md)、および各 [trigger](./triggers.md) からの新しい実行は、[クラスタ](./cluster.md) のすべてのインスタンスにわたってカウントされる先入れ先出し (FIFO) キューで待機します。エディタのテスト実行、サブワークフロー呼び出し、[Evals](../tabs/evals-tab.md)、およびレビューの再開はキューに入れられず、[Board](../tabs/board-tab.md) カードの実行、ファイルアップロードの実行、AI アシスタントの run-workflow ツールによって開始された実行、およびアラート通知ワークフローはスロットを待たずに開始されます。待機する必要がある webhook 呼び出しは、`execution_id`、同じ認証情報で応答するステータス URL、順位、キューのサイズ、および実行中のカウントとともに直ちに `202 Accepted` を受け取ります。MCP クライアントも同様に受け取り、`heym_execution_status` ツールをポーリングします。オプションの **最大キューサイズ** は超過した呼び出しを `429` で拒否し、オプションの **最大待機時間** は待機時間が長すぎた実行を `expired` として記録します。待機中の実行は [実行履歴](./execution-history.md) に **キュー内 n/m** として表示され、そこでキャンセルできます。
 
 ### Time Saved
 
@@ -691,7 +721,7 @@ Enterprise は、Heym を本番環境で運用するチーム向けの商用ラ�
 
 ### [Heym Work](./heym-work.md)
 
-Heym Work は、Heym の上に構築されたビジネスチーム向けの第 2 のインターフェースです。担当者が業務内容を説明していくつかの質問に答えると、テスト済みの Workflow が作成され、ページ、承認、およびすべての実行に名前が付いたアクティビティリストから作業を進められます。インスタンス管理者は **設定 → Heym Work** でアドレスと統合キーを使って接続します（Heym チームからの独自ライセンスが必要です）。
+Heym Work は、Heym の上に構築されたビジネスチーム向けの第 2 のインターフェースです。担当者が業務内容を説明していくつかの質問に答えると、テスト済みの Workflow が作成され、ページ、承認、およびすべての実行に名前が付いたアクティビティリストから作業を進められます。インスタンス管理者は **設定 → Heym Work** でアドレスと統合キーを使って接続します（Heym チームからの独自ライセンスが必要です）。接続すると、Heym の Chat、MCP 経由の `heym_chat`、および A2A エージェントは、サインインしている人として Heym Work から回答します。その世界、フロー、スキル、Discover 検索、ドキュメントが対象です（[Chat と MCP](./heym-work.md#chat-and-mcp) を参照）。
 
 [Enterprise](./enterprise.md)、[Single Sign-On](./sso.md)、[Human-in-the-Loop](./human-in-the-loop.md) もあわせてご参照ください。
 
@@ -710,7 +740,7 @@ Workflows タブはダッシュボードのデフォルトビューです。2 �
 
 ### [Board](../tabs/board-tab.md)
 
-カードが永続的なジョブとなるエージェント型カンバンボードです。各カラムを順序付けられた Workflow チェーンで構成し、カードをカラムに移動すると、そのカードの完全なコンテキスト（コンテンツ、コメント、履歴、以前の出力）でチェーンが実行されます。結果はカードに書き戻されます — 成功時は緑、失敗時は赤、実行中は琥珀色です。フォローアップのラウンドでは、それまでに蓄積されたすべてを伴って現在のカラムのチェーンが再実行され、これが反復的な計画立案を支えます。実行は `board` Trigger ソースとともに [Execution History](./execution-history.md) に記録されます。カードの実行がアクティブな間、**Open live** はその正確な実行を、増分 Debug ログを伴うアニメーションキャンバス上で開きます。
+カードが永続的なジョブとなるエージェント型カンバンボードです。各カラムを順序付けられた Workflow チェーンで構成し、カードをカラムに移動すると、そのカードの完全なコンテキスト（コンテンツ、コメント、履歴、以前の出力）でチェーンが実行されます。結果はカードに書き戻されます — 成功時は緑、失敗時は赤、実行中は琥珀色です。フォローアップのラウンドでは、それまでに蓄積されたすべてを伴って現在のカラムのチェーンが再実行され、これが反復的な計画立案を支えます。実行は `board` Trigger ソースとともに [Execution History](./execution-history.md) に記録されます。チェーンは、カードを移動した、実行した、または回答したユーザーとして、そのユーザーの credential とグローバル変数で実行され、そのユーザーと共有されている Workflow のみを実行します。カードの実行がアクティブな間、**Open live** はその正確な実行を、増分 Debug ログを伴うアニメーションキャンバス上で開きます。
 
 [Workflows](../tabs/workflows-tab.md)、[Execution History](./execution-history.md)、[Human-in-the-Loop](./human-in-the-loop.md) もあわせてご参照ください。
 
@@ -760,7 +790,7 @@ Credentials タブは、ノードで使用される API キーとシークレッ
 
 ### [Vectorstores](../tabs/vectorstores-tab.md)
 
-Vectorstores タブは、[RAG](../nodes/rag-node.md) ノードで使用される vector store を管理します。名前と vector store の [credential](./credentials.md) を指定してストアを作成します — *RAG: Qdrant + OpenAI*（外部 Qdrant）または *RAG: Psql + OpenAI*（pgvector を介した Heym 自身の Postgres）で、これによりストアのバックエンドが固定されます — 任意でコレクション名を設定し、その後ドキュメント（PDF、TXT など）をアップロードします。コンテンツの管理（ソースの表示、削除）、ストア詳細の編集、およびユーザーとのストアの共有が可能です。[RAG](../nodes/rag-node.md) ノードでは、Database を選択し、vector store を選び、insert、upsert、delete、または search 操作を実行します。
+Vectorstores タブは、[RAG](../nodes/rag-node.md) ノードで使用される vector store を管理します。名前と vector store の [credential](./credentials.md) — *RAG: Qdrant + OpenAI*（外部 Qdrant）または *RAG: Psql + OpenAI*（pgvector を介した Heym 自身の Postgres）で、これによりストアのバックエンドが固定されます — を指定してストアを作成し、任意でコレクション名を設定した後、ドキュメントをアップロードします（PDF、Word（DOCX）、Excel（XLSX、1 行につき 1 チャンク）、Markdown、テキスト、CSV、JSON、OCR で読み取られる画像、mp3/wav/ogg/opus/flac 音声（インスタンス上で文字起こしされる WhatsApp の音声メモを含む）、およびその他の UTF-8 テキストファイル。音声とスキャンされた PDF はバックグラウンドで読み取られます）。コンテンツの管理（ソースの表示、削除）、ストア詳細の編集、およびストアをユーザーやチームと **Read**（検索および Workflow での使用）または **Write**（ドキュメントの追加と削除も可能）として共有できます。[RAG](../nodes/rag-node.md) ノードでは、Database を選択し、vector store を選び、insert、upsert、delete、または search 操作を実行します。[Chat](../tabs/chat-tab.md) および MCP `heym_chat` は、これらのストアをナレッジベースとして扱います。ストアの名前または説明が質問に合致する場合、Workflow を実行する前にそのストアを検索し、一致したチャンクからそのソースドキュメントとともに回答し、あなたのストアと各ストア内のドキュメントを一覧表示できます。詳細は [Vectorstores › Chat と MCP から](../tabs/vectorstores-tab.md#from-chat-and-mcp)をご参照ください。
 
 [Qdrant RAG](../nodes/rag-node.md)、[Credentials](./credentials.md)、[Teams](./teams.md)も参照してください。
 
@@ -774,7 +804,7 @@ MCP タブでは、Model Context Protocol 統合を設定します。Heym は次
 
 **名前付きサーバー** – 複数の分離された MCP Endpoint を作成でき、それぞれが独自の UUID ベースの URL（`/api/mcp/servers/{uuid}/sse`）と独立した API key を持ちます。特定の Workflow を各サーバーに割り当てることで、異なる AI クライアントやチームが必要なツールだけを参照できるようになります。各名前付きサーバーは同じ認証方式（API key、Claude OAuth）をサポートし、独自の Copy JSON および Add to Cursor ショートカットを備えています。どちらの Endpoint も SSE transport（GET）と Streamable HTTP transport（POST）をサポートします。名前付きサーバー内で Workflow を切り替えると、その Workflow は割り当てリストの先頭に移動するため、変更された行が表示されたままになります。
 
-**Heym chat tool** – どちらのモードでも、[Chat](../tabs/chat-tab.md) エンジンを単一の `heym_chat` ツールとして公開できます。サーフェスごとに切り替え可能で、独自の LLM credential とモデル（[Settings](./user-settings.md) で設定した優先モデルから事前入力されます）を使用します。MCP クライアントが自然言語の `message` を 1 つ送信すると、あとはエンジンが処理します。ビルドモードでの Workflow の構築（保存、最大 5 回のテスト実行、修正、検証）、Workflow の実行、analytics、executions、live run status、schedules、boards と cards、teams、global variables、documentation search、human-in-the-loop の意思決定などが含まれます。後から Chat に追加された機能も、追加登録なしで同じツールを通じて利用できます。各呼び出しは Chat タブの履歴にプラグマーク付きの会話として保存され、クライアントがスレッドを継続するために返送できる `conversation_id` を返します。
+**Heym chat tool** – どちらのモードでも、[Chat](../tabs/chat-tab.md) エンジンを単一の `heym_chat` ツールとして公開できます。サーフェスごとに切り替え可能で、独自の LLM credential とモデル（[Settings](./user-settings.md) で設定した優先モデルから事前入力されます）を使用します。MCP クライアントが自然言語の `message` を 1 つ送信すると、あとはエンジンが処理します。ビルドモードでの Workflow の構築（保存、最大 5 回のテスト実行、修正、検証）、Workflow の実行、analytics、executions、live run status、schedules、boards と cards、teams、global variables、documentation search、エージェントの永続メモリへのナレッジの挿入（リクエストにテキストがない場合でクライアントが対応しているときは、フォーム elicitation でテキストを要求）、human-in-the-loop の意思決定などが含まれます。後から Chat に追加された機能も、追加登録なしで同じツールを通じて利用できます。各呼び出しは Chat タブの履歴にプラグマーク付きの会話として保存され、クライアントがスレッドを継続するために返送できる `conversation_id` を返します。
 
 [Agent Architecture](./agent-architecture.md)、[Agent Node](../nodes/agent-node.md)、[SSE Streaming](./sse-streaming.md) も参照してください。
 

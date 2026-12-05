@@ -80,7 +80,7 @@ docker logs heym-backend 2>&1 | grep 'target=credential:3a91d7e2-55c8-4b19-b0a1-
 
 ### Workflows
 
-`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_clear` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
+`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_unlock` · `workflow.live_run_unlock` · `workflow.history_clear` · `workflow.history_delete` · `workflow.run_history_encryption` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
 
 `workflow.run` се записва, когато изпълнение се стартира чрез API: бутонът Изпълнение в редактора, крайната точка execute със сесия, API ключ или уебхук, чат порталът и MCP инструментите. Записва кой го е стартирал, как и как е завършило:
 
@@ -92,10 +92,16 @@ docker logs heym-backend 2>&1 | grep 'target=credential:3a91d7e2-55c8-4b19-b0a1-
 
 Изпълнения, стартирани по график, тригер възел, опашка или събитие, не представляват одитни редове. Те се изпълняват на инстанцията, която ги е поела, и се записват в Историята на изпълненията с техния източник на тригер и инстанцията, която ги е изпълнила.
 
+`workflow.history_delete` се записва, когато някой изтрие едно изпълнение от историята. Той съдържа `execution_id` и `encrypted` за изпълнение на workflow; сътрудник, който опита, получава `outcome=denied` с `reason=not_owner`. Изтриването на собствено чат изпълнение се записва с `run_type=chat`.
+
 `workflow.history_view` се записва, когато някой отвори историята на изпълненията на работен процес. Краткото извличане, показващо последното изпълнение на работен процес върху платното или в списък, не се одитира.
 
 
 `workflow.history_view` записва `owned=false`, когато сътрудник чете историята на изпълненията на някой друг. `workflow.delete` записва `outcome=denied` с `reason=not_owner`, когато сътрудник се опита да изтрие.
+
+`workflow.history_unlock` се записва всеки път, когато някой отключи [криптирано изпълнение](./run-history-encryption.md), който и да е той: собственикът, сътрудник или администратор на инстанцията. Той съдържа `execution_id`, `owned`, `permission` (`write` или `read`) и `admin`. Потребител без достъп до workflow получава `outcome=denied`, а изпълнение, което вече не може да бъде декриптирано, получава `outcome=failure` с `reason=undecryptable`. `workflow.live_run_unlock` се записва, когато някой потвърди наблюдение на все още изпълняващо се криптирано изпълнение в canvas, със същите полета. `workflow.run_history_encryption` се записва, когато собственикът включи или изключи криптирането, с `enabled` и `previous`; сътрудник, който опита, получава `outcome=denied` с `reason=not_owner`.
+
+[winston.audit] audit action=workflow.history_unlock outcome=success actor_id=8f2c1b04-3d5a-4f21-9c7e-1a2b3c4d5e6f actor_email=alex@example.com target=workflow:3a91d7e2-55c8-4b19-b0a1-9e8d7c6b5a43 target_name="Payroll intake" execution_id=c1d2e3f4-0a1b-4c2d-8e3f-5a6b7c8d9e0f owned=false permission=read admin=false
 
 ### Удостоверения
 
@@ -107,7 +113,7 @@ docker logs heym-backend 2>&1 | grep 'target=credential:3a91d7e2-55c8-4b19-b0a1-
 | Ресурс | Действия |
 |----------|---------|
 | Променливи | `variable.create` · `update` · `delete` · `bulk_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
-| Векторни хранилища | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
+| Векторни хранилища | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_update` · `share_remove` · `team_share_add` · `team_share_update` · `team_share_remove` |
 | Известия | `alert.create` · `update` · `delete` · `event_acknowledge` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` · `disable_on_access_revoke` |
 | Таблици с данни | `data_table.create` · `update` · `delete` · `clone` · `row_create` · `row_update` · `row_delete` · `rows_clear` · `rows_bulk_create` · `import_csv` · `export_csv` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
 | Табла за управление | `dashboard.create` · `update` · `delete` · `widget_create` · `widget_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |

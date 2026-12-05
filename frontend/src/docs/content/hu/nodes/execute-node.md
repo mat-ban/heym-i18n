@@ -33,6 +33,12 @@ Az **Execute** csomópont meghív egy másik workflow-t (al-workflow-t), és bem
 }
 ```
 
+## Hibakezelés
+
+Ha a végrehajtott sub-workflow sikertelen, az Execute csomópont a sub-workflow hibaüzenetével áll le, és a hívó futtatást sikertelenként jelöli meg (`status: "error"`). A sub-workflow hibáinak kezeléséhez anélkül, hogy a szülő workflow elbukna, engedélyezd az **On Error** (`onErrorEnabled`) beállítást a csomópont beállításaiban, hogy a végrehajtás a hibaágon folytatódjon.
+
+> **Újrapróbálkozási megjegyzés:** ha a **Retry on failure** be van kapcsolva az Execute csomóponton, minden kísérlet elölről futtatja a teljes sub-workflow-t. A sub-workflow hibája előtt végrehajtott mellékhatásos lépések (például táblázatsorok létrehozása, fájlok írása vagy külső értesítések küldése) minden újrapróbálkozásnál ismét lefutnak.
+
 ## Várakozás nélkül
 
 Ha `executeDoNotWait: true`, a csomópont egy háttérszálra indítja az al-workflow-t, és azonnal visszatér:

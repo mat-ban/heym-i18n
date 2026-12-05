@@ -113,6 +113,7 @@
 
 ## Свързани
 
+- [Outlook Calendar](outlook-calendar-node.md) за Outlook и Microsoft 365
 - [Удостоверения](../reference/credentials.md)
 - [Интеграции с трети страни](../reference/integrations.md)
 - [Споделяне на удостоверения](../reference/credentials-sharing.md)

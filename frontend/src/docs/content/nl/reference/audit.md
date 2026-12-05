@@ -80,7 +80,7 @@ De browser rapporteert het pad, dus een `page.view`-regel toont waar een gebruik
 
 ### Workflows
 
-`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_clear` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
+`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_unlock` · `workflow.live_run_unlock` · `workflow.history_clear` · `workflow.history_delete` · `workflow.run_history_encryption` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
 
 `workflow.run` wordt geschreven wanneer een uitvoering wordt gestart via de API: de knop Uitvoeren van de editor, het execute-endpoint met een sessie, API-sleutel of webhook, het chatportaal en MCP-tools. Het registreert wie de uitvoering startte, hoe, en hoe deze eindigde:
 
@@ -92,10 +92,16 @@ De browser rapporteert het pad, dus een `page.view`-regel toont waar een gebruik
 
 Uitvoeringen die zijn gestart door een planning, een trigger-knooppunt, een wachtrij of een gebeurtenis, zijn geen auditregels. Ze worden uitgevoerd op de instantie die ze heeft geclaimd en worden geregistreerd in de uitvoeringsgeschiedenis met hun trigger-bron en de uitvoerende instantie.
 
+`workflow.history_delete` wordt geschreven wanneer iemand één uitvoering uit de geschiedenis verwijdert. Het bevat `execution_id`, en `encrypted` voor een workflowuitvoering; een medewerker die het probeert krijgt `outcome=denied` met `reason=not_owner`. Het verwijderen van je eigen chatuitvoering wordt geschreven met `run_type=chat`.
+
 `workflow.history_view` wordt geschreven wanneer iemand de uitvoeringsgeschiedenis van een workflow opent. De kleine zoekactie die de laatste uitvoering op het canvas of in een lijst toont, wordt niet geauditeerd.
 
 
 `workflow.history_view` registreert `owned=false` wanneer een collaborator de uitvoeringsgeschiedenis van iemand anders leest. `workflow.delete` registreert `outcome=denied` met `reason=not_owner` wanneer een collaborator probeert te verwijderen.
+
+`workflow.history_unlock` wordt geschreven telkens wanneer iemand een [versleutelde uitvoering](./run-history-encryption.md) ontgrendelt, wie ze ook zijn: de eigenaar, een medewerker of een instantiebeheerder. Het bevat `execution_id`, `owned`, `permission` (`write` of `read`) en `admin`. Een gebruiker zonder toegang tot de workflow krijgt `outcome=denied`, en een uitvoering die niet meer kan worden ontsleuteld krijgt `outcome=failure` met `reason=undecryptable`. `workflow.live_run_unlock` wordt geschreven wanneer iemand bevestigt een nog lopende versleutelde uitvoering op het canvas te bekijken, met dezelfde velden. `workflow.run_history_encryption` wordt geschreven wanneer de eigenaar versleuteling aan- of uitzet, met `enabled` en `previous`; een medewerker die het probeert krijgt `outcome=denied` met `reason=not_owner`.
+
+[winston.audit] audit action=workflow.history_unlock outcome=success actor_id=8f2c1b04-3d5a-4f21-9c7e-1a2b3c4d5e6f actor_email=alex@example.com target=workflow:3a91d7e2-55c8-4b19-b0a1-9e8d7c6b5a43 target_name="Payroll intake" execution_id=c1d2e3f4-0a1b-4c2d-8e3f-5a6b7c8d9e0f owned=false permission=read admin=false
 
 ### Referenties
 
@@ -107,7 +113,7 @@ Uitvoeringen die zijn gestart door een planning, een trigger-knooppunt, een wach
 | Resource | Acties |
 |----------|---------|
 | Variabelen | `variable.create` · `update` · `delete` · `bulk_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
-| Vectorstores | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
+| Vectorstores | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_update` · `share_remove` · `team_share_add` · `team_share_update` · `team_share_remove` |
 | Waarschuwingen | `alert.create` · `update` · `delete` · `event_acknowledge` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` · `disable_on_access_revoke` |
 | Gegevenstabellen | `data_table.create` · `update` · `delete` · `clone` · `row_create` · `row_update` · `row_delete` · `rows_clear` · `rows_bulk_create` · `import_csv` · `export_csv` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
 | Dashboards | `dashboard.create` · `update` · `delete` · `widget_create` · `widget_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |

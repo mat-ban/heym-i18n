@@ -65,11 +65,15 @@ Autentifikacija yra priežastis, kodėl blokas yra skirtas tik savininkui: `Anon
 
 **Klaidos atveju vykdyti darbo eigą** (`error_workflow_id`) darbo eigos lygio **Savybėse** yra tik savininkui, dėl tos pačios priežasties: [klaidos darbo eiga](./features.md#error-workflow) vyksta su nesėkmingo vykdymo kredencialais ir globaliais kintamaisiais, kurie yra savininko užduotims ir anoniminiams vykdymams. Bendradarbiai mato nustatymą tik skaitymo režimu, o pridėjimas, pakeitimas ar išvalymas kaip ne savininkui yra atmetamas su `403`.
 
+Kiti tame skydelyje esantys vykdymo nustatymai taip pat skirti tik savininkui, nes jie formuoja kiekvieną gamybinį vykdymą ir savininko analitiką: **Time saved per run** (`minutes_saved_per_run`), **Workflow timeout** (`workflow_timeout_seconds`), **Concurrency limit** (`concurrency_limit`, `concurrency_max_queue`, `concurrency_max_wait_seconds`), **Encrypt run history** ir **Auto-recover runs** (`auto_recover_runs`). Bendradarbiai juos mato tik skaitymo režimu, o API atmeta ne savininko pakeitimą su `403`, nepriklausomai nuo to, kuris klientas jį siunčia. Užklausa, kuri pakartoja išsaugotas reikšmes, vis tiek išsaugoma.
+
 Drobės, pavadinimo ir aprašymo redagavimas nėra paveiktas.
 
 ### Vykdymo tokenai
 
 Bendradarbis gali sukurti vykdymo tokeną darbo eigai, su kuria jis buvo bendrinamas. Vykdymas priskiriamas **tam, kas sukūrė tokeną**, todėl jis naudoja to vartotojo kredencialus ir globalius kintamuosius, o ne savininko. Tik tikrai anoniminis skambinimas — `auth_type: anonymous` be skambintojo — vyksta savininko kontekste.
+
+[Heym mazgas](../nodes/heym-node.md#access-scope) laikosi tos pačios taisyklės. Kai bendradarbis vykdo workflow, jis nuskaito workflow ir vykdymo istoriją, kuriuos tas bendradarbis gali pasiekti. Cron ar kitas suaktyvintas vykdymas neturi kvietėjo, todėl nuskaito su savininko aprėptimi, o bendradarbis su **Write** gali pridėti tokį trigger. Bendrinkite **Read** su žmonėmis, kurie neturėtų pasiekti to, ką pasiekiate jūs.
 
 ## Suplanuota ištrynimui
 

@@ -8,7 +8,7 @@
 |----------|----------|
 | Vhodi | 1 |
 | Izhodi | 1 |
-| Izhod | `$nodeLabel.body` (HTML ali ekstraktirana vsebina) |
+| Izhod | `$nodeLabel.html`, `$nodeLabel.url`, `$nodeLabel.status` in `$nodeLabel.extracted` v načinu `extract` |
 
 ## Parametri
 
@@ -18,8 +18,8 @@
 | `crawlerUrl` | izraz | URL za strganje (podpira izraze) |
 | `crawlerWaitSeconds` | število | Sekunde čakanja pred strganjem (privzeto: 0) |
 | `crawlerMaxTimeout` | število | Maksimalni časovni limit v ms (privzeto: 60000) |
-| `crawlerMode` | niz | `"basic"` ali drugi načini |
-| `crawlerSelectors` | niz | CSS selektorji za ekstrakcijo. Vsak: `{ selector, attribute? }` |
+| `crawlerMode` | string | `"basic"` vrne HTML strani; `"extract"` izvede tudi `crawlerSelectors` (privzeto: `"basic"`) |
+| `crawlerSelectors` | array | Samo v načinu `extract`. Vsak: `{ name, selector, attributes? }`; izbirnik brez `name` se preskoči |
 
 ## Primer
 
@@ -31,13 +31,16 @@
     "credentialId": "flaresolverr-credential-uuid",
     "crawlerUrl": "$userInput.body.url",
     "crawlerWaitSeconds": 2,
+    "crawlerMode": "extract",
     "crawlerSelectors": [
-      { "selector": "h1" },
-      { "selector": ".content", "attribute": "innerHTML" }
+      { "name": "title", "selector": "h1" },
+      { "name": "links", "selector": "a.post-link", "attributes": ["href"] }
     ]
   }
 }
 ```
+
+`$scrapePage.extracted.title` je seznam z enim objektom `{"text": ...}` za vsak ujemajoči se element, vsak element `$scrapePage.extracted.links` pa nosi tudi svoj `href`. `$scrapePage.html` vsebuje HTML strani v obeh načinih.
 
 ## Varnost izhoda
 

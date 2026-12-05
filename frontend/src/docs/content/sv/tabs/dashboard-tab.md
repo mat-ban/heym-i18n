@@ -30,8 +30,7 @@ En widget är ett enskilt diagram i rutnätet. Diagramtyper som stöds:
 - **Entity relationships (DB)** (tabeller, fält, PK/FK-nycklar och kopplingar)
 - **Bar gauge** (en horisontell gauge per rad med en röd→grön gradient och ett värde, t.ex. ledigt diskutrymme)
 - **Text** (ett markdown-meddelande, t.ex. en statusnotis som "Senaste körning 19:47"; stöder [interaktiva kryssrutor](../nodes/chart-output-node.md#interactive-task-lists) när markdown är statisk, och [explicita numrerade listor](../nodes/chart-output-node.md#numbered-lists) för anpassad eller fallande numrering)
-- **HTML** (your own HTML, CSS and JavaScript, filled in like the [HTML output mapper](../nodes/html-output-mapper-node.md) node. It runs in a sandboxed frame without network access or your Heym session; see [HTML widgets](#html-widgets))
-
+- **HTML** (din egen HTML, CSS och JavaScript i en sandlådebaserad ram. Använd [Action-utdata](../nodes/chart-output-node.md#action-output) för att skicka ett knappklick och JSON-data till workflowet och uppdatera kortet med resultatet.)
 - **HITL** (egna väntande mänskliga granskningar. Rubriken visar `1/n pending`. Workflow-namnet öppnar den körningen på canvas. **Approve**, **Request changes** och **Reject** löser den. Historikikonen bredvid widgettiteln öppnar den körningen i historikdialogen på denna sida. Widgeten använder inte uppströms rader, och varje person ser sin egen kö. Den kan istället visa granskningarna för ett enskilt Workflow, för alla som har behörighet att öppna det; se [HITL-widgets](#hitl-widgets))
 
 Förutom diagram kan en **Run a workflow**-widget köra ett av dina workflows direkt från dashboarden: på en släppt fil, med dess inmatningsfält eller med en Run-knapp; se [Kör-widgetar](#run-widgets).
@@ -79,6 +78,7 @@ På detaljdashboarden läser varje widget-workflow värdet som `$page.record` (s
 - **Postformat.** Posten kommer från URL:en, så detaljdashboarden bestämmer vad den accepterar. I dess inställningar är **Detail page records** ett av följande: ID:n (bokstäver, siffror, `-`, `_` och `.`, upp till 128 tecken; standard), tal, UUID:n eller e-postadresser. Alla andra värden nekas innan en widget körs, och widgetarna visar "This page does not accept that record".
 - **Fortfarande ägarens körning.** Widgetar körs som dashboardens ägare även på en detaljsida. Byggare bör endast skicka `$page.record` där en nod escapear det, aldrig direkt i frågetext.
 - **Cachning.** Varje widget cachar sitt diagram per post, under samma time-to-live (TTL) som widgeten, och behåller de 50 senast använda posterna.
+- **Checklistor.** När du markerar en kryssruta i en textwidget på en detaljsida sparas det endast för den posten; andra poster och dashboarden utan post behåller sina (se [Interaktiva uppgiftslistor](../nodes/chart-output-node.md#interactive-task-lists)).
 
 ## Kör-widgetar
 

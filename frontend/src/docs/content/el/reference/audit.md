@@ -80,7 +80,7 @@ docker logs heym-backend 2>&1 | grep 'target=credential:3a91d7e2-55c8-4b19-b0a1-
 
 ### Workflows
 
-`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_clear` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
+`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_unlock` · `workflow.live_run_unlock` · `workflow.history_clear` · `workflow.history_delete` · `workflow.run_history_encryption` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
 
 Το `workflow.run` εγγράφεται όταν ξεκινά μια εκτέλεση μέσω του API: το κουμπί Εκτέλεση του επεξεργαστή, το τελικό σημείο execute με περίοδο σύνδεσης, κλειδί API ή webhook, η πύλη συνομιλίας και τα εργαλεία MCP. Καταγράφει ποιος την ξεκίνησε, πώς και πώς τελείωσε:
 
@@ -92,10 +92,16 @@ docker logs heym-backend 2>&1 | grep 'target=credential:3a91d7e2-55c8-4b19-b0a1-
 
 Οι εκτελέσεις που ξεκινούν από χρονοδιάγραμμα, κόμβο trigger, ουρά ή συμβάν δεν αποτελούν γραμμές ελέγχου. Εκτελούνται σε οποιαδήποτε παρουσία τις διεκδίκησε και καταγράφονται στο Ιστορικό εκτελέσεων με την πηγή trigger και την παρουσία που τις εκτέλεσε.
 
+Το `workflow.history_delete` γράφεται όταν κάποιος διαγράφει μία εκτέλεση από το ιστορικό. Περιέχει `execution_id`, και `encrypted` για εκτέλεση workflow· ένας συνεργάτης που προσπαθεί λαμβάνει `outcome=denied` με `reason=not_owner`. Η διαγραφή της δικής σας εκτέλεσης chat γράφεται με `run_type=chat`.
+
 Το `workflow.history_view` εγγράφεται όταν κάποιος ανοίγει το ιστορικό εκτελέσεων μιας ροής εργασίας. Η σύντομη αναζήτηση που εμφανίζει την τελευταία εκτέλεση ενός workflow στον καμβά ή σε μια λίστα δεν ελέγχεται.
 
 
 Το `workflow.history_view` καταγράφει `owned=false` όταν ένας συνεργάτης διαβάζει το ιστορικό εκτελέσεων κάποιου άλλου. Το `workflow.delete` καταγράφει `outcome=denied` με `reason=not_owner` όταν ένας συνεργάτης επιχειρεί διαγραφή.
+
+Το `workflow.history_unlock` γράφεται κάθε φορά που κάποιος ξεκλειδώνει μια [κρυπτογραφημένη εκτέλεση](./run-history-encryption.md), όποιος κι αν είναι: ο ιδιοκτήτης, ένας συνεργάτης ή ένας διαχειριστής instance. Περιέχει `execution_id`, `owned`, `permission` (`write` ή `read`) και `admin`. Ένας χρήστης χωρίς πρόσβαση στο workflow λαμβάνει `outcome=denied`, και μια εκτέλεση που δεν μπορεί πλέον να αποκρυπτογραφηθεί λαμβάνει `outcome=failure` με `reason=undecryptable`. Το `workflow.live_run_unlock` γράφεται όταν κάποιος επιβεβαιώνει την παρακολούθηση μιας κρυπτογραφημένης εκτέλεσης που εκτελείται ακόμη στο canvas, με τα ίδια πεδία. Το `workflow.run_history_encryption` γράφεται όταν ο ιδιοκτήτης ενεργοποιεί ή απενεργοποιεί την κρυπτογράφηση, με `enabled` και `previous`· ένας συνεργάτης που προσπαθεί λαμβάνει `outcome=denied` με `reason=not_owner`.
+
+[winston.audit] audit action=workflow.history_unlock outcome=success actor_id=8f2c1b04-3d5a-4f21-9c7e-1a2b3c4d5e6f actor_email=alex@example.com target=workflow:3a91d7e2-55c8-4b19-b0a1-9e8d7c6b5a43 target_name="Payroll intake" execution_id=c1d2e3f4-0a1b-4c2d-8e3f-5a6b7c8d9e0f owned=false permission=read admin=false
 
 ### Διαπιστευτήρια
 
@@ -107,7 +113,7 @@ docker logs heym-backend 2>&1 | grep 'target=credential:3a91d7e2-55c8-4b19-b0a1-
 | Πόρος | Ενέργειες |
 |----------|---------|
 | Μεταβλητές | `variable.create` · `update` · `delete` · `bulk_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
-| Διανυσματικοί χώροι αποθήκευσης | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
+| Διανυσματικοί χώροι αποθήκευσης | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_update` · `share_remove` · `team_share_add` · `team_share_update` · `team_share_remove` |
 | Ειδοποιήσεις | `alert.create` · `update` · `delete` · `event_acknowledge` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` · `disable_on_access_revoke` |
 | Πίνακες δεδομένων | `data_table.create` · `update` · `delete` · `clone` · `row_create` · `row_update` · `row_delete` · `rows_clear` · `rows_bulk_create` · `import_csv` · `export_csv` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
 | Dashboards | `dashboard.create` · `update` · `delete` · `widget_create` · `widget_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |

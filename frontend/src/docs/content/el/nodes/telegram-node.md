@@ -16,7 +16,7 @@
 |-----------|------|-------------|
 | `credentialId` | UUID | Διαπιστευτήριο `telegram` που περιέχει το bot token |
 | `chatId` | expression | Αναγνωριστικό προορισμού chat, ομάδας ή καναλιού |
-| `message` | expression | Κείμενο εξερχόμενου μηνύματος. Υποστηρίζει [expressions](../reference/expression-dsl.md). |
+| `message` | expression | Κείμενο εξερχόμενου μηνύματος. Υποστηρίζει [expressions](../reference/expression-dsl.md). Απαιτείται: ένα κενό μήνυμα προκαλεί αποτυχία του κόμβου. |
 
 ## Ρύθμιση
 
@@ -44,7 +44,7 @@
 
 | Έκφραση | Περιγραφή |
 |------------|-------------|
-| `$nodeLabel.status` | `"sent"` σε περίπτωση επιτυχίας |
+| `$nodeLabel.status` | Κωδικός κατάστασης HTTP της απάντησης του Telegram (`200` σε περίπτωση επιτυχίας) |
 | `$nodeLabel.ok` | Σημαία επιτυχίας του Telegram API |
 | `$nodeLabel.result` | Ακατέργαστο αντικείμενο αποτελέσματος `sendMessage` από το Telegram |
 | `$nodeLabel.result.message_id` | Αναγνωριστικό μηνύματος Telegram |

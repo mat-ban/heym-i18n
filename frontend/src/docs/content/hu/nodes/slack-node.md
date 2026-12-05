@@ -15,7 +15,8 @@ A **Slack** csomópont üzenetet küld egy Slack csatornára egy Incoming Webhoo
 | Paraméter | Típus | Leírás |
 |-----------|------|-------------|
 | `credentialId` | UUID | Slack hitelesítési adat (webhook URL) a [Hitelesítési adatok](../tabs/credentials-tab.md) közül |
-| `message` | expression | Üzenet szövege. Támogatja az [expressions](../reference/expression-dsl.md) kifejezéseket. |
+| `message` | expression | Üzenet szövege. Támogatja az [expressions](../reference/expression-dsl.md) kifejezéseket. Webhook hitelesítő adatokkal az üres üzenet a csomópont meghibásodását okozza, akárcsak az üzenetet igénylő Bot-műveleteknél. |
+| `slackAllowedUsers` | expression | Ki válaszolhat egy jóváhagyásra, gombokra vagy űrlapra: felhasználói azonosítók vagy e-mail-címek (vesszővel elválasztva, kifejezés vagy lista). Üresen a csatorna bárki válaszolhat; a senkit feloldó kifejezés a lépés meghibásodását okozza. |
 
 ## Beállítás
 
@@ -38,7 +39,7 @@ A **Slack** csomópont üzenetet küld egy Slack csatornára egy Incoming Webhoo
 
 Használja az [Error Handler](./error-handler-node.md) csomóponttal hibákról szóló értesítésekhez:
 ```json
-"message": "Error in $errorHandler.errorNode: $errorHandler.error"
+"message": "Error in $errorHandler.error.node_label: $errorHandler.error.message"
 ```
 
 ## Egress Safety

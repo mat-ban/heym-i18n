@@ -3,9 +3,6 @@
 Node **AI Agent** là một node LLM có khả năng gọi công cụ (tool calling). Node này có thể chạy các công cụ Python, gọi các node trên canvas đã kết nối như công cụ, kết nối tới các MCP server, sử dụng skills, tùy chọn hoạt động như một orchestrator điều phối tới các node agent khác, gọi các workflow khác như công cụ, và tạm dừng để [con người xem xét](../reference/human-in-the-loop.md).
 
 
-> **Sandbox.** Python tools run as untrusted code in a hardened, isolated sandbox by default (a Docker container, or a restricted pod on Kubernetes) (no network, no Docker socket, read-only filesystem, non-root). Imports are limited to an allowlist of safe standard-library modules. See [Security → Python Tool Sandbox](../reference/security.md#python-tool-sandbox) for configuration (`HEYM_PYTHON_TOOL_SANDBOX`).
-
-
 ## Tổng quan
 
 | Thuộc tính | Giá trị |
@@ -25,7 +22,7 @@ Node **AI Agent** là một node LLM có khả năng gọi công cụ (tool call
 | `fallbackCredentialId` | UUID (tùy chọn) | Credential dự phòng khi credential chính gặp lỗi |
 | `fallbackModel` | string (tùy chọn) | Model dự phòng khi model chính gặp lỗi |
 
-Thêm credential trong tab [Credentials](../tabs/credentials-tab.md). Danh sách model được tải từ credential đã chọn. Nếu credential hoặc model chính trả về lỗi, node sẽ tự động thử lại với credential và model dự phòng trước khi báo lỗi.
+Thêm credential trong tab [Credentials](../tabs/credentials-tab.md). Danh sách model được tải từ credential đã chọn. Nếu credential hoặc model chính trả về lỗi, node sẽ tự động thử lại với credential và model dự phòng trước khi báo lỗi. Khi lỗi xảy ra sau khi agent đã gọi công cụ, mô hình dự phòng tiếp tục từ thời điểm đó với cùng cuộc hội thoại, nên các công cụ đó không được chạy lại. Một phương án dự phòng dùng định dạng API khác (ví dụ Chat Completions và Responses API) sẽ bắt đầu lại từ prompt.
 
 ### Prompts
 
@@ -257,6 +254,7 @@ Ví dụ — Slack MCP:
 |-------|-------------|
 | `url` | URL endpoint SSE. Hỗ trợ biểu thức (ví dụ: `$userInput.serverUrl`). |
 | `headers` | Đối tượng JSON cho xác thực/header tùy chỉnh. Giá trị hỗ trợ biểu thức. |
+| OAuth Login | Với URL `http` hoặc `https` cụ thể, **OAuth Login** cạnh **Fetch tools** sẽ đăng nhập cho bạn. Heym lưu token dưới dạng credential có tên `{agent name} - {MCP name}`. Workflow chỉ giữ id của credential. |
 
 **Streamable HTTP** (máy chủ từ xa):
 
@@ -264,6 +262,7 @@ Ví dụ — Slack MCP:
 |-------|-------------|
 | `url` | URL endpoint MCP (ví dụ: `https://example.com/mcp`). Hỗ trợ biểu thức. |
 | `headers` | Đối tượng JSON cho xác thực/header tùy chỉnh. Giá trị hỗ trợ biểu thức. |
+| OAuth Login | Cùng nút **OAuth Login** như ở SSE. Credential đã lưu có thể được chia sẻ với người dùng khác hoặc một nhóm. |
 
 ## Skills
 
@@ -280,6 +279,8 @@ Skills là các hướng dẫn trong SKILL.md cùng với các tệp Python tùy
 Có thể thêm skill bằng cách kéo thả tệp `.zip` hoặc `.md` vào khu vực Skills.
 Sau khi mở rộng một thẻ skill, hãy kéo thả bất kỳ tệp nào vào skill đó để đính kèm hoặc thay thế một tệp đi kèm, bao gồm cả tài nguyên nhị phân như PDF và hình ảnh.
 Dùng nút tải xuống trên thẻ skill để xuất skill đó dưới dạng tệp lưu trữ `.zip` nhằm sao lưu hoặc tái sử dụng trong workflow khác.
+
+Một Skill có tệp Python cung cấp cho agent một công cụ, `skill_<name>`. Agent gọi công cụ này với `script` (bất kỳ tệp `.py` nào của Skill, theo đường dẫn của nó), `args` (tham số dòng lệnh, dưới dạng các chuỗi riêng biệt) và `input` (đầu vào chuẩn của script). Nếu không có `script`, công cụ chạy `main.py` hoặc `run.py`, nếu không thì tệp Python đầu tiên. Sandbox không có shell, Node.js, npm hay LibreOffice, nên một Skill viết cho shell (`python scripts/fill.py form.pdf out/`) sẽ chạy qua công cụ: agent truyền script đó và các tham số đó. Các tệp mà script ghi vào thư mục được đặt tên bởi biến môi trường `_OUTPUT_DIR`, hoặc vào `{output_dir}` được dùng trong `args`, sẽ được lưu vào Drive, như trong [File Generation](../reference/file-generation.md). Các lần gọi một Skill trong cùng một lần chạy agent chia sẻ một workspace: tệp do lần gọi trước ghi sẽ vẫn còn trong `{output_dir}` cho các lần gọi sau, nên một Skill có thể tạo tài liệu rồi kiểm tra hoặc chuyển đổi tài liệu đó, và chỉ các tệp mới hoặc đã thay đổi mới được lưu lại. Workspace bị xóa khi node agent kết thúc. Một script thoát với mã khác 0 được báo cho agent dưới dạng lỗi, kèm theo phần cuối của stderr.
 
 Chỉ bật **Drive files** trên một skill khi mã Python của nó cần đọc tệp từ Heym Drive. Các skill được bật sẽ nhận được helper `heym_drive.py` được tạo tại thời điểm chạy và có thể gọi `list_drive_files`, `get_drive_file`, `get_drive_file_path`, `read_drive_file`, `read_drive_text`, hoặc `read_drive_base64` với id tệp Drive hoặc tên tệp chính xác. Việc tra cứu theo tên tệp sử dụng kết quả khớp mới nhất có thể truy cập. Các skill bị tắt sẽ không nhận được helper.
 
@@ -412,6 +413,8 @@ Quá trình nén là tự động và luôn hoạt động đối với các nod
 - [Bắt đầu nhanh](../getting-started/quick-start.md) – Workflow cơ bản với LLM và biểu thức
 - [Tab Credentials](../tabs/credentials-tab.md) – Thêm API key cho agent
 - [Tab MCP](../tabs/mcp-tab.md) – Cấu hình MCP cho các công cụ workflow
-## File analysis
+## Phân tích tệp
 
-File analysis turns on by itself. When the agent's input or its resolved message carries a file of the run (a PDF, spreadsheet, CSV, DOCX, JSON or text file uploaded through the workflow's File Upload trigger or written by one of its nodes), the agent opens it in an isolated Python sandbox with no network. It gets `list_files`, `inspect_file` and `run_python` tools to explore large files without loading entire documents into context. See [File Analysis](../reference/file-analysis.md).
+Phân tích tệp tự bật. Khi đầu vào của agent hoặc thông điệp đã được phân giải của nó chứa một tệp của lần chạy (PDF, bảng tính, CSV, DOCX, JSON hoặc tệp văn bản được tải lên qua File upload trigger của workflow hoặc do một trong các node của nó ghi), agent mở tệp đó trong một sandbox Python cô lập không có mạng. Nó nhận `list_files`, `inspect_file` và `run_python` cho những tệp đó trong lần chạy ấy: trước tiên nó kiểm tra tệp rồi chỉ đọc những gì nhiệm vụ cần, thay vì nhận toàn bộ tệp. Các tệp nó ghi vào `heym_files.out_dir()` được lưu vào Drive và được liệt kê trong `_generated_files` của agent.
+
+Hãy truyền tệp trong thông điệp, ví dụ `Summarize the risks in $Upload.file.id`. Agent chỉ mở những tệp mà đầu vào của nó mang theo; các tệp Drive khác vẫn đóng với nó, bất kể thông điệp chứa id nào. Xem [Phân tích tệp](../reference/file-analysis.md) để biết các công cụ, giới hạn và mô hình bảo mật.

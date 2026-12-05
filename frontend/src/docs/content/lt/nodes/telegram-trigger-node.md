@@ -8,7 +8,7 @@
 |---------|-------|
 | Įvestys | 0 |
 | Išvestys | 1 |
-| Išvestis | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Išvestis | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Parametrai
 
@@ -63,8 +63,6 @@ Po to, kai mazgas suveikia, žemyn esantys mazgai gali pasiekti:
 | `$nodeLabel.message.from.id` | Telegram vartotojo ID |
 | `$nodeLabel.callback_query` | Atgalinio skambučio payload, kai atnaujinimas atėjo iš inline klaviatūros |
 | `$nodeLabel.headers` | Sanitizuotos webhook antraštės |
-| `$nodeLabel.triggered_by` | Suveikimo šaltinio etiketė (`"telegram"`) |
-| `$nodeLabel.trigger_node_id` | Drobės mazgo ID, kuris gavo Telegram atnaujinimą |
 | `$nodeLabel.triggered_at` | ISO laiko žymė šiam workflow vykdymui |
 
 ## Pavyzdinė Workflow
@@ -76,7 +74,7 @@ telegramTrigger → llm → telegram
 ```
 
 - **Telegram Trigger** etiketė: `telegramEvent`
-- **LLM** vartotojo pranešimas: `"Atsakykite trumpai į šį vartotojo pranešimą: $telegramEvent.message.text"`
+- **LLM** vartotojo pranešimas: `"Reply briefly to this user message: $telegramEvent.message.text"`
 - **Telegram** chatId: `$telegramEvent.message.chat.id`
 
 ## Saugumas

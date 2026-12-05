@@ -1,6 +1,6 @@
 # Jira
 
-**Jira** 節點將 Workflow 連接至 Jira REST API，以實現專案、Issue、留言、附件、使用者、通知及轉換的自動化。預設操作為 **Search Issues**。
+**Jira** 節點將 Workflow 連接至 Jira REST API，以實現專案、Issue、留言、附件、使用者、通知及轉換的自動化。新建 Jira 節點從 **Search Issues** 開始；沒有操作的節點會失敗並提示「Jira node requires an operation」。
 
 ## 概觀
 
@@ -84,7 +84,7 @@
 | 欄位 | 使用者 | 備註 |
 | --- | --- | --- |
 | `credentialId` | 所有操作 | 所擁有的 Jira 認證 UUID |
-| `jiraOperation` | 所有操作 | 預設為 `searchIssues` |
+| `jiraOperation` | 所有操作 | 必填。編輯器會在新節點上設定 `searchIssues` |
 | `jiraProjectKey` | Create Issue | 專案索引鍵，例如 `ENG` |
 | `jiraIssueKey` | Issue、comment、attachment、notification 與 transition 操作 | Issue 索引鍵，例如 `ENG-123` 或數值 issue ID |
 | `jiraIssueType` | Create Issue | 預設為 `Task` |

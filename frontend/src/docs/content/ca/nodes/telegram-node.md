@@ -16,7 +16,7 @@ El node **Telegram** envia un missatge a través de la Telegram Bot API. Utilitz
 |-----------|------|-------------|
 | `credentialId` | UUID | Credencial `telegram` que conté el token del bot |
 | `chatId` | expressió | ID del Chat, grup o canal de destinació |
-| `message` | expressió | Text del missatge de sortida. Admet [expressions](../reference/expression-dsl.md). |
+| `message` | expressió | Text del missatge de sortida. Admet [expressions](../reference/expression-dsl.md). Obligatori: un missatge buit fa fallar el node. |
 
 ## Configuració
 
@@ -44,7 +44,7 @@ El node **Telegram** envia un missatge a través de la Telegram Bot API. Utilitz
 
 | Expressió | Descripció |
 |------------|-------------|
-| `$nodeLabel.status` | `"sent"` en cas d'èxit |
+| `$nodeLabel.status` | Codi d'estat HTTP de la resposta de Telegram (`200` en cas d'èxit) |
 | `$nodeLabel.ok` | Indicador d'èxit de la Telegram API |
 | `$nodeLabel.result` | Objecte de resultat `sendMessage` en brut retornat per Telegram |
 | `$nodeLabel.result.message_id` | ID del missatge de Telegram |

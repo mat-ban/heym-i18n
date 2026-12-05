@@ -24,7 +24,7 @@
 | `heym.started` | Heym platforma pradeda | Visos instancijos: kiekvienas prenumeratorius jį gauna |
 | `workflow.created` | Workflow sukuriamas | Tik workflow savininko prenumeratoriai |
 | `workflow.updated` | Workflow išsaugomas | Tik workflow savininko prenumeratoriai |
-| `workflow.deleted` | Workflow ištrinamas | Tik workflow savininko prenumeratoriai |
+| `workflow.deleted` | Workflow ištrinamas nedelsiant arba kai įvykdomas suplanuotas jo trynimas | Tik workflow savininko prenumeratoriai |
 
 Dashboard widget'ai viduje saugomi kaip workflows, tačiau jie niekada nesukelia `workflow.*` įvykių.
 
@@ -82,7 +82,7 @@ Pristatymo sistema apsvarsto tik įvykius, paskelbtus **paskutinėmis penkiomis 
 { "version": "1.4.2", "started_at": "2026-08-11T09:30:00+00:00" }
 ```
 
-`workflow.deleted` neša pavadinimą, užfiksuotą prieš ištrinant, kadangi workflow eilutė jau bus dingusi, kai skaitysite įvykį.
+`workflow.deleted` neša pavadinimą, užfiksuotą prieš ištrinant, kadangi workflow eilutė jau bus dingusi, kai skaitysite įvykį. Kai trynimas suplanuotas ir jį atlieka naktinis valymas, o ne žmogus, `actor_user_id` yra `null`; naudokite `owner_id`, kad pamatytumėte, kam priklausė workflow.
 
 ## Pavyzdinis Workflow
 
@@ -94,7 +94,7 @@ heymTrigger → heym (getWorkflow) → slack
 
 - **Heym Trigger** etiketė `platformEvents`, prenumeruojanti `workflow.created`, `workflow.updated`, `workflow.deleted`
 - **Heym** mazgas su `getWorkflow` ir `heymWorkflowId` nustatytu į `$platformEvents.events[0].workflow_id`
-- **Slack** pranešimas: `"$platformEvents.count workflow keitimas(-ai), naujausias: $platformEvents.events[0].name"`
+- **Slack** pranešimas: `"$platformEvents.count workflow change(s), latest: $platformEvents.events[0].name"`
 
 ## Pastabos
 

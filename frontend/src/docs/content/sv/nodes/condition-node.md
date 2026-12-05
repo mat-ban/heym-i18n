@@ -8,7 +8,7 @@ Noden **Condition** grenar ut workflowet baserat på ett if/else-uttryck. Dirige
 |----------|-------|
 | Indata | 1 |
 | Utdata | 2 (true, false) |
-| Utdata | Skickar vidare indata till den valda grenen |
+| Utdata | `$nodeLabel.branch` (`"true"` eller `"false"`). Indata skickas inte vidare: läs ett tidigare nodes fält via dess label, till exempel `$userInput.body.text` |
 
 ## Parametrar
 

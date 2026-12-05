@@ -40,6 +40,10 @@ Ha a `REDIS_URL` konfigurálva van, a kéréskorlátok az összes backend worker
 
 Minden API-kulcs, webhook URL és bearer token, amely a [Hitelesítési adatok](../tabs/credentials-tab.md) panelen tárolódik, AES-256 (Fernet) titkosítással védett a tárolás során, mielőtt az adatbázisba íródna. A kulcs az `ENCRYPTION_KEY` környezeti változóból származik. A `run.sh` és `deploy.sh` szkriptek automatikusan erős értéket generálnak, ha az üres; az alkalmazás megtagadja az indulást, ha az `ENCRYPTION_KEY` üres vagy egy ismert placeholder értéken maradt.
 
+## A futtatási előzmények titkosítása
+
+A workflow tulajdonosa bekapcsolhatja az **Encrypt run history** beállítást, hogy az új futtatások bemenetei, kimenetei és csomópont-eredményei AES-256-GCM-mel, tulajdonosonkénti kulccsal legyenek tárolva. A kulcs titka `ENCRYPTION_KEY`-vel van becsomagolva, soha nem hagyja el a szervert, és a [kulcsrotáció](#rotating-the-key) újratitkosítja. Egy titkosított futtatás megtekintéséhez kifejezett, auditált feloldás szükséges. Lásd [Run History Encryption](./run-history-encryption.md).
+
 ## MCP API-kulcs
 
 Az MCP API-kulcs a `/api/mcp/sse` endpointra csatlakozó külső MCP kliensek hitelesítésére szolgál. Az SSE kapcsolat létrejöttekor egy rövid élettartamú (1 órás) munkamenet-token kerül kiadásra, amely a valódi API-kulcs helyett a message endpoint URL-be ágyazódik, megakadályozva, hogy a kulcs megjelenjen a szerver hozzáférési naplóiban. A beállításról lásd az [MCP fület](../tabs/mcp-tab.md).
@@ -116,6 +120,7 @@ A sandbox limitek konstansok, nem környezeti változók — 512 MB memória, eg
 - [Code csomópont](../nodes/code-node.md) – Sandboxolt Python-végrehajtás saját függőségekkel
 - [Agent csomópont](../nodes/agent-node.md) – Egyedi Python-eszközök, amelyek a sandboxban futnak
 - [Execution Tokenek](./execution-tokens.md) – Hatókörrel rendelkező JWT-k a workflow-k külső rendszerekből történő meghívásához
+- [Run History Encryption](./run-history-encryption.md): Titkosított futtatási előzmények auditált feloldással
 - [Guardrails](./guardrails.md) – Nem biztonságos tartalom blokkolása az LLM és Agent csomópontokban
 - [Beállítások](./user-settings.md) – Jelszó módosítása
 - [Hitelesítési adatok lap](../tabs/credentials-tab.md) – API-kulcsok kezelése

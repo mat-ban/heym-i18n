@@ -20,7 +20,7 @@ HTTP/1.1 405 Method Not Allowed
 Allow: GET
 ```
 
-Ena izjema: zahteve, ki vsebujejo `?test_run=true`, preskočijo preverjanje. To je tisto, kar gumb **Run** v urejevalniku in debug panel pošiljata, tako da ostane workflow nastavljen na `GET` testabilen znotraj produkta.
+Ena izjema: lastni testni izvajanji urejevalnika preskočijo preverjanje. Gumb **Run** in plošča za odpravljanje napak pošiljata `?test_run=true` iz prijavljene seje, ki lahko odpre workflow, zato workflow, nastavljen na `GET`, ostane preizkusljiv znotraj izdelka. Za vsakega drugega klicatelja se `test_run=true` preveri kot običajen klic.
 
 ### Metode brez telesa
 
@@ -46,8 +46,10 @@ Telo zahteve se prenese kot `body` do [Input](../nodes/input-node.md) vozlišč.
 
 - **Surov JSON** – npr. `{"userId": "123", "action": "create"}`
 - **Oviti format** – `{"inputs": {...}, "test_run": false}`
+- **Form-encoded** – `application/x-www-form-urlencoded`, kot ga pošiljajo Twilio, ukazi s poševnico Slack in Mailgun. Polja prispejo kot objekt (`$input.body.From`, `$input.body.Body`); polje, poslano večkrat, je seznam.
 
-Ko uporabljate oviti format, se `inputs` izloči in prenese kot `body`. `test_run` obide omejevanje hitrosti in predpomnjenje odgovorov. Prav tako lahko pošljete `?test_run=true` kot poizvedbeni parameter pri pošiljanju surovega JSON.
+
+Pri uporabi zavitega formata se `inputs` izlušči in posreduje kot `body`. `test_run` označuje lastno testno izvajanje urejevalnika, ki preskoči omejevanje hitrosti in predpomnjenje odgovorov ter uporabi pripete izhode vozlišč. Šteje se le iz prijavljene seje, ki lahko odpre workflow; za vsakega drugega klicatelja se zahteva izvede kot običajen produkcijski klic. `?test_run=true` lahko pošljete tudi kot parameter poizvedbe, ko objavljate surov JSON.
 
 ## Načini telesa zahteve
 
@@ -90,7 +92,7 @@ Konfigurirajte `cache_ttl_seconds` za vsak workflow. Ko je nastavljeno in večje
 | `cache_ttl_seconds` = 0 ali null | Predpomnjenje onemogočeno |
 | `cache_ttl_seconds` > 0 | Odgovori so predpomnjeni za to število sekund |
 
-Zahteve `test_run` obidejo predpomnjenje (brez branja, brez pisanja).
+Lastna testna izvajanja urejevalnika preskočijo predpomnilnik (brez branja, brez pisanja). `test_run=true` katerega koli drugega klicatelja ga bere in piše kot običajen klic.
 
 Ko je predpomnjenje odgovorov omogočeno v cURL dialogu, **Clear cache** takoj izbriše predpomnjene odgovore trenutnega workflowa.
 
@@ -107,12 +109,12 @@ Konfigurirajte za vsak workflow: `rate_limit_requests` in `rate_limit_window_sec
 | `rate_limit_requests` | Največje število dovoljenih zahtev v oknu |
 | `rate_limit_window_seconds` | Trajanje okna v sekundah |
 
-Zahteve `test_run` obidejo omejevanje hitrosti.
+Lastna testna izvajanja urejevalnika preskočijo omejevanje hitrosti. `test_run=true`, poslan brez prijavljene seje, ki lahko odpre workflow, je omejen glede hitrosti kot vsak drug klic.
 <a id="concurrency-limit-and-queued-runs"></a>
 
 ## Omejitev sočasnosti in izvajanja v čakalni vrsti
 
-Workflow lahko omeji število produkcijskih izvajanj, ki se izvajajo hkrati. Vklopite **Omejitev sočasnosti** v plošči **Properties** na ravni workflowa in nastavite **Največ sočasnih izvajanj**. Lastniki in sodelavci z dostopom za urejanje lahko to spremenijo. Omejitev je privzeto izklopljena.
+Workflow lahko omeji število produkcijskih izvajanj, ki se izvajajo hkrati. Vklopite **Omejitev sočasnosti** v plošči **Properties** na ravni workflowa in nastavite **Največ sočasnih izvajanj**. Spremeni ga lahko le lastnik workflowa; sodelavci ga vidijo samo za branje. Omejitev je privzeto izklopljena.
 
 Ko je omejitev dosežena, nova izvajanja čakajo v čakalni vrsti FIFO (prvi noter, prvi ven). To pokriva vsako produkcijsko vstopno točko: ta endpoint, [streaming endpoint](./sse-streaming.md), [Portal](./portal.md), [Quick Drawer](./quick-drawer.md), [MCP](../tabs/mcp-tab.md) in vsak [trigger](./triggers.md). Lastna preizkusna izvajanja urejevalnika se vedno začnejo takoj in ne zasedejo reže. Pošiljanje `test_run=true` brez prijavljene seje z dovoljenjem za odpiranje workflowa ne zaobide čakalne vrste.
 
@@ -142,11 +144,13 @@ Klic, ki se začne takoj, se obnaša natanko tako, kot je opisano v poglavju Obl
 | `queue.size` | Izvajanja, ki trenutno čakajo |
 | `queue.running` | Izvajanja, ki trenutno zasedajo režo |
 | `queue.limit` | Omejitev sočasnosti workflowa |
-| `status_token` | Samo za anonimne workflowe. Vrne se enkrat v tem odgovoru |
+| `status_token` | Anonimni workflowi in workflowi s [šifrirano zgodovino izvajanj](./run-history-encryption.md). Vrnjen enkrat, v tem odgovoru |
 
 ### Status URL
 
 `GET /api/workflows/{workflow_id}/executions/{execution_id}/status` odgovarja s stanjem izvajanja. Pokličite ga z istimi poverilnicami, s katerimi se je izvajanje začelo: sejo ali JWT, [žetonom izvajanja](./execution-tokens.md) ali prilagojeno glavo workflowa. Anonimni workflow nima poverilnic za preverjanje, zato pošljite `status_token` iz odgovora 202 v glavi `X-Heym-Run-Token`. Žeton se nikoli ne bere iz poizvedovalnega niza. Napačen ali manjkajoči žeton prejme `404`, enako kot neznano izvajanje.
+
+Pri workflowu s [šifrirano zgodovino izvajanj](./run-history-encryption.md) se izhodi vrnejo le, ko zahteva vsebuje tudi `status_token` izvajanja v `X-Heym-Run-Token`, ne glede na uporabljeno poverilnico. Brez njega telo vsebuje stanje, `encrypted: true` in `outputs: null`.
 
 ```json
 {

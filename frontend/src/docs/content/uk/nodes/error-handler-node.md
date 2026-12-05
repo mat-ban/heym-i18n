@@ -8,14 +8,14 @@
 |----------|-------|
 | Входи | 0 (активується при помилці) |
 | Виходи | 1 |
-| Вихід | `$nodeLabel.error`, `$nodeLabel.errorNode`, `$nodeLabel.errorNodeType`, `$nodeLabel.timestamp` |
+| Вихід | `$nodeLabel.error.message`, `$nodeLabel.error.node_label`, `$nodeLabel.error.node_type`, `$nodeLabel.error.node_id` та `$nodeLabel.message`, коли встановлено `message` |
 
 ## Параметри
 
 | Параметр | Тип | Опис |
 |-----------|------|-------------|
 | `label` | string | Ідентифікатор вузла (camelCase) |
-| `message` | expression | Необов'язково. За замовчуванням: `$error.message` |
+| `message` | expression | Необов'язково. Типове значення (попередньо заповнене на полотні): `$error.message`. Його текст додається до виводу як `message`. Усередині нього `$error.message`, `$error.node_label`, `$error.node_type` та `$error.node_id` описують збій |
 
 ## Контекст помилки
 
@@ -23,14 +23,14 @@
 
 | Поле | Опис |
 |-------|-------------|
-| `$errorHandler.error` | Рядок повідомлення про помилку |
-| `$errorHandler.errorNode` | Мітка вузла, який зазнав збою |
-| `$errorHandler.errorNodeType` | Тип вузла, який зазнав збою |
-| `$errorHandler.timestamp` | Час виникнення помилки |
+| `$errorHandler.error.message` | Рядок повідомлення про помилку |
+| `$errorHandler.error.node_label` | Мітка вузла, який зазнав збою |
+| `$errorHandler.error.node_type` | Тип вузла, який зазнав збою |
+| `$errorHandler.error.node_id` | ID вузла, який зазнав збою |
 
 ## Сценарії використання
 
-- Надсилання сповіщень через [Telegram](./telegram-node.md), [Slack](./slack-node.md) або [Send Email](./send-email-node.md) у разі збою
+- Надсилання сповіщень через [Telegram](./telegram-node.md), [Slack](./slack-node.md) або [Надсилання електронної пошти](./send-email-node.md) у разі збою
 - Журналювання помилок у зовнішніх системах
 - Повернення спеціальної відповіді про помилку через [Output](./output-node.md)
 
@@ -49,12 +49,12 @@
 
 Підключіть до Output для спеціальної відповіді про помилку:
 ```json
-{"message": "Error: $errorHandler.error at $errorHandler.errorNode"}
+{"message": "Error: $errorHandler.error.message at $errorHandler.error.node_label"}
 ```
 
 Або підключіть до Slack для сповіщень:
 ```json
-{"message": "Workflow failed: $errorHandler.error in $errorHandler.errorNode"}
+{"message": "Workflow failed: $errorHandler.error.message in $errorHandler.error.node_label"}
 ```
 
 ## Пов'язане

@@ -12,6 +12,8 @@ Heym biedt een verscheidenheid aan knooppunttypen voor het bouwen van workflows.
 | [Slack Trigger](../nodes/slack-trigger-node.md) | Trigger wanneer Slack een Events API-webhook verzendt | 1 |
 | [Discord Trigger](../nodes/discord-trigger-node.md) | Trigger wanneer Discord een application interaction-webhook verzendt | 1 |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | Trigger wanneer een nieuwe e-mail aankomt in een IMAP-mailbox | 1 |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md) | Start wanneer een nieuwe e-mail aankomt in een Gmail-postvak, -tabblad of -label; kan hem als gelezen markeren, archiveren of naar de prullenbak verplaatsen | 1 |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md) | Start wanneer een nieuwe of gemarkeerde e-mail aankomt in een Outlook- of Microsoft 365-postvak, de gerichte inbox of een map; kan hem als gelezen markeren, archiveren of naar Verwijderde items verplaatsen | 1 |
 | [Heym Trigger](../nodes/heym-trigger-node.md) | Trigger wanneer Heym een platformgebeurtenis publiceert (gegroepeerde array) | 1 |
 | [WebSocket Trigger](../nodes/websocket-trigger-node.md) | Trigger vanuit een uitgaande verbinding naar een externe WebSocket-server | 1 |
 | [File Upload Trigger](../nodes/file-upload-trigger-node.md) | Genereer een eenmalige uploadlink en start wanneer een groot bestand wordt geüpload | 1 |
@@ -50,7 +52,7 @@ Zie [Triggers](./triggers.md) voor alle invoerpunten.
 | [Code](../nodes/code-node.md) | Voer Python uit in een wegwerpbare, netwerkgeïsoleerde sandbox met een eigen requirements.txt | 1 | 1 |
 | [Variable](../nodes/variable-node.md) | Stel een variabele in of haal deze op (workflow-lokaal of [globaal](./global-variables.md)) | 1 | 1 |
 | [Execute](../nodes/execute-node.md) | Roep een andere workflow aan | 1 | 1 |
-| [Heym](../nodes/heym-node.md) | Lees Heym-workflows en uitvoeringsgeschiedenis | 1 | 1 |
+| [Heym](../nodes/heym-node.md) | Leest Heym-workflows, uitvoeringsgeschiedenis en kanbanborden, of stuurt een bericht naar Heym Chat | 1 | 1 (2 met Send Chat Message) |
 
 ## Integratieknooppunten
 
@@ -62,6 +64,8 @@ Zie [Triggers](./triggers.md) voor alle invoerpunten.
 | [Slack](../nodes/slack-node.md) | Slack-berichten verzenden | 1 | 1 |
 | [Discord](../nodes/discord-node.md) | Discord-webhookberichten verzenden | 1 | 1 |
 | [Send Email](../nodes/send-email-node.md) | E-mails verzenden via SMTP | 1 | 1 |
+| [Gmail Send](../nodes/gmail-send-node.md) | Verstuurt e-mails vanuit een Gmail-account, optioneel als een van de Send mail as-adressen | 1 | 1 |
+| [Outlook Send](../nodes/outlook-send-node.md) | Verstuurt e-mails vanuit een Outlook- of Microsoft 365-postvak, optioneel als alias of gedeeld postvak | 1 | 1 |
 | [Redis](../nodes/redis-node.md) | Redis-bewerkingen (set, get, hasKey, deleteKey) | 1 | 1 |
 | [Grist](../nodes/grist-node.md) | Grist-spreadsheets lezen/schrijven | 1 | 1 |
 | [GitHub](../nodes/github-node.md) | Repositories, gebruikers, issues, pull requests, reviews, releases, Actions-workflows en bestanden beheren via de GitHub REST API | 1 | 1 |
@@ -70,6 +74,7 @@ Zie [Triggers](./triggers.md) voor alle invoerpunten.
 | [Google Sheets](../nodes/google-sheets-node.md) | Google Sheets lezen/schrijven via OAuth2 | 1 | 1 |
 | [Google Drive](../nodes/google-drive-node.md) | Google Drive-bestanden weergeven, downloaden, bijwerken en verwijderen via OAuth2 | 1 | 1 |
 | [Google Meet](../nodes/google-meet-node.md) | Beschikbaarheid lezen en Meet-uitnodigingen maken, bijwerken of verwijderen | 1 | 1 |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Leest Outlook- of Microsoft 365-beschikbaarheid en maakt, wijzigt of verwijdert uitnodigingen met Teams-links | 1 | 1 |
 | [BigQuery](../nodes/bigquery-node.md) | SQL-query's uitvoeren en rijen invoegen in BigQuery | 1 | 1 |
 | [Supabase](../nodes/supabase-node.md) | Supabase-tabellen opvragen en wijzigen via PostgREST | 1 | 1 |
 | [ClickHouse](../nodes/clickhouse-node.md) | SQL-, CRUD- en telbewerkingen uitvoeren op ClickHouse | 1 | 1 |

@@ -20,11 +20,13 @@ Elke kolom heeft:
 |----------|-------------|
 | Naam | Weergavenaam van de kolom |
 | Type | `string`, `number`, `boolean`, `date` of `json` |
-| Verplicht | Of nieuwe rijen deze kolom moeten bevatten |
+| Verplicht | Of nieuwe rijen een waarde in deze kolom moeten hebben. `null` en een lege tekst tellen als ontbrekend; `0` en `false` zijn waarden |
 | Uniek | Of waarden uniek moeten zijn over alle rijen |
-| Standaardwaarde | Automatisch ingevuld wanneer een rij deze kolom weglaat |
+| Standaardwaarde | Automatisch ingevuld wanneer een rij deze kolom weglaat of een verplichte kolom leeg laat |
 
 Kolommen kunnen worden toegevoegd, bewerkt of verwijderd via de koptekst van de tabeldetailweergave.
+
+De regels gelden wanneer rijen worden toegevoegd, uit CSV geïmporteerd of in bulk aangemaakt. Bij het bewerken van een rij worden alleen de waarden gecontroleerd die de bewerking wijzigt, zodat een rij die al een regel overtreedt (bijvoorbeeld een die is geschreven voordat de regel werd ingeschakeld) bewerkbaar blijft. **Unique** inschakelen voor een kolom, of het type van een unieke kolom wijzigen, wordt geweigerd zolang twee rijen een waarde daarin delen, en het bericht noemt een van die waarden. De vergelijking is die van rijen: `1` en `1.0` zijn één getal, en lege waarden en booleaanse kolommen worden overgeslagen.
 
 ## Kolommen genereren met AI
 

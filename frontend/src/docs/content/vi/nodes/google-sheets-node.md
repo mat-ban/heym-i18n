@@ -9,7 +9,7 @@ Node **Google Sheets** đọc, ghi và quản lý dữ liệu trong bảng tính
 | Inputs | 1 |
 | Outputs | 1 |
 | Credential | Google Sheets (OAuth2) |
-| Output | `$nodeLabel.values`, `$nodeLabel.updatedRange`, `$nodeLabel.sheets`, `$nodeLabel.success` |
+| Output | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.updatedRange`, `$nodeLabel.updatedRows`, `$nodeLabel.sheets`, `$nodeLabel.success` |
 
 ## Tham số
 
@@ -23,12 +23,11 @@ Node **Google Sheets** đọc, ghi và quản lý dữ liệu trong bảng tính
 | `gsMaxRows` | expression | Với `readRange`: số hàng dữ liệu tối đa (0 = tất cả). |
 | `gsHasHeader` | boolean | Với `readRange`: khi true, coi hàng 1 là tên cột. |
 | `gsUpdateRow` | expression | Chỉ với `updateRange`: số hàng sheet (đánh số từ 1) cần cập nhật (cột A–Z); nếu không đặt, dùng `gsStartRow`. Không phải batchUpdate — một lệnh PUT values API. |
-| `gsRange` | expression | Phạm vi theo ký hiệu A1 (ví dụ: `A1:D100`). Ví dụ cũ; editor dùng các trường hàng cho read/update. |
 | `gsKeepHeader` | boolean | Chỉ với `clearRange`: khi true, giữ hàng 1 và xóa các hàng dữ liệu bên dưới (cột A–Z). |
 | `gsAppendPlacement` | `append` \| `prepend` | Chỉ với `appendRows`: **Bottom** thêm sau hàng cuối cùng có dữ liệu; **Top** chèn hàng mới ngay dưới hàng 1 (đẩy dữ liệu xuống). |
 | `gsValuesInputMode` | `raw` \| `selective` | Với `appendRows` / `updateRange`: **Raw** = mảng JSON đầy đủ; **Selective** = một hàng sheet, chỉ các trường cột (không có nhãn A1). |
 | `gsValuesSelectiveCols` | string | Chế độ Selective: số cột (A–Z). |
-| `gsValues` | expression | Mảng JSON 2 chiều chứa giá trị (ví dụ: `[["Name","Age"],["Alice",30]]`). Bắt buộc với `appendRows`, `updateRange`. |
+| `gsValues` | expression | Mảng JSON 2 chiều chứa giá trị (ví dụ: `[["Name","Age"],["Alice",30]]`). Bắt buộc với `appendRows`, `updateRange`. Mỗi ô được phân giải riêng, vì vậy một giá trị có dấu ngoặc kép hoặc xuống dòng, chẳng hạn nội dung email, được ghi nguyên như vậy. |
 
 ## Spreadsheet ID
 
@@ -53,27 +52,28 @@ Token tự động làm mới trong nền — không cần quản lý token th�
 
 | Thao tác | Trường bắt buộc | Mô tả |
 |-----------|-----------------|-------------|
-| `readRange` | gsSpreadsheetId, gsSheetName, gsStartRow, gsMaxRows, gsHasHeader | Đọc giá trị ô (A–Z); `gsRange` tùy chọn trong các flow cũ |
+| `readRange` | gsSpreadsheetId, gsSheetName, gsStartRow, gsMaxRows, gsHasHeader | Đọc giá trị ô (A–Z) |
 | `appendRows` | gsSpreadsheetId, gsSheetName, gsValues | Thêm hàng ở cuối (`gsAppendPlacement` append) hoặc dưới hàng 1 (`prepend`) |
 | `updateRange` | gsSpreadsheetId, gsSheetName, gsUpdateRow, gsValues | Ghi đè hàng bắt đầu từ `gsUpdateRow` (A–Z); JSON nhiều hàng ghi vào các hàng liên tiếp |
 | `clearRange` | gsSpreadsheetId, gsSheetName | Xóa tất cả giá trị trong cột A–Z của tab; `gsKeepHeader` tùy chọn giữ hàng đầu tiên |
-| `getSheetInfo` | gsSpreadsheetId | Lấy tiêu đề bảng tính và danh sách các tab sheet |
+| `getSheetInfo` | gsSpreadsheetId | Lấy danh sách các tab sheet |
 
 ## Tham chiếu Output
 
 | Thao tác | Trường output | Kiểu | Mô tả |
 |-----------|-------------|------|-------------|
-| `readRange` | `.rows` | array | Đối tượng hàng: khóa cột (tên header hoặc A, B, …) cộng với **`rowIndex`** (hàng sheet đánh số từ 1) |
+| `readRange` | `.rows` | array | Đối tượng hàng: khóa cột (tên header hoặc A, B, …) cộng với **`rowIndex`** (hàng sheet đánh số từ 1). Khi có hàng header, mỗi tiêu đề giữ ô của cột tương ứng (tiêu đề lặp lại giữ cột cuối cùng mang tiêu đề đó, tiêu đề trống trở thành khóa `""`), sau đó, sau `rowIndex`, là các ô không thuộc tiêu đề nào (mọi cột có tiêu đề trống, cũng giữ `""`; một cột phía trước có tiêu đề lặp lại; một cột vượt quá cuối hàng header) với khóa là chữ cái của cột, hoặc `C_2` khi khóa đó đã được dùng |
 | `readRange` | `.total` | number | Số hàng dữ liệu trả về |
 | `appendRows` | `.updatedRange` | string | Phạm vi đã ghi |
-| `appendRows` | `.updates` | number | Số hàng đã thêm |
+| `appendRows` | `.updatedRows` | number | Số hàng đã thêm |
+| `appendRows` | `.updatedCells` | number | Số ô đã cập nhật (khi `gsAppendPlacement` là `prepend`) |
 | `updateRange` | `.updatedRange` | string | Phạm vi đã ghi |
 | `updateRange` | `.updatedCells` | number | Số ô đã cập nhật |
 | `clearRange` | `.clearedRange` | string | Phạm vi đã xóa |
-| `getSheetInfo` | `.title` | string | Tiêu đề bảng tính |
-| `getSheetInfo` | `.sheets` | array | Danh sách các đối tượng `{sheetId, title}` |
+| `getSheetInfo` | `.sheets` | array | Danh sách các đối tượng tab sheet: `{title, sheetId, index}` (truy cập tiêu đề của một tab qua `.sheets[i].title`) |
 
-Tất cả thao tác đều bao gồm `success: true` và `operation: "<name>"` trong output.
+Tất cả thao tác đều bao gồm `success: true` trong output.
+
 ## Ví dụ – Đọc một Range
 
 ```json
@@ -85,7 +85,9 @@ Tất cả thao tác đều bao gồm `success: true` và `operation: "<name>"` 
     "gsOperation": "readRange",
     "gsSpreadsheetId": "1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms",
     "gsSheetName": "Sheet1",
-    "gsRange": "A1:D100"
+    "gsStartRow": "1",
+    "gsMaxRows": "100",
+    "gsHasHeader": true
   }
 }
 ```
@@ -108,8 +110,11 @@ Truy cập output: `$readReport.rows[0]` (đối tượng hàng dữ liệu đ�
 }
 ```
 
+Truy cập output: `$logEntry.updatedRange` (phạm vi đã ghi), `$logEntry.updatedRows` (số hàng đã thêm).
+
 ## Liên quan
 
 - [Các loại node](../reference/node-types.md) – Tổng quan về tất cả các loại node
 - [Tab Credentials](../tabs/credentials-tab.md) – Thêm credential Google Sheets OAuth2
 - [Tích hợp bên thứ ba](../reference/integrations.md#google-sheets-oauth2) – Thiết lập credential Google Sheets
+- [Google Sheets Trigger](./google-sheets-trigger-node.md): bắt đầu một workflow khi một hàng thay đổi

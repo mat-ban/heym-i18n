@@ -32,6 +32,7 @@ Vozlišče se poveže z enim MCP strežnikom. Izberite prenos in izpolnite ustre
 | `transport` | `sse` ali `streamable_http` |
 | `url` | Poln URL MCP strežnika (npr. `https://mcp.example.com/sse`). Podpira DSL izraze. |
 | `headers` | JSON objekt HTTP glav (npr. `{"Authorization": "Bearer ..."}`) |
+| OAuth Login | **OAuth Login** ob **Fetch tools** vas prijavi, ko je URL konkreten naslov `http` ali `https`. Poverilnica se imenuje `{MCP name} - login`. URL z izrazom je treba pred prijavo razrešiti v dejanski naslov. |
 | `timeoutSeconds` | Časovna omejitev na povezavo v sekundah (privzeto: 30) |
 
 ### stdio

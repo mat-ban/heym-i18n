@@ -57,6 +57,7 @@ from app.models.dashboard_schemas import (
     HitlWidgetFilterModel,
     MarkdownTaskToggleRequest,
     MarkdownTaskUpdateRequest,
+    WidgetActionRequest,
     WidgetCreateRequest,
     WidgetDataResponse,
     WidgetExampleResponse,
@@ -77,7 +78,11 @@ from app.services.dashboard_access import (
     reachable_dashboard_ids,
     shared_dashboard_permissions,
 )
-from app.services.dashboard_data import compute_widget_data, run_widget_workflow
+from app.services.dashboard_data import (
+    compute_widget_data,
+    run_html_widget_action,
+    run_widget_workflow,
+)
 from app.services.dashboard_data_context import (
     TableContext,
     TableUnavailableError,
@@ -116,12 +121,20 @@ from app.services.page_params import (
     is_valid_record,
 )
 from app.services.result_stream import stream_result
+from app.services.user_lookup import find_user_by_email
+from app.services.widget_actions import WidgetAction, WidgetActionGraph
 from app.services.widget_page_record import (
     detail_page_context,
     example_record,
     listing_page_context,
     open_detail_page_context,
     repair_page_record_paths,
+)
+from app.services.widget_record_data import (
+    keep_stored_record_data,
+    stored_record_text,
+    with_record_text,
+    without_record_data,
 )
 from app.services.widget_title import widget_title
 from app.services.workflow_access import revoke_execution_tokens_without_access
@@ -135,7 +148,7 @@ DEFAULT_DASHBOARD_NAME = "Dashboard"
 TABLE_WIDGET_ROW_LIMIT = 500
 
 _AI_WIDGET_SUFFIX = (
-    " The workflow MUST end with a single chartOutput node that produces the chart. "
+    " The initial render MUST end with a chartOutput node that produces the chart. "
     "Choose an appropriate chartType (pie, bar, line, area, table, numeric, gauge, scatter, "
     "proportion, barGauge, gantt, erDiagram, text, html, or hitl) and set "
     "labelField/valueField (or series for multi-series line/area, or xField/yField for scatter, "
@@ -153,8 +166,11 @@ _AI_WIDGET_SUFFIX = (
     "<style> and <script>; its $nodeLabel.field expressions are filled in as in an "
     "htmlOutputMapper node. To show HTML built upstream, leave html empty and set valueField "
     "to the row key that holds it. The widget runs the HTML in a sandboxed frame without "
-    "network access: no fetch, no forms and no calls to the Heym API, so the template itself "
-    "must carry every value it shows. "
+    "network access. For an interactive card, put heym.action(message, data) in the button's "
+    "click handler, connect one edge with sourceHandle action, and handle message/data under "
+    "the card node's label. Use a switch on message to route different events and an HTTP node "
+    "for requests. Every chartOutput reached from Action must be HTML and terminal. Its HTML "
+    "can include controls that send more events to the initial chart's Action branch. "
     "For markdown checklists / task lists, use chartType text and put GFM task list lines "
     "(- [ ] / - [x]) directly in chartOutput text (not only in upstream rows). "
     "For numbered markdown lines (especially descending lists), prefix each line with the "
@@ -717,13 +733,61 @@ def _validate_text_task_widget(workflow: Workflow, payload: dict[str, Any]) -> s
     return str(displayed_text)
 
 
+def _check_page_record(record: str | None, dashboard: Dashboard) -> None:
+    """Refuse a detail page record the dashboard does not accept, as the data endpoint does."""
+    if record is not None and not is_valid_record(record, dashboard.record_format):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="This page does not accept that record",
+        )
+
+
+async def _lock_widget_workflow(db: AsyncSession, widget: DashboardWidget) -> Workflow:
+    """The widget's workflow, read again and locked until the checkbox edit commits.
+
+    Two quick ticks can reach different instances; the lock makes the second one start
+    from what the first one saved instead of overwriting it.
+    """
+    wf_result = await db.execute(
+        select(Workflow)
+        .where(Workflow.id == widget.workflow_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    workflow = wf_result.scalar_one_or_none()
+    if workflow is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Workflow not found")
+    return workflow
+
+
+def _displayed_task_text(workflow: Workflow, payload: dict[str, Any], record: str | None) -> str:
+    """The checklist the edit starts from, checked like ``_validate_text_task_widget``.
+
+    On a detail page that is the record's saved checklist when it has one, else what the
+    page shows, so ticks already saved in ``text`` carry over to the record's first tick.
+    """
+    if record is not None:
+        ticked = stored_record_text(workflow.nodes, record)
+        if ticked is not None:
+            payload = {**payload, "text": ticked, "text_interactive": True}
+    return _validate_text_task_widget(workflow, payload)
+
+
 async def _apply_markdown_text_to_widget(
     db: AsyncSession,
     widget: DashboardWidget,
     workflow: Workflow,
     run_as_user_id: uuid.UUID,
     updated_text: str,
+    record: str | None = None,
 ) -> WidgetDataResponse:
+    if record is not None:
+        # A detail page's checklist is that record's: `text` and `valueField` stay as they are.
+        workflow.nodes = with_record_text(workflow.nodes, record, updated_text)
+        flag_modified(workflow, "nodes")
+        await db.commit()
+        await db.refresh(widget)
+        return await compute_widget_data(db, widget, run_as_user_id, force=True, record=record)
     nodes = list(workflow.nodes or [])
     for index, node in enumerate(nodes):
         if isinstance(node, dict) and node.get("type") == "chartOutput":
@@ -1151,6 +1215,40 @@ async def get_widget_data(
     return _widget_data_for(response, permission)
 
 
+@router.post("/widgets/{widget_id}/action", response_model=WidgetDataResponse)
+async def widget_action(
+    widget_id: uuid.UUID,
+    body: WidgetActionRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> WidgetDataResponse:
+    """Run a saved HTML widget's Action branch with the viewer's message and JSON data."""
+    widget, dashboard, _ = await _load_widget_for_user(db, widget_id, current_user, write=False)
+    if body.record is not None and not is_valid_record(body.record, dashboard.record_format):
+        raise HTTPException(status_code=422, detail="This page does not accept that record")
+    workflow = await get_workflow_for_user(db, widget.workflow_id, dashboard.owner_id)
+    if workflow is None or widget.chart_type == FILE_RUN_WIDGET_TYPE:
+        raise HTTPException(status_code=404, detail="HTML widget action not found")
+    if blocked := dashboard_widget_blocked_nodes_error(workflow.nodes):
+        raise HTTPException(status_code=422, detail=blocked)
+    nodes, _ = WidgetActionGraph(workflow.nodes or [], workflow.edges or []).branch(body.node_id)
+    if not nodes:
+        raise HTTPException(status_code=404, detail="HTML widget action not found")
+    if any(
+        node.get("type") == "chartOutput" and (node.get("data") or {}).get("chartType") != "html"
+        for node in nodes
+    ):
+        raise HTTPException(status_code=422, detail="Action results must use the HTML chart type.")
+    return await run_html_widget_action(
+        db,
+        widget,
+        workflow,
+        dashboard.owner_id,
+        WidgetAction(body.node_id, body.message, body.data),
+        body.record,
+    )
+
+
 @router.post("/widgets/{widget_id}/run", response_model=WidgetRunResponse)
 async def run_widget(
     widget_id: uuid.UUID,
@@ -1285,11 +1383,13 @@ async def toggle_markdown_task(
     db: AsyncSession = Depends(get_db),
 ) -> WidgetDataResponse:
     widget, dashboard, _ = await _load_widget_for_user(db, widget_id, current_user, write=True)
-    workflow = await _load_widget_workflow(db, widget)
+    _check_page_record(body.record, dashboard)
 
-    current = await compute_widget_data(db, widget, dashboard.owner_id, force=False)
-    payload = current.payload or {}
-    displayed_text = _validate_text_task_widget(workflow, payload)
+    current = await compute_widget_data(
+        db, widget, dashboard.owner_id, force=False, record=body.record
+    )
+    workflow = await _lock_widget_workflow(db, widget)
+    displayed_text = _displayed_task_text(workflow, current.payload or {}, body.record)
 
     try:
         updated_text = toggle_task_item(displayed_text, body.line_index)
@@ -1297,7 +1397,7 @@ async def toggle_markdown_task(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
     return await _apply_markdown_text_to_widget(
-        db, widget, workflow, dashboard.owner_id, updated_text
+        db, widget, workflow, dashboard.owner_id, updated_text, body.record
     )
 
 
@@ -1309,11 +1409,13 @@ async def update_markdown_task(
     db: AsyncSession = Depends(get_db),
 ) -> WidgetDataResponse:
     widget, dashboard, _ = await _load_widget_for_user(db, widget_id, current_user, write=True)
-    workflow = await _load_widget_workflow(db, widget)
+    _check_page_record(body.record, dashboard)
 
-    current = await compute_widget_data(db, widget, dashboard.owner_id, force=False)
-    payload = current.payload or {}
-    displayed_text = _validate_text_task_widget(workflow, payload)
+    current = await compute_widget_data(
+        db, widget, dashboard.owner_id, force=False, record=body.record
+    )
+    workflow = await _lock_widget_workflow(db, widget)
+    displayed_text = _displayed_task_text(workflow, current.payload or {}, body.record)
 
     try:
         updated_text = update_or_remove_task_item(displayed_text, body.line_index, body.text)
@@ -1321,7 +1423,7 @@ async def update_markdown_task(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
     return await _apply_markdown_text_to_widget(
-        db, widget, workflow, dashboard.owner_id, updated_text
+        db, widget, workflow, dashboard.owner_id, updated_text, body.record
     )
 
 
@@ -1426,7 +1528,7 @@ async def widget_create_prompt(
 
 
 async def checked_widget_chart(
-    db: AsyncSession, user: User, old_nodes: list[Any], nodes: list[Any]
+    db: AsyncSession, user: User, old_nodes: list[Any], nodes: list[Any], edges: list[Any]
 ) -> dict[str, Any]:
     """The chartOutput node of a generated widget graph, once the graph may be saved.
 
@@ -1439,14 +1541,14 @@ async def checked_widget_chart(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=blocked_error,
         )
-    chart_nodes = [n for n in nodes if isinstance(n, dict) and n.get("type") == "chartOutput"]
-    if not chart_nodes:
+    chart = WidgetActionGraph(nodes, edges).render_chart()
+    if chart is None:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="AI did not produce a chartOutput node",
         )
     await ensure_saved_filter_allowed(db, user.id, old_nodes, nodes, detail=AI_FILTER_ERROR)
-    return chart_nodes[-1]
+    return chart
 
 
 async def save_generated_widget(
@@ -1466,7 +1568,7 @@ async def save_generated_widget(
     """
     nodes = dsl.get("nodes", [])
     edges = dsl.get("edges", [])
-    chart_node = await checked_widget_chart(db, user, [], nodes)
+    chart_node = await checked_widget_chart(db, user, [], nodes, edges)
     chart_type = (chart_node.get("data") or {}).get("chartType", "bar")
     name = widget_title(title, dsl.get("name"), prompt)
     description = dsl.get("description") or None
@@ -1560,7 +1662,7 @@ def widget_workflow_snapshot(workflow: Workflow) -> dict[str, Any]:
     return {
         "name": workflow.name,
         "description": workflow.description,
-        "nodes": workflow.nodes,
+        "nodes": without_record_data(workflow.nodes),
         "edges": workflow.edges,
     }
 
@@ -1609,7 +1711,7 @@ async def apply_refined_widget(
     """
     nodes = dsl.get("nodes", [])
     edges = dsl.get("edges", [])
-    chart_node = await checked_widget_chart(db, user, workflow.nodes or [], nodes)
+    chart_node = await checked_widget_chart(db, user, workflow.nodes or [], nodes, edges)
 
     previous_version: int | None = None
     if snapshot:
@@ -1622,7 +1724,7 @@ async def apply_refined_widget(
             old_edges=workflow.edges or [],
         )
 
-    workflow.nodes = nodes
+    workflow.nodes = keep_stored_record_data(nodes, workflow.nodes)
     workflow.edges = edges
     widget.chart_type = (chart_node.get("data") or {}).get("chartType", widget.chart_type)
     # Invalidate the widget cache so the next load recomputes with the new workflow.
@@ -1721,13 +1823,13 @@ async def revert_widget(
     blocked_error = dashboard_widget_blocked_nodes_error(nodes)
     if blocked_error is not None:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=blocked_error)
-    chart_nodes = [n for n in nodes if isinstance(n, dict) and n.get("type") == "chartOutput"]
+    chart = WidgetActionGraph(nodes, edges).render_chart()
 
     await add_workflow_version(db, workflow, WorkflowSnapshot.capture(workflow), current_user.id)
-    workflow.nodes = nodes
+    workflow.nodes = keep_stored_record_data(nodes, workflow.nodes)
     workflow.edges = edges
-    if chart_nodes:
-        widget.chart_type = (chart_nodes[-1].get("data") or {}).get("chartType", widget.chart_type)
+    if chart is not None:
+        widget.chart_type = (chart.get("data") or {}).get("chartType", widget.chart_type)
     widget.cached_payload = None
     widget.cached_at = None
     widget.cached_workflow_version = None
@@ -1784,9 +1886,7 @@ async def create_dashboard_share(
 ) -> DashboardShareResponse:
     """Share with a user, or change the permission of an existing share."""
     dashboard = await _get_owned_dashboard(db, dashboard_id, current_user)
-    target = (
-        await db.execute(select(User).where(User.email == body.email.strip()))
-    ).scalar_one_or_none()
+    target = await find_user_by_email(db, body.email)
     if target is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
     if target.id == current_user.id:

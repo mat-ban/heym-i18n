@@ -38,8 +38,15 @@ permís `read` o `write`:
 - Només el **propietari** veu els botons d'engranatge i d'eliminació, i només el propietari pot canviar la
   configuració del tauler, el seu Agentic Kanban Model o les seves comparticions.
 
-Les cadenes en un tauler compartit sempre s'executen amb les credencials i l'Agentic Kanban
-Model del **propietari**, de manera que els col·laboradors mai no necessiten les seves pròpies.
+### Quines credencials utilitza una execució
+
+Una cadena s'executa com l'usuari que l'ha **iniciat**: qui ha mogut la targeta, premut **Run** o respost una targeta que esperava al pas de planificació. Els seus workflows utilitzen les credencials i variables globals d'aquest usuari, igual que una execució que iniciï des de l'editor, sigui qui sigui el propietari del tauler o qui hagi afegit el workflow a la columna. Les variables globals que escriu un workflow també es desen per a aquest usuari.
+
+- L'avenç automàtic manté el mateix usuari: una targeta que ha mogut una persona executa la cadena de cada columna posterior com aquesta persona.
+- Quan es respon una [revisió o pregunta de Codex](#human-in-the-loop-and-codex-questions), la resta de la cadena continua executant-se com l'usuari que la va iniciar, no com qui ha respost.
+- Un workflow de la cadena ha d'estar **compartit amb** l'usuari que ha iniciat l'execució (o ser-ne propietari). Si no ho està, aquell pas no s'executa: la targeta mostra «*Workflow* did not run: it is not shared with the user who started the run», es torna vermella i s'ometen els passos restants.
+- Un workflow que llegeix `$credentials.<name>` o utilitza una credencial seleccionada en un node només funciona per als col·laboradors que poden utilitzar aquesta credencial: compartiu-la amb ells, o cada col·laborador afegeix la seva pròpia credencial amb el mateix nom.
+- L'Agentic Kanban Model continua sent una configuració del tauler: el mapatge de targetes i els resums de sortida utilitzen el model del propietari per a tothom.
 
 ## Adjuncions de targeta
 
@@ -164,6 +171,8 @@ i s'ometen els enllaços restants.
 ## Card details
 
 Card details open in a wide dialog on desktop and fit the viewport on phones.
+
+En obrir una targeta, l'adreça s'actualitza a `/b/<board-id>/cards/<card-id>`. Copieu aquesta URL per tornar a la targeta o compartir-la amb algú que tingui accés al tauler. L'últim segment és l'UUID que el [node Heym](../nodes/heym-node.md#board-reads) utilitza a **Get Board Card by ID**.
 Use **Preview** beside **Description** to view Markdown formatting, including unsaved
 edits. Choose **Edit** to return to the source text, then **Save description** to keep
 your changes. Label chips use brighter text in dark mode; hover over a shortened label

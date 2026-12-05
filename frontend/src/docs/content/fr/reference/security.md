@@ -40,6 +40,10 @@ Lorsque `REDIS_URL` est configuré, les limites de débit sont partagées entre 
 
 Toutes les clés API, URLs de webhook et bearer tokens stockés dans le panneau [Identifiants](../tabs/credentials-tab.md) sont chiffrés au repos avec AES-256 (Fernet) avant d'être écrits en base de données. La clé est dérivée de la variable d'environnement `ENCRYPTION_KEY`. Les scripts `run.sh` et `deploy.sh` génèrent automatiquement une valeur robuste lorsqu'elle est vide ; l'application refuse de démarrer si `ENCRYPTION_KEY` est vide ou laissée à une valeur d'exemple connue.
 
+## Chiffrement de l'historique des exécutions
+
+Le propriétaire d'un workflow peut activer **Encrypt run history** afin que les entrées, sorties et résultats de nœuds des nouvelles exécutions soient stockés avec AES-256-GCM sous une clé propre au propriétaire. Le secret de la clé est enveloppé avec `ENCRYPTION_KEY`, ne quitte jamais le serveur et est rechiffré par la [rotation des clés](#rotating-the-key). La consultation d'une exécution chiffrée nécessite un déverrouillage explicite et audité. Voir [Run History Encryption](./run-history-encryption.md).
+
 ## Clé API MCP
 
 La clé API MCP sert à authentifier les clients MCP externes qui se connectent à l'endpoint `/api/mcp/sse`. Lorsque la connexion SSE est établie, un token de session à durée de vie courte (1 heure) est émis et intégré dans l'URL de l'endpoint de messagerie à la place de la véritable clé API, ce qui évite que la clé n'apparaisse dans les logs d'accès du serveur. Consultez l'[onglet MCP](../tabs/mcp-tab.md) pour la configuration.
@@ -118,6 +122,7 @@ Les limites du sandbox sont des constantes plutôt que des variables d'environne
 - [Nœud Code](../nodes/code-node.md) – Exécution Python en sandbox avec ses propres dépendances
 - [Nœud Agent](../nodes/agent-node.md) – Outils Python personnalisés exécutés dans la sandbox
 - [Tokens d'exécution](./execution-tokens.md) – JWT à portée limitée pour appeler des workflows depuis des systèmes externes
+- [Run History Encryption](./run-history-encryption.md) : Historique d'exécution chiffré avec déverrouillage audité
 - [Guardrails](./guardrails.md) – Bloquez le contenu dangereux dans les nœuds LLM et Agent
 - [Paramètres](./user-settings.md) – Modifiez votre mot de passe
 - [Onglet Identifiants](../tabs/credentials-tab.md) – Gérez les clés API

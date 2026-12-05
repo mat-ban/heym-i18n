@@ -8,7 +8,7 @@ Uzel **Switch** směruje spuštění do různých cest na základě porovnání 
 |----------|-------|
 | Vstupy | 1 |
 | Výstupy | n (jeden pro každý případ + výchozí) |
-| Výstup | Předává vstup do odpovídající větve |
+| Výstup | `$nodeLabel.branch` (`case-0`, `case-1`, … nebo `default`) a `$nodeLabel.value`. Vstup se nepředává dál: čtěte pole dřívějšího uzlu podle jeho popisku |
 
 ## Parametry
 
@@ -20,8 +20,8 @@ Uzel **Switch** směruje spuštění do různých cest na základě porovnání 
 
 ## Handly hran
 
-- Každý případ získá zdrojový handle (index 0, 1, 2, …)
-- Výchozí handle pro neodpovídající hodnoty
+- Každý případ získá zdrojový handle pojmenovaný podle svého indexu: `case-0`, `case-1`, `case-2`, …
+- `default` pro neodpovídající hodnoty
 
 ## Příklad
 
@@ -36,7 +36,7 @@ Uzel **Switch** směruje spuštění do různých cest na základě porovnání 
 }
 ```
 
-Propojte hrany s `sourceHandle` nastaveným na index případu (0, 1, 2) nebo na výchozí handle pro neodpovídající hodnoty.
+Propojte hrany s `sourceHandle` nastaveným na `case-0`, `case-1`, `case-2`, … pro případy v pořadí, nebo `default` pro neodpovídající hodnoty.
 
 ## Související
 

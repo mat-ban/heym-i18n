@@ -40,6 +40,10 @@ Når `REDIS_URL` er konfigureret, deles hastighedsbegrænsninger på tværs af a
 
 Alle API-nøgler, webhook-URL'er og bearer-tokens gemt i panelet [Legitimationsoplysninger](../tabs/credentials-tab.md) krypteres på disk ved brug af AES-256 (Fernet) før de skrives til databasen. Nøglen afledes af miljøvariablen `ENCRYPTION_KEY`. Scriptene `run.sh` og `deploy.sh` genererer automatisk en stærk værdi, når den er tom; applikationen nægter at starte, hvis `ENCRYPTION_KEY` er tom eller efterladt som en kendt pladsholder.
 
+## Kryptering af kørselshistorik
+
+Eieren af et workflow kan slå **Encrypt run history** til, så input, output og noderesultater for nye kørsler gemmes med AES-256-GCM under en nøgle pr. ejer. Nøglens hemmelighed er pakket ind med `ENCRYPTION_KEY`, forlader aldrig serveren og genkrypteres ved [nøglerotation](#rotating-the-key). Visning af en krypteret kørsel kræver en eksplicit, revideret oplåsning. Se [Run History Encryption](./run-history-encryption.md).
+
 ## MCP API-nøgle
 
 MCP API-nøglen bruges til at autentificere eksterne MCP-klienter, der forbinder til endpointet `/api/mcp/sse`. Når SSE-forbindelsen etableres, udstedes et kortvarigt (1 times) sessionstoken og indlejres i message endpoint-URL'en i stedet for den rigtige API-nøgle, hvilket forhindrer nøglen i at optræde i serveradgangslogs. Se [MCP-panelet](../tabs/mcp-tab.md) for opsætning.
@@ -116,6 +120,7 @@ Sandkassebegrænsninger er konstanter snarere end miljøvariabler - 512 MB hukom
 - [Code Node](../nodes/code-node.md) – Sandboxed Python-udførelse med egne afhængigheder
 - [Agent Node](../nodes/agent-node.md) – Brugerdefinerede Python-værktøjer, der kører i sandkassen
 - [Execution Tokens](./execution-tokens.md) – Scopede JWTs til kald af workflows fra eksterne systemer
+- [Run History Encryption](./run-history-encryption.md): Krypteret kørselshistorik med revideret oplåsning
 - [Guardrails](./guardrails.md) – Bloker usikker indhold i LLM- og Agent-noder
 - [Indstillinger](./user-settings.md) – Ændring af adgangskode
 - [Legitimationsoplysninger-fanen](../tabs/credentials-tab.md) – Håndtering af API-nøgler

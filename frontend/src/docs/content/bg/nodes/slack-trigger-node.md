@@ -8,13 +8,24 @@
 |----------|-------|
 | Входове | 0 |
 | Изходи | 1 |
-| Изход | `$nodeLabel.event`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id` |
+| Изход | `$nodeLabel.event`, `$nodeLabel.headers` |
 
 ## Параметри
 
 | Параметър | Тип | Описание |
 |-----------|------|-------------|
-| `credentialId` | UUID | `slack_trigger` удостоверение, съдържащо signing secret |
+| `credentialId` | UUID | Идентификационни данни `slack_trigger` или данни `slack_bot` със signing secret |
+| `slackEventScope` | string | Какво стартира изпълнение: `all` (по подразбиране, всяко събитие), `messages` (съобщение на човек в канал или DM), `directMessages` (DM до бота), `mentions` (ботът е споменат), `channel` (съобщения в един канал) |
+| `slackEventChannel` | string | ID на канала за обхвата `channel`, напр. `C0123ABCD` |
+| `slackEventFilesOnly` | boolean | **Само съобщения с файлове**: изпълнение стартира само когато съобщението съдържа файлове. Поставете след тригера възел [Slack](./slack-node.md) с **Download files**, за да ги запазите в Heym Drive. |
+
+## Едно Slack приложение, много workflow-и
+
+Едно Slack приложение има един единствен Request URL в Event Subscriptions. Използвайте URL адреса за събития на идентификационните данни, `<Heym URL>/api/slack/events/<credential id>`, показан в панела на възела и в диалога за данните на Slack Bot. Всеки Slack Trigger, който използва данните, получава събитията на приложението и всеки стартира само за своя обхват: един workflow може да отговаря на DM, докато друг следи `#support`. Собственият webhook URL на възела продължава да работи, когато само този workflow трябва да получава приложението.
+
+## Директни съобщения
+
+За да стартира при DM, приложението се нуждае от обхвата `im:history`, бот събитието `message.im` и включен **Messages Tab** с „Allow users to send Slash commands and messages from the messages tab“. Manifest от данните на Slack Bot задава и трите. DM пристига с `$nodeLabel.event.channel_type`, зададено на `im`, а отговор към `$nodeLabel.event.channel` отговаря в същия DM.
 
 ## Ръководство за настройка
 
@@ -56,9 +67,8 @@
 | `$nodeLabel.event.user` | Slack user ID на потребителя, задействал събитието |
 | `$nodeLabel.event.channel` | Channel ID |
 | `$nodeLabel.event.ts` | Времева марка на събитието |
+| `$nodeLabel.event.files` | Файлове, споделени със съобщението, ако има такива |
 | `$nodeLabel.headers` | Санитизирани HTTP headers от Slack |
-| `$nodeLabel.triggered_by` | Етикет на източника на trigger (`"Slack"`) |
-| `$nodeLabel.trigger_node_id` | ID на node в работната площ, получил Slack събитието |
 
 ## Примерен workflow
 
@@ -84,5 +94,3 @@ slackTrigger → llm → slack
 - Heym отговаря с `200 OK` незабавно и изпълнява workflow във фонов режим — това удовлетворява изискването на Slack за отговор в рамките на 3 секунди
 - Webhook URL се извлича от ID на node и никога не се променя, дори след преименуване на workflow
 - Необходим е само един `slackTrigger` node на workflow; използвайте **Switch** или **Condition** nodes надолу по веригата, за да маршрутизирате различни типове събития
-
-When messages contain file attachments, attachment metadata is provided in the trigger payload for downstream nodes to download or analyze.

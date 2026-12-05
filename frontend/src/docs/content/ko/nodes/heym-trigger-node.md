@@ -24,7 +24,7 @@
 | `heym.started` | Heym 플랫폼이 시작될 때 | 인스턴스 전체: 모든 구독자가 수신 |
 | `workflow.created` | Workflow가 생성될 때 | 해당 Workflow 소유자의 구독자만 |
 | `workflow.updated` | Workflow가 저장될 때 | 해당 Workflow 소유자의 구독자만 |
-| `workflow.deleted` | Workflow가 삭제될 때 | 해당 Workflow 소유자의 구독자만 |
+| `workflow.deleted` | Workflow는 즉시 또는 예약된 삭제가 실행될 때 삭제됩니다 | 해당 Workflow 소유자의 구독자만 |
 
 대시보드 위젯은 내부적으로 Workflow로 저장되지만, `workflow.*` 이벤트를 생성하지는 않습니다.
 
@@ -82,7 +82,7 @@ Heym은 5초마다 이벤트를 발송합니다. **한 번의 발송 주기에�
 { "version": "1.4.2", "started_at": "2026-08-11T09:30:00+00:00" }
 ```
 
-`workflow.deleted`는 이벤트를 읽는 시점에는 Workflow 행이 이미 사라져 있으므로, 삭제 직전에 캡처된 이름을 담고 있습니다.
+`workflow.deleted`는 이벤트를 읽는 시점에는 Workflow 행이 이미 사라져 있으므로, 삭제 직전에 캡처된 이름을 담고 있습니다. 삭제가 예약된 것이고 사람이 아닌 야간 정리 작업에 의해 실행되는 경우 `actor_user_id`는 `null`입니다. 누구의 Workflow였는지 확인하려면 `owner_id`를 사용하세요.
 
 ## 예제 Workflow
 

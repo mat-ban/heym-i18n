@@ -9,7 +9,7 @@ Uzel **BigQuery** spouští SQL dotazy a vkládá řádky do datasetů Google Bi
 | Vstupy | 1 |
 | Výstupy | 1 |
 | Přihlašovací údaje | BigQuery (OAuth2) |
-| Výstup | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.errors` |
+| Výstup | `$nodeLabel.rows`, `$nodeLabel.totalRows`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.success` |
 
 ## Parametry
 
@@ -53,10 +53,15 @@ Tokeny se automaticky obnovují na pozadí — není vyžadována žádná ručn
 | Operace | Výstupní pole | Typ | Popis |
 |-----------|-------------|------|-------------|
 | `query` | `.rows` | array | Pole objektů řádků (název sloupce → hodnota) |
-| `query` | `.total` | number | Počet vrácených řádků |
-| `query` | `.schema` | array | Pole schématu tabulky |
+| `query` | `.totalRows` | number | Počet řádků celého výsledku dotazu. Může být větší než `.rows`, když `bqMaxResults` omezuje vrácené řádky. Pro počet vrácených řádků použijte `.rows.length()`. |
+| `query` | `.schema` | array | Pole schématu tabulky (`name`, `type`) |
 | `insertRows` | `.insertedCount` | number | Počet úspěšně vložených řádků |
-| `insertRows` | `.errors` | array | Chyby vkládání podle řádků (prázdné při úplném úspěchu) |
+
+Všechny operace při úspěchu vracejí `success: true`.
+
+### Zpracování chyb
+
+Chyby vkládání BigQuery (například `insertErrors` vrácené streamovacím API) způsobí selhání provádění uzlu místo vrácení pole chyb ve výstupu. Když uzel selže, následné uzly připojené přes chybový handle uzlu obdrží zprávu o selhání v `$nodeLabel.error`.
 
 ## Příklad – Spuštění dotazu
 
@@ -74,7 +79,7 @@ Tokeny se automaticky obnovují na pozadí — není vyžadována žádná ručn
 }
 ```
 
-Přístup k výstupu: `$getUsers.rows` (pole objektů řádků), `$getUsers.rows[0].email`, `$getUsers.total`.
+Přístup k výstupu: `$getUsers.rows` (pole objektů řádků), `$getUsers.rows[0].email`, `$getUsers.totalRows` (celkový počet řádků dotazu), `$getUsers.rows.length()` (počet vrácených řádků).
 
 ## Příklad – Vložení řádku
 
@@ -97,6 +102,8 @@ Přístup k výstupu: `$getUsers.rows` (pole objektů řádků), `$getUsers.rows
   }
 }
 ```
+
+Přístup k výstupu: `$logEvent.insertedCount` (počet vložených řádků), `$logEvent.success`.
 
 ## Související
 

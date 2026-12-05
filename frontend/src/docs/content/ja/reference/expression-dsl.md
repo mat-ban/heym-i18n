@@ -216,6 +216,7 @@ WorkflowがHTTP API経由で実行される場合、入力ノードは追加の�
 - `join(separator, list)` - リストを結合
 - `replace(text, old, new)` - テキストを置換
 - `regexReplace(text, pattern, replacement)` - 正規表現パターンで置換
+- `hash(text)` - テキストのMD5ハッシュ
 - `base64Encode(text)` - UTF-8テキストを標準Base64でエンコード
 - `base64Decode(text)` - 標準Base64をUTF-8テキストにデコード
 - `toJson(text)` - JSON文字列をオブジェクト、配列、または値にパース
@@ -231,7 +232,7 @@ WorkflowがHTTP API経由で実行される場合、入力ノードは追加の�
 - `.contains(text)` - 部分文字列を含むか確認
 - `.startswith(prefix)` / `.endswith(suffix)` - プレフィックス/サフィックスを確認
 - `.indexOf(text)` - 位置を検索（見つからない場合は-1を返す）
-- `.replace(old, new)` - 最初の出現箇所を置換
+- `.replace(old, new)` - すべての出現箇所を置換（`.replaceAll` と同じ）
 - `.replaceAll(old, new)` - すべての出現箇所を置換
 - `.regexReplace(pattern, replacement)` - 正規表現パターンで置換
 - `.hash()` - 文字列のMD5ハッシュ

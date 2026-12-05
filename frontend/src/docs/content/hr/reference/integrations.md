@@ -29,6 +29,9 @@ Neki čvorovi integracije **ne** zahtijevaju vjerodajnice. [WebSocket Trigger](.
 | **Google Sheets** | [Google Sheets čvor](../nodes/google-sheets-node.md) | `client_id`, `client_secret` + OAuth2 suglasnost |
 | **Google Drive** | [Google Drive čvor](../nodes/google-drive-node.md) | `client_id`, `client_secret` + OAuth2 suglasnost (cjelokupni opseg Drive-a) |
 | **Google Meet** | [Google Meet node](../nodes/google-meet-node.md) | `client_id`, `client_secret` + OAuth2 consent |
+| **Gmail** | [Gmail Trigger](../nodes/gmail-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md) | `client_id`, `client_secret` + Google OAuth suglasnost (`gmail.modify`) |
+| **Outlook Mail** | [Outlook Trigger](../nodes/outlook-trigger-node.md), [Outlook Send](../nodes/outlook-send-node.md) | `client_id`, `client_secret`, `tenant` + Microsoft OAuth suglasnost (`Mail.ReadWrite`, `Mail.Send`, `User.Read`, `offline_access`) |
+| **Outlook Calendar** | [Outlook Calendar čvor](../nodes/outlook-calendar-node.md) | `client_id`, `client_secret`, `tenant` + Microsoft OAuth suglasnost (`Calendars.ReadWrite`, `User.Read`, `offline_access`) |
 | **BigQuery** | [BigQuery čvor](../nodes/bigquery-node.md) | `client_id`, `client_secret` + OAuth2 suglasnost |
 | **Supabase** | [Supabase čvor](../nodes/supabase-node.md) | `supabase_url`, `supabase_key`, opcionalno `supabase_schema` |
 | **ClickHouse** | [ClickHouse čvor](../nodes/clickhouse-node.md) | `host`, `port`, `username`, `password`, `database`, `secure` |
@@ -615,8 +618,8 @@ SMTP vjerodajnica pohranjuje detalje veze s email poslužiteljem za slanje odlaz
 
 | Pružatelj | Host | Port | Napomene |
 |----------|------|------|-------|
-| Gmail | `smtp.gmail.com` | `587` | Zahtijeva [App Password](https://support.google.com/accounts/answer/185833) (2FA mora biti omogućena) |
-| Outlook / Office 365 | `smtp.office365.com` | `587` | Koristite vjerodajnice svog Microsoft računa |
+| Gmail | `smtp.gmail.com` | `587` | Zahtijeva [App Password](https://support.google.com/accounts/answer/185833) (2FA mora biti omogućena). [Gmail Send](../nodes/gmail-send-node.md) ne treba nijedan |
+| Outlook / Office 365 | `smtp.office365.com` | `587` | Koristite vjerodajnice svog Microsoft računa. [Outlook Send](../nodes/outlook-send-node.md) prijavljuje se umjesto toga pomoću OAutha |
 | Mailgun | `smtp.mailgun.org` | `587` | Koristite Mailgun SMTP vjerodajnice iz postavki domene |
 | SendGrid | `smtp.sendgrid.net` | `587` | Koristite `apikey` kao korisničko ime i API ključ kao lozinku |
 | Prilagođeno / Samo-hostano | vaša domena | `587` / `465` | Postfix, Exim, itd. |
@@ -899,6 +902,103 @@ Usmjerava svaki zahtjev na jednu od vaših postojećih model vjerodajnica, koris
 ### Napomene
 
 Imena opcija su ono između čega model odluke bira, stoga moraju biti različita. Opcija ne može upućivati na drugi Model Router.
+
+## Gmail (OAuth2)
+
+Gmail vjerodajnica povezuje [Gmail Trigger](../nodes/gmail-trigger-node.md) i [Gmail Send](../nodes/gmail-send-node.md) s Gmail API-jem koristeći isti model "Donosite svoju aplikaciju" kao ostale Google vjerodajnice.
+
+### Postavljanje
+
+1. U [Google Cloud Console](https://console.cloud.google.com) omogućite **Gmail API**.
+2. Stvorite OAuth klijent tipa **Web application** i registrirajte `https://your-heym-domain/api/credentials/gmail/oauth/callback` kao autorizirani redirect URI.
+3. U Heym Dashboardu, **Credentials → New → Gmail (OAuth2)**, unesite naziv, Client ID i Client Secret, zatim kliknite **Connect** i prijavite se Gmail računom koji želite promatrati.
+
+### Napomene
+
+- Opseg je `https://www.googleapis.com/auth/gmail.modify`: čitanje i slanje pošte, promjena oznaka, premještanje u Trash. Ne može trajno izbrisati poštu.
+- Nakon povezivanja vjerodajnica prikazuje povezanu adresu. Tokeni su šifrirani i automatski se osvježavaju.
+- Povezivanje ne uspijeva s "enable the Gmail API" kada je Gmail API isključen u projektu OAuth klijenta.
+- Za Gmail račun preferirajte ovu vjerodajnicu umjesto IMAP-a ili SMTP-a s App Passwordom: ne treba App Password, triggeru daje kartice inboxa, oznake, aliase i radnje nakon izvršavanja te šalje kroz Gmail Send.
+
+### Koristi
+
+- [Gmail Trigger čvor](../nodes/gmail-trigger-node.md)
+- [Gmail Send čvor](../nodes/gmail-send-node.md)
+- [HTTP čvor](../nodes/http-node.md) kroz `$credentials.<name>`, koji se razrješava u svježi pristupni token za Gmail API pozive koje čvorovi ne obavljaju
+
+## Outlook Mail (OAuth2)
+
+Outlook Mail vjerodajnica povezuje [Outlook Trigger](../nodes/outlook-trigger-node.md) i [Outlook Send](../nodes/outlook-send-node.md) s Microsoft Graphom (ili, za vlastiti Exchange Server organizacije, s Exchange Web Services) uz vlastitu registraciju aplikacije, isti model "Donosite svoju aplikaciju" kao Google vjerodajnice. Radi za Outlook.com, Hotmail i Live račune te za Microsoft 365 radne ili školske poštanske sandučiće.
+
+### Postavljanje
+
+1. U [Microsoft Entra admin center](https://entra.microsoft.com), **App registrations → New registration**. Odaberite podržane tipove računa koji odgovaraju onima koji će se povezati.
+2. Dodajte **Web** redirect URI `https://your-heym-domain/api/credentials/outlook/oauth/callback`.
+3. Pod **API permissions** dodajte Microsoft Graph delegirana dopuštenja `Mail.ReadWrite`, `Mail.Send`, `User.Read` i `offline_access`. Odobrite administratorski pristanak kada to Vaša organizacija zahtijeva.
+4. Pod **Certificates & secrets** stvorite klijentsku tajnu i kopirajte njezinu **Value**.
+5. U Heym Dashboardu, **Credentials → New → Outlook Mail (OAuth2)**, unesite naziv, Application (client) ID, klijentsku tajnu i tenant, zatim kliknite **Connect** i prijavite se poštanskim sandučićem koji želite promatrati.
+
+### Napomene
+
+- **Tenant** je prema zadanim postavkama `common` (radni, školski i osobni računi). Koristite `organizations`, `consumers` ili tenant id/domene svoje organizacije kako biste suzili tko se može povezati.
+- `Mail.ReadWrite` omogućuje Heymu čitanje pošte, označavanje kao pročitano i premještanje između mapa. `Mail.Send` omogućuje Outlook Sendu slanje kao račun. Heym nikada trajno ne briše poštu.
+- Vjerodajnica povezana prije Outlook Senda ima samo `Mail.ReadWrite`. Njezini triggeri nastavljaju raditi; za slanje dodajte `Mail.Send` aplikaciji i ponovno kliknite **Connect** na vjerodajnici.
+- Nakon povezivanja vjerodajnica prikazuje povezanu adresu. Tokeni su šifrirani i automatski se osvježavaju; Microsoft rotira osvježavajuće tokene, a Heym čuva najnoviji.
+- Povezivanje ne uspijeva s "Allow Heym to read and organize your Outlook mail" kada `Mail.ReadWrite` nije odobren. Organizacije koje blokiraju korisnički pristanak trebaju da administrator prvo odobri pristanak za aplikaciju.
+- Za Microsoft 365 preferirajte ovu vjerodajnicu umjesto IMAP-a i SMTP-a: Exchange Online više ne prihvaća lozinke preko IMAP-a i ukida ih za SMTP.
+
+### Exchange Server (on-premises)
+
+Organizacije koje pokreću vlastiti Exchange Server (2013 ili noviji) umjesto Microsoft 365 prijavljuju se bez registracije aplikacije. U vjerodajnici odaberite **Sign in with → Exchange Server (on-premises)** i unesite:
+
+- **Email Address**: poštanski sandučić iz kojeg Heym čita i šalje.
+- **User Name** (opcionalno): ako je prazno, Heym se prijavljuje email adresom, kao Outlook na webu. Unesite `CONTOSO\jane` samo ako se organizacija prijavljuje domenskim korisničkim imenom.
+- **Password**: korisnikova Windows lozinka, ista koja se koristi za Outlook.
+- **Server** (opcionalno): host Outlooka na webu bez `/owa`, poput `mail.contoso.com`. Ako je prazno, Heym čita SRV zapis `_autodiscover._tcp` domene.
+
+Kliknite **Test Connection** za prijavu i otvaranje inboxa prije spremanja. Heym se povezuje na `https://<server>/EWS/Exchange.asmx` (Exchange Web Services) putem NTLM-a ili Basic kada je to sve što poslužitelj nudi, preko HTTPS-a s provjerenim certifikatom. Adresa poslužitelja prolazi istu provjeru privatne mreže kao HTTP čvor.
+
+- Lozinka se pohranjuje šifrirana i više se nikada ne prikazuje. Uređivanje vjerodajnice zadržava je kada korisničko ime i poslužitelj ostanu isti; promjena bilo kojeg od njih ponovno je traži.
+- Kada Exchange odbije lozinku, Outlook Trigger prestaje anketirati dok se vjerodajnica ne ažurira, tako da promijenjena lozinka nikada ne zaključa domenski račun.
+- Exchange Server nema Focused Inbox, pa se triggerove **Focused** i **Other** mape ne nude. **Move to Archive** koristi mapu Archive poštanskog sandučića, pronađenu prema nazivu.
+- `$credentials.<name>` nema vrijednost za prijavu na Exchange Server; nema tokena za dodijeliti.
+- Microsoft 365 poštanski sandučići koriste opciju Microsoft računa: Microsoft ukida Exchange Web Services u Exchange Online.
+
+### Koristi
+
+- [Outlook Trigger čvor](../nodes/outlook-trigger-node.md)
+- [Outlook Send čvor](../nodes/outlook-send-node.md)
+- [HTTP čvor](../nodes/http-node.md) kroz `$credentials.<name>`, koji se razrješava u svježi pristupni token za Microsoft Graph pozive pošte koje čvorovi ne obavljaju
+
+## Outlook Calendar (OAuth2)
+
+Outlook Calendar vjerodajnica povezuje [Outlook Calendar čvor](../nodes/outlook-calendar-node.md) s Microsoft Graphom uz vlastitu registraciju aplikacije ili s lokalnim Exchange Serverom. Radi za Outlook.com, Hotmail i Live račune te za Microsoft 365 radne ili školske kalendare. Odvojena je vjerodajnica od Outlook Maila, ali ista registracija aplikacije može poslužiti objema.
+
+### Postavljanje
+
+1. U [Microsoft Entra admin center](https://entra.microsoft.com) otvorite **App registrations** i odaberite svoju Outlook Mail aplikaciju ili stvorite novu registraciju.
+2. Dodajte **Web** redirect URI `https://your-heym-domain/api/credentials/outlook-calendar/oauth/callback`.
+3. Pod **API permissions** dodajte Microsoft Graph delegirana dopuštenja `Calendars.ReadWrite`, `User.Read` i `offline_access`. Odobrite administratorski pristanak kada to Vaša organizacija zahtijeva.
+4. Pod **Certificates & secrets** stvorite klijentsku tajnu i kopirajte njezinu **Value**.
+5. U Heym Dashboardu, **Credentials → New → Outlook Calendar (OAuth2)**, unesite naziv, Application (client) ID, klijentsku tajnu i tenant, zatim kliknite **Connect** i prijavite se računom kalendara.
+
+### Napomene
+
+- **Tenant** je prema zadanim postavkama `common` (radni, školski i osobni računi). Koristite `organizations`, `consumers` ili tenant id/domene svoje organizacije kako biste suzili tko se može povezati.
+- `Calendars.ReadWrite` omogućuje Heymu čitanje Vaših kalendara, čitanje slobodno/zauzetog vremena osoba s kojima ga Vaša organizacija dijeli te stvaranje, ažuriranje ili brisanje događaja u Vašim kalendarima. Ne doseže poštanski sandučić ni tuđe kalendare za pisanje.
+- Teams veze trebaju radni ili školski račun; osobni računi stvaraju događaje bez njih.
+- Povezivanje ne uspijeva s "Allow Heym to read and edit your Outlook calendar" kada `Calendars.ReadWrite` nije odobren.
+- Nakon povezivanja vjerodajnica prikazuje povezanu adresu. Tokeni su šifrirani i automatski se osvježavaju; Microsoft rotira osvježavajuće tokene, a Heym čuva najnoviji.
+
+### Exchange Server (on-premises)
+
+Odaberite **Sign in with → Exchange Server (on-premises)** i unesite email adresu poštanskog sandučića, Windows lozinku te, opcionalno, korisničko ime i poslužitelj, kao za [Outlook Mail](#exchange-server-on-premises). **Test Connection** otvara kalendar. Svaka operacija radi: slobodno vrijeme dolazi iz kalendara, kolegina zauzetost/prostost iz Exchange dostupnosti, a pozivnice i otkazivanja šalje Exchange. Exchange Server nema Teams sastanke, pa se događaji stvaraju bez veze i `teams_status` je `unavailable` kada je **Add Teams meeting** uključen.
+
+### Koristi
+
+- [Outlook Calendar čvor](../nodes/outlook-calendar-node.md)
+- [HTTP čvor](../nodes/http-node.md) kroz `$credentials.<name>`, koji se razrješava u svježi pristupni token za Microsoft Graph kalendarske pozive koje čvor ne obavlja
+
 ## Google Meet
 
 Read availability and create, update or delete calendar meetings with Google Meet conferences through OAuth2. Tokens refresh automatically. See the [Google Meet node](../nodes/google-meet-node.md) for full configuration and calendar permission requirements.

@@ -20,10 +20,10 @@ Noden **Grist** läser, skriver och hanterar data i Grist-kalkylblad. Den använ
 | `gristTableId` | expression | Tabell-ID |
 | `gristRecordId` | expression | Post-ID (operationer för enskilda poster) |
 | `gristRecordData` | JSON string | Fältvärden för create/update. Använd **kolumn-ID:n** (t.ex. `User_Name`), inte etiketter. |
-| `gristRecordsData` | JSON string | Array av poster för batchoperationer |
+| `gristRecordsData` | JSON string | Matris med poster för batchåtgärder. För `updateRecords` är varje post `{"id": 1, "fields": {"Status": "Done"}}` eller den platta formen `{"id": 1, "Status": "Done"}`, där varje nyckel utom `id` är en kolumn |
 | `gristFilter` | JSON string | Filter: `{"Column_ID": [values]}` |
 | `gristSort` | string | Sortering: `Column_ID` eller `-Column_ID` (fallande) |
-| `gristLimit` | number | Max antal poster (standard: 100) |
+| `gristLimit` | number | Maximalt antal poster. En nod som läggs till från arbetsytan börjar på `100`; tomt returnerar alla poster |
 
 ## Kolumn-ID:n kontra etiketter
 

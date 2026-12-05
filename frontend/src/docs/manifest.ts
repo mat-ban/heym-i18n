@@ -45,6 +45,8 @@ export const DOCS_MANIFEST: Record<string, DocCategory> = {
       { slug: "telegram-trigger-node", title: "Telegram Trigger" },
       { slug: "discord-trigger-node", title: "Discord Trigger" },
       { slug: "imap-trigger-node", title: "IMAP Trigger" },
+      { slug: "gmail-trigger-node", title: "Gmail Trigger" },
+      { slug: "outlook-trigger-node", title: "Outlook Trigger" },
       { slug: "google-drive-trigger-node", title: "Google Drive Trigger" },
       { slug: "google-sheets-trigger-node", title: "Google Sheets Trigger" },
       { slug: "heym-trigger-node", title: "Heym Trigger" },
@@ -71,6 +73,8 @@ export const DOCS_MANIFEST: Record<string, DocCategory> = {
       { slug: "slack-trigger-node", title: "Slack Trigger" },
       { slug: "discord-node", title: "Discord" },
       { slug: "send-email-node", title: "Send Email" },
+      { slug: "gmail-send-node", title: "Gmail Send" },
+      { slug: "outlook-send-node", title: "Outlook Send" },
       { slug: "redis-node", title: "Redis" },
       { slug: "grist-node", title: "Grist" },
       { slug: "github-node", title: "GitHub" },
@@ -79,6 +83,7 @@ export const DOCS_MANIFEST: Record<string, DocCategory> = {
       { slug: "google-sheets-node", title: "Google Sheets" },
       { slug: "google-drive-node", title: "Google Drive" },
       { slug: "google-meet-node", title: "Google Meet" },
+      { slug: "outlook-calendar-node", title: "Outlook Calendar" },
       { slug: "bigquery-node", title: "BigQuery" },
       { slug: "supabase-node", title: "Supabase" },
       { slug: "clickhouse-node", title: "ClickHouse" },
@@ -135,6 +140,7 @@ export const DOCS_MANIFEST: Record<string, DocCategory> = {
       { slug: "sse-streaming", title: "SSE Streaming" },
       { slug: "triggers", title: "Triggers" },
       { slug: "execution-history", title: "Execution History" },
+      { slug: "run-history-encryption", title: "Run History Encryption" },
       { slug: "edit-history", title: "Edit History" },
       { slug: "user-settings", title: "Settings" },
       { slug: "opentelemetry", title: "OpenTelemetry Tracing" },
@@ -337,6 +343,12 @@ export const GERMAN_DOC_TITLES: Record<string, string> = {
   "file-analysis": "Dateianalyse",
   "incident-playbook": "Störfall-Playbook",
   "operations-runbook": "Betriebshandbuch",
+  "gmail-trigger-node": "Gmail-Trigger",
+  "outlook-trigger-node": "Outlook-Trigger",
+  "gmail-send-node": "Gmail senden",
+  "outlook-send-node": "Outlook senden",
+  "outlook-calendar-node": "Outlook-Kalender",
+  "run-history-encryption": "Verschlüsselung des Ausführungsverlaufs",
 };
 
 export const POLISH_CATEGORY_LABELS: Record<string, string> = {
@@ -487,6 +499,12 @@ export const POLISH_DOC_TITLES: Record<string, string> = {
   "file-analysis": "Analiza plików",
   "incident-playbook": "Playbook incydentów",
   "operations-runbook": "Runbook operacyjny",
+  "gmail-trigger-node": "Gmail Trigger",
+  "outlook-trigger-node": "Outlook Trigger",
+  "gmail-send-node": "Wyślij Gmail",
+  "outlook-send-node": "Wyślij Outlook",
+  "outlook-calendar-node": "Kalendarz Outlook",
+  "run-history-encryption": "Szyfrowanie historii wykonania",
 };
 
 export const FRENCH_CATEGORY_LABELS: Record<string, string> = {
@@ -637,6 +655,12 @@ export const FRENCH_DOC_TITLES: Record<string, string> = {
   "file-analysis": "Analyse de fichiers",
   "incident-playbook": "Guide de gestion des incidents",
   "operations-runbook": "Guide d'exploitation",
+  "gmail-trigger-node": "Trigger Gmail",
+  "outlook-trigger-node": "Trigger Outlook",
+  "gmail-send-node": "Envoyer via Gmail",
+  "outlook-send-node": "Envoyer via Outlook",
+  "outlook-calendar-node": "Calendrier Outlook",
+  "run-history-encryption": "Chiffrement de l'historique des exécutions",
 };
 
 export const SPANISH_CATEGORY_LABELS: Record<string, string> = {
@@ -787,6 +811,12 @@ export const SPANISH_DOC_TITLES: Record<string, string> = {
   "file-analysis": "Análisis de archivos",
   "incident-playbook": "Playbook de incidentes",
   "operations-runbook": "Runbook de operaciones",
+  "gmail-trigger-node": "Gmail Trigger",
+  "outlook-trigger-node": "Outlook Trigger",
+  "gmail-send-node": "Enviar con Gmail",
+  "outlook-send-node": "Enviar con Outlook",
+  "outlook-calendar-node": "Calendario de Outlook",
+  "run-history-encryption": "Cifrado del historial de ejecuciones",
 };
 
 export const ITALIAN_CATEGORY_LABELS: Record<string, string> = {
@@ -937,6 +967,12 @@ export const ITALIAN_DOC_TITLES: Record<string, string> = {
   "file-analysis": "Analisi file",
   "incident-playbook": "Playbook per gli incidenti",
   "operations-runbook": "Runbook operativo",
+  "gmail-trigger-node": "Gmail Trigger",
+  "outlook-trigger-node": "Outlook Trigger",
+  "gmail-send-node": "Invia con Gmail",
+  "outlook-send-node": "Invia con Outlook",
+  "outlook-calendar-node": "Calendario Outlook",
+  "run-history-encryption": "Cifratura della cronologia delle esecuzioni",
 };
 
 export const DUTCH_CATEGORY_LABELS: Record<string, string> = {
@@ -1087,6 +1123,12 @@ export const DUTCH_DOC_TITLES: Record<string, string> = {
   "file-analysis": "Bestandsanalyse",
   "incident-playbook": "Incident-playbook",
   "operations-runbook": "Operationeel handboek",
+  "gmail-trigger-node": "Gmail Trigger",
+  "outlook-trigger-node": "Outlook Trigger",
+  "gmail-send-node": "Gmail verzenden",
+  "outlook-send-node": "Outlook verzenden",
+  "outlook-calendar-node": "Outlook-agenda",
+  "run-history-encryption": "Versleuteling van uitvoeringsgeschiedenis",
 };
 
 export const PORTUGUESE_CATEGORY_LABELS: Record<string, string> = {
@@ -1237,6 +1279,12 @@ export const PORTUGUESE_DOC_TITLES: Record<string, string> = {
   "file-analysis": "Análise de arquivos",
   "incident-playbook": "Playbook de incidentes",
   "operations-runbook": "Runbook de operações",
+  "gmail-trigger-node": "Gmail Trigger",
+  "outlook-trigger-node": "Outlook Trigger",
+  "gmail-send-node": "Enviar via Gmail",
+  "outlook-send-node": "Enviar via Outlook",
+  "outlook-calendar-node": "Calendário Outlook",
+  "run-history-encryption": "Encriptação do histórico de execuções",
 };
 
 export const CZECH_CATEGORY_LABELS: Record<string, string> = {
@@ -1387,6 +1435,12 @@ export const CZECH_DOC_TITLES: Record<string, string> = {
   "file-analysis": "Analýza souborů",
   "incident-playbook": "Příručka pro incidenty",
   "operations-runbook": "Provozní příručka",
+  "gmail-trigger-node": "Gmail Trigger",
+  "outlook-trigger-node": "Outlook Trigger",
+  "gmail-send-node": "Odeslání přes Gmail",
+  "outlook-send-node": "Odeslání přes Outlook",
+  "outlook-calendar-node": "Kalendář Outlook",
+  "run-history-encryption": "Šifrování historie spuštění",
 };
 
 export const ROMANIAN_CATEGORY_LABELS: Record<string, string> = {
@@ -1537,6 +1591,12 @@ export const ROMANIAN_DOC_TITLES: Record<string, string> = {
   "file-analysis": "Analiză fișiere",
   "incident-playbook": "Ghid pentru incidente",
   "operations-runbook": "Ghid de operare",
+  "gmail-trigger-node": "Gmail Trigger",
+  "outlook-trigger-node": "Outlook Trigger",
+  "gmail-send-node": "Trimitere prin Gmail",
+  "outlook-send-node": "Trimitere prin Outlook",
+  "outlook-calendar-node": "Calendar Outlook",
+  "run-history-encryption": "Criptarea istoricului de execuție",
 };
 
 export const SWEDISH_CATEGORY_LABELS: Record<string, string> = {
@@ -1687,6 +1747,12 @@ export const SWEDISH_DOC_TITLES: Record<string, string> = {
   "file-analysis": "Filanalys",
   "incident-playbook": "Incident-spelbok",
   "operations-runbook": "Drifthandbok",
+  "gmail-trigger-node": "Gmail Trigger",
+  "outlook-trigger-node": "Outlook Trigger",
+  "gmail-send-node": "Gmail-skicka",
+  "outlook-send-node": "Outlook-skicka",
+  "outlook-calendar-node": "Outlook-kalender",
+  "run-history-encryption": "Kryptering av körhistorik",
 };
 
 export const SLOVAK_CATEGORY_LABELS: Record<string, string> = {
@@ -1837,6 +1903,12 @@ export const SLOVAK_DOC_TITLES: Record<string, string> = {
   "file-analysis": "Analýza súborov",
   "incident-playbook": "Príručka pre incidenty",
   "operations-runbook": "Prevádzková príručka",
+  "gmail-trigger-node": "Gmail Trigger",
+  "outlook-trigger-node": "Outlook Trigger",
+  "gmail-send-node": "Odoslanie cez Gmail",
+  "outlook-send-node": "Odoslanie cez Outlook",
+  "outlook-calendar-node": "Kalendár Outlook",
+  "run-history-encryption": "Šifrovanie histórie spustení",
 };
 
 export const HUNGARIAN_CATEGORY_LABELS: Record<string, string> = {
@@ -1987,6 +2059,12 @@ export const HUNGARIAN_DOC_TITLES: Record<string, string> = {
   "file-analysis": "Fájlelemzés",
   "incident-playbook": "Incidenskezelési útmutató",
   "operations-runbook": "Üzemeltetési útmutató",
+  "gmail-trigger-node": "Gmail Trigger",
+  "outlook-trigger-node": "Outlook Trigger",
+  "gmail-send-node": "Gmail küldése",
+  "outlook-send-node": "Outlook küldése",
+  "outlook-calendar-node": "Outlook naptár",
+  "run-history-encryption": "Végrehajtási előzmények titkosítása",
 };
 
 export const DANISH_CATEGORY_LABELS: Record<string, string> = {
@@ -2137,6 +2215,12 @@ export const DANISH_DOC_TITLES: Record<string, string> = {
   "file-analysis": "Filanalyse",
   "incident-playbook": "Incident-playbook",
   "operations-runbook": "Driftshåndbog",
+  "gmail-trigger-node": "Gmail Trigger",
+  "outlook-trigger-node": "Outlook Trigger",
+  "gmail-send-node": "Gmail-send",
+  "outlook-send-node": "Outlook-send",
+  "outlook-calendar-node": "Outlook-kalender",
+  "run-history-encryption": "Kryptering af kørselshistorik",
 };
 
 export const FINNISH_CATEGORY_LABELS: Record<string, string> = {
@@ -2287,6 +2371,12 @@ export const FINNISH_DOC_TITLES: Record<string, string> = {
   "file-analysis": "Tiedostoanalyysi",
   "incident-playbook": "Häiriönhallintasuunnitelma",
   "operations-runbook": "Käyttöopas",
+  "gmail-trigger-node": "Gmail Trigger",
+  "outlook-trigger-node": "Outlook Trigger",
+  "gmail-send-node": "Gmail-lähetys",
+  "outlook-send-node": "Outlook-lähetys",
+  "outlook-calendar-node": "Outlook-kalenteri",
+  "run-history-encryption": "Suoritushistorian salaus",
 };
 
 export const BULGARIAN_CATEGORY_LABELS: Record<string, string> = {
@@ -2437,6 +2527,12 @@ export const BULGARIAN_DOC_TITLES: Record<string, string> = {
   "file-analysis": "Анализ на файлове",
   "incident-playbook": "Наръчник при инциденти",
   "operations-runbook": "Оперативен наръчник",
+  "gmail-trigger-node": "Gmail Trigger",
+  "outlook-trigger-node": "Outlook Trigger",
+  "gmail-send-node": "Изпращане през Gmail",
+  "outlook-send-node": "Изпращане през Outlook",
+  "outlook-calendar-node": "Календар на Outlook",
+  "run-history-encryption": "Шифроване на историята на изпълненията",
 };
 
 export const GREEK_CATEGORY_LABELS: Record<string, string> = {
@@ -2587,6 +2683,12 @@ export const GREEK_DOC_TITLES: Record<string, string> = {
   "file-analysis": "Ανάλυση αρχείων",
   "incident-playbook": "Εγχειρίδιο περιστατικών",
   "operations-runbook": "Εγχειρίδιο λειτουργιών",
+  "gmail-trigger-node": "Gmail Trigger",
+  "outlook-trigger-node": "Outlook Trigger",
+  "gmail-send-node": "Αποστολή μέσω Gmail",
+  "outlook-send-node": "Αποστολή μέσω Outlook",
+  "outlook-calendar-node": "Ημερολόγιο Outlook",
+  "run-history-encryption": "Κρυπτογράφηση ιστορικού εκτελέσεων",
 };
 
 export const CROATIAN_CATEGORY_LABELS: Record<string, string> = {
@@ -2737,6 +2839,12 @@ export const CROATIAN_DOC_TITLES: Record<string, string> = {
   "file-analysis": "Analiza datoteka",
   "incident-playbook": "Priručnik za incidente",
   "operations-runbook": "Operativni priručnik",
+  "gmail-trigger-node": "Gmail Trigger",
+  "outlook-trigger-node": "Outlook Trigger",
+  "gmail-send-node": "Slanje putem Gmaila",
+  "outlook-send-node": "Slanje putem Outlooka",
+  "outlook-calendar-node": "Outlook kalendar",
+  "run-history-encryption": "Šifriranje povijesti izvršavanja",
 };
 
 export const SLOVENIAN_CATEGORY_LABELS: Record<string, string> = {
@@ -2887,6 +2995,12 @@ export const SLOVENIAN_DOC_TITLES: Record<string, string> = {
   "file-analysis": "Analiza datotek",
   "incident-playbook": "Priročnik za incidente",
   "operations-runbook": "Operativni priročnik",
+  "gmail-trigger-node": "Gmail Trigger",
+  "outlook-trigger-node": "Outlook Trigger",
+  "gmail-send-node": "Pošiljanje prek Gmaila",
+  "outlook-send-node": "Pošiljanje prek Outlooka",
+  "outlook-calendar-node": "Koledar Outlook",
+  "run-history-encryption": "Šifriranje zgodovine izvajanja",
 };
 
 export const ESTONIAN_CATEGORY_LABELS: Record<string, string> = {
@@ -3037,6 +3151,12 @@ export const ESTONIAN_DOC_TITLES: Record<string, string> = {
   "file-analysis": "Failianalüüs",
   "incident-playbook": "Intsidentide käsiraamat",
   "operations-runbook": "Töökäsiraamat",
+  "gmail-trigger-node": "Gmail Trigger",
+  "outlook-trigger-node": "Outlook Trigger",
+  "gmail-send-node": "Gmaili saatmine",
+  "outlook-send-node": "Outlooki saatmine",
+  "outlook-calendar-node": "Outlooki kalender",
+  "run-history-encryption": "Käivituste ajaloo krüpteerimine",
 };
 
 export const LATVIAN_CATEGORY_LABELS: Record<string, string> = {
@@ -3187,6 +3307,12 @@ export const LATVIAN_DOC_TITLES: Record<string, string> = {
   "file-analysis": "Failu analīze",
   "incident-playbook": "Incidentu rokasgrāmata",
   "operations-runbook": "Darbības rokasgrāmata",
+  "gmail-trigger-node": "Gmail Trigger",
+  "outlook-trigger-node": "Outlook Trigger",
+  "gmail-send-node": "Gmail sūtīšana",
+  "outlook-send-node": "Outlook sūtīšana",
+  "outlook-calendar-node": "Outlook kalendārs",
+  "run-history-encryption": "Izpildes vēstures šifrēšana",
 };
 
 export const LITHUANIAN_CATEGORY_LABELS: Record<string, string> = {
@@ -3337,6 +3463,12 @@ export const LITHUANIAN_DOC_TITLES: Record<string, string> = {
   "file-analysis": "Failų analizė",
   "incident-playbook": "Incidentų vadovas",
   "operations-runbook": "Operacijų vadovas",
+  "gmail-trigger-node": "Gmail Trigger",
+  "outlook-trigger-node": "Outlook Trigger",
+  "gmail-send-node": "Siuntimas per Gmail",
+  "outlook-send-node": "Siuntimas per Outlooką",
+  "outlook-calendar-node": "Outlook kalendorius",
+  "run-history-encryption": "Vykdymo istorijos šifravimas",
 };
 
 export const CATALAN_CATEGORY_LABELS: Record<string, string> = {
@@ -3487,6 +3619,12 @@ export const CATALAN_DOC_TITLES: Record<string, string> = {
   "file-analysis": "Anàlisi de fitxers",
   "incident-playbook": "Playbook d'incidents",
   "operations-runbook": "Guia d'operacions",
+  "gmail-trigger-node": "Gmail Trigger",
+  "outlook-trigger-node": "Outlook Trigger",
+  "gmail-send-node": "Enviar amb Gmail",
+  "outlook-send-node": "Enviar amb Outlook",
+  "outlook-calendar-node": "Calendari d'Outlook",
+  "run-history-encryption": "Xifrat de l'historial d'execucions",
 };
 
 export const ZH_HANS_CATEGORY_LABELS: Record<string, string> = {
@@ -3637,6 +3775,12 @@ export const ZH_HANS_DOC_TITLES: Record<string, string> = {
   "file-analysis": "文件分析",
   "incident-playbook": "事件处理手册",
   "operations-runbook": "运维手册",
+  "gmail-trigger-node": "Gmail Trigger",
+  "outlook-trigger-node": "Outlook Trigger",
+  "gmail-send-node": "Gmail 发送",
+  "outlook-send-node": "Outlook 发送",
+  "outlook-calendar-node": "Outlook 日历",
+  "run-history-encryption": "运行历史加密",
 };
 
 export const ZH_HANT_CATEGORY_LABELS: Record<string, string> = {
@@ -3787,6 +3931,12 @@ export const ZH_HANT_DOC_TITLES: Record<string, string> = {
   "file-analysis": "檔案分析",
   "incident-playbook": "事件處理手冊",
   "operations-runbook": "維運手冊",
+  "gmail-trigger-node": "Gmail Trigger",
+  "outlook-trigger-node": "Outlook Trigger",
+  "gmail-send-node": "Gmail 傳送",
+  "outlook-send-node": "Outlook 傳送",
+  "outlook-calendar-node": "Outlook 行事曆",
+  "run-history-encryption": "執行歷史加密",
 };
 
 export const JAPANESE_CATEGORY_LABELS: Record<string, string> = {
@@ -3937,6 +4087,12 @@ export const JAPANESE_DOC_TITLES: Record<string, string> = {
   "file-analysis": "ファイル分析",
   "incident-playbook": "インシデントプレイブック",
   "operations-runbook": "運用手順書",
+  "gmail-trigger-node": "Gmail Trigger",
+  "outlook-trigger-node": "Outlook Trigger",
+  "gmail-send-node": "Gmail 送信",
+  "outlook-send-node": "Outlook 送信",
+  "outlook-calendar-node": "Outlook カレンダー",
+  "run-history-encryption": "実行履歴の暗号化",
 };
 
 export const KOREAN_CATEGORY_LABELS: Record<string, string> = {
@@ -4087,6 +4243,12 @@ export const KOREAN_DOC_TITLES: Record<string, string> = {
   "file-analysis": "파일 분석",
   "incident-playbook": "인시던트 플레이북",
   "operations-runbook": "운영 런북",
+  "gmail-trigger-node": "Gmail Trigger",
+  "outlook-trigger-node": "Outlook Trigger",
+  "gmail-send-node": "Gmail 전송",
+  "outlook-send-node": "Outlook 전송",
+  "outlook-calendar-node": "Outlook 캘린더",
+  "run-history-encryption": "실행 기록 암호화",
 };
 
 export const PT_BR_CATEGORY_LABELS: Record<string, string> = {
@@ -4237,6 +4399,12 @@ export const PT_BR_DOC_TITLES: Record<string, string> = {
   "file-analysis": "Análise de arquivos",
   "incident-playbook": "Playbook de incidentes",
   "operations-runbook": "Runbook de operações",
+  "gmail-trigger-node": "Gmail Trigger",
+  "outlook-trigger-node": "Outlook Trigger",
+  "gmail-send-node": "Enviar via Gmail",
+  "outlook-send-node": "Enviar via Outlook",
+  "outlook-calendar-node": "Calendário Outlook",
+  "run-history-encryption": "Criptografia do histórico de execuções",
 };
 
 export const INDONESIAN_CATEGORY_LABELS: Record<string, string> = {
@@ -4387,6 +4555,12 @@ export const INDONESIAN_DOC_TITLES: Record<string, string> = {
   "file-analysis": "Analisis Berkas",
   "incident-playbook": "Panduan Insiden",
   "operations-runbook": "Buku Panduan Operasi",
+  "gmail-trigger-node": "Gmail Trigger",
+  "outlook-trigger-node": "Outlook Trigger",
+  "gmail-send-node": "Kirim Gmail",
+  "outlook-send-node": "Kirim Outlook",
+  "outlook-calendar-node": "Kalender Outlook",
+  "run-history-encryption": "Enkripsi Riwayat Eksekusi",
 };
 
 export const VIETNAMESE_CATEGORY_LABELS: Record<string, string> = {
@@ -4537,6 +4711,12 @@ export const VIETNAMESE_DOC_TITLES: Record<string, string> = {
   "file-analysis": "Phân tích tệp",
   "incident-playbook": "Sổ tay xử lý sự cố",
   "operations-runbook": "Sổ tay vận hành",
+  "gmail-trigger-node": "Gmail Trigger",
+  "outlook-trigger-node": "Outlook Trigger",
+  "gmail-send-node": "Gửi Gmail",
+  "outlook-send-node": "Gửi Outlook",
+  "outlook-calendar-node": "Lịch Outlook",
+  "run-history-encryption": "Mã hóa lịch sử thực thi",
 };
 
 export const TURKISH_CATEGORY_LABELS: Record<string, string> = {
@@ -4687,6 +4867,12 @@ export const TURKISH_DOC_TITLES: Record<string, string> = {
   "file-analysis": "Dosya Analizi",
   "incident-playbook": "Olay Müdahale Kılavuzu",
   "operations-runbook": "Operasyon Kılavuzu",
+  "gmail-trigger-node": "Gmail Trigger",
+  "outlook-trigger-node": "Outlook Trigger",
+  "gmail-send-node": "Gmail Gönder",
+  "outlook-send-node": "Outlook Gönder",
+  "outlook-calendar-node": "Outlook Takvimi",
+  "run-history-encryption": "Çalıştırma Geçmişi Şifreleme",
 };
 
 export const UKRAINIAN_CATEGORY_LABELS: Record<string, string> = {
@@ -4837,6 +5023,12 @@ export const UKRAINIAN_DOC_TITLES: Record<string, string> = {
   "file-analysis": "Аналіз файлів",
   "incident-playbook": "Інструкція реагування на інциденти",
   "operations-runbook": "Операційна інструкція",
+  "gmail-trigger-node": "Gmail Trigger",
+  "outlook-trigger-node": "Outlook Trigger",
+  "gmail-send-node": "Надіслати через Gmail",
+  "outlook-send-node": "Надіслати через Outlook",
+  "outlook-calendar-node": "Календар Outlook",
+  "run-history-encryption": "Шифрування історії виконань",
 };
 
 export const CATEGORY_LABELS_BY_LOCALE: Record<string, Record<string, string>> = {

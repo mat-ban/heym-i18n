@@ -102,7 +102,7 @@ Skills, agent'ın sistem bağlamını genişletir ve Python araçları ekleyebil
 - **Yapı**: `AgentSkill` = `{ id, name, content, files?, timeoutSeconds? }`
 - **İçerik**: Sistem talimatının başına eklenir (`---` ile birleştirilir)
 - **Python araçları**: `.py` dosyası içeren her skill için bir `skill_{skill_name}` aracı eklenir
-- **Yürütme**: `skill_python_executor.py`, geçici bir dizinde `uv run python` ile script'leri çalıştırır; argümanlar stdin üzerinden JSON, sonuç stdout üzerinden JSON olarak alınır
+- **Yürütme**: `skill_python_executor.py`, skill'i sandbox içinde çalıştırır. Araç `script` (skill'in kendi `.py` dosyalarından biri; varsayılan olarak `main.py`, `run.py` veya ilki), `args` (argv, asla bir shell üzerinden değil; `{output_dir}`, dosyaları Drive'a ulaşan klasördür) ve `input` (stdin) alır. Yalnızca `input` içeren bir çağrı eski biçimi korur: giriş veya argümanlar JSON olarak stdin'de. Sonuç, script'in stdout'udur ve JSON olduğunda JSON olarak okunur
 
 Skills, [Agent Node](../nodes/agent-node.md) yapılandırmasındaki Skills alanına bir `.zip` veya `.md` dosyası bırakılarak eklenebilir.
 

@@ -27,18 +27,20 @@ També es pot accedir a qualsevol dels dos backends mitjançant una credencial *
 | `vectorStoreId` | UUID | Magatzem vectorial de la pestanya [Vectorstores](../tabs/vectorstores-tab.md) |
 | `ragOperation` | `"insert"` \| `"upsert"` \| `"delete"` \| `"search"` | Tipus d'operació (també `operation`) |
 | `documentContent` | expressió | Text del document a emmagatzemar (insert, upsert) |
-| `documentMetadata` | cadena JSON | Metadades per als documents emmagatzemats (insert, upsert); els valors admeten expressions |
+| `documentMetadata` | cadena JSON | Metadades dels documents emmagatzemats (insert, upsert); els valors admeten expressions, o el camp sencer pot ser una sola expressió com `$start.meta`. El text que no és JSON vàlid, o un valor que no és un objecte, fa fallar el node en lloc d'emmagatzemar el document sense metadades |
 | `documentIdField` | string | Camp del payload que conté l'id únic (upsert, delete; per defecte `doc_id`) |
 | `documentId` | expressió | Valor de l'id únic (upsert, delete) |
 | `queryText` | expressió | Consulta de cerca (només search) |
 | `searchLimit` | number | Nombre màxim de resultats (per defecte: 5) |
-| `metadataFilters` | cadena JSON | Filtres de metadades per a la cerca (els valors admeten expressions) |
+| `metadataFilters` | cadena JSON | Filtres de metadades per a la cerca (els valors admeten expressions, o el camp sencer pot ser una sola expressió com `$start.filter`). El text que no és JSON vàlid, o un valor que no és un objecte, fa fallar el node en lloc de cercar sense filtre |
 | `hybridSearch` | boolean | Combinar la cerca vectorial amb la cerca per paraules clau BM25 (només search; per defecte: desactivat) |
 | `enableReranker` | boolean | Utilitza Cohere per reordenar els resultats de la cerca |
 | `rerankerCredentialId` | UUID | Credencial de Cohere per al reranking |
 | `rerankerTopN` | number | Nombre de resultats principals a conservar després del reranking |
 
 ## Operacions
+
+En un magatzem compartit amb vostè, **Search** necessita una compartició de lectura. **Insert**, **Upsert** i **Delete** necessiten una compartició d'escriptura; amb una de lectura, el node falla amb «Write access required for this operation». Vegeu [Vectorstores › Sharing](../tabs/vectorstores-tab.md#sharing).
 
 ### Insert
 
@@ -49,7 +51,7 @@ Afegeix documents al magatzem vectorial.
 | `documentContent` | sí | Text a incrustar i emmagatzemar |
 | `documentMetadata` | no | Objecte JSON, p. ex. `{"source": "user", "category": "general"}` |
 
-**Sortida:** `$nodeLabel.status`, `$nodeLabel.inserted_ids`
+**Sortida:** `$nodeLabel.success`, `$nodeLabel.point_id` (l'id del punt emmagatzemat)
 
 ### Expressions de metadades
 
@@ -62,6 +64,10 @@ Els valors de les metadades admeten expressions, de manera que un document es po
 Les expressions es resolen després d'analitzar el JSON, no substituint text dins d'ell, de manera que un valor que contingui una cometa o un salt de línia no pot trencar l'objecte. Un valor que és una expressió sencera conserva el seu tipus resolt — `{"count": "$start.count"}` emmagatzema un nombre, no `"7"` — cosa que és rellevant perquè els `metadataFilters` de la cerca coincideixen per tipus exacte. El text mixt com ara `"page $start.count"` es resol com a cadena, i els objectes i matrius imbricats també es recorren.
 
 El mateix s'aplica a `upsert` i als `metadataFilters` de la cerca: s'analitzen primer i els seus valors es resolen després, per les mateixes regles. Així, un filtre escrit com `{"count": "$start.count"}` coincideix amb el nombre que un insert va emmagatzemar, en lloc de la cadena `"7"`.
+
+El camp sencer també pot ser una sola expressió, com `$start.meta`, per prendre l'objecte de l'execució. Es resol una vegada: un objecte, o text que conté un objecte JSON, s'utilitza tal com és. Els seus valors ja provenen de l'execució, de manera que un `$` a dins es conserva com a text, i els nombres continuen sent nombres.
+
+Buit, `{}` i `null` no emmagatzemen metadades pròpies (i cerquen sense filtre). Qualsevol altra cosa que no sigui un objecte JSON fa fallar el node: text que no és JSON vàlid, un array o un valor, i una expressió que no es resol en un objecte. Emmagatzemar el document sense les seves metadades el deixaria fora de tota cerca filtrada per aquestes metadades.
 
 ### Quin workflow ha emmagatzemat un document
 

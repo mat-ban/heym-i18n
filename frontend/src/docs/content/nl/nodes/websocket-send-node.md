@@ -21,7 +21,7 @@ De node **WebSocket Send** opent een uitgaande clientverbinding naar een externe
 
 ## Regels voor berichtserialisatie
 
-- Als `websocketMessage` resulteert in een **string**, verzendt Heym een tekstframe.
+- Als `websocketMessage` resulteert in een **string**, verzendt Heym een tekstframe. Vereist: een leeg bericht laat de node mislukken.
 - Als het resulteert in een **object**, **array**, **getal**, **boolean** of `null`, serialiseert Heym het als JSON-tekst.
 - Als het resulteert in **bytes**, verzendt Heym een binair frame.
 - Volledige expressies zoals `$input` behouden hun oorspronkelijke types vóór serialisatie.

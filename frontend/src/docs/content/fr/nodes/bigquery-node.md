@@ -9,7 +9,7 @@ Le nœud **BigQuery** exécute des requêtes SQL et insère des lignes dans des 
 | Entrées | 1 |
 | Sorties | 1 |
 | Identifiant | BigQuery (OAuth2) |
-| Sortie | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.errors` |
+| Sortie | `$nodeLabel.rows`, `$nodeLabel.totalRows`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.success` |
 
 ## Paramètres
 
@@ -53,10 +53,15 @@ Les Tokens sont actualisés automatiquement en arrière-plan — aucune gestion 
 | Opération | Champ de sortie | Type | Description |
 |-----------|-------------|------|-------------|
 | `query` | `.rows` | array | Tableau d'objets de ligne (nom de colonne → valeur) |
-| `query` | `.total` | number | Nombre de lignes renvoyées |
-| `query` | `.schema` | array | Champs du schéma de la table |
+| `query` | `.totalRows` | number | Nombre de lignes de l'ensemble du résultat de la requête. Il peut être supérieur à `.rows` lorsque `bqMaxResults` limite les lignes renvoyées. Utilisez `.rows.length()` pour le nombre de lignes renvoyées. |
+| `query` | `.schema` | array | Champs du schéma de la table (`name`, `type`) |
 | `insertRows` | `.insertedCount` | number | Nombre de lignes insérées avec succès |
-| `insertRows` | `.errors` | array | Erreurs d'insertion par ligne (vide en cas de succès complet) |
+
+Toutes les opérations renvoient `success: true` en cas de succès.
+
+### Gestion des erreurs
+
+Les erreurs d'insertion BigQuery (telles que les `insertErrors` renvoyées par l'API de streaming) font échouer l'exécution du nœud au lieu de renvoyer un tableau d'erreurs dans la sortie. Lorsqu'un nœud échoue, les nœuds en aval connectés via le handle d'erreur du nœud reçoivent le message d'échec dans `$nodeLabel.error`.
 
 ## Exemple – Exécuter une requête
 
@@ -74,7 +79,7 @@ Les Tokens sont actualisés automatiquement en arrière-plan — aucune gestion 
 }
 ```
 
-Accès à la sortie : `$getUsers.rows` (tableau d'objets de ligne), `$getUsers.rows[0].email`, `$getUsers.total`.
+Accès à la sortie : `$getUsers.rows` (tableau d'objets ligne), `$getUsers.rows[0].email`, `$getUsers.totalRows` (nombre total de lignes de la requête), `$getUsers.rows.length()` (nombre de lignes renvoyées).
 
 ## Exemple – Insérer une ligne
 
@@ -97,6 +102,8 @@ Accès à la sortie : `$getUsers.rows` (tableau d'objets de ligne), `$getUsers.r
   }
 }
 ```
+
+Accès à la sortie : `$logEvent.insertedCount` (nombre de lignes insérées), `$logEvent.success`.
 
 ## Voir aussi
 

@@ -18,6 +18,7 @@ Credentialele stochează chei API și secrete utilizate de nodurile workflow-ulu
 | [Codex](../nodes/codex-node.md) | OpenAI Codex + GitHub | Autentificare prin abonament ChatGPT (OAuth) sau un token de acces Codex pentru runner, plus un PAT GitHub pentru operațiuni pe repository |
 | [OpenCode Go](../nodes/opencode-go-node.md) | OpenCode Go + GitHub | O cheie API pentru gateway-ul OpenCode Go (URL de bază opțional) pentru runner, plus un PAT GitHub pentru operațiuni pe repository |
 | [Agent](../nodes/agent-node.md), [HTTP](../nodes/http-node.md), [GitHub](../nodes/github-node.md) | GitHub | Token de acces personal GitHub (PAT) pentru apeluri API GitHub, operațiuni ale nodului GitHub și integrări MCP |
+| [Agent](../nodes/agent-node.md), [MCP Call](../nodes/mcp-call-node.md) | MCP OAuth Login | Creată de **OAuth Login** pentru un singur server MCP la distanță. Se numește `{agent} - {mcp}` pe un agent sau `{mcp} - login` în MCP Call. Nu este creată manual, este partajată ca orice altă acreditare și nu este disponibilă ca `$credentials`. |
 | [Jira](../nodes/jira-node.md) | Jira | Email/token API Cloud, utilizator/parolă Data Center sau token de acces personal, URL-ul de bază al site-ului Jira, modul de implementare și versiunea REST API opțională |
 | [Linear](../nodes/linear-node.md) | Linear | Cheie API personală sau OAuth2 pentru echipe, proiecte, issues și comentarii |
 | [HTTP](../nodes/http-node.md) | Bearer, Header | Autentificare pentru cereri |
@@ -27,12 +28,15 @@ Credentialele stochează chei API și secrete utilizate de nodurile workflow-ulu
 | [RAG](../nodes/rag-node.md) | RAG: Qdrant + OpenAI, RAG: Psql + OpenAI, RAG: Custom Embeddings | Conexiune la vector store (Qdrant extern sau Postgres propriu Heym prin pgvector), cu OpenAI sau orice endpoint de embedding compatibil OpenAI |
 | [Slack](../nodes/slack-node.md) | Slack | Webhook sau token API |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | IMAP | Conexiune la căsuța poștală de intrare |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md) | Gmail (OAuth2) | Client ID + Client Secret + consimțământ OAuth2 |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md), [Outlook Send](../nodes/outlook-send-node.md) | Outlook Mail (OAuth2) | ID aplicație (client) + Client Secret + Tenant + consimțământ OAuth2 (`Mail.Send` pentru trimitere) sau o [autentificare Exchange Server](./integrations.md#exchange-server-on-premises): e-mail, `DOMAIN\user` și parolă |
 | [Send Email](../nodes/send-email-node.md) | SMTP | Server de mail |
 | [Redis](../nodes/redis-node.md) | Redis | Conexiune |
 | [Grist](../nodes/grist-node.md) | Grist | Cheie API + URL server |
 | [Google Sheets](../nodes/google-sheets-node.md) | Google Sheets (OAuth2) | Client ID + Client Secret + consimțământ OAuth2 |
 | [Google Drive](../nodes/google-drive-node.md) | Google Drive (OAuth2) | Client ID + Client Secret + consimțământ OAuth2 |
 | [Google Meet](../nodes/google-meet-node.md) | `google_meet` | OAuth2 (`client_id`, `client_secret`) |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Outlook Calendar (OAuth2) | Autentificare Exchange Server (e-mail, `DOMAIN\user`, parolă) sau ID aplicație (client) + Client Secret + Tenant + consimțământ OAuth2 |
 | [BigQuery](../nodes/bigquery-node.md) | BigQuery (OAuth2) | Client ID + Client Secret + consimțământ OAuth2 |
 | [Supabase](../nodes/supabase-node.md) | Supabase | URL proiect + cheie API (+ schemă implicită opțională) |
 | [ClickHouse](../nodes/clickhouse-node.md) | ClickHouse | Host + port + utilizator/parolă + bază de date (+ secure) |

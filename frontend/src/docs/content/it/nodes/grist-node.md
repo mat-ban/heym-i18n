@@ -20,10 +20,10 @@ Il nodo **Grist** legge, scrive e gestisce dati nei fogli di calcolo Grist. Util
 | `gristTableId` | expression | ID della tabella |
 | `gristRecordId` | expression | ID del record (operazioni su record singolo) |
 | `gristRecordData` | JSON string | Valori dei campi per create/update. Utilizzare gli **ID delle colonne** (es. `User_Name`), non le etichette. |
-| `gristRecordsData` | JSON string | Array di record per operazioni in batch |
+| `gristRecordsData` | JSON string | Array di record per operazioni batch. Per `updateRecords`, ogni record è `{"id": 1, "fields": {"Status": "Done"}}` o la forma piatta `{"id": 1, "Status": "Done"}`, dove ogni chiave tranne `id` è una colonna |
 | `gristFilter` | JSON string | Filtro: `{"Column_ID": [values]}` |
 | `gristSort` | string | Ordinamento: `Column_ID` o `-Column_ID` (decrescente) |
-| `gristLimit` | number | Numero massimo di record (predefinito: 100) |
+| `gristLimit` | number | Numero massimo di record. Un nodo aggiunto dal canvas parte da `100`; vuoto restituisce tutti i record |
 
 ## ID delle colonne vs etichette
 

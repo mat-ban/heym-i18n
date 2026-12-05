@@ -101,7 +101,7 @@ Skills utökar agentens systemkontext och kan lägga till Python-verktyg.
 - **Form**: `AgentSkill` = `{ id, name, content, files?, timeoutSeconds? }`
 - **Innehåll**: Läggs före systeminstruktionen (sammanfogas med `---`)
 - **Python-verktyg**: För varje skill med `.py`-filer läggs ett `skill_{skill_name}`-verktyg till
-- **Körning**: `skill_python_executor.py` kör skript med `uv run python` i en temporär katalog; argument som JSON på stdin, resultat som JSON på stdout
+- **Körning**: `skill_python_executor.py` kör skillen i sandboxen. Verktyget tar `script` (en av skillens egna `.py`-filer; standard `main.py`, `run.py` eller den första), `args` (argv, aldrig via ett skal; `{output_dir}` är mappen vars filer når Drive) och `input` (stdin). Ett anrop med bara `input` behåller den gamla formen: indata, eller argumenten som JSON, på stdin. Resultatet är skriptets stdout, läst som JSON när det är JSON
 
 Skills kan läggas till genom att släppa en `.zip`- eller `.md`-fil på Skills-området i konfigurationen för [Agent-noden](../nodes/agent-node.md).
 

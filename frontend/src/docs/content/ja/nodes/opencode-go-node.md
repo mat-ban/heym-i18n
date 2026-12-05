@@ -22,7 +22,7 @@
 実行の隔離は、Codex ノードとまったく同様に `HEYM_OPENCODE_CLI_COMMAND` によって選択されます。
 
 - **ローカル開発（`run.sh`）** ではデフォルトの `opencode` のままとなり、OpenCode はクローンされたワークスペースに対してホストのサブプロセスとして実行されます。Docker は不要で、追加のフラグも必要ありません。
-- **Docker デプロイ（`deploy.sh` および単一の GHCR イメージ）** では `/usr/local/bin/heym-opencode-docker` に設定されます。これは、OpenCode ワークスペースの名前付きボリュームを共有する**堅牢化された使い捨ての兄弟コンテナ**内で `opencode run` を実行するラッパーです。
+- **Docker デプロイ（`deploy.sh` および単一の GHCR イメージ）** では `/usr/local/bin/heym-opencode-docker` に設定されます。これは、OpenCode ワークスペースの名前付きボリュームを共有する**堅牢化された使い捨ての兄弟コンテナ**内で `opencode run` を実行するラッパーです。 OpenCode ワークスペースボリュームからは、この実行のワークスペースとその `.oc-home` ディレクトリのみがマウントされます。 [Kubernetes](../getting-started/kubernetes.md) では、同じラッパーが制限付き Pod として実行します。
 
 堅牢化されたランナーコンテナは、すべての Linux ケイパビリティを破棄し、`no-new-privileges` を設定し、読み取り専用のルートと tmpfs の `/tmp` を使用し、pid／メモリ／CPU の制限を適用します。ネットワークの外部通信は許可されます（OpenCode はモデルゲートウェイに到達する必要があるため）。**GitHub token はコンテナ内には一切配置されません**。git および GitHub の操作はすべてホスト側で実行されるため、コンテナ内に存在するのは OpenCode API key とリポジトリのファイルのみです。
 
@@ -41,7 +41,7 @@ OpenCode Go のモデルラインナップは頻繁に変わるため、**Model*
 | Repository URL | HTTPS 形式の GitHub リポジトリ URL。式をサポート |
 | Base Branch | OpenCode 実行前にクローンするブランチ。デフォルトは `main` |
 | Model | OpenCode Go モデル（ライブの検索可能ドロップダウン、`opencode-go/<model>`）。空の場合はランナーのデフォルトを使用 |
-| Reasoning Variant | 任意。reasoning effort をサポートするモデル向けに `opencode run --variant` へマッピングされます |
+| Reasoning Variant | 任意。`--model provider/model#variant` として送信されます。そのバリアントを持たないモデルはデフォルトで実行されます |
 | Task Prompt | OpenCode に対するコーディングタスク。`$input.text` などの式をサポート |
 | Publish Mode | 変更の配信方法（以下の表を参照） |
 | Branch Name | PR／commit モードで使用する作業ブランチ。デフォルトは `opencode/$executionId` |

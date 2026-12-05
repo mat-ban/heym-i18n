@@ -216,6 +216,7 @@ Tạo object/dictionary bằng cú pháp dấu ngoặc nhọn với bất kỳ k
 - `join(separator, list)` - Nối list
 - `replace(text, old, new)` - Thay thế văn bản
 - `regexReplace(text, pattern, replacement)` - Thay thế bằng pattern regex
+- `hash(text)` - Mã băm MD5 của văn bản
 - `base64Encode(text)` - Mã hóa văn bản UTF-8 thành Base64 chuẩn
 - `base64Decode(text)` - Giải mã Base64 chuẩn thành văn bản UTF-8
 - `toJson(text)` - Phân tích chuỗi JSON thành object, array hoặc giá trị
@@ -231,7 +232,7 @@ Tạo object/dictionary bằng cú pháp dấu ngoặc nhọn với bất kỳ k
 - `.contains(text)` - Kiểm tra có chứa chuỗi con không
 - `.startswith(prefix)` / `.endswith(suffix)` - Kiểm tra tiền tố/hậu tố
 - `.indexOf(text)` - Tìm vị trí (trả về -1 nếu không tìm thấy)
-- `.replace(old, new)` - Thay thế lần xuất hiện đầu tiên
+- `.replace(old, new)` - Thay thế tất cả các lần xuất hiện (giống như `.replaceAll`)
 - `.replaceAll(old, new)` - Thay thế tất cả các lần xuất hiện
 - `.regexReplace(pattern, replacement)` - Thay thế bằng pattern regex
 - `.hash()` - Mã băm MD5 của chuỗi

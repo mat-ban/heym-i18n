@@ -16,7 +16,7 @@ The **Telegram** node sends a message through the Telegram Bot API. Use it for c
 |-----------|------|-------------|
 | `credentialId` | UUID | `telegram` credential containing the bot token |
 | `chatId` | expression | Destination chat, group, or channel ID |
-| `message` | expression | Outgoing message text. Supports [expressions](../reference/expression-dsl.md). |
+| `message` | expression | Outgoing message text. Supports [expressions](../reference/expression-dsl.md). Required: a blank message fails the node. |
 
 ## Setup
 
@@ -44,7 +44,7 @@ The **Telegram** node sends a message through the Telegram Bot API. Use it for c
 
 | Expression | Description |
 |------------|-------------|
-| `$nodeLabel.status` | `"sent"` on success |
+| `$nodeLabel.status` | HTTP status code of Telegram's response (`200` on success) |
 | `$nodeLabel.ok` | Telegram API success flag |
 | `$nodeLabel.result` | Raw `sendMessage` result object from Telegram |
 | `$nodeLabel.result.message_id` | Telegram message ID |

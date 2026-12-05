@@ -8,7 +8,7 @@ Node **Crawler** thu thập nội dung các trang web bằng FlareSolverr, với
 |----------|-------|
 | Đầu vào | 1 |
 | Đầu ra | 1 |
-| Đầu ra | `$nodeLabel.body` (HTML hoặc nội dung đã trích xuất) |
+| Đầu ra | `$nodeLabel.html`, `$nodeLabel.url`, `$nodeLabel.status` và `$nodeLabel.extracted` ở chế độ `extract` |
 
 ## Tham số
 
@@ -18,8 +18,8 @@ Node **Crawler** thu thập nội dung các trang web bằng FlareSolverr, với
 | `crawlerUrl` | expression | URL cần scrape (hỗ trợ expression) |
 | `crawlerWaitSeconds` | number | Số giây chờ trước khi scrape (mặc định: 0) |
 | `crawlerMaxTimeout` | number | Thời gian timeout tối đa tính bằng ms (mặc định: 60000) |
-| `crawlerMode` | string | `"basic"` hoặc các chế độ khác |
-| `crawlerSelectors` | array | CSS selector dùng để trích xuất. Mỗi phần tử: `{ selector, attribute? }` |
+| `crawlerMode` | string | `"basic"` trả về HTML của trang; `"extract"` cũng chạy `crawlerSelectors` (mặc định: `"basic"`) |
+| `crawlerSelectors` | array | Chỉ ở chế độ `extract`. Mỗi mục: `{ name, selector, attributes? }`; selector không có `name` sẽ bị bỏ qua |
 
 ## Ví dụ
 
@@ -31,13 +31,16 @@ Node **Crawler** thu thập nội dung các trang web bằng FlareSolverr, với
     "credentialId": "flaresolverr-credential-uuid",
     "crawlerUrl": "$userInput.body.url",
     "crawlerWaitSeconds": 2,
+    "crawlerMode": "extract",
     "crawlerSelectors": [
-      { "selector": "h1" },
-      { "selector": ".content", "attribute": "innerHTML" }
+      { "name": "title", "selector": "h1" },
+      { "name": "links", "selector": "a.post-link", "attributes": ["href"] }
     ]
   }
 }
 ```
+
+`$scrapePage.extracted.title` là một danh sách với một đối tượng `{"text": ...}` cho mỗi phần tử khớp, và mỗi mục `$scrapePage.extracted.links` cũng mang `href` của nó. `$scrapePage.html` chứa HTML của trang ở cả hai chế độ.
 
 ## An toàn khi truy cập ra ngoài
 

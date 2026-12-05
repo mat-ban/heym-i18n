@@ -43,7 +43,7 @@ Ambas acciones primero **ejecutan el workflow** (cuando es válido y ejecutable)
 
 El informe generado abarca tres secciones, en orden: **Improvement areas** (sugerencias concretas, incluido un enfoque de **security** siempre que el workflow involucre credenciales, entrada del usuario, solicitudes externas o exposición de datos), el **Purpose** del workflow y **What it does** (un recorrido paso a paso por los nodos).
 
-La sección **Improvement areas** siempre ejecuta cinco comprobaciones explícitas:
+La sección **Improvement areas** siempre ejecuta seis comprobaciones explícitas:
 
 1. **Error coverage** — si el canvas no tiene ningún nodo [Error Handler](../nodes/error-handler-node.md) y no hay configurado ningún workflow de error, el informe lo señala y recomienda añadir gestión de errores.
 2. **Time saved** — si no se ha establecido un tiempo estimado ahorrado por ejecución, el informe recomienda configurar uno para que la métrica **Time Saved** de [Analytics](../tabs/analytics-tab.md) pueda rellenarse.
@@ -51,6 +51,7 @@ La sección **Improvement areas** siempre ejecuta cinco comprobaciones explícit
 4. **Alerts** — cuando no hay [alerts](../tabs/alerts-tab.md) configuradas para el workflow, el informe recomienda configurar alertas antes de pasar a producción.
 
 5. **Evals**: cuando el workflow tiene un nodo [Agent](../nodes/agent-node.md) sin una suite de agentes, el informe recomienda una **Agent Suite** (o una **Prompt Suite**) en [Evals](../tabs/evals-tab.md#agent-suites); cuando tiene un nodo [LLM](../nodes/llm-node.md), recomienda una **Prompt Suite** para probar ese prompt en distintos modelos.
+6. **Run history encryption**: cuando el workflow parece procesar datos personales, o se comparte con otras personas, y el [cifrado del historial de ejecuciones](./run-history-encryption.md) está desactivado, el informe sugiere activarlo para que las ejecuciones de producción se almacenen cifradas y se abran solo mediante un desbloqueo auditado.
 
 ### Ejecutar el analizador desde Properties
 

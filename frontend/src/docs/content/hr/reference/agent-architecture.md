@@ -101,7 +101,7 @@ Vještine proširuju kontekst sustava agenta i mogu dodati Python alate.
 - **Oblik**: `AgentSkill` = `{ id, name, content, files?, timeoutSeconds? }`
 - **Sadržaj**: Dodaje se na sustavsku instrukciju (spojen s `---`)
 - **Python alati**: Za svaku vještinu s `.py` datotekama, dodaje se alat `skill_{skill_name}`
-- **Izvršavanje**: `skill_python_executor.py` pokreće skripte s `uv run python` u privremenom direktoriju; argumenti kao JSON na stdin, rezultat kao JSON na stdout
+- **Izvršavanje**: `skill_python_executor.py` pokreće skill u sandboxu. Alat prima `script` (jednu od vlastitih `.py` datoteka skilla; zadano `main.py`, `run.py` ili prva), `args` (argv, nikad kroz shell; `{output_dir}` je mapa čije datoteke stižu u Drive) i `input` (stdin). Poziv sa samo `input` zadržava stari oblik: ulaz, ili argumente kao JSON, na stdin. Rezultat je stdout skripte, pročitan kao JSON kada je JSON
 
 Vještine se mogu dodati povlačenjem `.zip` ili `.md` datoteke u područje Vještina u konfiguraciji [Agent Node](../nodes/agent-node.md).
 

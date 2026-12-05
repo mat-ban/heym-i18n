@@ -30,8 +30,7 @@ Valdiklis yra viena diagrama tinkle. Palaikomi diagramų tipai:
 - **Entity relationships (DB)** (lentelės, laukai, PK/FK raktai ir ryšiai)
 - **Stulpelinio matuoklio** (vienas horizontalus matuoklis kiekviename eilutėje su raudona→žalia gradientu ir verte, pvz., laisvos disko vietos)
 - **Tekstas** (markdown žinutė, pvz., statuso pastaba kaip "Paskutinis vykdymas 19:47"; palaiko [interaktyvius žymeklius](../nodes/chart-output-node.md#interactive-task-lists), kai markdown yra statinis, ir [aiškius numeruotus sąrašus](../nodes/chart-output-node.md#numbered-lists) pagal užsakymą arba mažėjimo tvarka)
-- **HTML** (your own HTML, CSS and JavaScript, filled in like the [HTML output mapper](../nodes/html-output-mapper-node.md) node. It runs in a sandboxed frame without network access or your Heym session; see [HTML widgets](#html-widgets))
-
+- **HTML** (savo HTML, CSS ir JavaScript smėlio dėžės rėmelyje. Naudokite [Action išvestį](../nodes/chart-output-node.md#action-output), kad nusiųstumėte mygtuko paspaudimą ir JSON duomenis workflow'ui bei atnaujintumėte kortelę rezultatu.)
 - **HITL** (jūsų laukiančios žmogaus apžvalgos. Antraštėje rodomas `1/n laukia`. Workflow pavadinimas atidaro tą vykdymą drobėje. **Patvirtinti**, **Prašyti pakeitimų** ir **Atmesti** išsprendžia tai. Istorijos piktograma šalia valdiklio pavadinimo atidaro tą vykdymą istorijos dialoge šioje pusėje. Valdiklis nenaudoja aukštesnių eilučių, ir kiekvienas asmuo mato savo eilę. Vietoj to jis gali rodyti vieno Workflow peržiūras visiems, kurie gali atverti tą Workflow; žr. [HITL valdikliai](#hitl-valdikliai))
 
 Be diagramų, **Run a workflow** valdiklis paleidžia vieną iš jūsų workflow tiesiai iš valdymo pulto: su numestu failu, su įvesties laukais arba mygtuku Run; žr. [Vykdymo valdikliai](#run-widgets).
@@ -77,6 +76,7 @@ Išsamios informacijos valdymo pulte kiekvienas valdiklio workflow nuskaito reik
 - **Įrašo formatas.** Įrašas gaunamas iš URL, todėl išsamios informacijos valdymo pultas nusprendžia, ką priimti. Jo nustatymuose **Detail page records** yra vienas iš šių: ID (raidės, skaitmenys, `-`, `_` ir `.`, iki 128 simbolių; numatytasis), skaičiai, UUID arba el. pašto adresai. Bet kokia kita reikšmė atmetama prieš paleidžiant valdiklį, o valdikliai rodo „This page does not accept that record".
 - **Vis tiek vykdoma savininko vardu.** Išsamios informacijos puslapyje valdikliai taip pat vykdomi kaip valdymo pulto savininkas. Kūrėjai turėtų perduoti `$page.record` tik ten, kur mazgas jį ekranuoja (escape), niekada tiesiai į užklausos tekstą.
 - **Talpinimas podėlyje.** Kiekvienas valdiklis talpina savo diagramą pagal kiekvieną įrašą tam pačiam galiojimo laikui (TTL) kaip ir pats valdiklis, bei saugo 50 paskutinių naudotų įrašų.
+- **Kontroliniai sąrašai.** Teksto valdiklio žymės langelio pažymėjimas išsamios informacijos puslapyje išsaugomas tik tam įrašui; kiti įrašai ir prietaisų skydelis be įrašo išsaugo savo (žr. [Interaktyvūs užduočių sąrašai](../nodes/chart-output-node.md#interactive-task-lists)).
 
 ## Vykdymo valdikliai
 

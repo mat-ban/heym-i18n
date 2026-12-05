@@ -8,7 +8,7 @@
 |----------|-------|
 | Vhodi | 0 |
 | Izhodi | 1 |
-| Izhod | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Izhod | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Parametri
 
@@ -54,8 +54,6 @@ Po aktivaciji vozlišča lahko spodnja vozlišča dostopajo do:
 | `$nodeLabel.data.name` | Ime ukaza z obrezom, kadar je primerno |
 | `$nodeLabel.data.options` | Množica možnosti ukaza z obrezom |
 | `$nodeLabel.headers` | Sanitizirani webhook glave |
-| `$nodeLabel.triggered_by` | Oznaka vira sprožitve (`"Discord"`) |
-| `$nodeLabel.trigger_node_id` | ID vozlišča na platnu, ki je prejel interakcijo Discord |
 | `$nodeLabel.triggered_at` | ISO časovna oznaka za to izvajanje workflow |
 
 ## Primer Workflow
@@ -67,7 +65,7 @@ discordTrigger → llm → output
 ```
 
 - **Discord Trigger** oznaka: `discordEvent`
-- **LLM** uporabniška sporočila: `"Odgovori na ta Discord ukaz: $discordEvent.data.name"`
+- **LLM** uporabniška sporočila: `"Reply to this Discord command: $discordEvent.data.name"`
 - **Izhod** sporočilo: `$llm.text`
 
 ## Varnost

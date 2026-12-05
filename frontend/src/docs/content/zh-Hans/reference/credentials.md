@@ -18,6 +18,7 @@ Credentials 存储 Workflow 节点使用的 API keys 和 secrets。您可以在 
 | [Codex](../nodes/codex-node.md) | OpenAI Codex + GitHub | ChatGPT 订阅登录（OAuth）或用于 runner 的 Codex access token，以及用于仓库操作的 GitHub PAT |
 | [OpenCode Go](../nodes/opencode-go-node.md) | OpenCode Go + GitHub | 用于 runner 的 OpenCode Go gateway API key（可选 base URL），以及用于仓库操作的 GitHub PAT |
 | [Agent](../nodes/agent-node.md)、[HTTP](../nodes/http-node.md)、[GitHub](../nodes/github-node.md) | GitHub | 用于 GitHub API 调用、GitHub 节点操作和 MCP 集成的 GitHub personal access token (PAT) |
+| [Agent](../nodes/agent-node.md), [MCP Call](../nodes/mcp-call-node.md) | MCP OAuth Login | 由 **OAuth Login** 为单个远程 MCP 服务器创建。在 agent 上命名为 `{agent} - {mcp}`，在 MCP Call 上命名为 `{mcp} - login`。不会手动创建，像其他任何凭据一样共享，且不能作为 `$credentials` 使用。 |
 | [Jira](../nodes/jira-node.md) | Jira | Cloud email/API token、Data Center username/password 或个人访问 Token、Jira 站点 base URL、部署模式，以及可选的 REST API 版本 |
 | [Linear](../nodes/linear-node.md) | Linear | 用于 teams、projects、issues 和 comments 的 Personal API key 或 OAuth2 |
 | [HTTP](../nodes/http-node.md) | Bearer、Header | 请求的认证 |
@@ -27,12 +28,15 @@ Credentials 存储 Workflow 节点使用的 API keys 和 secrets。您可以在 
 | [RAG](../nodes/rag-node.md) | RAG: Qdrant + OpenAI、RAG: Psql + OpenAI、RAG: Custom Embeddings | 向量存储连接（外部 Qdrant，或 Heym 自有的 Postgres via pgvector），配合 OpenAI 或任何 OpenAI 兼容的 embedding Endpoint |
 | [Slack](../nodes/slack-node.md) | Slack | Webhook 或 API token |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | IMAP | 入站邮箱连接 |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md) | Gmail (OAuth2) | Client ID + Client Secret + OAuth2 consent |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md), [Outlook Send](../nodes/outlook-send-node.md) | Outlook Mail (OAuth2) | 应用程序（客户端）ID + Client Secret + Tenant + OAuth2 同意（发送需要 `Mail.Send`），或 [Exchange Server 登录](./integrations.md#exchange-server-on-premises)：电子邮件、`DOMAIN\user` 和密码 |
 | [Send Email](../nodes/send-email-node.md) | SMTP | 邮件服务器 |
 | [Redis](../nodes/redis-node.md) | Redis | 连接 |
 | [Grist](../nodes/grist-node.md) | Grist | API key + 服务器 URL |
 | [Google Sheets](../nodes/google-sheets-node.md) | Google Sheets (OAuth2) | Client ID + Client Secret + OAuth2 consent |
 | [Google Drive](../nodes/google-drive-node.md) | Google Drive (OAuth2) | Client ID + Client Secret + OAuth2 consent |
 | [Google Meet](../nodes/google-meet-node.md) | `google_meet` | OAuth2 (`client_id`, `client_secret`) |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Outlook Calendar (OAuth2) | Exchange Server 登录（电子邮件、`DOMAIN\user`、密码），或应用程序（客户端）ID + Client Secret + Tenant + OAuth2 同意 |
 | [BigQuery](../nodes/bigquery-node.md) | BigQuery (OAuth2) | Client ID + Client Secret + OAuth2 consent |
 | [Supabase](../nodes/supabase-node.md) | Supabase | Project URL + API key（+ 可选默认 schema） |
 | [ClickHouse](../nodes/clickhouse-node.md) | ClickHouse | Host + port + username/password + database（+ secure） |

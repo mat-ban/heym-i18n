@@ -15,7 +15,8 @@
 | パラメータ | 型 | 説明 |
 |-----------|------|-------------|
 | `credentialId` | UUID | [Credentials](../tabs/credentials-tab.md) で設定した Slack credential（webhook URL） |
-| `message` | expression | メッセージ本文。[expressions](../reference/expression-dsl.md) をサポートします。 |
+| `message` | expression | メッセージ本文。[expressions](../reference/expression-dsl.md) をサポートします。 Webhook 認証情報の場合、空のメッセージは、メッセージを必要とする Bot 操作と同様にノードを失敗させます。 |
+| `slackAllowedUsers` | expression | 承認、ボタン、またはフォームに回答できるユーザー: ユーザー ID またはメールアドレス（カンマ区切り、式、またはリスト）。空の場合はチャンネルの誰でも回答できます。誰にも解決されない式はステップを失敗させます。 |
 
 ## セットアップ
 
@@ -38,7 +39,7 @@
 
 失敗通知には [Error Handler](./error-handler-node.md) と組み合わせてご利用ください：
 ```json
-"message": "Error in $errorHandler.errorNode: $errorHandler.error"
+"message": "Error in $errorHandler.error.node_label: $errorHandler.error.message"
 ```
 
 ## Egress の安全性

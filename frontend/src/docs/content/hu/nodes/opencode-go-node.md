@@ -22,7 +22,7 @@ A csomópont emellett **GitHub** hitelesítési adatot is igényel a privát ada
 A végrehajtás izolációját a `HEYM_OPENCODE_CLI_COMMAND` választja ki, pontosan úgy, mint a Codex csomópont esetében:
 
 - **Helyi fejlesztés (`run.sh`)** az alapértelmezett `opencode` értéken hagyja, így az OpenCode host-alprocesszént fut a klónozott munkaterületen — Docker nem szükséges, extra kapcsolók nélkül.
-- **Docker telepítések (`deploy.sh` és az egységes GHCR image)** a `/usr/local/bin/heym-opencode-docker` értékre állítják, amely egy wrapper, és az `opencode run` parancsot egy **megerősített, eldobható testvérkonténerben** futtatja, amely az OpenCode munkaterület nevű kötetét osztja meg. On [Kubernetes](../getting-started/kubernetes.md) the same wrapper runs it as a restricted pod.
+- **Docker telepítések (`deploy.sh` és az egységes GHCR image)** a `/usr/local/bin/heym-opencode-docker` értékre állítják, amely egy wrapper, és az `opencode run` parancsot egy **megerősített, eldobható testvérkonténerben** futtatja, amely az OpenCode munkaterület nevű kötetét osztja meg. A [Kubernetes](../getting-started/kubernetes.md) esetében ugyanaz a wrapper korlátozott podként futtatja. Az OpenCode munkaterület-kötetéből csak ennek a futásnak a munkaterülete és annak `.oc-home` könyvtára van csatolva.
 
 A megerősített futtatókonténer eltávolítja az összes Linux capability-t, beállítja a `no-new-privileges` opciót, csak olvasható root fájlrendszert használ egy tmpfs `/tmp` könyvtárral, valamint pid-, memória- és CPU-korlátokat alkalmaz. A hálózati kimenő forgalom engedélyezett (az OpenCode-nak el kell érnie a modellátjárót). A **GitHub token soha nem kerül a konténerbe** — minden git- és GitHub-művelet host oldalon fut, így csak az OpenCode API key és az adattár fájljai vannak a konténerben.
 
@@ -41,7 +41,7 @@ Az OpenCode Go modellkínálata gyakran változik, ezért a **Model** mező él�
 | Repository URL | HTTPS GitHub adattár URL; támogatja a kifejezéseket |
 | Base Branch | Az OpenCode futtatása előtt klónozandó branch, alapértelmezés: `main` |
 | Model | OpenCode Go modell (élő kereshető legördülő menü, `opencode-go/<model>`); üresen hagyva a futtató alapértelmezését használja |
-| Reasoning Variant | Opcionális; az `opencode run --variant` kapcsolóhoz rendelődik az érvelési erőfeszítést támogató modelleknél |
+| Reasoning Variant | Opcionális; `--model provider/model#variant` formában kerül elküldésre. Az ezzel a változattal nem rendelkező modell az alapértelmezésével fut |
 | Task Prompt | Kódolási feladat az OpenCode számára; támogatja a kifejezéseket, például `$input.text` |
 | Publish Mode | A változtatások átadásának módja (lásd az alábbi táblázatot) |
 | Branch Name | Munkabranch PR/commit módokhoz, alapértelmezés: `opencode/$executionId` |

@@ -89,7 +89,7 @@ data: {"type":"execution_complete","status":"success","outputs":{"LLM":{"text":"
 - Τα workflows `anonymous`, `jwt` και `header_auth` συμπεριφέρονται το ίδιο με το κανονικό webhook endpoint
 - το response caching εξακολουθεί να εφαρμόζεται όταν έχει ρυθμιστεί το `cache_ttl_seconds`
 - τα workflow rate limits εξακολουθούν να εφαρμόζονται όταν έχουν ρυθμιστεί τα `rate_limit_requests` και `rate_limit_window_seconds`
-- το `test_run` παρακάμπτει και το cache και το rate limiting, με τον ίδιο τρόπο όπως κάνει για το `/execute`
+- οι δικές του δοκιμαστικές εκτελέσεις του editor παρακάμπτουν και το cache και το rate limiting, με τον ίδιο τρόπο όπως για το `/execute`· ένα `test_run=true` από οποιονδήποτε άλλον καλούντα εκτελείται ως κανονική κλήση
 
 ## Σχετικά
 

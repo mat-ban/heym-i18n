@@ -27,18 +27,20 @@ Do każdego z backendów można również dotrzeć poprzez dane logowania *RAG: 
 | `vectorStoreId` | UUID | Magazyn wektorowy z zakładki [Vectorstores](../tabs/vectorstores-tab.md) |
 | `ragOperation` | `"insert"` \| `"upsert"` \| `"delete"` \| `"search"` | Typ operacji (również `operation`) |
 | `documentContent` | expression | Tekst dokumentu do zapisania (insert, upsert) |
-| `documentMetadata` | JSON string | Metadane zapisywanych dokumentów (insert, upsert); wartości obsługują wyrażenia |
+| `documentMetadata` | JSON string | Metadane przechowywanych dokumentów (insert, upsert); wartości obsługują wyrażenia, a całe pole może być jednym wyrażeniem, takim jak `$start.meta`. Tekst, który nie jest prawidłowym JSON-em, lub wartość, która nie jest obiektem, powoduje niepowodzenie węzła zamiast przechowywania dokumentu bez metadanych |
 | `documentIdField` | string | Pole payload przechowujące unikalny identyfikator (upsert, delete; domyślnie `doc_id`) |
 | `documentId` | expression | Wartość unikalnego identyfikatora (upsert, delete) |
 | `queryText` | expression | Zapytanie wyszukiwania (tylko search) |
 | `searchLimit` | number | Maksymalna liczba wyników (domyślnie: 5) |
-| `metadataFilters` | JSON string | Filtry metadanych dla wyszukiwania (wartości obsługują wyrażenia) |
+| `metadataFilters` | JSON string | Filtry metadanych dla wyszukiwania (wartości obsługują wyrażenia, a całe pole może być jednym wyrażeniem, takim jak `$start.filter`). Tekst, który nie jest prawidłowym JSON-em, lub wartość, która nie jest obiektem, powoduje niepowodzenie węzła zamiast wyszukiwania bez filtra |
 | `hybridSearch` | boolean | Połączenie wyszukiwania wektorowego ze słowami kluczowymi BM25 (tylko search; domyślnie: wyłączone) |
 | `enableReranker` | boolean | Użycie Cohere do rerankingu wyników wyszukiwania |
 | `rerankerCredentialId` | UUID | Dane logowania Cohere dla rerankingu |
 | `rerankerTopN` | number | Liczba najlepszych wyników zachowywanych po rerankingu |
 
 ## Operacje
+
+W magazynie udostępnionym użytkownikowi **Search** wymaga udostępnienia do odczytu. **Insert**, **Upsert** i **Delete** wymagają udostępnienia do zapisu; przy udostępnieniu do odczytu węzeł zawodzi z komunikatem „Write access required for this operation”. Zobacz [Vectorstores › Sharing](../tabs/vectorstores-tab.md#sharing).
 
 ### Insert
 
@@ -49,7 +51,7 @@ Dodaje dokumenty do magazynu wektorowego.
 | `documentContent` | tak | Tekst do wygenerowania embeddingu i zapisania |
 | `documentMetadata` | nie | Obiekt JSON, np. `{"source": "user", "category": "general"}` |
 
-**Wyjście:** `$nodeLabel.status`, `$nodeLabel.inserted_ids`
+**Wyjście:** `$nodeLabel.success`, `$nodeLabel.point_id` (identyfikator przechowanego punktu)
 
 ### Wyrażenia w metadanych
 
@@ -62,6 +64,10 @@ Wartości metadanych przyjmują wyrażenia, dzięki czemu dokument można zapisa
 Wyrażenia są rozwiązywane po sparsowaniu JSON, a nie poprzez podstawianie tekstu do niego, więc wartość zawierająca cudzysłów lub znak nowej linii nie może rozerwać obiektu. Wartość będąca jednym całym wyrażeniem zachowuje swój rozwiązywany typ — `{"count": "$start.count"}` zapisuje liczbę, a nie `"7"` — co ma znaczenie, ponieważ `metadataFilters` wyszukiwania dopasowują według dokładnego typu. Tekst mieszany, taki jak `"page $start.count"`, rozwiązuje się do ciągu znaków, a zagnieżdżone obiekty i tablice są również przetwarzane rekurencyjnie.
 
 To samo dotyczy `upsert` oraz `metadataFilters` wyszukiwania: najpierw następuje parsowanie, a wartości są rozwiązywane później, według tych samych reguł. Zatem filtr zapisany jako `{"count": "$start.count"}` dopasowuje liczbę zapisaną przez insert, a nie ciąg znaków `"7"`.
+
+Całe pole może być również jednym wyrażeniem, takim jak `$start.meta`, aby pobrać obiekt z uruchomienia. Jest ono rozwiązywane raz: obiekt lub tekst zawierający obiekt JSON jest używany bez zmian. Jego wartości pochodzą już z uruchomienia, więc znak `$` w nich pozostaje tekstem, a liczby pozostają liczbami.
+
+Puste pole, `{}` i `null` nie przechowują własnych metadanych (i wyszukują bez filtra). Cokolwiek innego, co nie jest obiektem JSON, powoduje niepowodzenie węzła: tekst, który nie jest prawidłowym JSON-em, tablica lub wartość oraz wyrażenie, które nie rozwiązuje się do obiektu. Przechowywanie dokumentu bez metadanych wykluczyłoby go z każdego wyszukiwania filtrowanego według tych metadanych.
 
 ### Który workflow zapisał dokument
 

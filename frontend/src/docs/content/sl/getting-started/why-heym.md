@@ -99,7 +99,7 @@ Heym vključuje [RAG / Vector Store Node](../nodes/rag-node.md) in upravljani za
 - Izberete svoj vektorski backend: **Qdrant** (zunanji strežnik) ali **Postgres (pgvector)**, ki shranjuje vektorje v Heymovi lastni bazi podatkov brez dodatne storitve za zagon
 - Vstavite dokumente v vektorsko shrambo neposredno iz vozlišča Workflow-a
 - Izvedete semantično iskanje in rezultate posredujete v LLM ali Agent vozlišče
-- Sklicujete se na rezultate z izrazi, kot je `$ragNode.results.map("item.payload.content").join("\n\n")`
+- Sklicujete se na rezultate z izrazi, kot je `$ragNode.results.map("item.text").join("\n\n")`
 
 V Heymu je RAG dve vozlišči s popolnim nadzorom nad vdelavami in pridobivanjem.
 
@@ -158,7 +158,7 @@ Usmerite drugo instanco Heyma na isto PostgreSQL podatkovno bazo in pridružila 
 - **Verige workflowov stolpcev** – Premik kartice v stolpec sproži verigo workflowa tega stolpca; **Agentic Kanban Model** (vaša poverilnica + model) preslika vsebino kartice v vhode workflowa in izhode spremeni nazaj v berljivo besedilo
 - **Priloge kartic** – Spustite datoteke na kartico; dokumenti se izluščijo v besedilo, slike pa se posredujejo modelom, ki podpirajo vid, pred vsakim izvajanjem
 - **Platno izvajanja v živo** – Odprite aktivno izvajanje znotraj kartice in ga opazujte, kako se izvaja na pravem platnu workflowa, vozlišče za vozliščem
-- **Skupna raba v ekipi** – Delite table z uporabniki ali ekipami s pravicami branja/pisanja; verige na deljenih tablah se izvajajo s poverilnicami lastnika, tako da sodelavci nikoli ne potrebujejo svojih
+- **Skupna raba v ekipi** – Delite table z uporabniki ali ekipami s pravicami branja/pisanja; veriga se izvaja kot uporabnik, ki jo je zagnal, z lastnimi poverilnicami in globalnimi spremenljivkami, kot v urejevalniku
 - **Vidnost napak** – Neuspele kartice prikažejo indikator zgodovine napak, nadaljnja izvajanja pa se lahko ustavijo in počakajo na komentarje
 
 Tabla je izvorna površina platforme: kartice, workflowi, poverilnice in izvajanja v živo so vsi na enem mestu.

@@ -1,6 +1,6 @@
 # 发送电子邮件
 
-**发送邮件**节点通过 SMTP 发送电子邮件。可用于通知、告警和事务性邮件。
+**发送邮件**节点通过 SMTP 发送电子邮件。可用于通知、告警和事务性邮件。 要从 Gmail 账户或 Outlook 或 Microsoft 365 邮箱发送邮件而不使用 SMTP 密码，请使用 [Gmail Send](./gmail-send-node.md) 或 [Outlook Send](./outlook-send-node.md)：它们具有相同的字段。
 
 ## 概述
 
@@ -30,8 +30,8 @@
 
 添加包含服务器、端口、邮箱和密码的 SMTP 凭据。可见发件人为凭据中可选的 **From** 字段；若 From 留空，则以用户名作为发件人发送。常见 SMTP 服务器：
 
-- Gmail：`smtp.gmail.com`，端口 587（需要应用专用密码）
-- Outlook：`smtp.office365.com`，端口 587
+- Gmail：`smtp.gmail.com`，端口 587（需要应用专用密码）。[Gmail Send](./gmail-send-node.md) 无需密码。
+- Outlook：`smtp.office365.com`，端口 587。[Outlook Send](./outlook-send-node.md) 改用 OAuth 登录。
 
 ## 示例
 
@@ -56,6 +56,8 @@
 ## 相关
 
 - [节点类型](../reference/node-types.md) – 所有节点类型概述
+- [Gmail Send](./gmail-send-node.md) – 从 Gmail 账户发送
+- [Outlook Send](./outlook-send-node.md) – 从 Outlook 或 Microsoft 365 邮箱发送
 - [错误处理器](./error-handler-node.md) – 失败时发送邮件
 - [凭据选项卡](../tabs/credentials-tab.md) – 添加 SMTP 凭据
 - [第三方集成](../reference/integrations.md#smtp-email) – SMTP 提供商设置（Gmail、Outlook、Mailgun、SendGrid）

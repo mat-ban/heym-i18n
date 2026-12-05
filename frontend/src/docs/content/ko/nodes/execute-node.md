@@ -33,6 +33,12 @@
 }
 ```
 
+## 오류 처리
+
+실행된 sub-workflow가 실패하면 Execute 노드는 sub-workflow의 오류 메시지와 함께 실패하고 호출한 실행을 실패로 표시합니다(`status: "error"`). 상위 Workflow를 실패시키지 않고 sub-workflow 실패를 처리하려면 노드 설정에서 **On Error**(`onErrorEnabled`)를 활성화하여 실행을 오류 분기로 라우팅하십시오.
+
+> **재시도 참고:** Execute 노드에서 **Retry on failure**를 활성화하면 각 시도마다 전체 sub-workflow가 처음부터 다시 실행됩니다. sub-workflow가 실패하기 전에 실행된 부작용이 있는 단계(예: 테이블 행 생성, 파일 쓰기, 외부 알림 전송)는 재시도할 때마다 다시 실행됩니다.
+
 ## 대기하지 않음
 
 `executeDoNotWait: true`인 경우, 노드는 하위 Workflow를 백그라운드 스레드로 디스패치하고 즉시 반환합니다:

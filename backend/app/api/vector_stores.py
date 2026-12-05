@@ -23,8 +23,6 @@ from app.models.schemas import (
     CheckDuplicatesRequest,
     CheckDuplicatesResponse,
     DuplicateFile,
-    TeamShareRequest,
-    TeamShareResponse,
     VectorStoreCreate,
     VectorStoreDeleteResponse,
     VectorStoreIngestJobResponse,
@@ -40,6 +38,8 @@ from app.models.schemas import (
     VectorStoreShareResponse,
     VectorStoreSourceGroup,
     VectorStoreStatsResponse,
+    VectorStoreTeamShareRequest,
+    VectorStoreTeamShareResponse,
     VectorStoreUpdate,
     VectorStoreUploadResponse,
 )
@@ -47,12 +47,20 @@ from app.services import rag_ingest, rag_ingest_jobs
 from app.services.audit_log import OUTCOME_FAILURE, OUTCOME_SUCCESS, audit
 from app.services.credential_access import team_shared_credential_clause
 from app.services.encryption import decrypt_config
+from app.services.k8s_credentials.store import CredentialUnavailableError
 from app.services.upload_limits import read_upload_file_limited
+from app.services.user_lookup import find_user_by_email
 from app.services.vector_store import (
+    VectorStoreBackend,
     create_vector_store_service_for_credential,
     rag_credential_backend,
 )
-from app.services.vector_store_access import get_vector_store_with_grant
+from app.services.vector_store_access import (
+    PERMISSION_OWNER,
+    can_write,
+    get_vector_store_with_permission,
+    strongest_share_permission,
+)
 from app.services.vector_store_pg import VectorStoreBackendUnavailableError
 
 router = APIRouter()
@@ -116,6 +124,19 @@ def get_vector_store_service_from_config(config: dict, credential_type: object):
     return create_vector_store_service_for_credential(credential_type, config)
 
 
+def _store_service(credential: Credential) -> VectorStoreBackend:
+    """The backend for a store's credential.
+
+    A Secret-backed credential with no value in this process is a 503 with the reason, so a
+    caller that searches several stores can report this one and keep the others.
+    """
+    try:
+        config = decrypt_config(credential.encrypted_config)
+    except CredentialUnavailableError as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc))
+    return get_vector_store_service_from_config(config, credential.type)
+
+
 def _backend_for_credential_type(credential_type: object, config: dict | None = None) -> str:
     """Which vector store a credential writes into.
 
@@ -151,7 +172,7 @@ async def list_vector_stores(
     owned_stores = owned_result.scalars().all()
 
     shared_result = await db.execute(
-        select(VectorStore, User.email)
+        select(VectorStore, User.email, VectorStoreShare.permission)
         .join(VectorStoreShare, VectorStoreShare.vector_store_id == VectorStore.id)
         .join(User, User.id == VectorStore.owner_id)
         .where(VectorStoreShare.user_id == current_user.id)
@@ -160,7 +181,7 @@ async def list_vector_stores(
     shared_stores = shared_result.all()
 
     shared_team_result = await db.execute(
-        select(VectorStore, Team.name)
+        select(VectorStore, Team.name, VectorStoreTeamShare.permission)
         .join(VectorStoreTeamShare, VectorStoreTeamShare.vector_store_id == VectorStore.id)
         .join(TeamMember, TeamMember.team_id == VectorStoreTeamShare.team_id)
         .join(Team, Team.id == VectorStoreTeamShare.team_id)
@@ -169,7 +190,22 @@ async def list_vector_stores(
     )
     shared_team_stores = shared_team_result.all()
 
-    seen_ids: set[uuid.UUID] = set()
+    owned_ids = {store.id for store in owned_stores}
+    # One entry per shared store: a direct share names the owner, else the first team. The
+    # permission is the strongest across every share that reaches the user.
+    shared: dict[uuid.UUID, tuple[VectorStore, str | None, str | None]] = {}
+    shared_permissions: dict[uuid.UUID, list[str]] = {}
+    for store, owner_email, permission in shared_stores:
+        if store.id in owned_ids:
+            continue
+        shared.setdefault(store.id, (store, owner_email, None))
+        shared_permissions.setdefault(store.id, []).append(permission)
+    for store, team_name, permission in shared_team_stores:
+        if store.id in owned_ids:
+            continue
+        shared.setdefault(store.id, (store, None, team_name))
+        shared_permissions.setdefault(store.id, []).append(permission)
+
     responses = []
 
     for store in owned_stores:
@@ -187,14 +223,11 @@ async def list_vector_stores(
                 shared_by_team=None,
                 stats=stats,
                 backend=await _store_backend(store, db),
+                permission=PERMISSION_OWNER,
             )
         )
-        seen_ids.add(store.id)
 
-    for store, owner_email in shared_stores:
-        if store.id in seen_ids:
-            continue
-        seen_ids.add(store.id)
+    for store_id, (store, owner_email, team_name) in shared.items():
         stats = await _get_store_stats(store, db)
         responses.append(
             VectorStoreListResponse(
@@ -206,30 +239,10 @@ async def list_vector_stores(
                 updated_at=store.updated_at,
                 is_shared=True,
                 shared_by=owner_email,
-                shared_by_team=None,
-                stats=stats,
-                backend=await _store_backend(store, db),
-            )
-        )
-
-    for store, team_name in shared_team_stores:
-        if store.id in seen_ids:
-            continue
-        seen_ids.add(store.id)
-        stats = await _get_store_stats(store, db)
-        responses.append(
-            VectorStoreListResponse(
-                id=store.id,
-                name=store.name,
-                description=store.description,
-                collection_name=store.collection_name,
-                created_at=store.created_at,
-                updated_at=store.updated_at,
-                is_shared=True,
-                shared_by=None,
                 shared_by_team=team_name,
                 stats=stats,
                 backend=await _store_backend(store, db),
+                permission=strongest_share_permission(shared_permissions[store_id]),
             )
         )
 
@@ -370,7 +383,7 @@ async def get_vector_store(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> VectorStoreResponse:
-    store = await _get_accessible_store(vector_store_id, current_user.id, db)
+    store, permission = await _get_store_with_permission(vector_store_id, current_user.id, db)
     stats = await _get_store_stats(store, db)
 
     return VectorStoreResponse(
@@ -384,6 +397,7 @@ async def get_vector_store(
         updated_at=store.updated_at,
         stats=stats,
         backend=await _store_backend(store, db),
+        permission=permission,
     )
 
 
@@ -673,7 +687,7 @@ async def upload_file_to_vector_store(
     PDFs with pages that need OCR are read in the background: the response says ``queued``
     and the job is listed under ``/ingest-jobs`` until its chunks are in the store.
     """
-    store = await _get_accessible_store(vector_store_id, current_user.id, db)
+    store = await _get_accessible_store(vector_store_id, current_user.id, db, require_write=True)
 
     filename = file.filename or "unknown.txt"
     file_content = await read_upload_file_limited(file)
@@ -809,7 +823,7 @@ async def dismiss_ingest_job(
     db: AsyncSession = Depends(get_db),
 ) -> None:
     """Remove a failed background upload from the store's list."""
-    store = await _get_accessible_store(vector_store_id, current_user.id, db)
+    store = await _get_accessible_store(vector_store_id, current_user.id, db, require_write=True)
     outcome = await rag_ingest_jobs.dismiss(db, store.id, job_id)
     if outcome == "missing":
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Job not found")
@@ -852,6 +866,7 @@ async def list_vector_store_shares(
             user_id=user.id,
             email=user.email,
             name=user.name,
+            permission=share.permission,
             shared_at=share.created_at,
         )
         for share, user in rows
@@ -879,8 +894,7 @@ async def create_vector_store_share(
             detail="Vector store not found",
         )
 
-    user_result = await db.execute(select(User).where(User.email == share_data.email))
-    target_user = user_result.scalar_one_or_none()
+    target_user = await find_user_by_email(db, share_data.email)
 
     if target_user is None:
         raise HTTPException(
@@ -900,36 +914,50 @@ async def create_vector_store_share(
             VectorStoreShare.user_id == target_user.id,
         )
     )
-    existing = existing_result.scalar_one_or_none()
+    share = existing_result.scalar_one_or_none()
 
-    if existing:
-        return VectorStoreShareResponse(
-            id=existing.id,
+    if share is None:
+        share = VectorStoreShare(
+            vector_store_id=vector_store_id,
             user_id=target_user.id,
-            email=target_user.email,
-            name=target_user.name,
-            shared_at=existing.created_at,
+            permission=share_data.permission,
+        )
+        db.add(share)
+        await db.flush()
+        await db.refresh(share)
+        audit(
+            action="vector_store.share_add",
+            actor=current_user,
+            target_type="vector_store",
+            target_id=vector_store_id,
+            target_name=store.name,
+            grantee_id=target_user.id,
+            grantee_email=target_user.email,
+            permission=share.permission,
+        )
+    elif share.permission != share_data.permission:
+        previous_permission = share.permission
+        share.permission = share_data.permission
+        await db.flush()
+        await db.refresh(share)
+        audit(
+            action="vector_store.share_update",
+            actor=current_user,
+            target_type="vector_store",
+            target_id=vector_store_id,
+            target_name=store.name,
+            grantee_id=target_user.id,
+            grantee_email=target_user.email,
+            permission=share.permission,
+            previous_permission=previous_permission,
         )
 
-    share = VectorStoreShare(vector_store_id=vector_store_id, user_id=target_user.id)
-    db.add(share)
-    await db.flush()
-    await db.refresh(share)
-
-    audit(
-        action="vector_store.share_add",
-        actor=current_user,
-        target_type="vector_store",
-        target_id=vector_store_id,
-        target_name=store.name,
-        grantee_id=target_user.id,
-        grantee_email=target_user.email,
-    )
     return VectorStoreShareResponse(
         id=share.id,
         user_id=target_user.id,
         email=target_user.email,
         name=target_user.name,
+        permission=share.permission,
         shared_at=share.created_at,
     )
 
@@ -984,12 +1012,12 @@ async def delete_vector_store_share(
     await db.commit()
 
 
-@router.get("/{vector_store_id}/team-shares", response_model=list[TeamShareResponse])
+@router.get("/{vector_store_id}/team-shares", response_model=list[VectorStoreTeamShareResponse])
 async def list_vector_store_team_shares(
     vector_store_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-) -> list[TeamShareResponse]:
+) -> list[VectorStoreTeamShareResponse]:
     result = await db.execute(
         select(VectorStore).where(
             VectorStore.id == vector_store_id,
@@ -1009,23 +1037,24 @@ async def list_vector_store_team_shares(
         .order_by(Team.name.asc())
     )
     return [
-        TeamShareResponse(
+        VectorStoreTeamShareResponse(
             id=share.id,
             team_id=team.id,
             team_name=team.name,
+            permission=share.permission,
             shared_at=share.created_at,
         )
         for share, team in shares_result.all()
     ]
 
 
-@router.post("/{vector_store_id}/team-shares", response_model=TeamShareResponse)
+@router.post("/{vector_store_id}/team-shares", response_model=VectorStoreTeamShareResponse)
 async def create_vector_store_team_share(
     vector_store_id: uuid.UUID,
-    payload: TeamShareRequest,
+    payload: VectorStoreTeamShareRequest,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-) -> TeamShareResponse:
+) -> VectorStoreTeamShareResponse:
     result = await db.execute(
         select(VectorStore).where(
             VectorStore.id == vector_store_id,
@@ -1056,31 +1085,48 @@ async def create_vector_store_team_share(
         )
     )
     share = existing.scalar_one_or_none()
-    if share:
-        return TeamShareResponse(
-            id=share.id,
+    if share is None:
+        share = VectorStoreTeamShare(
+            vector_store_id=vector_store_id,
+            team_id=payload.team_id,
+            permission=payload.permission,
+        )
+        db.add(share)
+        await db.flush()
+        await db.refresh(share)
+        await db.commit()
+        audit(
+            action="vector_store.team_share_add",
+            actor=current_user,
+            target_type="vector_store",
+            target_id=vector_store_id,
+            target_name=store.name,
             team_id=team.id,
             team_name=team.name,
-            shared_at=share.created_at,
+            permission=share.permission,
         )
-    share = VectorStoreTeamShare(vector_store_id=vector_store_id, team_id=payload.team_id)
-    db.add(share)
-    await db.flush()
-    await db.refresh(share)
-    await db.commit()
-    audit(
-        action="vector_store.team_share_add",
-        actor=current_user,
-        target_type="vector_store",
-        target_id=vector_store_id,
-        target_name=store.name,
-        team_id=team.id,
-        team_name=team.name,
-    )
-    return TeamShareResponse(
+    elif share.permission != payload.permission:
+        previous_permission = share.permission
+        share.permission = payload.permission
+        await db.flush()
+        await db.refresh(share)
+        await db.commit()
+        audit(
+            action="vector_store.team_share_update",
+            actor=current_user,
+            target_type="vector_store",
+            target_id=vector_store_id,
+            target_name=store.name,
+            team_id=team.id,
+            team_name=team.name,
+            permission=share.permission,
+            previous_permission=previous_permission,
+        )
+    return VectorStoreTeamShareResponse(
         id=share.id,
         team_id=team.id,
         team_name=team.name,
+        permission=share.permission,
         shared_at=share.created_at,
     )
 
@@ -1149,11 +1195,14 @@ async def list_vector_store_items(
             detail="Credential not found",
         )
 
-    config = decrypt_config(credential.encrypted_config)
-    service = get_vector_store_service_from_config(config, credential.type)
+    service = _store_service(credential)
 
-    source_groups, total_items = service.list_items(
-        store.collection_name, limit=limit, text_truncate_length=text_truncate_length
+    # Every chunk is read, page by page; keep the event loop free meanwhile.
+    source_groups, total_items = await asyncio.to_thread(
+        service.list_items,
+        store.collection_name,
+        limit=limit,
+        text_truncate_length=text_truncate_length,
     )
 
     return VectorStoreItemsResponse(
@@ -1196,8 +1245,7 @@ async def search_vector_store(
             detail="Credential not found",
         )
 
-    config = decrypt_config(credential.encrypted_config)
-    service = get_vector_store_service_from_config(config, credential.type)
+    service = _store_service(credential)
     try:
         # Embedding the query calls the provider; keep the event loop free meanwhile.
         results = await asyncio.to_thread(
@@ -1234,19 +1282,7 @@ async def delete_items_by_source(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> None:
-    result = await db.execute(
-        select(VectorStore).where(
-            VectorStore.id == vector_store_id,
-            VectorStore.owner_id == current_user.id,
-        )
-    )
-    store = result.scalar_one_or_none()
-
-    if store is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Vector store not found",
-        )
+    store = await _get_accessible_store(vector_store_id, current_user.id, db, require_write=True)
 
     cred_result = await db.execute(select(Credential).where(Credential.id == store.credential_id))
     credential = cred_result.scalar_one_or_none()
@@ -1279,19 +1315,7 @@ async def delete_item(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> None:
-    result = await db.execute(
-        select(VectorStore).where(
-            VectorStore.id == vector_store_id,
-            VectorStore.owner_id == current_user.id,
-        )
-    )
-    store = result.scalar_one_or_none()
-
-    if store is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Vector store not found",
-        )
+    store = await _get_accessible_store(vector_store_id, current_user.id, db, require_write=True)
 
     cred_result = await db.execute(select(Credential).where(Credential.id == store.credential_id))
     credential = cred_result.scalar_one_or_none()
@@ -1314,15 +1338,35 @@ async def delete_item(
     service.delete_point(store.collection_name, point_id)
 
 
-async def _get_accessible_store(
+async def _get_store_with_permission(
     vector_store_id: uuid.UUID,
     user_id: uuid.UUID,
     db: AsyncSession,
-) -> VectorStore:
-    reached = await get_vector_store_with_grant(db, vector_store_id, user_id)
+    require_write: bool = False,
+) -> tuple[VectorStore, str]:
+    """The store and the user's strongest permission; 404 when unreachable.
+
+    ``require_write`` turns a read-only share into a 403.
+    """
+    reached = await get_vector_store_with_permission(db, vector_store_id, user_id)
     if reached is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Vector store not found",
         )
-    return reached[0]
+    store, permission = reached
+    if require_write and not can_write(permission):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Write access required")
+    return store, permission
+
+
+async def _get_accessible_store(
+    vector_store_id: uuid.UUID,
+    user_id: uuid.UUID,
+    db: AsyncSession,
+    require_write: bool = False,
+) -> VectorStore:
+    store, _permission = await _get_store_with_permission(
+        vector_store_id, user_id, db, require_write=require_write
+    )
+    return store

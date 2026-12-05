@@ -16,7 +16,7 @@ Node **Telegram** gửi tin nhắn thông qua Telegram Bot API. Sử dụng node
 |-----------|------|-------------|
 | `credentialId` | UUID | Credential `telegram` chứa bot token |
 | `chatId` | expression | ID của chat, nhóm hoặc kênh đích |
-| `message` | expression | Nội dung tin nhắn gửi đi. Hỗ trợ [expressions](../reference/expression-dsl.md). |
+| `message` | expression | Nội dung tin nhắn gửi đi. Hỗ trợ [expressions](../reference/expression-dsl.md). Bắt buộc: tin nhắn trống khiến nút thất bại. |
 
 ## Thiết lập
 
@@ -44,7 +44,7 @@ Node **Telegram** gửi tin nhắn thông qua Telegram Bot API. Sử dụng node
 
 | Expression | Mô tả |
 |------------|-------------|
-| `$nodeLabel.status` | `"sent"` khi thành công |
+| `$nodeLabel.status` | Mã trạng thái HTTP của phản hồi Telegram (`200` khi thành công) |
 | `$nodeLabel.ok` | Cờ thành công của Telegram API |
 | `$nodeLabel.result` | Đối tượng kết quả `sendMessage` thô từ Telegram |
 | `$nodeLabel.result.message_id` | ID tin nhắn Telegram |

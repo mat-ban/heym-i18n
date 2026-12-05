@@ -24,7 +24,7 @@ Uzel **Heym Trigger** spouští workflow ve chvíli, kdy samotný Heym publikuje
 | `heym.started` | Platforma Heym se spustí | V rámci celé instance: obdrží ji každý odběratel |
 | `workflow.created` | Je vytvořen workflow | Pouze odběratelé vlastníka workflow |
 | `workflow.updated` | Je uložen workflow | Pouze odběratelé vlastníka workflow |
-| `workflow.deleted` | Je smazán workflow | Pouze odběratelé vlastníka workflow |
+| `workflow.deleted` | Workflow je smazán okamžitě, nebo při spuštění jeho plánovaného smazání | Pouze odběratelé vlastníka workflow |
 
 Widgety dashboardu jsou interně ukládány jako workflow, ale nikdy neprodukují události `workflow.*`.
 
@@ -82,7 +82,7 @@ Události jsou uchovávány po dobu **7 dní** a poté smazány.
 { "version": "1.4.2", "started_at": "2026-08-11T09:30:00+00:00" }
 ```
 
-`workflow.deleted` nese název zachycený těsně před smazáním, protože řádek workflow je v době čtení události již pryč.
+`workflow.deleted` nese název zachycený těsně před smazáním, protože řádek workflow je v době čtení události již pryč. Když je smazání plánované a provádí je noční úklid místo člověka, je `actor_user_id` `null`; pomocí `owner_id` zjistíte, čí workflow to byl.
 
 ## Příklad workflow
 

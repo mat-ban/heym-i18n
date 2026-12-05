@@ -1,6 +1,6 @@
 # Enviar correo electrónico
 
-El nodo **Enviar correo electrónico** envía correos electrónicos mediante SMTP. Úselo para notificaciones, alertas y correos electrónicos transaccionales.
+El nodo **Enviar correo electrónico** envía correos electrónicos mediante SMTP. Úselo para notificaciones, alertas y correos electrónicos transaccionales. Para enviar desde una cuenta de Gmail o un buzón de Outlook o Microsoft 365 sin contraseña SMTP, use [Gmail Send](./gmail-send-node.md) o [Outlook Send](./outlook-send-node.md): tienen los mismos campos.
 
 ## Descripción general
 
@@ -30,8 +30,8 @@ Adjunte archivos desde su [Drive](./drive-node.md) pasando uno o varios IDs de a
 
 Añada una credencial SMTP con servidor, puerto, correo electrónico y contraseña. El remitente visible es el campo opcional **From** de la credencial; si From está en blanco, se envía con el nombre de usuario. Servidores SMTP comunes:
 
-- Gmail: `smtp.gmail.com`, puerto 587 (se requiere contraseña de aplicación)
-- Outlook: `smtp.office365.com`, puerto 587
+- Gmail: `smtp.gmail.com`, puerto 587 (se requiere contraseña de aplicación). [Gmail Send](./gmail-send-node.md) no necesita ninguna.
+- Outlook: `smtp.office365.com`, puerto 587. [Outlook Send](./outlook-send-node.md) inicia sesión con OAuth en su lugar.
 
 ## Ejemplo
 
@@ -56,6 +56,8 @@ El valor de `attachments` anterior hace referencia a un nodo [Drive](./drive-nod
 ## Relacionado
 
 - [Tipos de nodos](../reference/node-types.md) – Descripción general de todos los tipos de nodos
+- [Gmail Send](./gmail-send-node.md) – Enviar desde una cuenta de Gmail
+- [Outlook Send](./outlook-send-node.md) – Enviar desde un buzón de Outlook o Microsoft 365
 - [Gestor de errores](./error-handler-node.md) – Enviar correo electrónico en caso de fallo
 - [Pestaña Credenciales](../tabs/credentials-tab.md) – Añadir credenciales SMTP
 - [Integraciones de terceros](../reference/integrations.md#smtp-email) – Configuración de proveedores SMTP (Gmail, Outlook, Mailgun, SendGrid)

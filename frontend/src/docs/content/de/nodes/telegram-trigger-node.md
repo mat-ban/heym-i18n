@@ -8,7 +8,7 @@ Der **Telegram Trigger**-Knoten ist ein Einstiegspunkt ohne Eingabe, der einen W
 |----------|-------|
 | Eingaben | 0 |
 | Ausgaben | 1 |
-| Ausgabe | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Ausgabe | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Parameter
 
@@ -63,8 +63,6 @@ Nachdem der Knoten ausgelöst wurde, können nachgelagerte Knoten auf Folgendes 
 | `$nodeLabel.message.from.id` | Telegram-Benutzer-ID |
 | `$nodeLabel.callback_query` | Callback-Payload, wenn das Update von einer Inline-Tastatur stammt |
 | `$nodeLabel.headers` | Bereinigte Webhook-Header |
-| `$nodeLabel.triggered_by` | Bezeichnung der Trigger-Quelle (`"telegram"`) |
-| `$nodeLabel.trigger_node_id` | Canvas-Knoten-ID, die das Telegram-Update empfangen hat |
 | `$nodeLabel.triggered_at` | ISO-Zeitstempel für diese Workflow-Ausführung |
 
 ## Beispiel-Workflow

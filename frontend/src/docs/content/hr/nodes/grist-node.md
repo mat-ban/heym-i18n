@@ -20,10 +20,10 @@
 | `gristTableId` | expression | ID tablice |
 | `gristRecordId` | expression | ID zapisa (operacije s pojedinačnim zapisom) |
 | `gristRecordData` | JSON string | Vrijednosti polja za stvaranje/ažuriranje. Koristite **ID-ove stupaca** (npr. `User_Name`), ne oznake. |
-| `gristRecordsData` | JSON string | Polje zapisa za skupne operacije |
+| `gristRecordsData` | JSON string | Niz zapisa za skupne operacije. Za `updateRecords`, svaki zapis je `{"id": 1, "fields": {"Status": "Done"}}` ili ravni oblik `{"id": 1, "Status": "Done"}`, gdje je svaki ključ osim `id` stupac |
 | `gristFilter` | JSON string | Filter: `{"Column_ID": [values]}` |
 | `gristSort` | string | Sortiranje: `Column_ID` ili `-Column_ID` (silazno) |
-| `gristLimit` | number | Maksimalan broj zapisa (zadano: 100) |
+| `gristLimit` | number | Maksimalan broj zapisa. Čvor dodan s platna započinje na `100`; prazno vraća svaki zapis |
 
 ## ID-ovi stupaca naspram oznaka
 

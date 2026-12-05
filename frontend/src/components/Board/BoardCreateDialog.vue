@@ -62,6 +62,7 @@ async function submit(): Promise<void> {
         <Input
           v-model="name"
           :placeholder="$t('board.boardName')"
+          maxlength="255"
           @keydown.enter="submit"
         />
         <Input

@@ -18,13 +18,13 @@
 | `credentialId` | UUID | ClickHouse vjerodajnice iz [Vjerodajnica](../tabs/credentials-tab.md) |
 | `clickhouseOperation` | string | Operacija: `query`, `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove` ili `upsert` |
 | `clickhouseTable` | izraz | Jednostavno ime tablice. Obavezno za svaku operaciju osim `query`. |
-| `clickhouseQuery` | izraz | Sirov SQL za `query`. `SELECT`/`SHOW`/`DESCRIBE` vraćaju redove; druge izjave se izvršavaju kao naredbe. |
+| `clickhouseQuery` | expression | Sirovi SQL za `query`. `SELECT`/`WITH`/`SHOW`/`DESCRIBE`/`EXPLAIN` vraćaju retke, također nakon vodećih komentara; ostale izjave izvode se kao naredbe. |
 | `clickhouseFilter` | izraz | JSON objekt jednakosnih filtara, npr. `{"status":"active"}`. Koristi se za `find`, `count`, `update` i `remove`. Vrijednosti su parametizirane. |
 | `clickhouseLimit` | string | Maksimalni redovi za `find` / `getAll` (`0` = neograničeno, bez LIMIT klauzule). Zadano `100`. |
 | `clickhouseSort` | izraz | Opcionalno `column` ili `column ASC\|DESC` za `find` |
 | `clickhouseRowId` | izraz | Vrijednost koja se uspoređuje s `id` kolumnom tablice za `getById` |
 | `clickhouseInputMode` | string | Za `insert`/`upsert`: `raw` JSON niz ili `selective` način ključ/vrijednost |
-| `clickhouseData` | izraz | JSON niz objekata redova za `insert`/`upsert`, ili JSON objekt kolumnskih vrijednosti za `update` |
+| `clickhouseData` | expression | JSON polje objekata redaka za `insert`/`upsert` (stupac koji nijedan redak ne navodi izostavlja se iz umetanja i dobiva zadanu vrijednost; ključ koji drugi redak navodi ali ovaj redak izostavlja, ili `null`, je NULL, a stupac non-Nullable ga odbija i izvršavanje ne uspijeva), ili JSON objekt vrijednosti stupaca za `update` (`null` postavlja stupac na NULL; stupac non-Nullable ga odbija i izvršavanje ne uspijeva) |
 | `clickhouseMappings` | niz | `{key, value}` parovi korišteni kada je `clickhouseInputMode` `selective` |
 
 ## Postavljanje Vjerodajnica
@@ -55,7 +55,7 @@ Kreirajte **ClickHouse** vjerodajnicu u [kartici Vjerodajnice](../tabs/credentia
 
 ## Sintaksa Filtra
 
-`clickhouseFilter` je ravni JSON objekt provjera jednakosti kolumni. Vrijednosti se šalju kao vezane parametre upita, tako da su sigurne od injekcija.
+`clickhouseFilter` je ravni JSON objekt provjera jednakosti stupaca. Vrijednosti se šalju kao vezani parametri upita, pa su sigurne od injectiona. Vrijednost `null` odgovara recima u kojima je stupac NULL (`{"note": null}` prevodi se u `note IS NULL`). Graditelj filtara podržava samo jednakost — za raspone, joinove ili agregacije upotrijebite operaciju `query` sa sirovim SQL-om.
 
 ```json
 { "status": "active", "tenant_id": 42 }
@@ -65,8 +65,8 @@ Ovo se prevodi u `WHERE status = {…:String} AND tenant_id = {…:Int64}`. Samo
 
 ## Načini Unosa (insert / upsert)
 
-- **JSON niz** (`raw`): pružite JSON niz objekata redova u `clickhouseData`. Ključevi koji nedostaju iz određenog reda umetnut će se kao `NULL`. Skup kolumni je unija ključeva svih redova.
-- **Ključ-vrijednost** (`selective`): nakon što odaberete vjerodajnicu i tablicu, uređivač otkriva kolumne tablice i stvara jedno polje vrijednosti po kolumni. Jedan red se umetne po izvršenju; svaka vrijednost podržava izraze.
+- **JSON polje** (`raw`): navedite JSON polje objekata redaka u `clickhouseData`. Skup stupaca je unija ključeva svih redaka. Stupac koji nijedan redak ne navodi izostavlja se iz umetanja i dobiva zadanu vrijednost. Ključ koji drugi redak navodi ali određeni redak izostavlja umeće se kao `NULL` u tom retku, kao i vrijednost `null`; stupac non-Nullable ga odbija i izvršavanje ne uspijeva, bez umetanja ijednog retka serije, kao kod `update`.
+- **Ključ-vrijednost** (`selective`): nakon što odaberete vjerodajnicu i tablicu, editor otkriva stupce tablice i stvara jedno polje vrijednosti po stupcu. Umeće se jedan redak po izvršavanju; svaka vrijednost podržava izraze. Svaka vrijednost čita se kao tip njezina stupca: `true`/`false` za Bool, brojevi, Decimal, Date i DateTime iz ISO teksta, a prazna vrijednost je NULL u Nullable stupcu. DateTime bez pomaka čita se u vremenskoj zoni stupca (`DateTime('Asia/Tokyo')`), ili u UTC-u kada stupac ne navodi nijednu.
 
 ## Mutacije i Semantika ClickHouse-a
 

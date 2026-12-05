@@ -36,6 +36,7 @@ Mỗi workflow có thể được hiển thị như một công cụ MCP:
 
 Thẻ workflow hiển thị mô tả và bản xem trước tên các trường đầu vào để bạn có thể thấy mỗi công cụ yêu cầu gì trước khi bật.
 
+Tên công cụ của một workflow là tên của nó viết thường, với dấu cách và dấu gạch nối được chuyển thành dấu gạch dưới và các dấu câu khác bị loại bỏ: "Invoice sync" trở thành `invoice_sync`. Khi hai workflow được công bố trùng tên, mỗi workflow vẫn có công cụ riêng: một workflow giữ tên đơn giản, các workflow còn lại nhận `_2`, `_3`, v.v. Workflow của bạn được xếp trước những workflow được chia sẻ với bạn (trên server có tên, là workflow của chủ server), và trong mỗi nhóm, workflow cũ nhất đứng trước. Một workflow có thứ hạng cao hơn vẫn có thể nhận lại tên đơn giản: một workflow cũ hơn của bạn được đổi tên thành tên đó, hoặc một workflow được chia sẻ cũ hơn khi tên đơn giản nằm trên một workflow được chia sẻ khác. Một workflow có tên trở thành một trong những công cụ riêng của Heym, `heym_chat` hoặc `heym_execution_status`, sẽ bắt đầu từ `_2`. Hãy đặt cho các workflow được công bố những tên khác nhau khi client gọi chúng bằng tên.
 
 ### Các lượt chạy trong hàng đợi và heym_execution_status
 
@@ -50,7 +51,7 @@ Một workflow có [giới hạn đồng thời](../reference/webhooks.md#concur
 }
 ```
 
-Client thăm dò công cụ `heym_execution_status` với `execution_id` đó. Nó trả về nội dung tương tự như [URL trạng thái](../reference/webhooks.md#status-url): `queued` với vị trí hiện tại, `running`, sau đó là `success` hoặc `error` cùng với kết quả đầu ra. Nó chỉ tìm thấy các lần chạy của các workflow mà cùng một máy chủ cung cấp. Công cụ này chỉ được liệt kê trên máy chủ mặc định và trên mỗi máy chủ được đặt tên khi có ít nhất một workflow có giới hạn đồng thời. Khi hàng đợi đầy, lệnh gọi sẽ trả về lỗi "Concurrency queue is full".
+Client thăm dò công cụ `heym_execution_status` với `execution_id` đó. Nó trả về nội dung tương tự như [URL trạng thái](../reference/webhooks.md#status-url): `queued` với vị trí hiện tại, `running`, sau đó là `success` hoặc `error` cùng với kết quả đầu ra. Với workflow có [lịch sử chạy được mã hóa](../reference/run-history-encryption.md), kết quả trong hàng đợi cũng mang `run_token`; hãy truyền nó cho `heym_execution_status` dưới dạng `run_token` để nhận các đầu ra, nếu không chúng sẽ trả về là `null` với `encrypted: true`. Nó chỉ tìm thấy các lần chạy của các workflow mà cùng một máy chủ cung cấp. Công cụ này chỉ được liệt kê trên máy chủ mặc định và trên mỗi máy chủ được đặt tên khi có ít nhất một workflow có giới hạn đồng thời. Khi hàng đợi đầy, lệnh gọi sẽ trả về lỗi "Concurrency queue is full".
 ## Agent Heym
 
 Phần **Khả năng của Heym** biến engine của Tab Chat thành một công cụ MCP duy nhất có tên `heym_chat`. Bật nó trên máy chủ mặc định, trên bất kỳ máy chủ có tên nào, hoặc cả hai — mỗi bề mặt giữ công tắc và lựa chọn model riêng.
@@ -63,12 +64,14 @@ Khi được bật, `heym_chat` xuất hiện trong `tools/list` cùng với cá
 - Giải thích nơi các workflow bị lỗi và lý do chúng chạy chậm: các workflow được chạy nhiều nhất, lỗi nhiều nhất và chậm nhất, cũng như các loại node chiếm nhiều thời gian, lỗi và lượt gọi nhất trong 1, 3 hoặc 6 giờ, 24 giờ, 7 hoặc 30 ngày qua hoặc toàn bộ thời gian
 - Báo cáo lịch sử chạy của một workflow: số lần chạy, số lượng theo trạng thái, thời điểm chạy, và khi được yêu cầu thì cả đầu vào, đầu ra và lỗi theo từng node của một lần chạy
 - Báo cáo những gì đang chạy ngay lúc này: có bao nhiêu thực thi đang hoạt động, tên workflow của chúng, mỗi cái đã chạy bao lâu, node hiện tại của mỗi cái, và liên kết đến lần chạy trực tiếp
-- Liệt kê board, tạo card và đọc chi tiết card trên [Tab Board](./board-tab.md)
+- Đọc board, cột và chi tiết thẻ trực tiếp bằng công cụ board, đồng thời tạo thẻ khi được yêu cầu. Xem [tab Board](./board-tab.md).
 - Liệt kê các trang tổng quan (trang của Heym Work) và widget của chúng, tìm trang tổng quan chứa workflow, thêm widget mới và xây dựng workflow của nó, đặt workflow hiện có làm widget, đổi tên hoặc xóa widget, hoặc sắp xếp lại bố cục (xem [Dashboard › Từ Chat và MCP](./dashboard-tab.md#from-chat-and-mcp))
 - Kiểm tra bảng dữ liệu và các hàng, tạo bảng, thêm hoặc xóa cột, chèn, cập nhật hoặc xóa hàng, và kết nối bảng vào workflow
+- Liệt kê các cơ sở tri thức ([vector stores](./vectorstores-tab.md)) và tài liệu trong từng cơ sở, đồng thời trả lời câu hỏi từ nội dung của chúng kèm tài liệu nguồn: khi tên hoặc mô tả của một cơ sở tri thức phù hợp với câu hỏi, `heym_chat` sẽ tìm kiếm trong đó trước khi chạy workflow
 - Tạo, chỉnh sửa và chạy các bộ đánh giá prompt và agent ([Eval suites](./evals-tab.md#from-chat-and-mcp)), bao gồm đường cơ sở của agent: được báo cáo, xây dựng từ các lượt chạy hoặc được chỉ định bằng số. Kết quả liệt kê liên kết Evals của mỗi bộ được lưu.
 - Tạo hoặc cập nhật credential của bạn trên trang riêng của Heym (xem [Credentials](#credentials))
 - Đọc team và biến toàn cục, và tìm kiếm tài liệu
+- Khi [Heym Work](../reference/heym-work.md) được kết nối, hãy trả lời từ đó với tư cách là bạn: các góc trong thế giới của bạn và bảng dữ liệu của chúng, bạn có bao nhiêu flow và chúng chạy lần cuối thế nào, các skill của bạn kèm số lượng và chi tiết, các tìm kiếm Discover và kết quả, bắt đầu một tìm kiếm Discover mới và tìm trong tài liệu của Heym Work (xem [Chat › Hỏi về Heym Work](./chat-tab.md#hỏi-về-heym-work))
 - Phê duyệt, chỉnh sửa hoặc từ chối các đánh giá human-in-the-loop đang chờ xử lý
 
 Các khả năng được thêm vào Tab Chat sau này sẽ tự động khả dụng qua `heym_chat` — không có công tắc riêng cho từng khả năng cần đồng bộ.
@@ -101,6 +104,19 @@ Bảng dữ liệu thì khác. Một bảng không chứa bí mật, nên `heym_
 
 Trang chỉ mở cho tài khoản Heym đã bắt đầu yêu cầu, vì vậy liên kết được chuyển tiếp là vô dụng đối với bất kỳ ai khác. Biểu mẫu mở trong 24 giờ và bạn có thể từ chối biểu mẫu đó từ trang. Sau khi bạn lưu hoặc từ chối, bước trong cuộc trò chuyện tab Chat sẽ hiển thị kết quả.
 
+
+### Bộ nhớ agent
+
+Yêu cầu `heym_chat` thêm kiến thức vào một agent, ví dụ: "Thêm các thông tin sản phẩm này vào bộ nhớ của agent hỗ trợ: …". Văn bản được chèn vào [đồ thị bộ nhớ lâu dài](../reference/agent-persistent-memory.md) của agent đó bằng thông tin xác thực và model của chính agent, giống như **AI insert** trong trình soạn thảo đồ thị, tối đa 24.000 ký tự mỗi lần chèn. Khi bộ nhớ lâu dài của agent đang tắt, chính bước đó sẽ bật nó như một lần lưu bình thường, được giữ trong Edit History của workflow.
+
+Khi tin nhắn của bạn đã chứa kiến thức, nó được chèn ngay. Khi không, ví dụ "Bật bộ nhớ của agent hỗ trợ, tôi muốn thêm vài thông tin", Heym sẽ hỏi cần chèn gì:
+
+| Client | Điều gì xảy ra |
+|--------|--------------|
+| Hỗ trợ elicitation biểu mẫu MCP | Client hiển thị trường văn bản tự do nêu rõ workflow, agent và việc bộ nhớ có được bật hay không. Lệnh gọi chờ tối đa năm phút; nội dung bạn nhập sẽ được chèn. Từ chối hoặc để trống không thay đổi gì. |
+| Bất kỳ trường hợp nào khác | Kết quả mang theo câu hỏi. Hãy trả lời bằng văn bản và cùng `conversation_id`, trợ lý sẽ chèn nó. |
+
+Việc chèn cần quyền ghi vào workflow, và agent cần thông tin xác thực cùng model.
 
 ### Thông tin xác thực và model
 

@@ -18,13 +18,13 @@ Node **ClickHouse** thực thi các thao tác CRUD, đếm và SQL thô đối v
 | `credentialId` | UUID | Credential ClickHouse từ [Credentials](../tabs/credentials-tab.md) |
 | `clickhouseOperation` | string | Thao tác: `query`, `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove`, hoặc `upsert` |
 | `clickhouseTable` | expression | Tên bảng đơn giản. Bắt buộc cho mọi thao tác ngoại trừ `query`. |
-| `clickhouseQuery` | expression | SQL thô cho `query`. `SELECT`/`SHOW`/`DESCRIBE` trả về các hàng; các câu lệnh khác chạy như command. |
+| `clickhouseQuery` | expression | SQL thô cho `query`. `SELECT`/`WITH`/`SHOW`/`DESCRIBE`/`EXPLAIN` trả về các hàng, kể cả sau các chú thích ở đầu; các câu lệnh khác được chạy dưới dạng lệnh. |
 | `clickhouseFilter` | expression | Đối tượng JSON của các bộ lọc so sánh bằng, ví dụ `{"status":"active"}`. Được dùng bởi `find`, `count`, `update`, và `remove`. Các giá trị được tham số hóa. |
 | `clickhouseLimit` | string | Số hàng tối đa cho `find` / `getAll` (`0` = không giới hạn, không có mệnh đề LIMIT). Mặc định `100`. |
 | `clickhouseSort` | expression | Tùy chọn `column` hoặc `column ASC\|DESC` cho `find` |
 | `clickhouseRowId` | expression | Giá trị được so khớp với cột `id` của bảng cho `getById` |
 | `clickhouseInputMode` | string | Cho `insert`/`upsert`: chế độ mảng JSON `raw` hoặc chế độ trường key/value `selective` |
-| `clickhouseData` | expression | Mảng JSON của các đối tượng hàng cho `insert`/`upsert`, hoặc đối tượng JSON của các giá trị cột cho `update` |
+| `clickhouseData` | expression | Mảng JSON các đối tượng hàng cho `insert`/`upsert` (một cột mà không hàng nào nêu tên sẽ bị bỏ khỏi lệnh chèn và nhận giá trị mặc định; một khóa được hàng khác nêu tên nhưng hàng này bỏ qua, hoặc một `null`, là NULL, và cột non-Nullable từ chối nó và lần chạy thất bại), hoặc đối tượng JSON giá trị cột cho `update` (`null` đặt cột thành NULL; cột non-Nullable từ chối nó và lần chạy thất bại) |
 | `clickhouseMappings` | array | Các cặp `{key, value}` được dùng khi `clickhouseInputMode` là `selective` |
 
 ## Thiết lập Credential
@@ -55,7 +55,7 @@ Node kết nối thông qua HTTP client chính thức `clickhouse-connect`. Sử
 
 ## Cú pháp Filter
 
-`clickhouseFilter` là một đối tượng JSON phẳng của các kiểm tra so sánh bằng theo cột. Các giá trị được gửi dưới dạng tham số truy vấn được ràng buộc, do đó an toàn trước injection.
+`clickhouseFilter` là một đối tượng JSON phẳng gồm các kiểm tra bằng nhau trên cột. Các giá trị được gửi dưới dạng tham số truy vấn được liên kết, nên an toàn trước injection. Giá trị `null` khớp với các hàng mà cột là NULL (`{"note": null}` được biên dịch thành `note IS NULL`). Trình tạo bộ lọc chỉ hỗ trợ bằng nhau — đối với khoảng, join hoặc tổng hợp, hãy dùng thao tác `query` với SQL thô.
 
 ```json
 { "status": "active", "tenant_id": 42 }
@@ -65,8 +65,8 @@ Node kết nối thông qua HTTP client chính thức `clickhouse-connect`. Sử
 
 ## Chế độ đầu vào (insert / upsert)
 
-- **Mảng JSON** (`raw`): cung cấp một mảng JSON của các đối tượng hàng trong `clickhouseData`. Các key bị thiếu trong một hàng nhất định được chèn dưới dạng `NULL`. Tập hợp cột là hợp của các key trên tất cả các hàng.
-- **Key-value** (`selective`): sau khi bạn chọn credential và bảng, trình soạn thảo sẽ phát hiện các cột của bảng và tạo một trường giá trị cho mỗi cột. Một hàng được chèn cho mỗi lần thực thi; mỗi giá trị hỗ trợ expression.
+- **Mảng JSON** (`raw`): cung cấp một mảng JSON các đối tượng hàng trong `clickhouseData`. Tập cột là hợp của các khóa trên tất cả các hàng. Một cột mà không hàng nào nêu tên sẽ bị bỏ khỏi lệnh chèn và nhận giá trị mặc định. Một khóa được hàng khác nêu tên nhưng một hàng cụ thể bỏ qua sẽ được chèn là `NULL` trong hàng đó, giống như giá trị `null`; cột non-Nullable từ chối nó và lần chạy thất bại, không có hàng nào của lô được chèn, như với `update`.
+- **Khóa-giá trị** (`selective`): sau khi bạn chọn credential và bảng, trình soạn thảo phát hiện các cột của bảng và tạo một trường giá trị cho mỗi cột. Một hàng được chèn cho mỗi lần chạy; mỗi giá trị hỗ trợ biểu thức. Mỗi giá trị được đọc theo kiểu của cột: `true`/`false` cho Bool, số, Decimal, Date và DateTime từ văn bản ISO, và giá trị rỗng là NULL trong cột Nullable. DateTime không có offset được đọc theo múi giờ của cột (`DateTime('Asia/Tokyo')`), hoặc UTC khi cột không chỉ định múi giờ.
 
 ## Mutations và Ngữ nghĩa ClickHouse
 

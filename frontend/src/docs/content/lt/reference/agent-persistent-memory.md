@@ -17,6 +17,29 @@ Sub-agentai ir orkestratoriai pagal numatytuosius nustatymus naudoja grafiką, s
 
 Dialogas vaizduoja subjektus kaip animuotą, jėgos krypties grafiką — spalvoti apskritimai, kurių dydis priklauso nuo ryšių skaičiaus ir grupuojami pagal subjekto tipą — plius redagavimo ir navigacijos galimybės (pritaikyti vaizdą, tvarkingas išdėstymas, klaviatūros spartieji klavišai). Galite **pridėti, redaguoti arba ištrinti** mazgus ir briaunas rankiniu būdu; Šaltinio/Tikslinio santykių pasirinkikliai yra paieškos funkcija, skirta grafams su daug subjektų. Pasirinkus mazgą, rodomi jo išeinantys ir gaunami ryšiai, kiekvienas paspaudžiamas, kad būtų galima pereiti prie to mazgo. Pakeitimai taikomi tik **šio** agento grafikui (grafikas, susietas su drobės mazgu, kurio smegenis atidarėte).
 
+### AI įterpimas ir Išvalyti viską
+
+Dialogo viršutiniame dešiniajame kampe, šalia **Įkelti iš naujo**, yra du mygtukai:
+
+| Mygtukas | Ką jis daro |
+|--------|--------------|
+| **AI įterpimas** (kibirkštys) | Atidaro teksto lauką. Įklijuokite užrašus, el. laišką ar dokumentą ir paspauskite **Įterpti** (Cmd/Ctrl+Enter). Agento credential ir modelis nuskaito tekstą ir ištraukia objektus bei ryšius, kurie šiame grafe sujungiami taip pat kaip ištraukimas po vykdymo: jau esamas objektas (tas pats pavadinimas, nepriklausomai nuo didžiųjų ir mažųjų raidžių) gauna naujas savybes, o naujas darbdavys ar vieta pakeičia seną ryšį. AI įterpimas niekada neištrina objekto. Tekstas gali būti iki 24 000 simbolių. |
+| **Išvalyti viską** (šiukšliadėžė) | Po patvirtinimo ištrina kiekvieną objektą ir ryšį šio agento grafe. Peerų grafai nekeičiami. To negalima atšaukti. |
+
+AI įterpimas išjungtas, kol agento mazge nepasirinkta ir **credential**, ir **modelis**; užveskite pelės žymeklį ant mygtuko, kad pamatytumėte priežastį. Išvalyti viską išjungta, kol grafas tuščias. Nė vienas veiksmas nepatenka į dialogo Ctrl+Z istoriją, ir abu ją išvalo, nes ankstesni veiksmai gali nebegalioti. Abiem reikia rašymo prieigos prie workflow.
+
+### Iš Chat ir MCP
+
+[Chat](../tabs/chat-tab.md) ir MCP įrankis `heym_chat` gali atlikti tą patį AI įterpimą. Pavyzdžiui: „Pridėk šiuos produkto faktus prie palaikymo agento atminties: …“. Asistentas suranda agentą (jei workflow turi kelis, paklausia, kurį) ir įterpia jūsų žinutės tekstą. Kai klausiate nenurodydami teksto, pavyzdžiui, „Įjunk palaikymo agento atmintį, kad galėčiau ją užpildyti“, jis paklausia, ką įterpti:
+
+| Kur | Kaip pateikiate tekstą |
+|-------|-----------------------|
+| Chat skirtukas, Heym Work Chat | Laisvo teksto klausimo kortelė pokalbyje |
+| MCP klientas su formos elicitacija | Kliento laisvo teksto laukas; iškvietimas laukia iki penkių minučių |
+| Kiti MCP klientai | Klausimas rezultate; atsakykite tekstu ir tuo pačiu `conversation_id` |
+
+Agento credential ir modelis ištraukia tekstą (iki 24 000 simbolių vienam įterpimui) į šį grafą. Kai `persistentMemoryEnabled` išjungtas, tas pats veiksmas jį įjungia, išsaugoma kaip redaktoriaus išsaugojimas, o ankstesnė versija lieka redagavimo istorijoje. Nepavykęs įterpimas nieko nekeičia. Įterpimui reikia rašymo prieigos prie workflow.
+
 ## Bendrinimas su kitais agentais
 
 Grafiko atminties dialoge, **Bendrinti atmintį su kitais agentais** leidžia jums prijungti **kolegas**, kurie gali naudoti šį grafiką vykdymo metu:

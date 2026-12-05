@@ -58,7 +58,7 @@ Brīdinājuma izveide ietver piecus soļus.
 
 Pārskata solis atbild uz jautājumu, kas patiešām ir svarīgs pirms Jūs saglabājat: *pēdējās 24 stundās, cik bieži tas būtu aktivizējies?*
 
-Tas ziņo par aktivizēšanas skaitu un augstāko novēroto vērtību pret Jūsu slieksni. Ja tas saka, ka nosacījums būtu aktivizējies 400 reizes, Jūs labojat slieksni pirms saglabāšanas, nevis pēc tam, kad esat saņēmis paziņojumu. Jūs varat paplašināt atpakaļskatu uz 3 vai 7 dienām.
+Tas ziņo par aktivizēšanas skaitu un augstāko novēroto vērtību pret Jūsu slieksni. Ar noklusējuma atkārtotas paziņošanas iestatījumu incidents, kas aptver vairākus logus, tiek skaitīts vienreiz, jo brīdinājums aktivizējas, kad metrika šķērso slieksni, un gaida atjaunošanos pirms atkārtotas aktivizēšanas. Ar cooldown tas tiek skaitīts vēlreiz katrā cooldown periodā, kamēr pārkāpums turpinās. Ja tas saka, ka nosacījums būtu aktivizējies 400 reizes, Jūs labojat slieksni pirms saglabāšanas, nevis pēc tam, kad esat saņēmis paziņojumu. Jūs varat paplašināt atpakaļskatu uz 3 vai 7 dienām.
 
 ## AI projektēšana
 

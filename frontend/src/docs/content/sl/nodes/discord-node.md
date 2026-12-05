@@ -15,7 +15,7 @@ Vozlišče **Discord** pošlje sporočilo v Discord kanal prek prihajajočega We
 | Parameter | Tip | Opis |
 |-----------|------|-------------|
 | `credentialId` | UUID | `discord` poverilnica, ki vsebuje URL prihajajočega webhooka |
-| `message` | izraz | Besedilo odhodnega sporočila. Podpira [izraze](../reference/expression-dsl.md). |
+| `message` | izraz | Besedilo odhodnega sporočila. Podpira [izraze](../reference/expression-dsl.md). Obvezno: prazno sporočilo povzroči napako vozlišča. |
 | `username` | izraz | Neobvezno prepisano ime za prikaz tega sporočila |
 | `avatarUrl` | izraz | Neobvezna prepisana URL povezava do avatarja za to sporočilo |
 

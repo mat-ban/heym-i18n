@@ -28,10 +28,13 @@ De asemenea, puteți începe o conversație din caseta de chat de pe [fila Workf
 - **Credentiale** – Când un workflow creat sau editat de Chat necesită o credentială, Chat întreabă pe care să o folosească, oferă să creeze una nouă în conversație sau vă lasă să continuați fără. De asemenea, puteți cere Chat să creeze o credentială sau să actualizeze una pe care o dețineți; acesta deschide formularul de credentială în conversație. Modelul vede numele și tipul credentialei, niciodată valorile acesteia, atât pentru credențialele deținute, cât și pentru cele partajate cu dvs. Nodurile LLM și Agent adăugate de Chat rulează cu credențiala și modelul selectate pentru chat, inclusiv credențialele partajate; când Chat editează un workflow, nodurile sale LLM și Agent existente își păstrează credențiala și modelul. Consultați [AI Assistant › Credentials](../reference/ai-assistant.md#credentials)
 - **Dashboards** – Întrebați ce [dashboards](./dashboard-tab.md) aveți, ce se află pe unul dintre ele sau pe ce dashboard este situat un workflow. Cereți Chat-ului să adauge un widget nou pe un dashboard (plasează un widget gol acolo, apoi construiește și testează workflow-ul său), să pună un workflow existent pe un dashboard ca widget, să redenumească sau să șteargă un widget sau să aranjeze aspectul unui dashboard. Heym Work afișează aceste dashboard-uri ca pagini ale sale. Consultați [Dashboard › Din Chat și MCP](./dashboard-tab.md#din-chat-și-mcp)
 - **Tabele de date** – Când un workflow creat sau editat de Chat stochează înregistrări, Chat întreabă ce [tabel de date](./datatable-tab.md) să folosească sau oferă să creeze unul cu coloanele necesare. De asemenea, poate inspecta rânduri, poate adăuga sau elimina coloane și poate introduce, actualiza sau șterge rânduri direct în tabelele pe care le dețineți sau le puteți edita. Furnizați un nume de tabel sau un link DataTable. Eliminarea coloanelor și ștergerea tuturor rândurilor cer confirmare; adăugarea de coloane păstrează datele existente. Consultați [Asistent AI › Tabele de date](../reference/ai-assistant.md#data-tables)
+- **Memoria agentului** – Cereți Chat-ului să adauge note, fapte sau un document în memoria unui agent, de exemplu „adaugă aceste fapte despre produs în memoria agentului de suport”. Modelul agentului extrage entitățile și relațiile în [graful său de memorie persistentă](../reference/agent-persistent-memory.md#din-chat-și-mcp), cel mult 24.000 de caractere per inserare. Dacă cereți fără a furniza textul, Chat îl cere într-o întrebare cu text liber. Dacă memoria persistentă a agentului este dezactivată, inserarea o activează ca o salvare normală
+- **Baze de cunoștințe** – Puneți o întrebare la care răspund documentele dumneavoastră, de exemplu „ce spune politica noastră de rambursare despre bunurile digitale?”, iar Chat caută [vector store-urile](./vectorstores-tab.md#din-chat-și-mcp) al căror nume sau descriere se potrivește înainte de a rula un workflow, apoi răspunde din pasajele potrivite, numind documentele folosite. Caută în store-urile pe care le dețineți și în cele partajate cu dumneavoastră direct sau printr-o echipă, la fel ca căutarea din fila Vector Stores. Puteți cere și ce baze de cunoștințe aveți sau ce documente sunt într-una. O descriere bună la fiecare store ajută Chat-ul să îl aleagă pe cel potrivit. Vezi [Vector Stores › Din Chat și MCP](./vectorstores-tab.md#din-chat-și-mcp)
 - **Răspunsuri în streaming** – Vedeți ieșirea modelului pe măsură ce este transmisă în streaming
 - **Oprire răspuns** – Întrerupeți răspunsul curent în streaming în orice moment; oprirea elimină și mesajele din coadă pentru acea conversație
 - **Randare Markdown** – Răspunsurile acceptă formatare markdown, inclusiv imagini inline
 - **Afișare imagini** – Imaginile incluse în răspunsuri (de ex. din generarea de imagini LLM) apar inline; faceți clic pe orice imagine pentru a o vizualiza pe tot ecranul. Apăsați **Esc** sau butonul de revenire (mobil) pentru a închide vizualizarea pe tot ecranul
+- **Orele mesajelor** – Sub fiecare mesaj apare ora la care l-ați trimis sau la care a sosit răspunsul, în fusul orar și limba browserului, de exemplu `14:32`, `Ieri 14:32` sau `27 nov. 14:32`. Un răspuns arată și cât a durat după mesajul dumneavoastră, de exemplu `14:33 · 48s`. Treceți cu mouse-ul peste o oră pentru a vedea data completă cu secunde și fus orar. Chat-ul din Heym Work afișează aceleași ore
 - **Copiere mesaje** – Copiați orice mesaj în clipboard
 - **Golire chat** – Începeți o conversație nouă
 - **Introducere vocală** – Folosiți butonul de microfon pentru conversie vorbire-în-text (acceptată de browser). Când înregistrarea se oprește, Heym poate curăța ușor transcrierea înainte de a o trimite
@@ -41,13 +44,17 @@ De asemenea, puteți începe o conversație din caseta de chat de pe [fila Workf
 - **Stare de rulare în timp real** – Întrebați ce rulează chiar acum, iar Chat răspunde cu numărul, numele workflow-urilor, de cât timp rulează fiecare, pe ce nod se află și un link direct către rularea live
 ## Utilizarea Chat-ului dintr-un client MCP
 
-Motorul de Chat poate fi accesat și din afara browserului. Activați **Heym Agent** în [fila MCP / A2A](./mcp-tab.md), iar clienții MCP (Claude, Cursor și orice alt instrument compatibil MCP) primesc un singur instrument `heym_chat` care rulează același motor cu toate capacitățile sale. Bifați și **Activare A2A**, iar alți agenți îi pot trimite sarcini prin [A2A](../reference/a2a.md); acele conversații afișează o pictogramă de rețea în listă.
+Motorul de Chat poate fi accesat și din afara browserului. Activați **Heym Agent** în [fila MCP / A2A](./mcp-tab.md), iar clienții MCP (Claude, Cursor și orice alt instrument compatibil MCP) primesc un singur instrument `heym_chat` care rulează același motor cu toate capacitățile sale. Bifați și **Activare A2A**, iar alți agenți îi pot trimite sarcini prin [A2A](../reference/a2a.md); acele conversații afișează o pictogramă de rețea în listă. Un workflow poate trimite și el un mesaj acestui motor, prin operația **Send Chat Message** a [nodului Heym](../nodes/heym-node.md); acele conversații afișează o pictogramă de workflow.
 
 Acele conversații ajung în istoricul acestui filament, marcate cu o pictogramă de ștecher în lista de conversații. Deschideți una pentru a citi ce a solicitat clientul, pentru a vedea cardurile de instrumente declanșate și pentru a continua firul dumneavoastră. Răspunsul la o întrebare de clarificare funcționează la fel, indiferent dacă tura a început aici sau dintr-un client MCP.
 
 Prin MCP, Chat nu listează, nu selectează și nu creează credențiale. Workflow-urile pe care le construiește lasă câmpurile de credențiale goale, iar răspunsul numește nodurile care necesită o credențială, astfel încât să le puteți configura în editor.
 
 Tabelele de date funcționează și prin MCP: Chat poate edita direct coloane și rânduri, poate crea tabele și le poate conecta în workflow-uri. Întrebările despre tabele și confirmările de ștergere sosesc ca text în rezultat; răspundeți cu același `conversation_id`.
+
+Bazele de cunoștințe funcționează și prin MCP: puneți `heym_chat` o întrebare la care răspund documentele dumneavoastră, iar acesta caută bazele de cunoștințe potrivite și răspunde cu răspunsul și documentele sursă.
+
+Memoria agentului funcționează și prin MCP. Când lipsește textul de inserat, un client care acceptă elicitarea de formulare MCP îl cere într-un câmp de text liber; ceilalți clienți primesc întrebarea în rezultat. Vezi [Fila MCP › Memoria agentului](./mcp-tab.md#memoria-agentului).
 
 ## Limita de context
 
@@ -71,6 +78,20 @@ selectat.
 Dacă spațiul dumneavoastră de lucru are mai multe board-uri și nu identificați unul, Chat se oprește cu un
 selector de board cu alegere unică. Selectați un board pentru a finaliza crearea cardului. Nu este necesară
 nicio comandă slash sau format special de mesaj.
+
+## Întrebări despre Heym Work
+
+Când [Heym Work](../reference/heym-work.md) este conectat, Chat poate răspunde din el în numele dumneavoastră. Întrebați în limbaj obișnuit, de exemplu „câte flow-uri am și cum au rulat ultima dată?”, „ce este în colțul Orders al lumii mele?”, „câte skill-uri am și care sunt partajate cu mine?”, „ce a găsit ultima mea căutare Discover?” sau „pornește o căutare Discover pentru un skill care citește facturi”.
+
+| Întrebați despre | Chat răspunde cu |
+|---------------|-------------------|
+| **World** | Colțurile lumii dumneavoastră din industrie, cu tabelul de date sau workflows-urile din spatele fiecăruia. Pentru rândurile din tabelul unui colț, Chat citește acel [tabel de date](./datatable-tab.md) în Heym, astfel încât Heym vă verifică din nou accesul. |
+| **Flows** | Câte flow-uri aveți (toate contează ca active, deoarece trigger-ul fiecăruia este activ), trigger-ul, pașii și ultima rulare ale fiecărui flow. Pentru un flow care rulează acum, Chat întreabă [ce rulează](#întrebări-despre-ce-rulează). |
+| **Skills** | Câte skill-uri aveți, câte sunt ale dumneavoastră și câte sunt partajate cu dumneavoastră, numărul pe folder și detaliile unui skill: `SKILL.md`-ul său, fișierele sale și ce a spus Discover despre el. |
+| **Discover** | Căutările dumneavoastră recente și ce a găsit fiecare, precum și o căutare nouă dintr-un link sau o descriere. O căutare rulează în fundal în Heym Work; întrebați din nou pentru a-i citi rezultatele și importați un rezultat în ecranul Discover al Heym Work. |
+| **Documentation** | Articolele proprii ale Heym Work, cu link-uri către Heym Work. |
+
+Heym Work aplică rolul dumneavoastră din Heym Work, la fel ca pe ecranele sale: un Viewer poate întreba despre lume și documentație, iar Flows, Skills și Discover necesită un Editor sau un Owner. Cine nu este membru Heym Work, sau o instalare a cărei licență nu este activă, poate căuta doar documentația Heym Work. Un cont Heym dezactivat nu primește nimic. Dacă Heym Work nu răspunde, Chat spune acest lucru în loc să ghicească.
 
 ## Întrebări despre ce rulează
 

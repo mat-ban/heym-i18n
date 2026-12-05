@@ -36,6 +36,7 @@ Fiecare workflow poate fi expus ca instrument MCP:
 
 Cardurile workflow-urilor afișează descrierea și o previzualizare a numelor câmpurilor de intrare, astfel încât să puteți vedea ce așteaptă fiecare instrument înainte de a-l activa.
 
+Numele de instrument al unui workflow este numele său cu litere mici, cu spațiile și cratimele transformate în underscore și celelalte semne de punctuație eliminate: „Invoice sync” devine `invoice_sync`. Când două workflow-uri expuse ajung să aibă același nume, fiecare primește totuși propriul instrument: unul păstrează numele simplu, iar celelalte primesc `_2`, `_3` și așa mai departe. Workflow-urile tale vin înaintea celor partajate cu tine (pe un server cu nume, cele ale proprietarului serverului), iar în cadrul fiecărui grup cel mai vechi vine primul. Un workflow clasat mai sus poate totuși prelua numele simplu: un workflow al tău mai vechi redenumit cu acel nume sau unul partajat mai vechi atunci când numele simplu era la alt workflow partajat. Un workflow al cărui nume devine unul dintre instrumentele proprii ale Heym, `heym_chat` sau `heym_execution_status`, începe de la `_2`. Dă nume distincte workflow-urilor expuse atunci când clienții le apelează după nume.
 
 ### Rulări în coadă și heym_execution_status
 
@@ -50,7 +51,7 @@ Un workflow cu o [limită de concurență](../reference/webhooks.md#concurrency-
 }
 ```
 
-Clientul interoghează instrumentul `heym_execution_status` cu acel `execution_id`. Acesta returnează același corp ca și [URL-ul de stare](../reference/webhooks.md#status-url): `queued` cu poziția curentă, `running`, apoi `success` sau `error` cu ieșirile. Găsește doar rulările workflow-urilor expuse de același server. Instrumentul este afișat pe serverul implicit și pe fiecare server numit doar atâta timp cât cel puțin unul dintre workflow-urile sale are o limită de concurență. Când coada este plină, apelul returnează eroarea „Concurrency queue is full”.
+Clientul interoghează instrumentul `heym_execution_status` cu acel `execution_id`. Acesta returnează același corp ca și [URL-ul de stare](../reference/webhooks.md#status-url): `queued` cu poziția curentă, `running`, apoi `success` sau `error` cu ieșirile. Pentru un workflow cu [istoric de rulare criptat](../reference/run-history-encryption.md), rezultatul din coadă conține și un `run_token`; transmite-l lui `heym_execution_status` ca `run_token` pentru a obține ieșirile, care altfel vin ca `null` cu `encrypted: true`. Găsește doar rulările workflow-urilor expuse de același server. Instrumentul este afișat pe serverul implicit și pe fiecare server numit doar atâta timp cât cel puțin unul dintre workflow-urile sale are o limită de concurență. Când coada este plină, apelul returnează eroarea „Concurrency queue is full”.
 ## Agent Heym
 
 Secțiunea **Heym Capabilities** transformă motorul filei Chat într-un singur instrument MCP numit `heym_chat`. Activați-l pe serverul implicit, pe orice server denumit sau pe ambele — fiecare suprafață își păstrează propriul comutator și propria selecție de model.
@@ -63,12 +64,14 @@ Când este activ, `heym_chat` apare în `tools/list` alături de instrumentele w
 - Explicarea locurilor unde eșuează fluxurile de lucru și a motivelor pentru care sunt lente: fluxurile cele mai rulate, cu cele mai multe eșecuri și cele mai lente, precum și tipurile de noduri cu cel mai mult timp, erori și apeluri în ultimele 1, 3 sau 6 ore, 24 de ore, 7 sau 30 de zile sau din toate timpurile
 - Raportează istoricul de rulare al unui workflow: de câte ori a rulat, numărul de stări, când a rulat și, la cerere, intrările, ieșirile și erorile per nod ale unei singure rulări
 - Raportează ce rulează în acest moment: câte execuții sunt active, numele workflow-urilor lor, de cât timp rulează fiecare, nodul pe care se află în prezent fiecare și un link către rularea live
-- Listează board-uri, creează carduri și citește detaliile cardurilor în [fila Board](./board-tab.md)
+- Citește boards, coloane și detalii ale cardurilor direct cu instrumentele board și creează carduri la cerere. Vezi [fila Board](./board-tab.md).
 - Listarea tablourilor de bord (paginile Heym Work) și a widgeturilor acestora, identificarea tabloului de bord pe care se află un flux de lucru, adăugarea unui nou widget și construirea fluxului său de lucru, plasarea unui flux de lucru existent ca widget, redenumirea sau ștergerea widgeturilor ori organizarea aspectului (consultați [Dashboard › Din Chat și MCP](./dashboard-tab.md#from-chat-and-mcp))
 - Inspectarea tabelelor de date și a rândurilor, crearea tabelelor, adăugarea sau eliminarea coloanelor, inserarea, actualizarea sau ștergerea rândurilor și conectarea tabelelor în fluxurile de lucru
+- Listează bazele tale de cunoștințe ([vector stores](./vectorstores-tab.md)) și documentele din fiecare, și răspunde la întrebări pe baza conținutului lor cu documentele sursă: când numele sau descrierea unei baze de cunoștințe se potrivește cu o întrebare, `heym_chat` o caută înainte de a rula un workflow
 - Crearea, editarea și rularea suitelor de evaluare a prompturilor și a agenților ([Eval suites](./evals-tab.md#from-chat-and-mcp)), inclusiv linia de bază a unui agent: raportată, construită din rulări sau specificată numeric. Rezultatul listează linkul Evals al fiecărei suite salvate.
 - Creați sau actualizați credențialele pe pagina dedicată Heym (consultați [Credențiale](#credențiale))
 - Citește echipele și variabilele globale și caută în documentație
+- Când [Heym Work](../reference/heym-work.md) este conectat, răspunde din el ca tine: colțurile lumii tale și tabelele lor de date, câte flows ai și cum au rulat ultima dată, skills-urile tale cu numărători și detalii, căutările Discover și rezultatele lor, pornirea unei căutări Discover noi și căutarea în documentația Heym Work (vezi [Chat › Întrebări despre Heym Work](./chat-tab.md#întrebări-despre-heym-work))
 - Aprobă, editează sau refuză recenziile în așteptare human-in-the-loop
 
 Capacitățile adăugate ulterior filei Chat devin disponibile automat prin `heym_chat` — nu există un comutator per capacitate de menținut sincronizat.
@@ -101,6 +104,19 @@ Pentru a adăuga o credențială sau pentru a actualiza una proprie, asistentul 
 
 Pagina se deschide doar pentru contul Heym care a inițiat cererea, astfel încât un link redirecționat este inutil pentru oricine altcineva. Un formular rămâne deschis timp de 24 de ore și îl puteți refuza de pe pagină. Odată ce îl salvați sau îl refuzați, pasul din conversația filei Chat arată rezultatul.
 
+
+### Memoria agentului
+
+Cereți lui `heym_chat` să adauge cunoștințe unui agent, de exemplu: „Adaugă aceste informații despre produs în memoria agentului de suport: …”. Textul este inserat în [graful de memorie persistentă](../reference/agent-persistent-memory.md) al agentului respectiv cu propria sa credențială și propriul model, la fel ca **AI insert** în editorul de grafuri, cel mult 24.000 de caractere per inserare. Când memoria persistentă a agentului este dezactivată, același pas o activează ca o salvare normală, păstrată în Edit History al workflow-ului.
+
+Când mesajul tău conține deja cunoștințele, acestea sunt inserate imediat. Când nu, de exemplu „Activează memoria agentului de suport, vreau să adaug câteva informații”, Heym întreabă ce să insereze:
+
+| Client | Ce se întâmplă |
+|--------|--------------|
+| Acceptă elicitation de formulare MCP | Clientul afișează un câmp de text liber care indică workflow-ul, agentul și dacă memoria se activează. Apelul așteaptă până la cinci minute; ce tastezi este inserat. Refuzul sau lăsarea gol nu schimbă nimic. |
+| Orice altceva | Rezultatul conține întrebarea. Răspunde cu textul și același `conversation_id`, iar asistentul îl inserează. |
+
+Inserarea necesită acces de scriere la workflow, iar agentul are nevoie de o credențială și de un model.
 
 ### Credențială și model
 

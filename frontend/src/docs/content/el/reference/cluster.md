@@ -29,6 +29,11 @@ HEYM_INSTANCE_ID=eu-main      # optional; derived from the name when empty
 | File Upload trigger | Το upload προσγειώνεται στον δίσκο του main |
 | Send Email | Οι εταιρικοί SMTP relays συνήθως επιτρέπουν μία διεύθυνση προέλευσης |
 | Plugin nodes | Ένα plugin είναι εγκατεστημένο στον δίσκο ενός instance |
+| Λειτουργίες αρχείων Slack | Τα ληφθέντα και απεσταλμένα αρχεία βρίσκονται στο Heym Drive |
+| IMAP Trigger με ενεργό **Download attachments to Drive** | Τα συνημμένα αποθηκεύονται στο Heym Drive κατά την εκτέλεση |
+| Gmail Trigger με ενεργό **Download attachments to Drive** | Τα συνημμένα αποθηκεύονται στο Heym Drive κατά την εκτέλεση |
+| Outlook Trigger με ενεργό **Download attachments to Drive** | Τα συνημμένα αποθηκεύονται στο Heym Drive κατά την εκτέλεση |
+| Gmail Send ή Outlook Send με ορισμένο **Attachments** (ή αφημένο σε agent) | Τα συνημμένα διαβάζονται από το Heym Drive στον δίσκο του main |
 
 **Όλα τα υπόλοιπα κατανέμονται** — συμπεριλαμβανομένων του Code node, του Playwright και των Agent Python tools. Κάθε instance εκτελεί το ίδιο image με το δικό του Docker socket, οπότε ένα sandbox δεν αποτελεί λόγο να παραμείνει μια εκτέλεση στο main, και αυτοί είναι οι πιο απαιτητικοί σε CPU κόμβοι του προϊόντος.
 

@@ -40,11 +40,17 @@ When you only have example/sample data (no real source), produce these rows with
 | `xField` / `yField` | string | Row keys for the X and Y numeric axes (scatter) |
 | `min` / `max` | number | Numeric range for `gauge` (default `0` / `100`) |
 | `unit` | string | Optional unit shown next to a `numeric` or `gauge` value |
-| `text` | string | Markdown message for the `text` chart type. Leave empty and set `valueField` to render a dynamic message pulled from upstream data. |
+| `text` | string | Static markdown message for the `text` chart type (no expressions). Leave empty and set `valueField` to render a dynamic message pulled from upstream data. |
 | `html` | string | HTML template for the `html` chart type. `$nodeLabel.field` expressions are filled in as in the [HTML output mapper](./html-output-mapper-node.md). Leave empty and set `valueField` to show HTML produced upstream. |
 | `title` | string | Optional chart title |
 | `hitlWorkflowId` | string | `hitl` only. Show only the reviews of this workflow. Left empty, the widget shows every review. |
 | `hitlNodeId` | string | `hitl` only. Narrow `hitlWorkflowId` to one step: an Agent with human review, or a Slack approval, buttons or form step. |
+
+### Expressions in the settings
+
+`title`, `url`, `dataPath`, `labelField`, `valueField`, `xField`, `yField`, `min`, `max`, `unit`, `statusColumn`, `linkColumn` and `linkLabel` accept `$` references, filled in when the widget runs, as `html` is. For example `"title": "Orders for $page.record"` on a detail page, or a gauge `max` of `$stats.target` from an upstream Set node named `stats`, which is still read as a number. Text that is not a reference, such as `$5` or `$PATH`, stays as written.
+
+`text` is the exception: it is a static markdown message and takes no expressions, because a text widget's checkboxes edit it. To show a message built upstream, leave `text` empty and set `valueField`.
 
 ## Chart types
 
@@ -112,13 +118,17 @@ Use GitHub-flavored markdown task list syntax in the static `text` field:
 - [ ] Option 3
 ```
 
-On the [Dashboard](../tabs/dashboard-tab.md), checkboxes render as clickable controls (dark and light mode friendly). Toggling a checkbox updates the widget workflow's `text` field and persists across refreshes.
+On the [Dashboard](../tabs/dashboard-tab.md), checkboxes render as clickable controls (dark and light mode friendly). Toggling a checkbox updates the widget workflow's `text` field (on a detail page, that record's checklist) and persists across refreshes.
 
 **Inline editing:** double-click a task item's label to edit it in place. Press Enter or click away to save; press Escape to cancel. Clear the label completely to remove that item from the list.
 
 **Links in task items:** when a label contains a markdown link (`[title](url)`), clicking the link opens the URL without toggling the checkbox. Click elsewhere on the row to toggle.
 
-**Static text only:** interactivity requires GFM task list syntax (`- [ ]` / `- [x]`). Plain dynamic status messages without task items stay read-only. When markdown comes from `valueField`, the first toggle copies it into the static `text` field so changes persist.
+**Static text only:** interactivity requires GFM task list syntax (`- [ ]` / `- [x]`). Plain dynamic status messages without task items stay read-only. On the dashboard opened without a record, when markdown comes from `valueField`, the first toggle copies it into the static `text` field so changes persist.
+
+**On a detail page:** on a dashboard opened with a record (see [Detail pages](#detail-pages-pagerecord)), ticks and edits are saved for that record only. The first tick on a record starts from what its page shows, ticks already saved in `text` included; after that the record shows its own checklist instead of the computed markdown, whether that came from `text` or `valueField`. The workflow's `text` and `valueField` do not change, so the dashboard without a record and every other record keep what they show. A record nobody has ticked yet shows the same as before.
+
+Heym keeps these checklists on the Chart Output node as `recordData`, one entry per record (`{"ACME-1": {"text": "- [x] Call"}}`). Only checkbox ticks and edits write it: a save from the canvas, an AI fine-tune, a revert or Edit History keeps the stored value, and the workflow the AI reads leaves it out.
 
 ### Numbered lists
 
@@ -171,6 +181,44 @@ Choose **HTML** (`html`) for a card that no other chart type draws. Put the mark
 }
 ```
 
+### Action output
+
+The initial HTML Chart Output has one **Action** connection on the right. Connect it to the first step that should run when someone interacts with the card. Chart Output nodes reached through that branch must use the HTML type and end their paths.
+
+For a card labelled `colorChanger`, wire **Action → Switch**. Connect the `color_change` case to **HTTP → Chart Output (HTML)** and the `redraw` case directly to its own HTML Chart Output. In the HTML template, send the event from your button's click handler.
+
+```html
+<button id="change">Change color</button>
+<script>
+  const button = document.getElementById("change");
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    try {
+      await window.heym.action("color_change", { color: "blue", request: 1 });
+    } finally {
+      button.disabled = false;
+    }
+  });
+</script>
+```
+
+- `message` is text you choose, up to 1,024 characters. Put a **Switch** immediately after the Action connection and use `$colorChanger.message` to route messages such as `color_change` and `redraw` to their own paths.
+- `data` can be an object, array, string, number, boolean, or `null`. Read it as `$colorChanger.data`, or use `$colorChanger.data.color` for a property. Call `window.heym.action(null, data)` to send data alone. The server accepts up to 64 KiB of JSON data.
+- The [HTTP node](./http-node.md) runs the request on the server with the workflow's credentials. An HTML Chart Output can show the response using `$request.body` if the HTTP node is named `request`. Buttons in the returned HTML send events back to the initial chart's Action connection. A branch that returns no HTML leaves the card as it was.
+
+In workflow JSON, set `sourceHandle` on the edge leaving the initial HTML node.
+
+```json
+{
+  "id": "color-action",
+  "source": "colorChanger",
+  "sourceHandle": "action",
+  "target": "typeSwitch"
+}
+```
+
+The Action branch only starts on an action. Opening or refreshing the dashboard runs the initial render. Each action starts a new run using the dashboard owner's workflow access. The action response is shown to the viewer who sent it. On a detail page, the branch also gets `$page.record`. Treat the message and data as viewer input.
+
 ### Sandbox
 
 The dashboard shows the HTML in an `<iframe sandbox="allow-scripts">` with its own Content Security Policy. Widget content can come from data someone else controls, such as a table row, an HTTP response or an LLM answer, so the frame keeps it away from the person viewing the dashboard:
@@ -182,7 +230,7 @@ The dashboard shows the HTML in an `<iframe sandbox="allow-scripts">` with its o
 | Links, which open in a new tab (http(s) URLs and paths inside Heym only) | Forms, popups, dialogs, downloads and navigating the Heym tab |
 | Animations and timers | Nested frames, workers, plugins and `<base>` |
 
-Because the frame cannot make requests, put every value the widget shows into the template with expressions, as the example does with `$stats.open`. The frame follows the dashboard's light or dark theme through `color-scheme`, has a transparent background and scrolls when the content is taller than the widget. The same rules apply on [Heym Work](../reference/heym-work.md) pages.
+The frame gets its initial values through expressions such as `$stats.open`. An [Action branch](#action-output) can supply updated HTML after an interaction on the Heym dashboard. The frame follows the dashboard's light or dark theme through `color-scheme`, has a transparent background and scrolls when the content is taller than the widget. The same sandbox rules apply on [Heym Work](../reference/heym-work.md) pages.
 
 ## Status chips
 

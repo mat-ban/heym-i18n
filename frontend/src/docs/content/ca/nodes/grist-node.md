@@ -20,10 +20,10 @@ El node **Grist** llegeix, escriu i gestiona dades en fulls de càlcul de Grist.
 | `gristTableId` | expression | ID de la taula |
 | `gristRecordId` | expression | ID del registre (operacions d'un sol registre) |
 | `gristRecordData` | JSON string | Valors dels camps per a crear/actualitzar. Utilitzeu els **IDs de columna** (p. ex. `User_Name`), no les etiquetes. |
-| `gristRecordsData` | JSON string | Array de registres per a operacions per lots |
+| `gristRecordsData` | JSON string | Matriu de registres per a operacions per lots. Per a `updateRecords`, cada registre és `{"id": 1, "fields": {"Status": "Done"}}` o la forma plana `{"id": 1, "Status": "Done"}`, on cada clau excepte `id` és una columna |
 | `gristFilter` | JSON string | Filtre: `{"Column_ID": [values]}` |
 | `gristSort` | string | Ordenació: `Column_ID` o `-Column_ID` (descendent) |
-| `gristLimit` | number | Nombre màxim de registres (per defecte: 100) |
+| `gristLimit` | number | Nombre màxim de registres. Un node afegit des del canvas comença a `100`; buit retorna tots els registres |
 
 ## IDs de columna vs etiquetes
 

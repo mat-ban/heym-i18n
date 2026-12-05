@@ -89,7 +89,7 @@ data: {"type":"execution_complete","status":"success","outputs":{"LLM":{"text":"
 - `anonymous`, `jwt`, ir `header_auth` workflow'ai elgiasi taip pat kaip įprastas webhook endpoint'as
 - atsakymų talpinimas vis dar taikomas, kai `cache_ttl_seconds` yra sukonfigūruotas
 - workflow greičio ribojimai vis dar taikomi, kai `rate_limit_requests` ir `rate_limit_window_seconds` yra sukonfigūruoti
-- `test_run` apeina tiek talpinimą, tiek greičio ribojimą, taip pat kaip ir `/execute`
+- paties redaktoriaus bandomieji vykdymai apeina tiek talpinimą, tiek greičio ribojimą, taip pat kaip ir `/execute`; `test_run=true` iš bet kurio kito kvietėjo vykdomas kaip įprastas kvietimas
 
 ## Susiję
 

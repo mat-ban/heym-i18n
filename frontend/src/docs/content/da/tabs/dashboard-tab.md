@@ -30,8 +30,7 @@ En widget er et enkelt diagram på gitteret. Understøttede diagramtyper:
 - **Entity relationships (DB)** (tabeller, felter, PK/FK-nøgler og forbindelser)
 - **Søjlemåler** (en vandret måler pr. række med rød→grøn gradient og en værdi, f.eks. ledig diskplads)
 - **Tekst** (en markdown-besked, f.eks. en statusnote som "Sidste kørsel kl. 19:47"; understøtter [interaktive afkrydsningsfelter](../nodes/chart-output-node.md#interactive-task-lists) ved statisk markdown, og [eksplicitte nummererede lister](../nodes/chart-output-node.md#numbered-lists) til brugerdefineret eller faldende nummerering)
-- **HTML** (your own HTML, CSS and JavaScript, filled in like the [HTML output mapper](../nodes/html-output-mapper-node.md) node. It runs in a sandboxed frame without network access or your Heym session; see [HTML widgets](#html-widgets))
-
+- **HTML** (din egen HTML, CSS og JavaScript i en sandboxet ramme. Brug [Action-output](../nodes/chart-output-node.md#action-output) til at sende et knapklik og JSON-data til workflowet og opdatere kortet med resultatet.)
 - **HITL** (ventende menneskelige gennemgange. Overskriften viser `1/n ventende`. Workflow-navnet åbner kørslen på canvas. **Godkend**, **Anmod om ændringer** og **Afvis** afslutter processen. Historik-ikonet ved siden af widget-titlen åbner kørslen i historikdialogen på denne side. Widgeten bruger ikke opstrømsrækker, og hver person ser sin egen kø. Den kan i stedet vise gennemgangene for et enkelt Workflow for alle, der kan åbne dette Workflow; se [HITL-widgets](#hitl-widgets))
 
 Udover diagrammer kører en **Run a workflow**-widget et af dine workflows direkte fra dashboardet: på en sluppet fil, med dens inputfelter eller med en Run-knap; se [Kør-widgets](#run-widgets).
@@ -77,6 +76,7 @@ På detaljedashboardet læser hvert widget-workflow værdien som `$page.record` 
 - **Postformat.** Posten kommer fra URL'en, så detaljedashboardet bestemmer, hvad det accepterer. I dets indstillinger er **Detail page records** en af følgende: ID'er (bogstaver, cifre, `-`, `_` og `.`, op til 128 tegn; standard), tal, UUID'er eller e-mailadresser. Enhver anden værdi afvises, før en widget kører, og widgetene viser "This page does not accept that record".
 - **Stadig ejerens kørsel.** Widgets kører også som dashboardets ejer på en detaljeside. Byggere bør kun sende `$page.record`, hvor en node escaper værdien, aldrig direkte ind i forespørgselstekst.
 - **Caching.** Hver widget cacher sit diagram pr. post i samme levetid (TTL) som widgeten og gemmer de 50 senest anvendte poster.
+- **Tjeklister.** Afkrydsning af en afkrydsningsboks i en tekstwidget på en detaljeside gemmes kun for den post; andre poster og dashboardet uden en post beholder deres (se [Interaktive opgavelister](../nodes/chart-output-node.md#interactive-task-lists)).
 
 ## Kør-widgets
 

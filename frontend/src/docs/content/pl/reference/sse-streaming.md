@@ -89,7 +89,7 @@ data: {"type":"execution_complete","status":"success","outputs":{"LLM":{"text":"
 - workflows typu `anonymous`, `jwt` oraz `header_auth` działają tak samo jak w przypadku zwykłego endpointu webhook
 - buforowanie odpowiedzi nadal obowiązuje, gdy skonfigurowano `cache_ttl_seconds`
 - limity szybkości workflow nadal obowiązują, gdy skonfigurowano `rate_limit_requests` oraz `rate_limit_window_seconds`
-- `test_run` pomija zarówno pamięć podręczną, jak i limitowanie szybkości, tak samo jak w przypadku `/execute`
+- własne przebiegi testowe edytora pomijają zarówno pamięć podręczną, jak i limitowanie szybkości, tak samo jak w przypadku `/execute`; `test_run=true` od jakiegokolwiek innego wywołującego jest wykonywane jako zwykłe wywołanie
 
 ## Powiązane
 

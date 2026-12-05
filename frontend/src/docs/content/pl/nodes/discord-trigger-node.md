@@ -8,7 +8,7 @@ Węzeł **Discord Trigger** jest punktem wejściowym bez danych wejściowych, kt
 |----------|-------|
 | Wejścia | 0 |
 | Wyjścia | 1 |
-| Wyjście | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Wyjście | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Parametry
 
@@ -54,8 +54,6 @@ Po uruchomieniu węzła dalsze węzły mogą uzyskać dostęp do:
 | `$nodeLabel.data.name` | Nazwa slash command, jeśli dotyczy |
 | `$nodeLabel.data.options` | Tablica opcji slash command |
 | `$nodeLabel.headers` | Oczyszczone nagłówki webhooka |
-| `$nodeLabel.triggered_by` | Etykieta źródła triggera (`"Discord"`) |
-| `$nodeLabel.trigger_node_id` | ID węzła na canvas, który odebrał interakcję Discord |
 | `$nodeLabel.triggered_at` | Znacznik czasu ISO dla tego wykonania workflow |
 
 ## Przykładowy workflow

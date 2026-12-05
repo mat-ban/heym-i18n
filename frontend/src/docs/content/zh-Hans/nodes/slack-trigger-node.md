@@ -8,13 +8,24 @@
 |----------|-------|
 | 输入 | 0 |
 | 输出 | 1 |
-| 输出 | `$nodeLabel.event`、`$nodeLabel.headers`、`$nodeLabel.triggered_by`、`$nodeLabel.trigger_node_id` |
+| 输出 | `$nodeLabel.event`、`$nodeLabel.headers` |
 
 ## 参数
 
 | 参数 | 类型 | 描述 |
 |-----------|------|-------------|
-| `credentialId` | UUID | 包含签名密钥的 `slack_trigger` 凭证 |
+| `credentialId` | UUID | `slack_trigger` 凭证，或带有 signing secret 的 `slack_bot` 凭证 |
+| `slackEventScope` | string | 什么会启动运行：`all`（默认，每个事件）、`messages`（某人在频道或 DM 中的消息）、`directMessages`（发给机器人的 DM）、`mentions`（机器人被提及）、`channel`（一个频道中的消息） |
+| `slackEventChannel` | string | `channel` 范围的频道 ID，例如 `C0123ABCD` |
+| `slackEventFilesOnly` | boolean | **仅含文件的消息**：仅当消息带有文件时才启动运行。在该触发器后接一个 [Slack](./slack-node.md) 节点并启用 **Download files**，将它们保存到 Heym Drive。 |
+
+## 一个 Slack 应用，多个 workflow
+
+一个 Slack 应用只有一个 Event Subscriptions Request URL。使用凭证的事件 URL，`<Heym URL>/api/slack/events/<credential id>`，它显示在节点面板和 Slack Bot 凭证对话框中。每个使用该凭证的 Slack Trigger 都会接收应用的事件，且各自只针对自己的范围启动：一个 workflow 可以回复 DM，另一个则监视 `#support`。当只有该 workflow 需要接收应用事件时，节点自身的 webhook URL 仍然可用。
+
+## 直接消息
+
+要在 DM 上启动，应用需要 `im:history` 范围、`message.im` 机器人事件，并开启 **Messages Tab** 以及 "Allow users to send Slash commands and messages from the messages tab"。Slack Bot 凭证生成的 manifest 会设置这三项。DM 到达时 `$nodeLabel.event.channel_type` 为 `im`，回复 `$nodeLabel.event.channel` 会在同一 DM 中答复。
 
 ## 设置指南
 
@@ -56,9 +67,8 @@
 | `$nodeLabel.event.user` | 触发事件的 Slack 用户 ID |
 | `$nodeLabel.event.channel` | 频道 ID |
 | `$nodeLabel.event.ts` | 事件时间戳 |
+| `$nodeLabel.event.files` | 随消息共享的文件（如果有） |
 | `$nodeLabel.headers` | 来自 Slack 的已清理 HTTP headers |
-| `$nodeLabel.triggered_by` | Trigger 来源标签（`"Slack"`） |
-| `$nodeLabel.trigger_node_id` | 接收 Slack 事件的画布节点 ID |
 
 ## 示例工作流
 
@@ -84,5 +94,3 @@ slackTrigger → llm → slack
 - Heym 会立即响应 `200 OK` 并在后台运行工作流 — 这满足了 Slack 的 3 秒响应要求
 - Webhook URL 派生自节点 ID，即使工作流重命名也永远不会改变
 - 每个工作流只需要一个 `slackTrigger` 节点；在下游使用 **Switch** 或 **Condition** 节点来路由不同的事件类型
-
-When messages contain file attachments, attachment metadata is provided in the trigger payload for downstream nodes to download or analyze.

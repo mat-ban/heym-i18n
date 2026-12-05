@@ -22,17 +22,17 @@ A **Flows** a Heym Work menüjében található a Szerkesztők és Tulajdonosok 
 
 | Rész | Választási lehetőségek |
 |---|---|
-| **Mi indítja el** | Igény szerint, ütemezés szerint, Slack üzenetre, Google Sheets lap változásakor (sorok hozzáadva, módosítva vagy törölve), vagy amikor e-mail érkezik egy beérkező levelek mappába. A táblázat- és e-mail triggerek 1, 5, 15 vagy 60 percenként ellenőriznek. |
+| **Mi indítja el** | Igény szerint, ütemezés szerint, Slack üzenetre, Google Sheets lap változásakor (sorok hozzáadva, módosítva vagy törölve), vagy amikor e-mail érkezik egy Gmail-fiókba, egy Outlook- vagy Microsoft 365-postafiókba, vagy egy IMAP-postafiókba. A Gmail trigger figyelheti a beérkező levelek mappáját, egy lapot, például Primary, Important, Starred, Sent, all mail vagy egy címkét, csak a kiválasztott címekre reagálhat, és a futás kezdetekor olvasottnak jelölheti, archiválhatja vagy a Kukába helyezheti az e-mailt. Az Outlook trigger figyelheti a beérkező levelek mappáját, a Focused vagy Other mappát, high importance, Sent Items, all mail vagy egy mappát, csak a megjelölt e-mailekre vagy a kiválasztott címekre reagálhat, és a futás kezdetekor olvasottnak jelölheti, Archive vagy Deleted Items mappába helyezheti az e-mailt. Az **Email inbox** kapcsolat a Gmail-fiókokat, az Outlook-postafiókokat és az IMAP-postafiókokat együtt listázza, és a kiválasztott dönti el, melyik triggert használja a flow. A Gmail előtt mentett flow-k megtartják IMAP-postafiókjukat. A táblázat- és e-mail triggerek 1, 5, 15 vagy 60 percenként ellenőriznek. |
 | **AI-vázlat** (opcionális) | Egy modell és az utasítások szöveggé alakítják a flow-t elindító eseményt a későbbi lépésekhez. Egy olyan flow, amely nem táblázatból vagy e-mailből indul, először beolvashatja a legutóbbi Slack üzeneteket egy csatornából vagy szálból. |
-| **Mi történik ezután** | Műveletek sorrendben a három eszköz bármelyikében, függetlenül attól, hogy mi indította el a flow-t. **Slack:** csatornaüzenet, közvetlen üzenet, űrlap, üzenet gombokkal, jóváhagyás, válasz a szálban, üzenetfrissítés és végeredmény. **Google Sheets:** sor hozzáadása vagy a megváltozott sor frissítése. **E-mail:** e-mail küldése. |
+| **Mi történik ezután** | Műveletek sorrendben a három eszköz bármelyikében, függetlenül attól, hogy mi indította el a flow-t. **Slack:** csatornaüzenet, közvetlen üzenet, űrlap, üzenet gombokkal, jóváhagyás, válasz a szálban, üzenetfrissítés és végeredmény. **Google Sheets:** sor hozzáadása vagy a megváltozott sor frissítése. **E-mail:** e-mail küldése Gmail-fiókból, Outlook- vagy Microsoft 365-postafiókból vagy SMTP-kiszolgálóról. Az **Email sending** kapcsolat mindhármat együtt listázza, és a kiválasztott dönti el, melyik csomópont küld. |
 
 - **A válaszok folytatják a futást.** Egy jóváhagyás, gombok vagy egy űrlap szünetelteti a futást, amíg valaki nem válaszol a Slackben. A jóváhagyás a Tevékenységben is várakozik, és a döntés bármelyik helyen eltávolítja a gombokat a Slack üzenetből. A későbbi Slack lépések az első üzenet szálában maradnak.
-- **Egyetlen Kapcsolatok kártya.** Minden flow megjeleníti a Slack munkaterületet, a Google Sheets fiókot és a postaládákat, amelyekből olvas és amelyekkel küld. Ezek Heym hitelesítő adatok: **Slack Bot** (bot token, `xoxb-…`), **Google Sheets**, **IMAP** és **SMTP**; a hiányzó hitelesítő adat közvetlenül magából a flow-ból adható hozzá.
+- **Egyetlen Kapcsolatok kártya.** Minden flow megjeleníti a Slack munkaterületet, a Google Sheets fiókot és a postaládákat, amelyekből olvas és amelyekkel küld. Ezek Heym hitelesítő adatok: **Slack Bot** (bot token, `xoxb-…`), **Google Sheets**, **Gmail**, **Outlook**, **IMAP** és **SMTP**; a hiányzó hitelesítő adat közvetlenül magából a flow-ból adható hozzá.
 - **Egyetlen Slack alkalmazás minden flow-hoz.** A Slack alkalmazásban állítsa az Interaktivitási kérelem URL-jét a következőre: `https://<az Ön Heymje>/api/slack/interactions/<hitelesítő azonosító>`, az Esemény-előfizetések kérelem URL-jét pedig a következőre: `https://<az Ön Heymje>/api/slack/events/<hitelesítő azonosító>`. A Heym Work mindkettőt megjeleníti a kiválasztott kapcsolathoz. Az adott hitelesítő adathoz tartozó összes flow megosztja ezeket.
 - **A Slack triggerek kiválasztják, mit figyelnek:** üzeneteket a csatornákon és a közvetlen üzenetekben, közvetlen üzeneteket a botnak, a bot említéseit vagy üzeneteket egyetlen csatornán. A bot saját bejegyzései soha nem indítanak el flow-t.
 - **Követelmények.** A Flows a Heym 0.0.131 vagy újabb verzióját igényli.
 
-A flow által felépített lépések ugyanazok a csomópontok, amelyeket a vásznon használhat: [Slack](../nodes/slack-node.md), [Slack Trigger](../nodes/slack-trigger-node.md), [Google Sheets](../nodes/google-sheets-node.md), [Google Sheets Trigger](../nodes/google-sheets-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Send Email](../nodes/send-email-node.md) és [Cron](../nodes/cron-node.md).
+A flow által felépített lépések ugyanazok a csomópontok, amelyeket a vásznon használhat: [Slack](../nodes/slack-node.md), [Slack Trigger](../nodes/slack-trigger-node.md), [Google Sheets](../nodes/google-sheets-node.md), [Google Sheets Trigger](../nodes/google-sheets-trigger-node.md), [Gmail Trigger](../nodes/gmail-trigger-node.md), [Outlook Trigger](../nodes/outlook-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md), [Outlook Send](../nodes/outlook-send-node.md), [Send Email](../nodes/send-email-node.md) és [Cron](../nodes/cron-node.md).
 
 ## A Heym Work csatlakoztatása
 
@@ -62,6 +62,16 @@ A **Kulcs rotálása** gomb lecseréli az integrációs kulcsot. A Heym Work mű
 ### A kapcsolat letiltása
 
 A kapcsolat megszakításához kapcsolja ki a **Heym Work engedélyezése** opciót. A Heym Work ekkor ismét kérni fogja a Heym kulcsát. A Heym mindkét esetben zavartalanul futtat minden workflow-t, ütemezést és webhookot.
+
+## Chat és MCP
+
+A Heym [Chat lapja](../tabs/chat-tab.md#asking-about-heym-work), az [`heym_chat` MCP-n keresztül](../tabs/mcp-tab.md#heym-agent) és az [A2A-ügynök](./a2a.md) válaszolhat a Heym Workkel kapcsolatos kérdésekre: a világ, a flow-k, a skillek, a Discover és a Heym Work dokumentációja. A Heym Work saját Chatje a Heymben futtatja a köreit, és ugyanazokat a válaszokat kapja.
+
+- **A Heym kérdezi a Heym Worköt.** Minden chatkörben a Heym megkérdezi a Heym Worköt, milyen eszközöket használhat a bejelentkezett személy, majd továbbítja az egyes hívásokat. A Heym Work dönti el, mit láthat az egyes szerepkörök, ahogy a képernyőin is.
+- **A Heymnek el kell érnie a Heym Work címét.** A Heym a **Heym Work címe** címet hívja a Beállítások → Heym Work menüpontból. Ha a Heym nem éri el, a chat jelzi, hogy a Heym Work nem válaszol, és nélküle folytatja.
+- **Minden hívás rövid élettartamú tokent hordoz.** A Heym tokent ír alá a személy számára, az integrációs kulcshoz kötve, öt percig érvényes (35 percig egy Discover-keresés indításához), és egy fejlécben küldi el. A Heym nem tárolja, és integrációs kulcs nélkül nem működik. A Heym nem követ vele átirányításokat.
+- **A Heym Work skilljei olvashatják a Drive-ot.** Egy skill, amelyet a Heym Work Chat-üzenettel küld, vagy a **Use in Workflow** paranccsal ügynökre tesz, bekapcsolt **Drive files** beállítást kap, így a Python kódja olvashatja a személy Drive-fájljait, például a Heym Work Chatjében csatoltakat. Csak azt olvassa, amit az a személy meg tud nyitni.
+- **Minden hívás auditálva van.** A Heym minden hívásról egy `work.assistant_call` sort ír az [auditnaplójába](./audit.md), a Heym Work pedig a saját naplójában rögzíti a hívást.
 
 ## Biztonsági modell
 

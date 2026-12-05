@@ -21,7 +21,7 @@ Noden **WebSocket Send** öppnar en utgående klientanslutning till en extern We
 
 ## Regler för meddelandeserialisering
 
-- Om `websocketMessage` utvärderas till en **sträng** skickar Heym en textram.
+- Om `websocketMessage` utvärderas till en **sträng** skickar Heym en textram. Krävs: ett tomt meddelande gör att noden misslyckas.
 - Om det utvärderas till ett **objekt**, en **array**, ett **nummer**, ett **booleskt värde** eller `null` serialiserar Heym det som JSON-text.
 - Om det utvärderas till **bytes** skickar Heym en binär ram.
 - Fullständiga uttryck som `$input` bevarar sina ursprungliga typer före serialisering.

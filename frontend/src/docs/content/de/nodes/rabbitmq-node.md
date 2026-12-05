@@ -8,7 +8,7 @@ Der **RabbitMQ**-Knoten sendet oder empfängt Nachrichten aus RabbitMQ-Warteschl
 |----------|-------|
 | Eingaben | 1 |
 | Ausgaben | 1 |
-| Ausgabe | `$nodeLabel.status`, `$nodeLabel.message_id`, `$nodeLabel.body` (empfangen) |
+| Ausgabe | `$nodeLabel.status`, `$nodeLabel.message_id` (Senden); `$nodeLabel.body`, `$nodeLabel.headers`, `$nodeLabel.message_id`, `$nodeLabel.routing_key`, `$nodeLabel.exchange`, `$nodeLabel.timestamp` (Empfangen) |
 
 ## Parameter
 
@@ -40,9 +40,31 @@ Veröffentlicht eine Nachricht in einer Warteschlange oder einem Exchange.
 
 ### Empfangen
 
-Trigger-Modus: Der Workflow startet, wenn eine Nachricht eintrifft. Keine eingehende Kante erforderlich, wenn er als Trigger verwendet wird.
+Trigger-Modus: Der Workflow startet, wenn eine Nachricht aus der konfigurierten Warteschlange eintrifft. Keine eingehende Kante erforderlich, wenn er als Trigger verwendet wird.
 
-**Ausgabe:** `$nodeLabel.body` (Nachrichten-Payload), `$nodeLabel.message_id`, `$nodeLabel.queue`
+**Ausgabefelder:**
+- `$nodeLabel.body`: Nachrichten-Payload (geparster JSON-Wert oder Originaltext, falls JSON ungültig ist)
+- `$nodeLabel.headers`: Wörterbuch der Nachrichten-Header (Werte für JSON-Kompatibilität normalisiert)
+- `$nodeLabel.message_id`: Nachrichten-ID als String oder `null`
+- `$nodeLabel.routing_key`: Routing-Key als String
+- `$nodeLabel.exchange`: Exchange-Name als String
+- `$nodeLabel.timestamp`: Nachrichten-Zeitstempel als ISO 8601-String oder `null`
+
+#### Header-Normalisierung
+
+RabbitMQ-Header werden bei der Nachrichtenzustellung normalisiert, um vollständige JSON-Kompatibilität sicherzustellen:
+- **datetime / date**: In ISO 8601-Strings umgewandelt
+- **bytes / bytearray**: Als UTF-8-Text dekodiert, ungültige Bytefolgen werden ersetzt
+- **Decimal**: In Strings umgewandelt, um exakte numerische Genauigkeit ohne Float-Rundung zu bewahren
+- **Verschachtelte Container**: Wörterbücher, Arrays und Listen werden rekursiv umgewandelt
+
+#### Wiederholungs- und Dead-Letter-Behandlung
+
+Wenn Nachrichten aus einem RabbitMQ Dead-Letter-Exchange (DLX) geroutet werden, hängt RabbitMQ ein `x-death`-Array an die Header an. Nachgelagerte Knoten (etwa ein Condition-Knoten) können Wiederholungszähler oder Routing-Metadaten mit Ausdrücken prüfen (wobei `trigger` die Bezeichnung des Empfangsknotens ist):
+
+```javascript
+$trigger.headers["x-death"][0].count > 3
+```
 
 ## Beispiel – Senden
 
@@ -55,6 +77,20 @@ Trigger-Modus: Der Workflow startet, wenn eine Nachricht eintrifft. Keine eingeh
     "rabbitmqOperation": "send",
     "rabbitmqQueueName": "tasks",
     "rabbitmqMessageBody": "$userInput.body"
+  }
+}
+```
+
+## Beispiel – Empfangen
+
+```json
+{
+  "type": "rabbitmq",
+  "data": {
+    "label": "incomingTask",
+    "credentialId": "rabbitmq-credential-uuid",
+    "rabbitmqOperation": "receive",
+    "rabbitmqQueueName": "tasks"
   }
 }
 ```

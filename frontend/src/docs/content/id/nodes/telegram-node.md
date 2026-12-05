@@ -16,7 +16,7 @@ Node **Telegram** mengirim pesan melalui Telegram Bot API. Gunakan node ini untu
 |-----------|------|-------------|
 | `credentialId` | UUID | Kredensial `telegram` yang berisi token bot |
 | `chatId` | expression | ID chat, grup, atau kanal tujuan |
-| `message` | expression | Teks pesan keluar. Mendukung [expressions](../reference/expression-dsl.md). |
+| `message` | expression | Teks pesan keluar. Mendukung [expressions](../reference/expression-dsl.md). Wajib: pesan kosong membuat node gagal. |
 
 ## Penyiapan
 
@@ -44,7 +44,7 @@ Node **Telegram** mengirim pesan melalui Telegram Bot API. Gunakan node ini untu
 
 | Expression | Deskripsi |
 |------------|-------------|
-| `$nodeLabel.status` | `"sent"` jika berhasil |
+| `$nodeLabel.status` | Kode status HTTP respons Telegram (`200` jika berhasil) |
 | `$nodeLabel.ok` | Flag keberhasilan Telegram API |
 | `$nodeLabel.result` | Objek hasil `sendMessage` mentah dari Telegram |
 | `$nodeLabel.result.message_id` | ID pesan Telegram |

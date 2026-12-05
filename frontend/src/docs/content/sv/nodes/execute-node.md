@@ -33,6 +33,12 @@ Noden **Execute** anropar ett annat workflow (sub-workflow) och skickar indata t
 }
 ```
 
+## Felhantering
+
+När det körda sub-workflowet misslyckas misslyckas Execute-noden med sub-workflowets felmeddelande och markerar den anropande körningen som misslyckad (`status: "error"`). För att hantera fel i sub-workflowet utan att det överordnade workflowet misslyckas aktiverar du **On Error** (`onErrorEnabled`) i nodens inställningar för att styra körningen till felgrenen.
+
+> **Anmärkning om nya försök:** med **Retry on failure** aktiverat på Execute-noden kör varje försök hela sub-workflowet igen från början. Steg med sidoeffekter (som att skapa tabellrader, skriva filer eller skicka externa aviseringar) som utfördes innan sub-workflowet misslyckades körs igen vid varje nytt försök.
+
 ## Vänta inte
 
 När `executeDoNotWait: true` skickar noden sub-workflowet till en bakgrundstråd och returnerar omedelbart:

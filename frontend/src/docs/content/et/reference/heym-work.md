@@ -22,17 +22,17 @@ Heym Work töötab eraldi konteinerina Heymi kõrval ning vajab eraldi litsentsi
 
 | Osa | Valikud |
 |---|---|
-| **Mis seda käivitab** | Nõudmisel, ajakava järgi, Slacki sõnumi peale, Google Sheetsi vahekaardi muutumisel (read lisatud, muudetud või kustutatud) või e-kirja saabumisel postkasti. Tabeli- ja e-posti trigerid kontrollivad iga 1, 5, 15 või 60 minuti järel. |
+| **Mis seda käivitab** | Nõudmisel, ajakava järgi, Slacki sõnumi peale, Google Sheetsi vahekaardi muutumisel (read lisatud, muudetud või kustutatud) või e-kirja saabumisel Gmaili kontole, Outlooki või Microsoft 365 postkasti või IMAP-postkasti. Gmail trigger saab jälgida postkasti, ühte vahekaarti, näiteks Primary, Important, Starred, Sent, all mail või silti, reagida ainult valitud aadressidele ning märkida e-kirja suorituse alguses loetuks, selle arhiveerida või prügikasti liigutada. Outlook trigger saab jälgida postkasti, Focused või Other, high importance, Sent Items, all mail või kausta, reagida ainult märgitud e-kirjadele või valitud aadressidele ning märkida e-kirja suorituse alguses loetuks, selle Archive'i liigutada või Deleted Itemsi liigutada. Ühendus **Email inbox** loetleb Gmaili kontod, Outlooki postkastid ja IMAP-postkastid koos ning valitud ühendus otsustab, millist triggerit flow kasutab. Enne Gmaili salvestatud flow'd säilitavad oma IMAP-postkasti. Tabeli- ja e-posti trigerid kontrollivad iga 1, 5, 15 või 60 minuti järel. |
 | **AI-mustand** (valikuline) | Mudel ja juhised muudavad flow käivitanud sündmuse tekstiks järgmiste sammude jaoks. Flow, mis ei alga tabelist ega e-kirjast, saab esmalt lugeda hiljutisi Slacki sõnumeid kanalist või teemast. |
-| **Mis juhtub järgmiseks** | Toimingud järjekorras mis tahes kolmest tööriistast, olenemata sellest, mis flow käivitas. **Slack:** kanalisõnum, otsesõnum, vorm, nuppudega sõnum, kinnitus, teemalõime vastus, sõnumi värskendus ja lõpptulemus. **Google Sheets:** lisa rida või värskenda muudetud rida. **E-post:** saada e-kiri. |
+| **Mis juhtub järgmiseks** | Toimingud järjekorras mis tahes kolmest tööriistast, olenemata sellest, mis flow käivitas. **Slack:** kanalisõnum, otsesõnum, vorm, nuppudega sõnum, kinnitus, teemalõime vastus, sõnumi värskendus ja lõpptulemus. **Google Sheets:** lisa rida või värskenda muudetud rida. **E-post:** e-kirja saatmine Gmaili kontolt, Outlooki või Microsoft 365 postkastist või SMTP-serverist. Ühendus **Email sending** loetleb kõik kolm koos ja valitud ühendus otsustab, milline sõlm saadab. |
 
 - **Vastused jätkavad käitust.** Kinnitus, nupud või vorm peatavad käituse, kuni keegi Slackis vastab. Kinnitus ootab ka Tegevuses ja otsus mis tahes kohas eemaldab nupud Slacki sõnumilt. Hilisemad Slacki sammud jäävad esimese sõnumi lõime.
-- **Üks Ühenduste kaart.** Iga flow näitab Slacki tööruumi, Google Sheetsi kontot ja postkaste, millest see loeb ja millega saadab. Need on Heymi volitused: **Slack Bot** (boti luba, `xoxb-…`), **Google Sheets**, **IMAP** ja **SMTP**; puuduva volituse saab lisada otse flow seest.
+- **Üks Ühenduste kaart.** Iga flow näitab Slacki tööruumi, Google Sheetsi kontot ja postkaste, millest see loeb ja millega saadab. Need on Heymi volitused: **Slack Bot** (boti luba, `xoxb-…`), **Google Sheets**, **Gmail**, **Outlook**, **IMAP** ja **SMTP**; puuduva volituse saab lisada otse flow seest.
 - **Üks Slacki rakendus iga flow jaoks.** Slacki rakenduses määrake Interaktiivsuse päringu URL-iks `https://<teie Heym>/api/slack/interactions/<volituse id>` ja Sündmuste tellimuste päringu URL-iks `https://<teie Heym>/api/slack/events/<volituse id>`. Heym Work näitab mõlemat valitud ühenduse jaoks. Kõik selle volitusega flow'd jagavad neid.
 - **Slacki trigerid valivad, mida nad kuulavad:** sõnumeid kanalites ja otsesõnumites, otsesõnumeid botile, boti mainimisi või sõnumeid ühes kanalis. Boti enda postitused ei käivita kunagi flowd.
 - **Nõuded.** Flows vajab Heym 0.0.131 või uuemat versiooni.
 
-Sammud, mida flow ehitab, on samad sõlmed, mida saate lõuendil kasutada: [Slack](../nodes/slack-node.md), [Slack Trigger](../nodes/slack-trigger-node.md), [Google Sheets](../nodes/google-sheets-node.md), [Google Sheets Trigger](../nodes/google-sheets-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Send Email](../nodes/send-email-node.md) ja [Cron](../nodes/cron-node.md).
+Sammud, mida flow ehitab, on samad sõlmed, mida saate lõuendil kasutada: [Slack](../nodes/slack-node.md), [Slack Trigger](../nodes/slack-trigger-node.md), [Google Sheets](../nodes/google-sheets-node.md), [Google Sheets Trigger](../nodes/google-sheets-trigger-node.md), [Gmail Trigger](../nodes/gmail-trigger-node.md), [Outlook Trigger](../nodes/outlook-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md), [Outlook Send](../nodes/outlook-send-node.md), [Send Email](../nodes/send-email-node.md) ja [Cron](../nodes/cron-node.md).
 
 ## Heym Worki ühendamine
 
@@ -62,6 +62,16 @@ Valik **Vaheta võti** asendab senise integratsioonivõtme. Heym Worki töö pea
 ### Ühenduse keelamine
 
 Ühenduse katkestamiseks lülitage **Luba Heym Work** välja. Heym Work küsib seejärel uuesti Heymi võtit. Heym jätkab igal juhul kõigi töövoogude, ajakavade ja veebikonksude käitamist.
+
+## Chat ja MCP
+
+Heymi [Chati vahekaart](../tabs/chat-tab.md#asking-about-heym-work), [`heym_chat` MCP kaudu](../tabs/mcp-tab.md#heym-agent) ja [A2A agent](./a2a.md) saavad vastata Heym Worki kohta käivatele küsimustele: maailm, flow'd, skillsid, Discover ja Heym Worki dokumentatsioon. Heym Worki enda Chat jooksutab oma voorud Heymis ja saab samad vastused.
+
+- **Heym küsib Heym Workilt.** Iga chatvooru järel küsib Heym Heym Workilt, milliseid tööriistu sisselogitud inimene tohib kasutada, ja edastab seejärel iga kutse. Heym Work otsustab, mida iga roll tohib näha, nagu tema ekraanidel.
+- **Heym peab jõudma Heym Worki aadressini.** Heym kutsub välja **Heym Worki aadress** seadetes Seaded → Heym Work. Kui Heym ei saa sellele ligi, teatab chat, et Heym Work ei vasta, ja jätkab ilma selleta.
+- **Iga kutse kannab lühiajalist tokenit.** Heym signeerib inimesele tokeni, mis on seotud integratsioonivõtmega, kehtib viis minutit (35 minutit Discoveri otsingu alustamiseks), ja saadab selle päises. Heym ei salvesta seda ja see ei tööta ilma integratsioonivõtmeta. Heym ei järgi sellega ümbersuunamisi.
+- **Heym Worki skillsid saavad Drive'i lugeda.** Skill, mille Heym Work saadab Chat-sõnumiga või paneb agendile **Use in Workflow** abil, saab sisse lülitatud **Drive files**, nii et selle Python saab lugeda inimese Drive'i faile, näiteks neid, mis on lisatud Heym Worki Chatti. See loeb ainult seda, mida see inimene saab avada.
+- **Iga kutse on auditeeritud.** Heym kirjutab iga kutse kohta rea `work.assistant_call` oma [auditilogisse](./audit.md), ja Heym Work salvestab kutse oma logisse.
 
 ## Turvamudel
 

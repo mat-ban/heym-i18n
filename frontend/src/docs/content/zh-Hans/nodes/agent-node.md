@@ -21,7 +21,7 @@
 | `fallbackCredentialId` | UUID（可选） | 主凭证失败时使用的备用凭证 |
 | `fallbackModel` | string（可选） | 主模型失败时使用的备用模型 |
 
-在 [Credentials](../tabs/credentials-tab.md) 标签页中添加凭证。模型列表从所选凭证中加载。如果主凭证或模型返回错误，节点会在失败前自动使用备用凭证和模型重试。
+在 [Credentials](../tabs/credentials-tab.md) 标签页中添加凭证。模型列表从所选凭证中加载。如果主凭证或模型返回错误，节点会在失败前自动使用备用凭证和模型重试。如果错误发生在 agent 已调用工具之后，回退模型会从该点继续使用同一对话，因此不会再次运行这些工具。使用不同 API 格式的回退（例如 Chat Completions 和 Responses API）会从 prompt 重新开始。
 
 ### Prompt
 
@@ -108,9 +108,6 @@ HITL 仅适用于文本模式的 agent 输出。在 v1 中，它不能与 `jsonO
 ## 画布节点工具
 
 你可以将受支持的 Workflow 节点连接到 Agent 的 **tools** 句柄，使 Agent 能够在运行时调用该节点。这样无需编写 Python 即可将现有的画布操作和转换变为可调用的工具。
-
-
-> **Sandbox.** Python tools run as untrusted code in a hardened, isolated sandbox by default (a Docker container, or a restricted pod on Kubernetes) (no network, no Docker socket, read-only filesystem, non-root). Imports are limited to an allowlist of safe standard-library modules. See [Security → Python Tool Sandbox](../reference/security.md#python-tool-sandbox) for configuration (`HEYM_PYTHON_TOOL_SANDBOX`).
 
 
 当你希望由 Agent 决定何时运行某个已配置的节点，同时仍将凭证、静态字段和 Workflow 特定设置保留在节点 UI 中时，请使用画布节点工具。
@@ -250,6 +247,7 @@ def count_characters(text: str) -> int:
 |-------|-------------|
 | `url` | SSE Endpoint URL。支持表达式（例如 `$userInput.serverUrl`）。 |
 | `headers` | 用于身份验证/自定义 Header 的 JSON 对象。值支持表达式。 |
+| OAuth Login | 对于具体的 `http` 或 `https` URL，**Fetch tools** 旁边的 **OAuth Login** 会为您登录。Heym 将 token 保存为名为 `{agent name} - {MCP name}` 的凭证。workflow 仅保留该凭证的 id。 |
 
 **Streamable HTTP**（远程服务器）：
 
@@ -257,6 +255,7 @@ def count_characters(text: str) -> int:
 |-------|-------------|
 | `url` | MCP Endpoint URL（例如 `https://example.com/mcp`）。支持表达式。 |
 | `headers` | 用于身份验证/自定义 Header 的 JSON 对象。值支持表达式。 |
+| OAuth Login | 与 SSE 相同的 **OAuth Login** 按钮。已保存的凭证可以与另一位用户或团队共享。 |
 
 ## Skills
 
@@ -273,6 +272,8 @@ Skills 是 SKILL.md 指令加上可选的 Python 文件和捆绑资源。它们�
 可以通过将 `.zip` 或 `.md` 文件拖放到 Skills 区域来添加 Skills。
 展开 Skill 卡片后，将任意文件拖放到该 Skill 上即可附加或替换捆绑文件，包括 PDF 和图像等二进制资源。
 使用 Skill 卡片上的下载按钮可将该 Skill 导出为 `.zip` 归档，以便备份或在另一个 Workflow 中复用。
+
+带有 Python 文件的 Skill 会为 agent 提供一个工具 `skill_<name>`。agent 通过 `script`（该 Skill 的任意 `.py` 文件，按其路径）、`args`（命令行参数，作为单独的字符串）和 `input`（脚本的标准输入）调用该工具。如果不提供 `script`，该工具会运行 `main.py` 或 `run.py`，否则运行第一个 Python 文件。sandbox 没有 shell、Node.js、npm 或 LibreOffice，因此为 shell 编写的 Skill（`python scripts/fill.py form.pdf out/`）会改由该工具运行：agent 传入该脚本和这些参数。脚本写入由 `_OUTPUT_DIR` 环境变量命名的文件夹的文件，或写入 `args` 中所用 `{output_dir}` 的文件，会保存到 Drive，如 [File Generation](../reference/file-generation.md) 中所述。同一 agent 运行中对某个 Skill 的调用共享一个工作区：较早调用写入的文件会保留在 `{output_dir}` 中供后续调用使用，因此 Skill 可以先创建文档，再检查或转换它，并且只会再次保存新增或更改的文件。agent 节点结束时，该工作区会被删除。以非零代码退出的脚本会作为错误报告给 agent，并附带其 stderr 的末尾内容。
 
 仅当 Skill 的 Python 代码需要从 Heym Drive 读取文件时，才在该 Skill 上启用 **Drive files**。已启用的 Skill 会在运行时收到生成的 `heym_drive.py` 辅助工具，并可以使用 Drive 文件 id 或精确文件名调用 `list_drive_files`、`get_drive_file`、`get_drive_file_path`、`read_drive_file`、`read_drive_text` 或 `read_drive_base64`。文件名查找使用最新的可访问匹配项。未启用的 Skill 不会收到该辅助工具。
 
@@ -389,6 +390,8 @@ Skills 部分还包含 **AI Build**：
 - [快速开始](../getting-started/quick-start.md) – 使用 LLM 和表达式的基础工作流
 - [Credentials 标签页](../tabs/credentials-tab.md) – 为 Agent 添加 API 密钥
 - [MCP 标签页](../tabs/mcp-tab.md) – 为工作流工具配置 MCP
-## File analysis
+## 文件分析
 
-File analysis turns on by itself. When the agent's input or its resolved message carries a file of the run (a PDF, spreadsheet, CSV, DOCX, JSON or text file uploaded through the workflow's File Upload trigger or written by one of its nodes), the agent opens it in an isolated Python sandbox with no network. It gets `list_files`, `inspect_file` and `run_python` tools to explore large files without loading entire documents into context. See [File Analysis](../reference/file-analysis.md).
+文件分析会自动开启。当 Agent 的输入或其解析后的消息带有本次运行的某个文件（通过工作流的 File upload trigger 上传或由其某个节点写入的 PDF、电子表格、CSV、DOCX、JSON 或文本文件）时，Agent 会在无网络的隔离 Python sandbox 中打开它。它会在该次运行中获得 `list_files`、`inspect_file` 和 `run_python` 来处理这些文件：先检查文件，然后只读取任务所需的内容，而不是接收整个文件。它写入 `heym_files.out_dir()` 的文件会保存到 Drive，并列入 Agent 的 `_generated_files`。
+
+在消息中传入文件，例如 `Summarize the risks in $Upload.file.id`。Agent 只打开其输入携带的文件；其他 Drive 文件对它保持关闭，无论消息中包含什么 id。有关工具、限制和安全模型，请参阅[文件分析](../reference/file-analysis.md)。

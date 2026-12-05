@@ -1,6 +1,6 @@
 # Jira
 
-**Jira** düğümü, iş akışlarını proje, sorun (issue), yorum, ek dosya, kullanıcı, bildirim ve geçiş otomasyonu için Jira REST API'sine bağlar. Varsayılan işlem **Search Issues**'tır.
+**Jira** düğümü, iş akışlarını proje, sorun (issue), yorum, ek dosya, kullanıcı, bildirim ve geçiş otomasyonu için Jira REST API'sine bağlar. Yeni bir Jira düğümü **Search Issues** ile başlar; işlemi olmayan bir düğüm "Jira node requires an operation" hatasıyla başarısız olur.
 
 ## Genel Bakış
 
@@ -84,7 +84,7 @@ Kimlik bilgisini mevcut Jira kullanıcısına karşı doğrulamak için **Test C
 | Alan | Kullanan | Notlar |
 | --- | --- | --- |
 | `credentialId` | Tüm işlemler | Sahip olunan Jira credential UUID'si |
-| `jiraOperation` | Tüm işlemler | Varsayılan olarak `searchIssues` |
+| `jiraOperation` | Tüm işlemler | Zorunlu. Düzenleyici yeni bir düğümde `searchIssues` değerini ayarlar |
 | `jiraProjectKey` | Create Issue | `ENG` gibi proje anahtarı |
 | `jiraIssueKey` | Issue, comment, attachment, notification ve transition işlemleri | `ENG-123` gibi issue anahtarı veya sayısal issue ID |
 | `jiraIssueType` | Create Issue | Varsayılan olarak `Task` |

@@ -18,9 +18,9 @@
 | `dataTableOperation` | string | Operatsioon: `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove`, `upsert` |
 | `dataTableRowId` | expression | Rea UUID (getById, update, remove jaoks) |
 | `dataTableData` | JSON string | Veeru väärtused: `{"column_name": "value"}` |
-| `dataTableFilter` | JSON string | Filter (find/upsert/count). `find` ja `count` toetavad operaatoreid `{"age": {"$gt": 18}}`; `upsert` kasutab täpse vastega `{"column_name": "value"}` |
+| `dataTableFilter` | JSON string | Filter (find/upsert/count). `find` ja `count` toetavad operaatoreid `{"age": {"$gt": 18}}`; `upsert` kasutab täpse vastega `{"column_name": "value"}`. Tõeväärtusega veerud kasutavad jutumärkideta JSON-väärtusi `true` ja `false`. |
 | `dataTableSort` | string | Sortimisveerand, prefiks `-` kahaneva järjestuse jaoks |
-| `dataTableLimit` | number | Maksimaalne tagastatavate ridade arv (vaikimisi: 100) |
+| `dataTableLimit` | number | Maksimaalne tagastatavate ridade arv. Canvasilt lisatud sõlm algab väärtusega `100`; tühi või `0` tagastab kõik sobivad read |
 
 ## Operatsioonid
 
@@ -34,6 +34,8 @@
 | `update` | dataTableId, dataTableRowId, dataTableData | Uuendab rida (ühendab andmed) |
 | `remove` | dataTableId, dataTableRowId | Kustutab rea |
 | `upsert` | dataTableId, dataTableFilter, dataTableData | Uuendab, kui vaste leitakse, vastasel juhul sisestab |
+
+`insert` ja `upsert` lisamisel täidavad tabeli veergude vaikeväärtused veergudele, mille andmed välja jätavad, nagu DataTable vahekaart teeb. Sõlm ei keeldu reast puuduva kohustusliku veeru, teist tüüpi väärtuse ega tundmatu veeru tõttu, nii et workflow, mis kirjutab näiteks mudeli väljundi numbriveerule, jätkab töötamist. Unikaalsed veerud on jõustatud ning `update` ja `upsert` kontrollivad ainult väärtusi, mida need muudavad.
 
 ## Näide – ridade otsimine
 
@@ -95,7 +97,7 @@ Filtris `find` või `count` tähendab lihtväärtus võrdust; objektväärtus ra
 | `$contains` | Tõstutundetu alamstringi vaste |
 | `$in` | Väärtus on antud massiivis |
 
-Näide mitme kombineerimisest: `{"status": "active", "is_active": true, "age": {"$gte": 18}, "plan": {"$in": ["pro", "team"]}, "name": {"$contains": "jo"}}`. Tundmatuid operaatoreid eiratakse. `upsert` filtrid kasutavad endiselt täpse vastega väärtusi, et leida uuendatav rida.
+Näide mitme kombineerimisest: `{"status": "active", "is_active": true, "age": {"$gte": 18}, "plan": {"$in": ["pro", "team"]}, "name": {"$contains": "jo"}}`. `null` väärtus vastab lahtritele, mis on null või puuduvad, ja `{"$ne": null}` vastab lahtritele, mis sisaldavad väärtust. Data Tablesi ruudustikus tühjendatud lahter sisaldab tühja stringi, millega `null` ei vasta: kasutage selle jaoks `""`. `upsert` filtris leiab `{"email": null}` rea, mille e-post on null või puudub, ja uuendab seda uue rea sisestamise asemel. Tundmatuid operaatoreid eiratakse. `upsert` filtrid kasutavad endiselt täpse vastega väärtusi, et leida uuendatav rida. Tõeväärtusega veerud kasutavad jutumärkideta JSON-väärtusi `true` ja `false`.
 
 Samuti saate filtreerida rea metaandmete järgi – `id`, `table_id`, `created_at`, `updated_at`, `created_by`, `updated_by` – mis on salvestatud päris veergudena, mitte teie andmete sees. Kuupäevade puhul edastage vahemiku võrdlemiseks täisväärtus (nt `{"created_at": {"$gt": "2026-06-04"}}`) või kasutage osalise tekstivaste jaoks `$contains` (nt `{"created_at": {"$contains": "2026-06-04"}}`). Kui mõni teie enda veerg on nimetatud samamoodi nagu metaandmete väli, on andmeveerul ülimus.
 

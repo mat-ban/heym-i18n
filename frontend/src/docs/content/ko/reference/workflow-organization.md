@@ -65,11 +65,15 @@ Workflow를 공유하면 캔버스, 실행 이력, 분석 문서에 대한 접�
 
 Workflow 수준 **Properties** 패널의 **On error, run workflow** (`error_workflow_id`)도 같은 이유로 소유자 전용입니다: [error workflow](./features.md#error-workflow)는 실패한 실행의 Credentials와 전역 변수로 실행되며, 이는 트리거된 실행과 익명 실행의 경우 소유자의 것입니다. 협업자는 해당 설정을 읽기 전용으로 보며, 비소유자가 추가, 교체 또는 초기화하면 `403`과 함께 거부됩니다.
 
+해당 패널의 다른 실행 설정도 모든 프로덕션 실행과 소유자의 분석에 영향을 주므로 소유자 전용입니다: **Time saved per run**(`minutes_saved_per_run`), **Workflow timeout**(`workflow_timeout_seconds`), **Concurrency limit**(`concurrency_limit`, `concurrency_max_queue`, `concurrency_max_wait_seconds`), **Encrypt run history**, **Auto-recover runs**(`auto_recover_runs`). 공동 작업자는 이를 읽기 전용으로 보며, API는 어떤 클라이언트가 보내든 소유자가 아닌 사람의 변경을 `403`으로 거부합니다. 저장된 값을 그대로 반복하는 요청은 그래도 저장됩니다.
+
 캔버스, 이름, 설명 편집은 영향을 받지 않습니다.
 
 ### 실행 Token
 
 협업자는 자신과 공유된 Workflow에 대해 실행 Token을 발급할 수 있습니다. 실행은 **Token을 발급한 사람**에게 귀속되므로, 소유자가 아닌 해당 사용자의 Credentials와 전역 변수를 사용합니다. 진정한 익명 호출 — 호출자가 없는 `auth_type: anonymous` — 만 소유자의 컨텍스트에서 실행됩니다.
+
+[Heym 노드](../nodes/heym-node.md#access-scope)도 같은 규칙을 따릅니다. 공동 작업자가 workflow를 실행하면 해당 공동 작업자가 접근할 수 있는 workflow와 실행 기록을 읽습니다. Cron 또는 기타 트리거 실행에는 호출자가 없으므로 소유자의 접근 범위로 읽으며, **Write** 권한이 있는 공동 작업자는 이러한 trigger를 추가할 수 있습니다. **Read** 권한은 본인이 접근할 수 있는 것에 접근해서는 안 되는 사람과 공유하세요.
 
 
 ### Who counts as the caller

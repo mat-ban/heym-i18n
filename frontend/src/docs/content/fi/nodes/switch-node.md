@@ -8,7 +8,7 @@
 |------------|------|
 | Syötteet | 1 |
 | Tulosteet | n (yksi per vaihtoehto + oletus) |
-| Tuloste | Lähettää syötteen vastaavalle haaralle |
+| Tuloste | `$nodeLabel.branch` (`case-0`, `case-1`, … tai `default`) ja `$nodeLabel.value`. Syöte ei välity eteenpäin: lue aiemman solmun kentät sen labelin perusteella |
 
 ## Parametrit
 
@@ -20,8 +20,8 @@
 
 ## Reunakäsittely
 
-- Jokaiselle vaihtoehdolle on lähdekahva (indeksi 0, 1, 2, …)
-- Oletuskahva arvoille, jotka eivät vastaa mitään vaihtoehtoa
+- Jokaiselle vaihtoehdolle on lähdekahva, joka on nimetty sen indeksin mukaan: `case-0`, `case-1`, `case-2`, …
+- `default` arvoille, jotka eivät vastaa mitään vaihtoehtoa
 
 ## Esimerkki
 
@@ -36,7 +36,7 @@
 }
 ```
 
-Yhdistä reunat asettamalla `sourceHandle` vastaamaan vaihtoehdon indeksiä (0, 1, 2) tai käytä oletuskahvaa vastaamattomille arvoille.
+Yhdistä reunat asettamalla `sourceHandle` arvoon `case-0`, `case-1`, `case-2`, … vaihtoehtojen mukaisessa järjestyksessä tai `default` vastaamattomille arvoille.
 
 ## Liittyvät aiheet
 

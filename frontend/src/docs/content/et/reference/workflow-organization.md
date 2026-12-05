@@ -65,11 +65,15 @@ Autentimine on põhjus, miks see plokk on ainult omanikule: `Anonymous` lubab au
 
 **On error, run workflow** (`error_workflow_id`) workflow-tasemel **Properties** paneelis on ainult omanikule samal põhjusel: [error workflow](./features.md#error-workflow) käivitub ebaõnnestunud käivituse mandaatide ja globaalsete muutujatega, mis on triggerdatud ja anonüümsete käivituste puhul omaniku omad. Koostöötegijad näevad seadet ainult lugemiseks ja selle lisamine, asendamine või tühjendamine mitteomanikuna lükatakse tagasi `403`-ga.
 
+Selle paneeli muud käivitusseaded on samuti ainult omaniku jaoks, sest need kujundavad iga produktsioonikäivitust ja omaniku analüütikat: **Time saved per run** (`minutes_saved_per_run`), **Workflow timeout** (`workflow_timeout_seconds`), **Concurrency limit** (`concurrency_limit`, `concurrency_max_queue`, `concurrency_max_wait_seconds`), **Encrypt run history** ja **Auto-recover runs** (`auto_recover_runs`). Kaastöötajad näevad neid ainult lugemiseks ja API keeldub mitteomaniku muudatusest staatusega `403`, olenemata sellest, milline klient selle saadab. Päring, mis kordab salvestatud väärtusi, siiski salvestatakse.
+
 Lõuendi, nime ja kirjelduse muutmine ei ole mõjutatud.
 
 ### Käivituse tokenid
 
 Koostöötegija saab vermida käivituse tokeni workflow'le, mis on temaga jagatud. Käivitus omistatakse **sellele, kes tokeni vermis**, seega see kasutab selle kasutaja mandaate ja globaalseid muutujaid, mitte omaniku omi. Ainult tõeliselt anonüümne kutse — `auth_type: anonymous` ilma kutsujata — käivitub omaniku kontekstis.
+
+[Heym sõlm](../nodes/heym-node.md#access-scope) järgib sama reeglit. Kui kaastöötaja käivitab workflow'd, loeb see workflow'sid ja käivituste ajalugu, millele see kaastöötaja ligi pääseb. Croni või muu käivitatud käivitusel pole kutsujat, seega loeb see omaniku ulatusega, ja **Write**-õigusega kaastöötaja saab sellise triggeri lisada. Jagage **Read** õigust inimestega, kes ei peaks pääsema sellele ligi, millele teie pääsete.
 
 ## Kustutamiseks ajastatud
 

@@ -28,10 +28,13 @@ Er kan ook een gesprek worden gestart vanuit het chatvak op het tabblad [Workflo
 - **Referenties** – Wanneer een workflow die Chat maakt of bewerkt een referentie nodig heeft, vraagt Chat welke gebruikt moet worden, biedt het aan een nieuwe in het gesprek aan te maken, of kan er zonder worden doorgegaan. Er kan ook gevraagd worden om een referentie aan te maken of een bestaande bij te werken; Chat opent het referentieformulier in het gesprek. Het model ziet de naam en het type van de referentie, nooit de waarden, voor referenties die u bezit en referenties die met u zijn gedeeld. LLM- en Agent-knooppunten die Chat toevoegt, worden uitgevoerd met de referentie en het model die voor de chat zijn geselecteerd, inclusief gedeelde referenties; wanneer Chat een workflow bewerkt, behouden de bestaande LLM- en Agent-knooppunten hun referentie en model. Zie [AI-assistent › Referenties](../reference/ai-assistant.md#credentials)
 - **Dashboards** – Vraag welke [dashboards](./dashboard-tab.md) u heeft, wat er op een dashboard staat of op welk dashboard een workflow staat. Vraag Chat om een nieuwe widget aan een dashboard toe te voegen (plaatst daar een lege widget, bouwt en test vervolgens de workflow), plaats een bestaande workflow op een dashboard als widget, hernoem of verwijder een widget, of ruim de lay-out van een dashboard op. Heym Work toont deze dashboards als pagina's. Zie [Dashboard › Vanuit Chat en MCP](./dashboard-tab.md#vanuit-chat-en-mcp)
 - **Gegevenstabellen** – Wanneer een workflow die Chat maakt of bewerkt records opslaat, vraagt Chat welke [gegevenstabel](./datatable-tab.md) moet worden gebruikt of biedt aan er een aan te maken met de benodigde kolommen. Chat kan ook rijen inspecteren, kolommen toevoegen of verwijderen en rechtstreeks rijen invoegen, bijwerken of verwijderen in tabellen waarvan u eigenaar bent of die u kunt bewerken. Geef een tabelnaam of DataTable-link op. Het verwijderen van kolommen en het wissen van alle rijen vraagt om bevestiging; kolommen toevoegen behoudt bestaande gegevens. Zie [AI-assistent › Gegevenstabellen](../reference/ai-assistant.md#data-tables)
+- **Agentgeheugen** – Vraag Chat om notities, feiten of een document aan het geheugen van een agent toe te voegen, bijvoorbeeld "voeg deze productfeiten toe aan het geheugen van de supportagent". Het model van de agent extraheert entiteiten en relaties in zijn [persistente geheugengraaf](../reference/agent-persistent-memory.md#vanuit-chat-en-mcp), maximaal 24.000 tekens per invoeging. Als je het vraagt zonder de tekst te geven, vraagt Chat erom in een vrije-tekstvraag. Als het persistente geheugen van de agent uit staat, zet de invoeging het aan als een normale opslag
+- **Kennisbanken** – Stel een vraag die je documenten beantwoorden, zoals "wat zegt ons retourbeleid over digitale goederen?", en Chat doorzoekt vóór het uitvoeren van een workflow de [vector stores](./vectorstores-tab.md#vanuit-chat-en-mcp) waarvan naam of beschrijving past, en antwoordt vanuit de overeenkomende passages met vermelding van de gebruikte documenten. Hij doorzoekt de stores die je bezit en die direct of via een team met je zijn gedeeld, op dezelfde manier als de zoekfunctie van het tabblad Vector Stores. Je kunt ook vragen welke kennisbanken je hebt of welke documenten in een kennisbank zitten. Een goede beschrijving bij elke store helpt Chat de juiste te kiezen. Zie [Vector Stores › Vanuit Chat en MCP](./vectorstores-tab.md#vanuit-chat-en-mcp)
 - **Streamende antwoorden** – De uitvoer van het model is zichtbaar terwijl deze streamt
 - **Antwoord stoppen** – Onderbreek het huidige streamende antwoord op elk moment; bij stoppen worden ook de berichten in de wachtrij voor dat gesprek gewist
 - **Markdown-weergave** – Antwoorden ondersteunen markdown-opmaak, inclusief inline afbeeldingen
 - **Afbeeldingsweergave** – Afbeeldingen in antwoorden (bijv. van LLM-afbeeldingsgeneratie) verschijnen inline; klik op een afbeelding om deze volledig scherm te bekijken. Druk op **Esc** of de terugknop (mobiel) om de volledige schermweergave te sluiten
+- **Berichttijden** – Onder elk bericht staat de tijd waarop je het hebt verzonden of het antwoord aankwam, in de tijdzone en taal van je browser, bijvoorbeeld `14:32`, `Gisteren 14:32` of `27 nov 14:32`. Een antwoord toont ook hoe lang het na je bericht duurde, bijvoorbeeld `14:33 · 48s`. Beweeg over een tijd om de volledige datum met seconden en tijdzone te zien. De Chat van Heym Work toont dezelfde tijden
 - **Berichten kopiëren** – Kopieer elk bericht naar het klembord
 - **Chat wissen** – Start een nieuw gesprek
 - **Spraakinvoer** – Gebruik de microfoonknop voor spraak-naar-tekst (door browser ondersteund). Wanneer de opname stopt, kan Heym het transcript licht opschonen voordat het verzonden wordt
@@ -44,13 +47,17 @@ Er kan ook een gesprek worden gestart vanuit het chatvak op het tabblad [Workflo
 
 ## Chat gebruiken vanuit een MCP-client
 
-De Chat-engine kan ook buiten de browser worden bereikt. Schakel de **Heym Agent** in op het [MCP / A2A-tabblad](./mcp-tab.md) en MCP-clients (Claude, Cursor en alle andere tools die MCP ondersteunen) krijgen een enkele `heym_chat`-tool die dezelfde engine met al zijn mogelijkheden uitvoert. Vink ook **A2A inschakelen** aan, zodat andere agents taken kunnen sturen via [A2A](../reference/a2a.md); die gesprekken tonen een netwerkpictogram in de lijst.
+De Chat-engine kan ook buiten de browser worden bereikt. Schakel de **Heym Agent** in op het [MCP / A2A-tabblad](./mcp-tab.md) en MCP-clients (Claude, Cursor en alle andere tools die MCP ondersteunen) krijgen een enkele `heym_chat`-tool die dezelfde engine met al zijn mogelijkheden uitvoert. Vink ook **A2A inschakelen** aan, zodat andere agents taken kunnen sturen via [A2A](../reference/a2a.md); die gesprekken tonen een netwerkpictogram in de lijst. Een workflow kan ook een bericht naar deze engine sturen, via de bewerking **Send Chat Message** van de [Heym-node](../nodes/heym-node.md); die gesprekken tonen een workflowpictogram.
 
 Die gesprekken komen terecht in de geschiedenis van dit tabblad, gemarkeerd met een stekkerpictogram in de gesprekkenlijst. Open er een om te lezen wat de client heeft gevraagd, de toolkaarten te bekijken die zijn geactiveerd en de thread zelf voort te zetten. Het beantwoorden van een verduidelijkingsvraag werkt hetzelfde, ongeacht of de beurt hier of vanuit een MCP-client is gestart.
 
 Via MCP worden in Chat geen inloggegevens weergegeven, gekozen of aangemaakt. Workflows die het bouwt, laten velden voor inloggegevens leeg, en het antwoord vermeldt de knooppunten die een inloggegeven nodig hebben, zodat u deze in de editor kunt instellen.
 
 Gegevenstabellen werken ook via MCP: Chat kan kolommen en rijen rechtstreeks bewerken, tabellen aanmaken en deze in workflows koppelen. Tabelvragen en verwijderingsbevestigingen komen als tekst binnen in het resultaat; antwoord met hetzelfde `conversation_id`.
+
+Kennisbanken werken ook via MCP: stel `heym_chat` een vraag die je documenten beantwoorden, en het doorzoekt de overeenkomende kennisbanken en antwoordt met het antwoord en de brondocumenten.
+
+Agentgeheugen werkt ook via MCP. Ontbreekt de tekst om in te voegen, dan vraagt een client die MCP-formulierexplicatie ondersteunt erom in een vrij tekstveld; andere clients krijgen de vraag in het resultaat. Zie [Tabblad MCP › Agentgeheugen](./mcp-tab.md#agentgeheugen).
 
 ## Contextlimiet
 
@@ -73,6 +80,20 @@ beschrijving in hetzelfde verzoek opnemen. Chat maakt de kaart altijd aan in de 
 Als uw werkruimte meerdere borden heeft en u er geen aanwijst, pauzeert Chat met een
 bordkiezer met één keuze. Selecteer een bord om het aanmaken van de kaart te voltooien. Er is geen slash-commando
 of speciaal berichtformaat vereist.
+
+## Vragen over Heym Work
+
+Als [Heym Work](../reference/heym-work.md) is verbonden, kan Chat namens jou daaruit antwoorden. Vraag in gewone taal, bijvoorbeeld "hoeveel flows heb ik, en hoe liepen ze de laatste keer?", "wat staat er in de Orders-hoek van mijn wereld?", "hoeveel skills heb ik, en welke zijn met mij gedeeld?", "wat vond mijn laatste Discover-zoekopdracht?" of "start een Discover-zoekopdracht naar een skill die facturen leest".
+
+| Je vraagt naar | Chat antwoordt met |
+|---------------|-------------------|
+| **World** | De hoeken van je branchewereld, met de datatabel of workflows erachter. Voor de rijen in de tabel van een hoek leest Chat die [datatabel](./datatable-tab.md) in Heym, zodat Heym je toegang opnieuw controleert. |
+| **Flows** | Hoeveel flows je hebt (alle tellen als actief, omdat de trigger van elk live is), de trigger, stappen en laatste uitvoering van elke flow. Voor een flow die nu loopt, vraagt Chat [wat er actief is](#vragen-wat-er-actief-is). |
+| **Skills** | Hoeveel skills je hebt, hoeveel van jou zijn en hoeveel met je zijn gedeeld, het aantal per map, en de details van één skill: de `SKILL.md`, de bestanden en wat Discover erover zei. |
+| **Discover** | Je recente zoekopdrachten en wat elke vond, en een nieuwe zoekopdracht op basis van een link of beschrijving. Een zoekopdracht loopt op de achtergrond in Heym Work; vraag er opnieuw naar om de resultaten te lezen, en importeer een resultaat op het Discover-scherm van Heym Work. |
+| **Documentation** | De eigen artikelen van Heym Work, met links naar Heym Work. |
+
+Heym Work past je Heym Work-rol toe, net als op zijn schermen: een Viewer kan naar de wereld en de documentatie vragen, en Flows, Skills en Discover vereisen een Editor of Owner. Iemand die geen Heym Work-lid is, of een installatie waarvan de licentie niet actief is, kan alleen de documentatie van Heym Work doorzoeken. Een gedeactiveerd Heym-account krijgt niets. Als Heym Work niet antwoordt, zegt Chat dat in plaats van te gissen.
 
 ## Vragen wat er actief is
 

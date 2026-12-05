@@ -27,18 +27,20 @@
 | `vectorStoreId` | UUID | [Vectorstores](../tabs/vectorstores-tab.md) タブの Vector Store |
 | `ragOperation` | `"insert"` \| `"upsert"` \| `"delete"` \| `"search"` | 操作タイプ（`operation` も可） |
 | `documentContent` | expression | 保存するドキュメントテキスト（insert、upsert） |
-| `documentMetadata` | JSON string | 保存するドキュメントのメタデータ（insert、upsert）。値は式をサポートします |
+| `documentMetadata` | JSON string | 保存されるドキュメントのメタデータ（insert、upsert）。値は式をサポートします。または、フィールド全体を `$start.meta` のような 1 つの式にすることもできます。有効な JSON でないテキスト、またはオブジェクトでない値は、メタデータなしでドキュメントを保存するのではなく、ノードを失敗させます |
 | `documentIdField` | string | 一意の id を保持する Payload フィールド（upsert、delete。デフォルト `doc_id`） |
 | `documentId` | expression | 一意の id の値（upsert、delete） |
 | `queryText` | expression | 検索クエリ（search のみ） |
 | `searchLimit` | number | 最大結果数（デフォルト：5） |
-| `metadataFilters` | JSON string | 検索用のメタデータフィルター（値は式をサポートします） |
+| `metadataFilters` | JSON string | 検索用のメタデータフィルター（値は式をサポートします。または、フィールド全体を `$start.filter` のような 1 つの式にすることもできます）。有効な JSON でないテキスト、またはオブジェクトでない値は、フィルターなしで検索するのではなく、ノードを失敗させます |
 | `hybridSearch` | boolean | ベクトル検索と BM25 キーワード検索を組み合わせる（search のみ；デフォルト：オフ） |
 | `enableReranker` | boolean | Cohere を使用して検索結果を rerank します |
 | `rerankerCredentialId` | UUID | reranking 用の Cohere 認証情報 |
 | `rerankerTopN` | number | reranking 後に保持する上位結果の数 |
 
 ## Operations
+
+自分と共有されているストアでは、**Search** には読み取り共有が必要です。**Insert**、**Upsert**、**Delete** には書き込み共有が必要です。読み取り共有の場合、ノードは「Write access required for this operation」で失敗します。[Vectorstores › Sharing](../tabs/vectorstores-tab.md#sharing) を参照してください。
 
 ### Insert
 
@@ -49,7 +51,7 @@ Vector Store にドキュメントを追加します。
 | `documentContent` | yes | embed して保存するテキスト |
 | `documentMetadata` | no | JSON オブジェクト。例：`{"source": "user", "category": "general"}` |
 
-**Output:** `$nodeLabel.status`、`$nodeLabel.inserted_ids`
+**Output:** `$nodeLabel.success`、`$nodeLabel.point_id` （保存されたポイント ID）
 
 ### Metadata expressions
 
@@ -62,6 +64,10 @@ Vector Store にドキュメントを追加します。
 式は JSON がパースされた後に解決され、テキストに代入されるわけではないため、引用符や改行を含む値がオブジェクトを壊すことはありません。値全体が 1 つの式である場合は、解決された型がそのまま保持されます — `{"count": "$start.count"}` は `"7"` ではなく数値を保存します — これは検索の `metadataFilters` が厳密な型でマッチするため重要です。`"page $start.count"` のような混在テキストは文字列に解決され、ネストされたオブジェクトや配列も同様に走査されます。
 
 同じことが `upsert` にも、検索の `metadataFilters` にも当てはまります。まずパースされ、その後同じルールで値が解決されます。したがって、`{"count": "$start.count"}` として記述されたフィルターは、insert が保存した数値にマッチし、文字列 `"7"` にはマッチしません。
+
+フィールド全体を `$start.meta` のような 1 つの式にして、実行からオブジェクトを取得することもできます。式は 1 回だけ解決されます。オブジェクト、または JSON オブジェクトを含むテキストはそのまま使用されます。値はすでに実行から取得されているため、値内の `$` はテキストとして保持され、数値は数値のままです。
+
+空、`{}`、`null` は独自のメタデータを保存しません（また、フィルターなしで検索します）。JSON オブジェクトでないその他のものはノードを失敗させます。有効な JSON でないテキスト、配列または値、そしてオブジェクトに解決されない式です。メタデータなしでドキュメントを保存すると、そのメタデータでフィルターされるすべての検索から除外されます。
 
 ### Which workflow stored a document
 

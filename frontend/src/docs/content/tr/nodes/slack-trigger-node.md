@@ -8,13 +8,24 @@
 |----------|-------|
 | Girişler | 0 |
 | Çıkışlar | 1 |
-| Çıkış | `$nodeLabel.event`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id` |
+| Çıkış | `$nodeLabel.event`, `$nodeLabel.headers` |
 
 ## Parametreler
 
 | Parametre | Tür | Açıklama |
 |-----------|------|-------------|
-| `credentialId` | UUID | Signing secret içeren `slack_trigger` credential'ı |
+| `credentialId` | UUID | `slack_trigger` kimlik bilgisi veya signing secret içeren bir `slack_bot` kimlik bilgisi |
+| `slackEventScope` | string | Bir çalıştırmayı ne başlatır: `all` (varsayılan, her olay), `messages` (bir kişinin kanaldaki veya DM'deki mesajı), `directMessages` (bota gönderilen DM'ler), `mentions` (bottan bahsedilir), `channel` (tek bir kanaldaki mesajlar) |
+| `slackEventChannel` | string | `channel` kapsamı için kanal ID'si, ör. `C0123ABCD` |
+| `slackEventFilesOnly` | boolean | **Yalnızca dosyalı mesajlar**: bir çalıştırma yalnızca mesaj dosya içerdiğinde başlar. Trigger'dan sonra dosyaları Heym Drive'a kaydetmek için **Download files** içeren bir [Slack](./slack-node.md) düğümü ekleyin. |
+
+## Tek Slack uygulaması, çok sayıda workflow
+
+Bir Slack uygulamasının Event Subscriptions altında tek bir Request URL'si vardır. Düğüm panelinde ve Slack Bot kimlik bilgisi iletişim kutusunda gösterilen kimlik bilgisi olay URL'sini, `<Heym URL>/api/slack/events/<credential id>`, kullanın. Kimlik bilgisini kullanan her Slack Trigger uygulamanın olaylarını duyar ve her biri yalnızca kendi kapsamı için başlar: bir workflow DM'lere yanıt verirken bir diğeri `#support` kanalını izleyebilir. Uygulamayı yalnızca o workflow'un duyması gerektiğinde düğümün kendi webhook URL'si çalışmaya devam eder.
+
+## Doğrudan mesajlar
+
+DM'lerde başlamak için uygulamanın `im:history` kapsamına, `message.im` bot olayına ve "Allow users to send Slash commands and messages from the messages tab" seçeneğiyle açılmış **Messages Tab**'a ihtiyacı vardır. Bir Slack Bot kimlik bilgisinden gelen manifest üçünü de ayarlar. Bir DM, `$nodeLabel.event.channel_type` değeri `im` olarak gelir ve `$nodeLabel.event.channel` adresine verilen yanıt aynı DM'de yanıtlar.
 
 ## Kurulum Kılavuzu
 
@@ -56,9 +67,8 @@ Düğüm tetiklendikten sonra, aşağı akış düğümleri şunlara erişebilir
 | `$nodeLabel.event.user` | Event'i tetikleyen Slack kullanıcı ID'si |
 | `$nodeLabel.event.channel` | Kanal ID'si |
 | `$nodeLabel.event.ts` | Event zaman damgası |
+| `$nodeLabel.event.files` | Mesajla paylaşılan dosyalar, varsa |
 | `$nodeLabel.headers` | Slack'ten gelen temizlenmiş HTTP header'ları |
-| `$nodeLabel.triggered_by` | Trigger kaynak etiketi (`"Slack"`) |
-| `$nodeLabel.trigger_node_id` | Slack event'ini alan canvas düğüm ID'si |
 
 ## Örnek Workflow
 
@@ -84,5 +94,3 @@ slackTrigger → llm → slack
 - Heym hemen `200 OK` ile yanıt verir ve workflow'u arka planda çalıştırır — bu, Slack'in 3 saniyelik yanıt gereksinimini karşılar
 - Webhook URL'si düğüm ID'sinden türetilir ve workflow yeniden adlandırılsa bile asla değişmez
 - Workflow başına yalnızca bir `slackTrigger` düğümü gereklidir; farklı event türlerini yönlendirmek için aşağı akışta **Switch** veya **Condition** düğümlerini kullanın
-
-When messages contain file attachments, attachment metadata is provided in the trigger payload for downstream nodes to download or analyze.

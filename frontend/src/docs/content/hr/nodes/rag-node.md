@@ -27,18 +27,20 @@ Bilo koja pozadina također se može doseći putem *RAG: Custom Embeddings* vjer
 | `vectorStoreId` | UUID | Vektorska spremišta iz [Vektorskih spremišta](../tabs/vectorstores-tab.md) kartice |
 | `ragOperation` | `"insert"` \| `"upsert"` \| `"delete"` \| `"search"` | Tip operacije (također `operation`) |
 | `documentContent` | izraz | Tekst dokumenta za pohranu (umetanje, ažuriranje) |
-| `documentMetadata` | JSON string | Metapodaci za pohranjene dokumente (umetanje, ažuriranje); vrijednosti podržavaju izraze |
+| `documentMetadata` | JSON string | Metapodaci za pohranjene dokumente (insert, upsert); vrijednosti podržavaju izraze ili cijelo polje može biti jedan izraz, poput `$start.meta`. Tekst koji nije valjani JSON ili vrijednost koja nije objekt uzrokuje neuspjeh čvora umjesto da se dokument pohrani bez metapodataka |
 | `documentIdField` | string | Polje u Payload-u koje sadrži jedinstveni id (ažuriranje, brisanje; zadano `doc_id`) |
 | `documentId` | izraz | Vrijednost jedinstvenog id-a (ažuriranje, brisanje) |
 | `queryText` | izraz | Upit za pretraživanje (samo pretraživanje) |
 | `searchLimit` | broj | Maksimalni rezultati (zadano: 5) |
-| `metadataFilters` | JSON string | Filtri metapodataka za pretraživanje (vrijednosti podržavaju izraze) |
+| `metadataFilters` | JSON string | Filtri metapodataka za pretraživanje (vrijednosti podržavaju izraze ili cijelo polje može biti jedan izraz, poput `$start.filter`). Tekst koji nije valjani JSON ili vrijednost koja nije objekt uzrokuje neuspjeh čvora umjesto pretraživanja bez filtra |
 | `hybridSearch` | boolean | Kombiniranje vektorskog pretraživanja s BM25 pretraživanjem ključnih riječi (samo search; zadano: isključeno) |
 | `enableReranker` | boolean | Koristite Cohere za ponovo rangiranje rezultata pretraživanja |
 | `rerankerCredentialId` | UUID | Cohere vjerodajnica za ponovo rangiranje |
 | `rerankerTopN` | broj | Broj najboljih rezultata koje treba zadržati nakon ponovnog rangiranja |
 
 ## Operacije
+
+Na spremištu koje je podijeljeno s vama **Search** zahtijeva dijeljenje za čitanje. **Insert**, **Upsert** i **Delete** zahtijevaju dijeljenje za pisanje; na dijeljenju za čitanje čvor ne uspijeva s „Write access required for this operation”. Pogledajte [Vectorstores › Sharing](../tabs/vectorstores-tab.md#sharing).
 
 ### Umetanje
 
@@ -49,7 +51,7 @@ Dodajte dokumente u vektorsku spremištu.
 | `documentContent` | da | Tekst za umetanje i pohranu |
 | `documentMetadata` | ne | JSON objekt, npr. `{"source": "user", "category": "general"}` |
 
-**Izlaz:** `$nodeLabel.status`, `$nodeLabel.inserted_ids`
+**Izlaz:** `$nodeLabel.success`, `$nodeLabel.point_id` (id pohranjene točke)
 
 ### Izrazi metapodataka
 
@@ -62,6 +64,10 @@ Vrijednosti metapodataka prihvaćaju izraze, tako da se dokument može pohraniti
 Izrazi se rješavaju nakon što je JSON analiziran, a ne zamjenom teksta u njemu, tako da vrijednost koja sadrži navodnik ili novi redak ne može razbiti objekt. Vrijednost koja je cijeli izraz zadržava svoj riješeni tip — `{"count": "$start.count"}` pohranjuje broj, a ne `"7"` — što je važno jer se pretraživački `metadataFilters` podudaraju s točnim tipom. Mješoviti tekst kao što je `"page $start.count"` rješava se u string, a također se prolazi kroz ugniježdene objekte i nizove.
 
 Isto vrijedi za `upsert`, i za pretraživanje `metadataFilters`: prvo se analizira i njegove vrijednosti se rješavaju nakon, prema istim pravilima. Tako da se filtar napisan kao `{"count": "$start.count"}` podudara s brojem koji je umetanje pohranilo, a ne sa stringom `"7"`.
+
+Cijelo polje može biti i jedan izraz, poput `$start.meta`, kojim se objekt preuzima iz izvršavanja. Razrješava se jednom: objekt ili tekst koji sadrži JSON objekt koristi se takav kakav jest. Njegove vrijednosti već dolaze iz izvršavanja, pa se `$` unutar njih zadržava kao tekst, a brojevi ostaju brojevi.
+
+Prazno, `{}` i `null` ne pohranjuju vlastite metapodatke (i pretražuju bez filtra). Sve ostalo što nije JSON objekt uzrokuje neuspjeh čvora: tekst koji nije valjani JSON, polje ili vrijednost i izraz koji se ne razrješava u objekt. Pohranjivanje dokumenta bez njegovih metapodataka ostavilo bi ga izvan svakog pretraživanja filtriranog po tim metapodacima.
 
 ### Koji workflow je pohranio dokument
 

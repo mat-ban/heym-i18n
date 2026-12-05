@@ -22,17 +22,17 @@ Heym Work 作为独立容器与 Heym 并行运行，需要获得 Heym 团队提�
 
 | 部分 | 选项 |
 |---|---|
-| **触发条件** | 按需、按计划、在收到 Slack 消息时、当 Google Sheets 标签页更改时（添加、更改或删除行），或当电子邮件到达收件箱时。电子表格和电子邮件触发器每 1、5、15 或 60 分钟检查一次。 |
+| **触发条件** | 按需、按计划、在收到 Slack 消息时、当 Google Sheets 标签页更改时（添加、更改或删除行），或当电子邮件到达 Gmail 账户、Outlook 或 Microsoft 365 邮箱或 IMAP 收件箱时。Gmail 触发器可监视收件箱、单个标签页（例如 Primary、Important、Starred、Sent、all mail 或某个标签），仅对选定地址作出反应，并可在运行开始时将邮件标记为已读、存档或移至垃圾桶。Outlook 触发器可监视收件箱、Focused 或 Other、high importance、Sent Items、all mail 或某个文件夹，仅对已标记的电子邮件或选定地址作出反应，并可在运行开始时将邮件标记为已读、移至 Archive 或移至 Deleted Items。**Email inbox** 连接会一并列出 Gmail 账户、Outlook 邮箱和 IMAP 收件箱，所选的连接决定 flow 使用哪个触发器。在 Gmail 之前保存的 flow 保留其 IMAP 收件箱。电子表格和电子邮件触发器每 1、5、15 或 60 分钟检查一次。 |
 | **AI 草稿**（可选） | 模型和说明会将启动 flow 的内容转换为后续步骤所需的文本。未从表格或电子邮件启动的 flow 可以首先从频道或会话中读取最近的 Slack 消息。 |
-| **接下来发生什么** | 无论由什么启动 flow，都按顺序在三种工具中的任一种中执行操作。**Slack：** 频道消息、私信、表单、带按钮的消息、批准、会话回复、消息更新和最终结果。**Google Sheets：** 添加行，或更新已更改的行。**电子邮件：** 发送电子邮件。 |
+| **接下来发生什么** | 无论由什么启动 flow，都按顺序在三种工具中的任一种中执行操作。**Slack：** 频道消息、私信、表单、带按钮的消息、批准、会话回复、消息更新和最终结果。**Google Sheets：** 添加行，或更新已更改的行。**电子邮件：** 从 Gmail 账户、Outlook 或 Microsoft 365 邮箱或 SMTP 服务器发送电子邮件。**Email sending** 连接会一并列出这三种连接，所选的连接决定由哪个节点发送。 |
 
 - **回复将继续运行。** 批准、按钮或表单会暂停运行，直到有人在 Slack 中回复。批准操作也会在“活动”中等待，在任一位置做出的决定都会从 Slack 消息中删除按钮。后续的 Slack 步骤将保留在第一条消息的会话中。
-- **单个“连接”卡片。** 每个 flow 都会显示其读取和发送所用的 Slack 工作区、Google Sheets 账户和收件箱。它们是 Heym 凭据：**Slack Bot**（bot 令牌，`xoxb-…`）、**Google Sheets**、**IMAP** 和 **SMTP**；缺失的凭据可以直接从 flow 本身添加。
+- **单个“连接”卡片。** 每个 flow 都会显示其读取和发送所用的 Slack 工作区、Google Sheets 账户和收件箱。它们是 Heym 凭据：**Slack Bot**（bot 令牌，`xoxb-…`）、**Google Sheets**、**Gmail**、**Outlook**、**IMAP** 和 **SMTP**；缺失的凭据可以直接从 flow 本身添加。
 - **每个 flow 拥有一个 Slack 应用。** 在 Slack 应用中，将交互请求 URL 设置为 `https://<您的 Heym>/api/slack/interactions/<凭据 id>`，并将事件订阅请求 URL 设置为 `https://<您的 Heym>/api/slack/events/<凭据 id>`。Heym Work 会为所选连接显示两者。该凭据上的所有 flow 共享它们。
 - **Slack 触发器选择其监听的内容：** 频道和私信中的消息、发给 bot 的私信、@提及 bot 或单个频道中的消息。Bot 自己的发布绝不会触发 flow。
 - **要求。** Flows 需要 Heym 0.0.131 或更高版本。
 
-Flow 构建的步骤与您在画布上可以使用的节点相同：[Slack](../nodes/slack-node.md)、[Slack Trigger](../nodes/slack-trigger-node.md)、[Google Sheets](../nodes/google-sheets-node.md)、[Google Sheets Trigger](../nodes/google-sheets-trigger-node.md)、[IMAP Trigger](../nodes/imap-trigger-node.md)、[Send Email](../nodes/send-email-node.md) 和 [Cron](../nodes/cron-node.md)。
+Flow 构建的步骤与您在画布上可以使用的节点相同：[Slack](../nodes/slack-node.md)、[Slack Trigger](../nodes/slack-trigger-node.md)、[Google Sheets](../nodes/google-sheets-node.md)、[Google Sheets Trigger](../nodes/google-sheets-trigger-node.md)、[Gmail Trigger](../nodes/gmail-trigger-node.md)、[Outlook Trigger](../nodes/outlook-trigger-node.md)、[IMAP Trigger](../nodes/imap-trigger-node.md)、[Gmail Send](../nodes/gmail-send-node.md)、[Outlook Send](../nodes/outlook-send-node.md)、[Send Email](../nodes/send-email-node.md) 和 [Cron](../nodes/cron-node.md)。
 
 ## 连接 Heym Work
 
@@ -62,6 +62,16 @@ Flow 构建的步骤与您在画布上可以使用的节点相同：[Slack](../n
 ### 停用连接
 
 关闭 **启用 Heym Work** 开关即可断开连接。此时 Heym Work 将重新要求提供 Heym 密钥。无论哪种情况，Heym 都会继续正常执行所有 workflow、定时任务及 webhook。
+
+## Chat 和 MCP
+
+Heym 的 [Chat 选项卡](../tabs/chat-tab.md#asking-about-heym-work)、[通过 MCP 的 `heym_chat`](../tabs/mcp-tab.md#heym-agent) 和 [A2A 代理](./a2a.md)可以回答关于 Heym Work 的问题：世界、flow、skills、Discover 和 Heym Work 的文档。Heym Work 自带的 Chat 在 Heym 中运行其回合，并获得相同的答案。
+
+- **Heym 向 Heym Work 提问。** 在每个 chat 回合中，Heym 都会向 Heym Work 询问登录人员可以使用哪些工具，然后转发每次调用。Heym Work 决定每个角色可以看什么，与它的界面一致。
+- **Heym 必须能访问 Heym Work 的地址。** Heym 调用“设置 → Heym Work”中的 **Heym Work 地址**。当 Heym 无法访问时，chat 会提示 Heym Work 未响应，并在没有它的情况下继续。
+- **每次调用都携带短期令牌。** Heym 为人员签名一个绑定到集成密钥的令牌，有效期为五分钟（启动 Discover 搜索为 35 分钟），并在 header 中发送。Heym 不存储该令牌，没有集成密钥时它也无法工作。Heym 不会用它跟随重定向。
+- **Heym Work 的 skills 可以读取 Drive。** Heym Work 随 Chat 消息发送、或通过 **Use in Workflow** 放到代理上的 skill 会启用 **Drive files**，因此其 Python 可以读取该人员的 Drive 文件，例如在 Heym Work 的 Chat 中附加的文件。它只能读取该人员可以打开的内容。
+- **每次调用都会被审计。** Heym 会为每次调用向其[审计日志](./audit.md)写入一行 `work.assistant_call`，Heym Work 则在自己的日志中记录该调用。
 
 ## 安全架构
 

@@ -20,7 +20,7 @@ HTTP/1.1 405 Method Not Allowed
 Allow: GET
 ```
 
-Bir istisna: `?test_run=true` taşıyan istekler bu kontrolü atlar. Editördeki **Run** butonu ve debug panelinin gönderdiği budur, dolayısıyla `GET` olarak ayarlanmış bir workflow ürün içinden test edilebilir kalır.
+Bir istisna: editörün kendi test çalıştırmaları bu kontrolü atlar. **Run** düğmesi ve hata ayıklama paneli, workflow'u açabilen oturum açmış bir oturumdan `?test_run=true` gönderir; böylece `GET` olarak ayarlanmış bir workflow ürün içinden test edilebilir kalır. Diğer tüm çağıranlar için `test_run=true`, normal bir çağrı gibi denetlenir.
 
 ### Bodyless methods
 
@@ -46,8 +46,10 @@ Request body, [Input](../nodes/input-node.md) node'larına `body` olarak iletili
 
 - **Raw JSON** – örn. `{"userId": "123", "action": "create"}`
 - **Wrapped format** – `{"inputs": {...}, "test_run": false}`
+- **Form-encoded** – `application/x-www-form-urlencoded`, Twilio, Slack slash komutları ve Mailgun'un gönderdiği biçimde. Alanlar bir nesne olarak gelir (`$input.body.From`, `$input.body.Body`); birden fazla gönderilen alan liste olur.
 
-Wrapped format kullanıldığında `inputs` çıkarılır ve `body` olarak iletilir. `test_run` rate limiting ve response caching'i atlar. Raw JSON gönderirken `?test_run=true`'yu query parametresi olarak da gönderebilirsiniz.
+
+Sarmalanmış formatı kullanırken `inputs` çıkarılır ve `body` olarak iletilir. `test_run`, editörün kendi test çalıştırmasını işaretler; bu, hız sınırlamasını ve yanıt önbelleğini atlar ve sabitlenmiş düğüm çıktılarını kullanır. Yalnızca workflow'u açabilen oturum açmış bir oturumdan sayılır; diğer tüm çağıranlar için istek normal bir üretim çağrısı olarak çalışır. Ham JSON gönderirken `?test_run=true` parametresini sorgu parametresi olarak da gönderebilirsiniz.
 
 ## Request Body Modes
 
@@ -90,7 +92,7 @@ Workflow başına `cache_ttl_seconds` yapılandırın. Ayarlandığında ve 0'da
 | `cache_ttl_seconds` = 0 veya null | Caching devre dışı |
 | `cache_ttl_seconds` > 0 | Yanıtlar bu kadar saniye boyunca cache'lenir |
 
-`test_run` istekleri cache'i atlar (okuma yok, yazma yok).
+Editörün kendi test çalıştırmaları önbelleği atlar (okuma yok, yazma yok). Başka herhangi bir çağırandan gelen `test_run=true` onu normal bir çağrı gibi okur ve yazar.
 
 cURL dialog'unda response caching etkinleştirildiğinde, **Clear cache** mevcut workflow'un cache'lenmiş yanıtlarını hemen temizler.
 
@@ -107,13 +109,13 @@ Workflow başına yapılandırın: `rate_limit_requests` ve `rate_limit_window_s
 | `rate_limit_requests` | Window içinde izin verilen maksimum istek sayısı |
 | `rate_limit_window_seconds` | Saniye cinsinden window süresi |
 
-`test_run` istekleri rate limiting'i atlar.
+Editörün kendi test çalıştırmaları hız sınırlamasını atlar. Workflow'u açabilen oturum açmış bir oturum olmadan gönderilen `test_run=true`, diğer tüm çağrılar gibi hız sınırlamasına tabidir.
 
 <a id="concurrency-limit-and-queued-runs"></a>
 
 ## Eşzamanlılık Sınırı ve Kuyruğa Alınan Çalıştırmalar
 
-Bir workflow, aynı anda kaç üretim çalıştırmasının yürütüleceğini sınırlayabilir. Workflow düzeyindeki **Properties** panelinde **Eşzamanlılık sınırı** seçeneğini açın ve **Maks. eşzamanlı çalıştırma** değerini ayarlayın. Sahipler ve düzenleme erişimine sahip ortak çalışanlar bunu değiştirebilir. Sınır varsayılan olarak kapalıdır.
+Bir workflow, aynı anda kaç üretim çalıştırmasının yürütüleceğini sınırlayabilir. Workflow düzeyindeki **Properties** panelinde **Eşzamanlılık sınırı** seçeneğini açın ve **Maks. eşzamanlı çalıştırma** değerini ayarlayın. Bunu yalnızca workflow sahibi değiştirebilir; ortak çalışanlar bunu salt okunur olarak görür. Sınır varsayılan olarak kapalıdır.
 
 Sınıra ulaşıldığında yeni çalıştırmalar ilk giren ilk çıkar (FIFO) kuyruğunda bekler. Bu, tüm üretim giriş noktalarını kapsar: bu endpoint, [akış endpoint'i](./sse-streaming.md), [Portal](./portal.md), [Quick Drawer](./quick-drawer.md), [MCP](../tabs/mcp-tab.md) ve her [trigger](./triggers.md). Editörün kendi test çalıştırmaları her zaman hemen başlar ve bir slot kaplamaz. Workflow'u açabilen oturum açmış bir oturum olmadan `test_run=true` göndermek kuyruğu atlamaz.
 
@@ -143,11 +145,13 @@ Hemen başlayan bir çağrı, Yanıt Formatı altında açıklandığı gibi dav
 | `queue.size` | Şu anda bekleyen çalıştırmalar |
 | `queue.running` | Şu anda bir slot tutan çalıştırmalar |
 | `queue.limit` | Workflow'un eşzamanlılık sınırı |
-| `status_token` | Yalnızca anonim workflow'lar. Bu yanıtta yalnızca bir kez döndürülür |
+| `status_token` | Anonim workflow'lar ve [şifrelenmiş çalıştırma geçmişi](./run-history-encryption.md) olan workflow'lar. Bu yanıtta bir kez döndürülür |
 
 ### Status URL
 
 `GET /api/workflows/{workflow_id}/executions/{execution_id}/status`, çalıştırmanın durumunu döndürür. Bunu, çalıştırmayı başlatan aynı kimlik bilgileriyle çağırın: bir oturum veya JWT, bir [yürütme token'ı](./execution-tokens.md) veya workflow'un özel başlığı. Anonim bir workflow'un kontrol edilecek kimlik bilgisi yoktur, bu nedenle 202'den gelen `status_token` değerini `X-Heym-Run-Token` başlığında gönderin. Token asla sorgu dizesinden okunmaz. Yanlış veya eksik bir token, bilinmeyen bir çalıştırma gibi `404` alır.
+
+Kullanılan credential ne olursa olsun, [şifrelenmiş çalıştırma geçmişi](./run-history-encryption.md) olan bir workflow için çıktılar yalnızca istek `X-Heym-Run-Token` içinde çalıştırmanın `status_token` değerini de taşıdığında döndürülür. Aksi halde gövde durumu, `encrypted: true` ve `outputs: null` içerir.
 
 ```json
 {

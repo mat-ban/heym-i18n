@@ -21,7 +21,7 @@
 | `fallbackCredentialId` | UUID (valfritt) | Reservautentiseringsuppgift när den primära misslyckas |
 | `fallbackModel` | string (valfritt) | Reservmodell när den primära misslyckas |
 
-Autentiseringsuppgifter läggs till i fliken [Autentiseringsuppgifter](../tabs/credentials-tab.md). Modellistan läses in från den valda autentiseringsuppgiften. Om den primära autentiseringsuppgiften eller modellen returnerar ett fel försöker noden automatiskt igen med reservautentiseringsuppgiften och reservmodellen innan den misslyckas.
+Autentiseringsuppgifter läggs till i fliken [Autentiseringsuppgifter](../tabs/credentials-tab.md). Modellistan läses in från den valda autentiseringsuppgiften. Om den primära autentiseringsuppgiften eller modellen returnerar ett fel försöker noden automatiskt igen med reservautentiseringsuppgiften och reservmodellen innan den misslyckas. När felet inträffar efter att agenten redan har anropat verktyg fortsätter reservmodellen från den punkten med samma konversation, så dessa verktyg körs inte igen. En reservlösning som använder ett annat API-format (till exempel Chat Completions och Responses API) börjar om från prompten.
 
 ### Prompts
 
@@ -115,9 +115,6 @@ Välj workflows i avsnittet Sub-Workflows i agentkonfigurationen. Agenten anropa
 ## Canvas-nodverktyg
 
 En workflow-nod som stöds kan kopplas till en agents **tools**-handtag så att agenten kan anropa noden vid körning. Detta omvandlar befintliga canvas-åtgärder och -transformer till anropbara verktyg utan att skriva Python.
-
-
-> **Sandbox.** Python tools run as untrusted code in a hardened, isolated sandbox by default (a Docker container, or a restricted pod on Kubernetes) (no network, no Docker socket, read-only filesystem, non-root). Imports are limited to an allowlist of safe standard-library modules. See [Security → Python Tool Sandbox](../reference/security.md#python-tool-sandbox) for configuration (`HEYM_PYTHON_TOOL_SANDBOX`).
 
 
 Använd canvas-nodverktyg när agenten ska avgöra när en konfigurerad nod körs, samtidigt som autentiseringsuppgifter, statiska fält och workflow-specifika inställningar behålls i nodens UI.
@@ -257,6 +254,7 @@ Exempel — Slack MCP:
 |-------|-------------|
 | `url` | URL till SSE-endpoint. Stöder uttryck (t.ex. `$userInput.serverUrl`). |
 | `headers` | JSON-objekt för autentisering/anpassade headers. Värden stöder uttryck. |
+| OAuth Login | För en konkret `http`- eller `https`-URL loggar **OAuth Login** bredvid **Fetch tools** in dig. Heym lagrar token som en credential med namnet `{agent name} - {MCP name}`. Workflow behåller endast credential-id:t. |
 
 **Streamable HTTP** (fjärrserver):
 
@@ -264,6 +262,7 @@ Exempel — Slack MCP:
 |-------|-------------|
 | `url` | URL till MCP-endpoint (t.ex. `https://example.com/mcp`). Stöder uttryck. |
 | `headers` | JSON-objekt för autentisering/anpassade headers. Värden stöder uttryck. |
+| OAuth Login | Samma **OAuth Login**-knapp som för SSE. Den sparade credentialen kan delas med en annan användare eller ett team. |
 
 ## Skills
 
@@ -280,6 +279,8 @@ Skills är SKILL.md-instruktioner plus valfria Python-filer och medföljande res
 Skills kan läggas till genom att släppa en `.zip`- eller `.md`-fil i Skills-området.
 Efter att ett skill-kort har expanderats kan valfri fil släppas på skillen för att bifoga eller ersätta en medföljande fil, inklusive binära resurser som PDF-filer och bilder.
 Använd nedladdningsknappen på ett skill-kort för att exportera skillen som ett `.zip`-arkiv för säkerhetskopiering eller återanvändning i ett annat workflow.
+
+En Skill med Python-filer ger agenten ett verktyg, `skill_<name>`. Agenten anropar det med `script` (valfri `.py`-fil i Skillen, via dess sökväg), `args` (kommandoradsargument, som separata strängar) och `input` (skriptets standardindata). Utan `script` kör verktyget `main.py` eller `run.py`, annars den första Python-filen. Sandboxen har ingen shell, Node.js, npm eller LibreOffice, så en Skill skriven för en shell (`python scripts/fill.py form.pdf out/`) körs via verktyget: agenten skickar det skriptet och de argumenten. Filer som skriptet skriver till mappen som anges av miljövariabeln `_OUTPUT_DIR`, eller till `{output_dir}` som används i `args`, sparas till Drive, som i [File Generation](../reference/file-generation.md). Anrop av en Skill inom en agentkörning delar en arbetsyta: en fil som ett tidigare anrop skrev stannar i `{output_dir}` för senare anrop, så en Skill kan skapa ett dokument och sedan kontrollera eller konvertera det, och endast nya eller ändrade filer sparas igen. Arbetsytan tas bort när agentnoden avslutas. Ett skript som avslutas med en icke-noll kod rapporteras till agenten som ett fel, tillsammans med slutet av dess stderr.
 
 Aktivera **Drive files** på en skill endast när dess Python-kod behöver läsa filer från Heym Drive. Aktiverade skills får en genererad `heym_drive.py`-hjälpare vid körning och kan anropa `list_drive_files`, `get_drive_file`, `get_drive_file_path`, `read_drive_file`, `read_drive_text` eller `read_drive_base64` med ett Drive-fil-id eller ett exakt filnamn. Filnamnssökning använder den nyaste tillgängliga träffen. Inaktiverade skills får inte hjälparen.
 
@@ -401,6 +402,8 @@ Komprimering är automatiskt och alltid aktivt för Agent-noder. Det gäller **i
 - [Snabbstart](../getting-started/quick-start.md) – Grundläggande workflow med LLM och uttryck
 - [Fliken Autentiseringsuppgifter](../tabs/credentials-tab.md) – Lägg till API-nycklar för agenten
 - [Fliken MCP](../tabs/mcp-tab.md) – Konfigurera MCP för workflow-verktyg
-## File analysis
+## Filanalys
 
-File analysis turns on by itself. When the agent's input or its resolved message carries a file of the run (a PDF, spreadsheet, CSV, DOCX, JSON or text file uploaded through the workflow's File Upload trigger or written by one of its nodes), the agent opens it in an isolated Python sandbox with no network. It gets `list_files`, `inspect_file` and `run_python` tools to explore large files without loading entire documents into context. See [File Analysis](../reference/file-analysis.md).
+Filanalysen aktiveras av sig själv. När agentens indata eller dess upplösta meddelande innehåller en fil från körningen (en PDF, kalkylblad, CSV, DOCX, JSON eller textfil som laddats upp via workflowets File upload trigger eller skrivits av en av dess noder), öppnar agenten den i en isolerad Python-sandbox utan nätverk. Den får `list_files`, `inspect_file` och `run_python` för dessa filer i den körningen: den inspekterar filen först och läser sedan bara det uppgiften behöver, i stället för att ta emot hela filen. Filer som den skriver till `heym_files.out_dir()` sparas i Drive och listas i agentens `_generated_files`.
+
+Skicka filen i meddelandet, till exempel `Summarize the risks in $Upload.file.id`. Agenten öppnar bara de filer som dess indata bar med sig; andra Drive-filer förblir stängda för den, vilket id ett meddelande än innehåller. Se [Filanalys](../reference/file-analysis.md) för verktygen, gränserna och säkerhetsmodellen.

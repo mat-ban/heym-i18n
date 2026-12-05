@@ -8,7 +8,7 @@ Node **Switch** mengarahkan eksekusi ke jalur yang berbeda berdasarkan pencocoka
 |----------|-------|
 | Input | 1 |
 | Output | n (satu per case + default) |
-| Output | Meneruskan input ke cabang yang cocok |
+| Output | `$nodeLabel.branch` (`case-0`, `case-1`, … atau `default`) dan `$nodeLabel.value`. Input tidak diteruskan: baca field node sebelumnya berdasarkan labelnya |
 
 ## Parameter
 
@@ -20,8 +20,8 @@ Node **Switch** mengarahkan eksekusi ke jalur yang berbeda berdasarkan pencocoka
 
 ## Edge Handle
 
-- Setiap case mendapatkan source handle (indeks 0, 1, 2, …)
-- Handle default untuk nilai yang tidak cocok
+- Setiap case mendapatkan source handle yang dinamai sesuai indeksnya: `case-0`, `case-1`, `case-2`, …
+- `default` untuk nilai yang tidak cocok
 
 ## Contoh
 
@@ -36,7 +36,7 @@ Node **Switch** mengarahkan eksekusi ke jalur yang berbeda berdasarkan pencocoka
 }
 ```
 
-Hubungkan edge dengan `sourceHandle` yang diatur ke indeks case (0, 1, 2) atau handle default untuk nilai yang tidak cocok.
+Hubungkan edge dengan `sourceHandle` yang diatur ke `case-0`, `case-1`, `case-2`, … untuk case secara berurutan, atau `default` untuk nilai yang tidak cocok.
 
 ## Terkait
 

@@ -13,6 +13,13 @@ Kiekvienas vykdymas saugo:
 | **Mazgų rezultatai** | Išvestys, būsenos ir vykdymo laikas kiekvienam mazgui |
 | **Būsena** | `success`, `error`, `pending`, `skipped` arba `failed` (žr. [Crash Recovery](#crash-recovery)) |
 | **trigger_source** | Kaip buvo inicijuotas vykdymas (žr. [Triggers](./triggers.md)) |
+| **Paleido** | Prisijungęs vartotojas, kuris paleido vykdymą, rodomas kaip avataras ir vardas vykdymų sąraše (žr. [Kas paleido vykdymą](#who-started-a-run)) |
+
+## Kas paleido vykdymą
+
+Abu istorijos dialogai rodo vartotojo **avatarą ir vardą** (jo Gravatar arba inicialą) šalia vykdymo, kurį paleido prisijungęs vartotojas, trigger žymos: iš redaktoriaus, per API su sesija, API raktu arba [vykdymo tokenu](./execution-tokens.md), iš [MCP](../tabs/mcp-tab.md) įrankių, iš [Board](../tabs/board-tab.md) kortelės arba iš Chat. Vykdymai, kuriuos paleido trigger be vartotojo (tvarkaraštis, webhook be sesijos, Slack, Telegram ir kiti pranešimų trigeriai), rodo tik savo žymą. Chat ir asistento vykdymai Visoje istorijoje rodo jūsų pačių vardą.
+
+Niekas nepildoma atgaline data: vykdymai, įrašyti prieš pridedant šią funkciją, nerodo vardo. Ištrynus vartotoją, vardas pašalinamas iš jo vykdymų, o vykdymai išsaugomi.
 
 ## Prieiga prie Istorijos
 
@@ -48,6 +55,14 @@ Paspauskite **Istorija** mygtuką (laikrodžio piktograma), kad atidarytumėte d
 ### Vykdymo gili nuoroda
 
 Atidarius workflow adresu `/workflows/{workflowId}/{executionId}`, automatiškai įkeliamas tas vykdymas į drobę — tas pats, kas pasirinkti vykdymą ir pasirinkti **Bring to Canvas**. Tai leidžia dalintis konkrečiu praeities vykdymu kaip URL. Jei vykdymas nerandamas (neteisingas arba ištrintas id), redaktorius grįžta prie paprasto workflow įkrovimo.
+
+### Pakartotinio vykdymo juosta Canvas
+
+Po **Bring to Canvas** (arba atidarius tiesioginę vykdymo nuorodą) canvas **apačioje centre** atsiranda uždaroma veiksmų juosta su dviem greitaisiais veiksmais:
+
+- **Vykdyti iš naujo** (oranžinė) – Dar kartą vykdo workflow naudodama perkeltto istorijos vykdymo įvestis.
+- **Vykdyti iš naujo su duomenimis** – Vykdo workflow su perkeltto vykdymo įrašytomis mazgų išvestimis, **efemeriškai prisegtomis tik tam vykdymui** (nekeičiant išsaugotų pins workflow ir nepridedant įrašų į Redagavimo istoriją). Mazgai, kuriuos redagavote po vykdymo perkėlimo, vykdomi iš naujo, kad jūsų pakeitimai būtų patikrinti su prisegtais upstream duomenimis.
+  - Kai perkeltas vykdymas apima nepavykusius mazgus (`error`), spustelėjus **Vykdyti iš naujo su duomenimis** atsidaro meniu, kuriame galite pasirinkti **Vykdyti nepavykusius mazgus iš naujo** (prisegti sėkmingas išvestis ir dar kartą vykdyti nepavykusius mazgus) arba **Neiš naujo vykdyti nepavykusių mazgų** (prisegti visas įrašytas išvestis).
 
 ### Naudojimo atvejai
 
@@ -148,6 +163,20 @@ Tai ypač naudinga portalų vykdymams ir ilgalaikiams workflow, kurie gali laukt
 
 Naudokite **Kopijuoti** šalia Įvesties arba Išvesties, kad nukopijuotumėte JSON į iškarpinę.
 
+## Šifruoti vykdymai
+
+Kai workflow turi įjungtą **Encrypt run history**, jo vykdymai rodo spynos piktogramą ir atidaromi kaip **Šifruotas vykdymas** be įvesčių, išvesčių ar mazgų rezultatų. Spustelėkite **Atrakinti** ir patvirtinkite, kad vykdymas būtų iššifruotas serveryje; atlaisvinimas įrašomas audito žurnale. Užrakinto vykdymo negalima perkelti į canvas, o **Open live** vykstančiam vykdymui prašo to paties patvirtinimo. Žr. [Vykdymo istorijos šifravimas](./run-history-encryption.md).
+
+## Vykdymo ištrynimas
+
+Užveskite pelės žymeklį ant vykdymo bet kuriame sąraše ir spustelėkite pasirodžiusią šiukšliadėžės piktogramą, kad ištrintumėte tik tą vykdymą. Pirmiausia prašoma patvirtinimo, o ištrynimo atšaukti negalima.
+
+- Tik workflow savininkas gali ištrinti workflow vykdymą, kaip ir **Clear history** atveju. Su jumis bendrinamo workflow vykdymai nerodo šiukšliadėžės piktogramos.
+- Visoje istorijoje taip pat galite ištrinti savo chat ir asistento vykdymus.
+- [Šifruotą vykdymą](./run-history-encryption.md) galima ištrinti neatrakinant.
+- To vykdymo antrinių workflow vykdymai yra įrašai jų pačių workflow istorijose ir lieka.
+- Kiekvienas ištrynimas įrašomas į [audito žurnalą](./audit.md) kaip `workflow.history_delete`, o atmestas bandymas kaip `outcome=denied`.
+
 ## Išvalyti istoriją
 
 - **Pagal workflow**: Redaktoriaus istorijos dialoge spustelėkite **Išvalyti istoriją**, kad pašalintumėte vykdymus dabartiniam workflow.
@@ -166,6 +195,7 @@ Drobės ir informacijos suvestinės istorijos dialogai išlaiko savo vykdymo val
 
 - [Triggers](./triggers.md) – Kaip pradedami workflow; istorijos įrašai `trigger_source` (įskaitant `board` vykdymams, pradėtiems per [Board](../tabs/board-tab.md) kortelių judesius ir sekimus)
 - [Human-in-the-Loop](./human-in-the-loop.md) – Laukiantys peržiūros URL ir tęstinumo elgsena
+- [Vykdymo istorijos šifravimas](./run-history-encryption.md): šifruokite workflow vykdymus ir atrakinkite juos su audito pėdsaku
 - [Edit History](./edit-history.md) – Versijų valdymas workflow išsaugojimams (grąžinimas, skirtumas)
 - [Quick Start](../getting-started/quick-start.md) – Sukurkite ir vykdykite savo pirmąjį workflow
 - [Workflows Tab](../tabs/workflows-tab.md) – Kurkite ir valdykite workflows

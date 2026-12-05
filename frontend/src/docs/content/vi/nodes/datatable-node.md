@@ -18,9 +18,9 @@ Node **DataTable** đọc, ghi và quản lý dữ liệu trong Heym DataTables.
 | `dataTableOperation` | string | Thao tác: `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove`, `upsert` |
 | `dataTableRowId` | expression | UUID của hàng (dùng cho getById, update, remove) |
 | `dataTableData` | JSON string | Giá trị các cột: `{"column_name": "value"}` |
-| `dataTableFilter` | JSON string | Bộ lọc (find/upsert/count). `find` và `count` hỗ trợ các toán tử `{"age": {"$gt": 18}}`; `upsert` sử dụng khớp chính xác `{"column_name": "value"}` |
+| `dataTableFilter` | JSON string | Bộ lọc (find/upsert/count). `find` và `count` hỗ trợ các toán tử `{"age": {"$gt": 18}}`; `upsert` sử dụng khớp chính xác `{"column_name": "value"}`. Các cột boolean dùng giá trị JSON không có dấu ngoặc kép `true` và `false`. |
 | `dataTableSort` | string | Cột sắp xếp, thêm tiền tố `-` để sắp xếp giảm dần |
-| `dataTableLimit` | number | Số hàng tối đa trả về (mặc định: 100) |
+| `dataTableLimit` | number | Số hàng tối đa trả về. Node được thêm từ canvas bắt đầu ở `100`; để trống hoặc `0` trả về mọi hàng khớp |
 
 ## Các thao tác
 
@@ -34,6 +34,8 @@ Node **DataTable** đọc, ghi và quản lý dữ liệu trong Heym DataTables.
 | `update` | dataTableId, dataTableRowId, dataTableData | Cập nhật hàng (hợp nhất dữ liệu) |
 | `remove` | dataTableId, dataTableRowId | Xóa một hàng |
 | `upsert` | dataTableId, dataTableFilter, dataTableData | Cập nhật nếu tìm thấy khớp, ngược lại thì chèn |
+
+`insert`, và `upsert` khi chèn, điền giá trị mặc định của cột trong bảng cho các cột mà dữ liệu bỏ qua, giống như tab DataTable làm. Node không từ chối một hàng vì thiếu cột bắt buộc, giá trị khác kiểu hoặc cột không xác định, nên workflow ghi, chẳng hạn, đầu ra của model vào cột số vẫn tiếp tục chạy. Các cột duy nhất được thực thi, và `update` cùng `upsert` chỉ kiểm tra những giá trị mà chúng thay đổi.
 
 ## Ví dụ - Tìm các hàng
 
@@ -95,7 +97,7 @@ Trong bộ lọc `find` hoặc `count`, một giá trị đơn thuần nghĩa l�
 | `$contains` | Khớp chuỗi con không phân biệt chữ hoa chữ thường |
 | `$in` | Giá trị nằm trong mảng đã cho |
 
-Ví dụ kết hợp nhiều toán tử: `{"status": "active", "is_active": true, "age": {"$gte": 18}, "plan": {"$in": ["pro", "team"]}, "name": {"$contains": "jo"}}`. Các toán tử không xác định sẽ bị bỏ qua. Bộ lọc `upsert` vẫn sử dụng các giá trị khớp chính xác để tìm hàng cần cập nhật.
+Ví dụ kết hợp nhiều toán tử: `{"status": "active", "is_active": true, "age": {"$gte": 18}, "plan": {"$in": ["pro", "team"]}, "name": {"$contains": "jo"}}`. Giá trị `null` khớp với các ô là null hoặc không tồn tại, và `{"$ne": null}` khớp với các ô có chứa giá trị. Ô đã xóa trong lưới Data Tables chứa chuỗi rỗng, mà `null` không khớp: hãy dùng `""` cho ô đó. Trong bộ lọc `upsert`, `{"email": null}` tìm hàng có email là null hoặc không tồn tại và cập nhật hàng đó, thay vì chèn hàng mới. Các toán tử không xác định sẽ bị bỏ qua. Bộ lọc `upsert` vẫn sử dụng các giá trị khớp chính xác để tìm hàng cần cập nhật. Các cột boolean dùng giá trị JSON không có dấu ngoặc kép `true` và `false`.
 
 Bạn cũng có thể lọc theo metadata của hàng — `id`, `table_id`, `created_at`, `updated_at`, `created_by`, `updated_by` — những trường này được lưu dưới dạng cột thực sự thay vì nằm trong dữ liệu của bạn. Đối với ngày tháng, hãy truyền một giá trị đầy đủ cho các so sánh khoảng (ví dụ: `{"created_at": {"$gt": "2026-06-04"}}`) hoặc dùng `$contains` để khớp văn bản một phần (ví dụ: `{"created_at": {"$contains": "2026-06-04"}}`). Nếu một trong các cột của riêng bạn có cùng tên với một trường metadata, cột dữ liệu sẽ được ưu tiên.
 

@@ -30,18 +30,20 @@ cílí. Viz [Custom Embeddings](../reference/integrations.md#custom-embeddings-r
 | `vectorStoreId` | UUID | Vektorové úložiště ze záložky [Vectorstores](../tabs/vectorstores-tab.md) |
 | `ragOperation` | `"insert"` \| `"upsert"` \| `"delete"` \| `"search"` | Typ operace (také `operation`) |
 | `documentContent` | expression | Text dokumentu k uložení (insert, upsert) |
-| `documentMetadata` | JSON string | Metadata pro ukládané dokumenty (insert, upsert); hodnoty podporují výrazy |
+| `documentMetadata` | JSON string | Metadata pro ukládané dokumenty (insert, upsert); hodnoty podporují výrazy, nebo celé pole může být jeden výraz, například `$start.meta`. Text, který není platný JSON, nebo hodnota, která není objekt, způsobí selhání uzlu místo uložení dokumentu bez metadat |
 | `documentIdField` | string | Pole payloadu obsahující jedinečné id (upsert, delete; výchozí `doc_id`) |
 | `documentId` | expression | Hodnota jedinečného id (upsert, delete) |
 | `queryText` | expression | Vyhledávací dotaz (pouze search) |
 | `searchLimit` | number | Maximální počet výsledků (výchozí: 5) |
-| `metadataFilters` | JSON string | Filtry metadat pro vyhledávání (hodnoty podporují výrazy) |
+| `metadataFilters` | JSON string | Filtry metadat pro vyhledávání (hodnoty podporují výrazy, nebo celé pole může být jeden výraz, například `$start.filter`). Text, který není platný JSON, nebo hodnota, která není objekt, způsobí selhání uzlu místo vyhledávání bez filtru |
 | `hybridSearch` | boolean | Kombinovat vektorové vyhledávání s klíčovými slovy BM25 (pouze search; výchozí: vypnuto) |
 | `enableReranker` | boolean | Použít Cohere pro reranking výsledků vyhledávání |
 | `rerankerCredentialId` | UUID | Přihlašovací údaje Cohere pro reranking |
 | `rerankerTopN` | number | Počet nejlepších výsledků, které se mají zachovat po rerankingu |
 
 ## Operace
+
+V úložišti sdíleném s vámi **Search** vyžaduje sdílení pro čtení. **Insert**, **Upsert** a **Delete** vyžadují sdílení pro zápis; při sdílení pro čtení uzel selže s „Write access required for this operation”. Viz [Vectorstores › Sharing](../tabs/vectorstores-tab.md#sharing).
 
 ### Insert
 
@@ -52,7 +54,7 @@ Přidá dokumenty do vektorového úložiště.
 | `documentContent` | ano | Text k embedování a uložení |
 | `documentMetadata` | ne | JSON objekt, např. `{"source": "user", "category": "general"}` |
 
-**Výstup:** `$nodeLabel.status`, `$nodeLabel.inserted_ids`
+**Výstup:** `$nodeLabel.success`, `$nodeLabel.point_id` (id uloženého bodu)
 
 ### Výrazy v metadatech
 
@@ -71,6 +73,10 @@ celým výrazem, si zachovává svůj vyhodnocený typ — `{"count": "$start.co
 Totéž platí pro `upsert` a pro `metadataFilters` vyhledávání: nejprve se parsují a jejich
 hodnoty se vyhodnocují následně, podle stejných pravidel. Filtr zapsaný jako `{"count": "$start.count"}`
 tedy odpovídá číslu, které uložil insert, nikoli řetězci `"7"`.
+
+Celé pole může být také jeden výraz, například `$start.meta`, který převezme objekt z běhu. Vyhodnotí se jednou: objekt nebo text obsahující objekt JSON se použije tak, jak je. Jeho hodnoty již pocházejí z běhu, takže znak `$` v nich zůstane textem a čísla zůstanou čísly.
+
+Prázdné pole, `{}` a `null` neukládají vlastní metadata (a vyhledávají bez filtru). Cokoli jiného, co není objekt JSON, způsobí selhání uzlu: text, který není platný JSON, pole nebo hodnota a výraz, který se nevyhodnotí na objekt. Uložení dokumentu bez metadat by ho vyřadilo z každého vyhledávání filtrovaného podle těchto metadat.
 
 ### Který workflow dokument uložil
 

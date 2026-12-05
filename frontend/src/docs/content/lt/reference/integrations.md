@@ -29,6 +29,9 @@ Kai kurie integracijos mazgai **nereikalauja** kredencialų. [WebSocket Trigger]
 | **Google Sheets** | [Google Sheets mazgas](../nodes/google-sheets-node.md) | `client_id`, `client_secret` + OAuth2 sutikimas |
 | **Google Drive** | [Google Drive mazgas](../nodes/google-drive-node.md) | `client_id`, `client_secret` + OAuth2 sutikimas (pilnas Drive apimtis) |
 | **Google Meet** | [Google Meet node](../nodes/google-meet-node.md) | `client_id`, `client_secret` + OAuth2 consent |
+| **Gmail** | [Gmail Trigger](../nodes/gmail-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md) | `client_id`, `client_secret` + Google OAuth sutikimas (`gmail.modify`) |
+| **Outlook Mail** | [Outlook Trigger](../nodes/outlook-trigger-node.md), [Outlook Send](../nodes/outlook-send-node.md) | `client_id`, `client_secret`, `tenant` + Microsoft OAuth sutikimas (`Mail.ReadWrite`, `Mail.Send`, `User.Read`, `offline_access`) |
+| **Outlook Calendar** | [Outlook Calendar mazgas](../nodes/outlook-calendar-node.md) | `client_id`, `client_secret`, `tenant` + Microsoft OAuth sutikimas (`Calendars.ReadWrite`, `User.Read`, `offline_access`) |
 | **BigQuery** | [BigQuery mazgas](../nodes/bigquery-node.md) | `client_id`, `client_secret` + OAuth2 sutikimas |
 | **Supabase** | [Supabase mazgas](../nodes/supabase-node.md) | `supabase_url`, `supabase_key`, pasirenkamas `supabase_schema` |
 | **ClickHouse** | [ClickHouse mazgas](../nodes/clickhouse-node.md) | `host`, `port`, `username`, `password`, `database`, `secure` |
@@ -597,8 +600,8 @@ SMTP kredencialas saugo el. pašto serverio prisijungimo duomenis, skirtus išsi
 
 | Tiekėjas | Host | Port | Pastabos |
 |----------|------|------|----------|
-| Gmail | `smtp.gmail.com` | `587` | Reikalauja [programos slaptažodžio](https://support.google.com/accounts/answer/185833) (2FA turi būti įjungtas) |
-| Outlook / Office 365 | `smtp.office365.com` | `587` | Naudokite savo Microsoft paskyros kredencialus |
+| Gmail | `smtp.gmail.com` | `587` | Reikalauja [programos slaptažodžio](https://support.google.com/accounts/answer/185833) (2FA turi būti įjungtas). [Gmail Send](../nodes/gmail-send-node.md) jo nereikalauja |
+| Outlook / Office 365 | `smtp.office365.com` | `587` | Naudokite savo Microsoft paskyros kredencialus. [Outlook Send](../nodes/outlook-send-node.md) vietoj to prisijungia su OAuth |
 | Mailgun | `smtp.mailgun.org` | `587` | Naudokite Mailgun SMTP kredencialus iš savo domeno nustatymų |
 | SendGrid | `smtp.sendgrid.net` | `587` | Naudokite `apikey` kaip vartotojo vardą ir API raktą kaip slaptažodį |
 | Pasirinktinis / Savarankiškai talpinamas | jūsų domenas | `587` / `465` | Postfix, Exim ir kt. |
@@ -883,6 +886,103 @@ Maršrutizuoja kiekvieną užklausą į vieną iš Jūsų esamų modelių kreden
 ### Pastabos
 
 Pasirinkimų pavadinimai yra tai, ką sprendimų modelis pasirenka, todėl jie turi būti skirtingi. Pasirinkimas negali rodyti į kitą modelių maršrutizatorių.
+
+## Gmail (OAuth2)
+
+Gmail kredencialas jungia [Gmail Trigger](../nodes/gmail-trigger-node.md) ir [Gmail Send](../nodes/gmail-send-node.md) su Gmail API naudodamas tą patį OAuth2 "Bring Your Own App" modelį kaip kiti Google kredencialai.
+
+### Nustatymas
+
+1. [Google Cloud Console](https://console.cloud.google.com) įgalinkite **Gmail API**.
+2. Sukurkite **Žiniatinklio programos** OAuth klientą ir užregistruokite `https://your-heym-domain/api/credentials/gmail/oauth/callback` kaip įgaliotą peradresavimo URI.
+3. Heym Dashboard → **Credentials** → **New** → **Gmail (OAuth2)**, įveskite pavadinimą, Kliento ID ir Kliento Slaptažodį, tada spustelėkite **Connect** ir prisijunkite su Gmail paskyra, kurią norite stebėti.
+
+### Pastabos
+
+- Sritis yra `https://www.googleapis.com/auth/gmail.modify`: skaityti ir siųsti paštą, keisti etiketes, perkelti į Šiukšliadėžę. Ji negali negrįžtamai ištrinti pašto.
+- Prisijungus, kredencialas rodo prijungtą adresą. Prieigos raktai yra užšifruojami ir automatiškai atnaujinami.
+- Prisijungimas nepavyksta su klaida "enable the Gmail API", kai OAuth kliento projekte Gmail API yra išjungta.
+- Gmail paskyrai teikite šį kredencialą, o ne IMAP ar SMTP su programos slaptažodžiu: jam nereikia programos slaptažodžio, jis suteikia trigger skirtukus, etiketes, pseudonimus ir veiksmus po vykdymo bei siunčia per Gmail Send.
+
+### Naudojama
+
+- [Gmail Trigger mazgas](../nodes/gmail-trigger-node.md)
+- [Gmail Send mazgas](../nodes/gmail-send-node.md)
+- [HTTP mazgas](../nodes/http-node.md) per `$credentials.<name>`, kuris išsprendžiamas į naują prieigos tokeną Gmail API kvietimams, kurių mazgai neatlieka
+
+## Outlook Mail (OAuth2)
+
+Outlook Mail kredencialas jungia [Outlook Trigger](../nodes/outlook-trigger-node.md) ir [Outlook Send](../nodes/outlook-send-node.md) su Microsoft Graph (arba, organizacijos nuosavam Exchange Server, su Exchange Web Services) naudodamas savo programos registraciją ir tą patį "Bring Your Own App" modelį kaip Google kredencialai. Jis veikia su Outlook.com, Hotmail ir Live paskyromis bei Microsoft 365 darbo ar mokyklos pašto dėžutėmis.
+
+### Nustatymas
+
+1. [Microsoft Entra administravimo centre](https://entra.microsoft.com) atidarykite **Programų registracijos → Nauja registracija**. Pasirinkite palaikomus paskyrų tipus, atitinkančius tuos, kurie prisijungs.
+2. Pridėkite **Žiniatinklio** peradresavimo URI `https://your-heym-domain/api/credentials/outlook/oauth/callback`.
+3. Skiltyje **API leidimai** pridėkite Microsoft Graph deleguotus leidimus `Mail.ReadWrite`, `Mail.Send`, `User.Read` ir `offline_access`. Suteikite administratoriaus sutikimą, kai to reikalauja Jūsų organizacija.
+4. Skiltyje **Sertifikatai ir slaptieji raktai** sukurkite kliento paslaptį ir nukopijuokite jos **Vertę**.
+5. Heym Dashboard → **Credentials** → **New** → **Outlook Mail (OAuth2)**, įveskite pavadinimą, **Programos (kliento) ID**, kliento paslaptį ir **Nuomininką**, tada spustelėkite **Prisijungti** ir prisijunkite su pašto dėžute, kurią norite stebėti.
+
+### Pastabos
+
+- **Nuomininkas** pagal numatytuosius nustatymus yra `common` (darbo, mokyklos ir asmeninės paskyros). Naudokite `organizations`, `consumers` arba savo organizacijos nuomininko ID ar domeną, kad susiaurintumėte, kas gali prisijungti.
+- `Mail.ReadWrite` leidžia Heym skaityti paštą, pažymėti jį kaip perskaitytą ir perkelti tarp aplankų. `Mail.Send` leidžia Outlook Send siųsti kaip paskyra. Heym niekada negrįžtamai neištrina pašto.
+- Kredencialas, prijungtas prieš Outlook Send, turi tik `Mail.ReadWrite`. Jo triggeriai toliau veikia; norėdami siųsti, pridėkite `Mail.Send` prie programos ir dar kartą spustelėkite **Prisijungti** kredenciale.
+- Prisijungus, kredencialas rodo prijungtą adresą. Prieigos raktai yra užšifruojami ir automatiškai atnaujinami; Microsoft rotuoja atnaujinimo raktus, o Heym išsaugo naujausią.
+- Prisijungimas nepavyksta su klaida "Allow Heym to read and organize your Outlook mail", kai `Mail.ReadWrite` nesuteiktas. Organizacijose, kurios blokuoja naudotojų sutikimą, administratorius pirmiausia turi suteikti sutikimą programai.
+- Microsoft 365 atveju teikite šį kredencialą, o ne IMAP ir SMTP: Exchange Online nebepriima slaptažodžių per IMAP ir jų atsisako SMTP.
+
+### Exchange Server (on-premises)
+
+Organizacijos, kurios vietoj Microsoft 365 naudoja savo Exchange Server (2013 ar naujesnį), prisijungia be programos registracijos. Kredenciale pasirinkite **Prisijungti → Exchange Server (on-premises)** ir įveskite:
+
+- **El. pašto adresas**: pašto dėžutė, iš kurios Heym skaito ir siunčia.
+- **Naudotojo vardas** (pasirenkamas): paliktas tuščias, Heym prisijungia su el. pašto adresu, kaip tai daro Outlook žiniatinklyje. Įveskite `CONTOSO\jane` tik jei organizacija prisijungia su domeno naudotojo vardu.
+- **Slaptažodis**: naudotojo Windows slaptažodis, tas pats, kuris naudojamas Outlook.
+- **Serveris** (pasirenkamas): Outlook žiniatinklio hostas be `/owa`, pavyzdžiui, `mail.contoso.com`. Paliktas tuščias, Heym nuskaito domeno `_autodiscover._tcp` SRV įrašą.
+
+Spustelėkite **Test Connection**, kad prisijungtumėte ir atidarytumėte gautuosius prieš išsaugant. Heym jungiasi prie `https://<server>/EWS/Exchange.asmx` (Exchange Web Services) su NTLM arba Basic, kai tik tai serveris siūlo, per HTTPS su patikrintu sertifikatu. Serverio adresas praeina tą pačią privataus tinklo patikrą kaip HTTP mazgas.
+
+- Slaptažodis saugomas užšifruotas ir daugiau niekada nerodomas. Redaguojant kredencialą, jis išsaugomas, kai naudotojo vardas ir serveris nesikeičia; pakeitus bet kurį, jo prašoma iš naujo.
+- Kai Exchange atsisako slaptažodžio, Outlook Trigger sustabdo apklausą, kol kredencialas atnaujinamas, todėl pasikeitęs slaptažodis niekada neužrakina domeno paskyros.
+- Exchange Server neturi Fokusuotų gautųjų, todėl trigger **Fokusuoti** ir **Kiti** pašto dėžutės nesiūlomos. **Perkelti į Archyvą** naudoja pašto dėžutės Archyvo aplanką, randamą pagal pavadinimą.
+- `$credentials.<name>` neturi vertės Exchange Server prisijungimui; nėra tokeno, kurį būtų galima perduoti.
+- Microsoft 365 pašto dėžutės naudoja Microsoft paskyros parinktį: Microsoft išjungia Exchange Web Services programoje Exchange Online.
+
+### Naudojama
+
+- [Outlook Trigger mazgas](../nodes/outlook-trigger-node.md)
+- [Outlook Send mazgas](../nodes/outlook-send-node.md)
+- [HTTP mazgas](../nodes/http-node.md) per `$credentials.<name>`, kuris išsprendžiamas į naują prieigos tokeną Microsoft Graph pašto kvietimams, kurių mazgai neatlieka
+
+## Outlook Calendar (OAuth2)
+
+Outlook Calendar kredencialas jungia [Outlook Calendar mazgą](../nodes/outlook-calendar-node.md) su Microsoft Graph naudodamas savo programos registraciją arba su vietiniu Exchange Server. Jis veikia su Outlook.com, Hotmail ir Live paskyromis bei Microsoft 365 darbo ar mokyklos kalendoriais. Tai atskiras kredencialas nuo Outlook Mail, bet ta pati programos registracija gali aptarnauti abu.
+
+### Nustatymas
+
+1. [Microsoft Entra administravimo centre](https://entra.microsoft.com) atidarykite **Programų registracijos** ir pasirinkite savo Outlook Mail programą arba sukurkite naują registraciją.
+2. Pridėkite **Žiniatinklio** peradresavimo URI `https://your-heym-domain/api/credentials/outlook-calendar/oauth/callback`.
+3. Skiltyje **API leidimai** pridėkite Microsoft Graph deleguotus leidimus `Calendars.ReadWrite`, `User.Read` ir `offline_access`. Suteikite administratoriaus sutikimą, kai to reikalauja Jūsų organizacija.
+4. Skiltyje **Sertifikatai ir slaptieji raktai** sukurkite kliento paslaptį ir nukopijuokite jos **Vertę**.
+5. Heym Dashboard → **Credentials** → **New** → **Outlook Calendar (OAuth2)**, įveskite pavadinimą, **Programos (kliento) ID**, kliento paslaptį ir **Nuomininką**, tada spustelėkite **Prisijungti** ir prisijunkite su kalendoriaus paskyra.
+
+### Pastabos
+
+- **Nuomininkas** pagal numatytuosius nustatymus yra `common` (darbo, mokyklos ir asmeninės paskyros). Naudokite `organizations`, `consumers` arba savo organizacijos nuomininko ID ar domeną, kad susiaurintumėte, kas gali prisijungti.
+- `Calendars.ReadWrite` leidžia Heym skaityti Jūsų kalendorius, skaityti žmonių, su kuriais Jūsų organizacija juos bendrina, laisvą/užimtą laiką ir kurti, atnaujinti ar ištrinti įvykius Jūsų pačių kalendoriuose. Jis nepasiekia pašto dėžutės ar kitų žmonių kalendorių rašymui.
+- Teams nuorodoms reikia darbo ar mokyklos paskyros; asmeninės paskyros kuria įvykius be jų.
+- Prisijungimas nepavyksta su klaida "Allow Heym to read and edit your Outlook calendar", kai `Calendars.ReadWrite` nesuteiktas.
+- Prisijungus, kredencialas rodo prijungtą adresą. Prieigos raktai yra užšifruojami ir automatiškai atnaujinami; Microsoft rotuoja atnaujinimo raktus, o Heym išsaugo naujausią.
+
+### Exchange Server (on-premises)
+
+Pasirinkite **Prisijungti → Exchange Server (on-premises)** ir įveskite pašto dėžutės el. pašto adresą, Windows slaptažodį ir, pasirenkamai, naudotojo vardą bei serverį, kaip nurodyta [Outlook Mail](#exchange-server-on-premises). **Test Connection** atidaro kalendorių. Veikia kiekviena operacija: laisvas laikas gaunamas iš kalendoriaus, kolegos laisvas/užimtas laikas — iš Exchange prieinamumo, o kvietimus ir atšaukimus siunčia Exchange. Exchange Server neturi Teams susitikimų, todėl įvykiai kuriami be nuorodos ir `teams_status` yra `unavailable`, kai **Pridėti Teams susitikimą** įjungta.
+
+### Naudojama
+
+- [Outlook Calendar mazgas](../nodes/outlook-calendar-node.md)
+- [HTTP mazgas](../nodes/http-node.md) per `$credentials.<name>`, kuris išsprendžiamas į naują prieigos tokeną Microsoft Graph kalendoriaus kvietimams, kurių mazgas neatlieka
+
 ## Google Meet
 
 Read availability and create, update or delete calendar meetings with Google Meet conferences through OAuth2. Tokens refresh automatically. See the [Google Meet node](../nodes/google-meet-node.md) for full configuration and calendar permission requirements.

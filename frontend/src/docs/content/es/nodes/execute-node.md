@@ -33,6 +33,12 @@ El nodo **Execute** llama a otro workflow (sub-workflow) y le pasa la entrada. �
 }
 ```
 
+## Gestión de errores
+
+Cuando el sub-workflow ejecutado falla, el nodo Execute falla con el mensaje de error del sub-workflow, lo que marca la ejecución llamante como fallida (`status: "error"`). Para gestionar fallos del sub-workflow sin hacer fallar el workflow padre, active **On Error** (`onErrorEnabled`) en la configuración del nodo para dirigir la ejecución por la rama de error.
+
+> **Nota sobre reintentos:** con **Retry on failure** activado en el nodo Execute, cada intento ejecuta de nuevo todo el sub-workflow desde el principio. Los pasos con efectos secundarios (como crear filas de tabla, escribir archivos o enviar notificaciones externas) ejecutados antes del fallo del sub-workflow se volverán a ejecutar en cada intento.
+
 ## No esperar
 
 Cuando `executeDoNotWait: true`, el nodo despacha el sub-workflow a un hilo en segundo plano y devuelve inmediatamente:

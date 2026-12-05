@@ -32,6 +32,7 @@ El node es connecta a un únic servidor MCP. Trieu un transport i ompliu els cam
 | `transport` | `sse` o `streamable_http` |
 | `url` | URL completa del servidor MCP (p. ex. `https://mcp.example.com/sse`). Admet expressions DSL. |
 | `headers` | Objecte JSON de capçaleres HTTP (p. ex. `{"Authorization": "Bearer ..."}`) |
+| OAuth Login | **OAuth Login** al costat de **Fetch tools** inicia la sessió quan l'URL és una adreça `http` o `https` concreta. La credencial es diu `{MCP name} - login`. Una URL d'expressió s'ha de resoldre a una adreça real abans d'iniciar la sessió. |
 | `timeoutSeconds` | Temps d'espera per connexió en segons (per defecte: 30) |
 
 ### stdio

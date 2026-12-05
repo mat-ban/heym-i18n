@@ -8,8 +8,10 @@ import uuid
 from collections.abc import Coroutine, Iterable, Iterator
 from concurrent.futures import CancelledError, ThreadPoolExecutor
 from contextlib import contextmanager
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Annotated, Any
+from urllib.parse import parse_qs
 
 from fastapi import (
     APIRouter,
@@ -22,7 +24,7 @@ from fastapi import (
     status,
 )
 from fastapi.responses import JSONResponse, StreamingResponse
-from sqlalchemy import String, cast, func, or_, select, text
+from sqlalchemy import String, cast, func, or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.attributes import flag_modified
@@ -68,10 +70,13 @@ from app.models.schemas import (
     HighlightPayloadSchema,
     HistoryListResponse,
     InputFieldSchema,
+    NodeResultSchema,
     OutputNodeSchema,
     PendingReviewSeedRequest,
     PendingReviewSeedResponse,
     RevertVersionRequest,
+    RunHistoryEncryptionResponse,
+    RunHistoryEncryptionUpdate,
     WorkflowCreate,
     WorkflowExecuteResponse,
     WorkflowExecutionStatusResponse,
@@ -88,16 +93,19 @@ from app.models.schemas import (
 )
 from app.services import file_intake_service, workflow_concurrency
 from app.services.active_execution_overview import collect_active_executions_for_user
-from app.services.audit_log import OUTCOME_DENIED, audit
+from app.services.audit_log import OUTCOME_DENIED, OUTCOME_FAILURE, audit
 from app.services.auth import create_workflow_execution_token, decode_token
 from app.services.cache_rate_limit import rate_limiter, response_cache
+from app.services.cluster.attribution import started_by_user_options
 from app.services.cluster.dispatch import dispatch_workflow, resolve_placement
+from app.services.cluster.run_history import html_terminal_summary, throw_error_http_status_code
 from app.services.codex_followup_service import (
     is_codex_pending_execution,
     persist_pending_codex_followup_execution,
 )
 from app.services.collab.protocol import parse_collab_hash_header, parse_collab_session_header
 from app.services.collab.saves import queue_collab_saved
+from app.services.credential_access import get_accessible_credential
 from app.services.credential_context import CredentialsContext, credential_context_value
 from app.services.dashboard_widget_policy import dashboard_widget_blocked_nodes_error
 from app.services.encryption import decrypt_config
@@ -136,18 +144,35 @@ from app.services.hitl_service import (
 )
 from app.services.hitl_widget_service import ensure_saved_filter_allowed
 from app.services.html_response import build_html_response, find_sole_html_terminal
+from app.services.http_paths import encode_path_segment
 from app.services.instance_admin import is_instance_admin
+from app.services.json_text_search import json_text_ilike
 from app.services.k8s_credentials.store import CredentialUnavailableError
 from app.services.node_analytics_rollup import pending_on_first_write
 from app.services.pending_execution import needs_local_pending_persist
 from app.services.pending_review_cancel import cancel_pending_review_execution
 from app.services.queued_run_stream import queued_run_events
+from app.services.run_history_encryption import (
+    RunHistoryUnavailableError,
+    ensure_user_key,
+    is_sealed_queue_value,
+    not_encrypted,
+    open_active_inputs,
+    open_active_node_results,
+    open_run_payload,
+    open_run_payload_or_placeholders,
+    stored_run_payload,
+    unseal_in_place,
+)
 from app.services.run_history_list import (
     apply_instance_filter,
     history_status_clause,
     run_history_rows,
 )
 from app.services.run_history_list import filters_to_workflow_runs as filters_to_workflow_runs
+from app.services.run_history_meta import workflow_run_meta
+from app.services.user_lookup import find_user_by_email
+from app.services.widget_record_data import keep_stored_record_data
 from app.services.workflow_access import (
     PERMISSION_WRITE,
     disable_alerts_without_access,
@@ -206,7 +231,7 @@ _SENSITIVE_HEADERS: frozenset[str] = frozenset(
         "x-session-token",
     }
 )
-_INTERNAL_STREAM_TRIGGER_SOURCES: frozenset[str] = frozenset({"Canvas", "Quick Drawer"})
+_INTERNAL_STREAM_TRIGGER_SOURCES: frozenset[str] = frozenset({"Canvas", "Quick Drawer", "RERUN"})
 WORKFLOW_SSE_KEEPALIVE_SECONDS = 10.0
 WORKFLOW_STREAM_QUEUE_POLL_SECONDS = 0.01
 # Observe-stream polls at 0.25s; give a vanished execution 10s to surface its
@@ -409,6 +434,7 @@ async def persist_stream_execution_result(
     final_result: dict,
     was_cancelled: bool,
     test_run: bool = False,
+    started_by_user_id: uuid.UUID | None = None,
 ) -> bool:
     """Record a streamed run's terminal state. Returns False when there is nothing to write.
 
@@ -451,6 +477,7 @@ async def persist_stream_execution_result(
                 status="cancelled",
                 execution_time_ms=float(parent_exec_time),
                 trigger_source=trigger_source,
+                executed_by_user_id=started_by_user_id,
             )
         )
         await upsert_workflow_analytics_snapshot(
@@ -498,7 +525,12 @@ async def persist_stream_execution_result(
     node_results = final_result.get("node_results", [])
     sub_workflow_executions = final_result.get("sub_workflow_executions", [])
 
-    if workflow.cache_ttl_seconds and workflow.cache_ttl_seconds > 0 and status_value == "success":
+    if (
+        not test_run
+        and workflow.cache_ttl_seconds
+        and workflow.cache_ttl_seconds > 0
+        and status_value == "success"
+    ):
         await response_cache.set(
             db,
             str(workflow.id),
@@ -529,6 +561,7 @@ async def persist_stream_execution_result(
             status=status_value,
             execution_time_ms=final_result.get("execution_time_ms", 0),
             trigger_source=trigger_source,
+            executed_by_user_id=started_by_user_id,
         )
     )
     await upsert_workflow_analytics_snapshot(
@@ -624,6 +657,7 @@ async def _finalize_allow_downstream_history(
                     history_entry_id,
                 )
                 return
+            await unseal_in_place(bg_db, history_entry)
 
             is_already_finalized = any(
                 isinstance(nr, dict) and nr.get("metadata", {}).get("_downstream_finalized")
@@ -1054,6 +1088,22 @@ def _output_summary_for_chat(outputs: dict) -> str:
     return " | ".join(parts) if parts else str(outputs)[:120]
 
 
+async def count_encrypted_recent_executions_for_user(
+    db: AsyncSession, user_id: uuid.UUID, since_hours: int | None = 24
+) -> int:
+    """Encrypted runs `get_recent_executions_for_user` leaves out, for the chat to mention."""
+    query = (
+        select(func.count())
+        .select_from(ExecutionHistory)
+        .join(Workflow, ExecutionHistory.workflow_id == Workflow.id)
+        .where(workflow_access_clause(user_id), ~not_encrypted())
+    )
+    if since_hours:
+        since = datetime.now(timezone.utc) - timedelta(hours=since_hours)
+        query = query.where(ExecutionHistory.started_at >= since)
+    return int((await db.execute(query)).scalar_one() or 0)
+
+
 async def get_recent_executions_for_user(
     db: AsyncSession,
     user_id: uuid.UUID,
@@ -1063,7 +1113,7 @@ async def get_recent_executions_for_user(
     """
     Return recent execution and run history for the user, for dashboard chat.
     Each item: workflow_name, run_type, started_at (iso), status, execution_time_ms,
-    trigger_source, output_summary.
+    trigger_source, output_summary. Encrypted runs are left out.
     """
     now = datetime.now(timezone.utc)
     since = (now - timedelta(hours=since_hours)) if since_hours else None
@@ -1071,7 +1121,7 @@ async def get_recent_executions_for_user(
     exec_query = (
         select(ExecutionHistory, Workflow)
         .join(Workflow, ExecutionHistory.workflow_id == Workflow.id)
-        .where(workflow_access_clause(user_id))
+        .where(workflow_access_clause(user_id), not_encrypted())
         .order_by(ExecutionHistory.started_at.desc())
         .limit(limit)
     )
@@ -1159,6 +1209,7 @@ async def get_execution_history_entry(
             started_at=history.started_at,
             trigger_source=history.trigger_source,
             recovered=history.recovered,
+            encrypted=history.encrypted,
             highlight=build_highlight_payload(
                 history.node_results or [], workflow.nodes or [], history.inputs or {}
             ),
@@ -1193,12 +1244,101 @@ async def get_execution_history_entry(
     )
 
 
+@router.post(
+    "/history/all/{entry_id}/unlock",
+    response_model=ExecutionHistoryWithWorkflowResponse,
+)
+async def unlock_execution_history_entry(
+    entry_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> ExecutionHistoryWithWorkflowResponse:
+    """Decrypt one encrypted run for a user who can at least read its workflow.
+
+    Owners, collaborators and instance administrators alike: every unlock is audited.
+    """
+    row = (
+        await db.execute(
+            select(ExecutionHistory, Workflow)
+            .join(Workflow, ExecutionHistory.workflow_id == Workflow.id)
+            .where(ExecutionHistory.id == entry_id)
+            .where(workflow_access_clause(current_user.id))
+        )
+    ).first()
+    if row is None:
+        audit(
+            action="workflow.history_unlock",
+            outcome=OUTCOME_DENIED,
+            actor=current_user,
+            target_type="execution",
+            target_id=entry_id,
+            reason="not_found_or_no_access",
+        )
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Execution history entry not found",
+        )
+    history, workflow = row
+    if not history.encrypted:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This run is not encrypted",
+        )
+    permission = await get_workflow_permission(db, workflow, current_user.id)
+    try:
+        payload = await open_run_payload(db, history)
+    except RunHistoryUnavailableError:
+        audit(
+            action="workflow.history_unlock",
+            outcome=OUTCOME_FAILURE,
+            actor=current_user,
+            target_type="workflow",
+            target_id=workflow.id,
+            target_name=workflow.name,
+            execution_id=history.id,
+            reason="undecryptable",
+        )
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This run can no longer be decrypted",
+        )
+    audit(
+        action="workflow.history_unlock",
+        actor=current_user,
+        target_type="workflow",
+        target_id=workflow.id,
+        target_name=workflow.name,
+        execution_id=history.id,
+        owned=workflow.owner_id == current_user.id,
+        permission=permission,
+        admin=is_instance_admin(current_user),
+    )
+    return ExecutionHistoryWithWorkflowResponse(
+        id=history.id,
+        workflow_id=history.workflow_id,
+        workflow_name=workflow.name,
+        run_type="workflow",
+        inputs=payload.inputs,
+        outputs=payload.outputs,
+        node_results=payload.node_results,
+        status=history.status,
+        execution_time_ms=history.execution_time_ms,
+        started_at=history.started_at,
+        trigger_source=history.trigger_source,
+        recovered=history.recovered,
+        encrypted=True,
+        highlight=build_highlight_payload(
+            payload.node_results, workflow.nodes or [], payload.inputs
+        ),
+    )
+
+
 @router.get("/history/all", response_model=HistoryListResponse)
 async def list_all_execution_history(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-    limit: int = 50,
-    offset: int = 0,
+    limit: Annotated[int, Query(ge=0)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
     search: str | None = None,
     execution_status: str | None = Query(default=None, alias="status"),
     trigger_source: str | None = Query(default=None),
@@ -1221,23 +1361,109 @@ async def list_all_execution_history(
     items_result = await db.execute(
         select(combined).order_by(combined.c.started_at.desc()).limit(limit).offset(offset)
     )
-    items = [
-        ExecutionHistoryListResponse(
-            id=row.id,
-            workflow_id=row.workflow_id,
-            workflow_name=row.workflow_name,
-            run_type=row.run_type,
-            started_at=row.started_at,
-            status=row.status,
-            execution_time_ms=row.execution_time_ms,
-            trigger_source=row.trigger_source,
-            recovered=row.recovered,
-            executed_by_instance_id=row.executed_by_instance_id,
-            executed_by_instance_name=row.executed_by_instance_name,
+    rows = items_result.all()
+    meta = await workflow_run_meta(
+        db, [row.id for row in rows if row.run_type == "workflow"], current_user.id
+    )
+    items = []
+    for row in rows:
+        if row.run_type == "workflow":
+            run_meta = meta.get(row.id)
+            starter_id = run_meta.user_id if run_meta else None
+            starter_name = run_meta.user_name if run_meta else None
+            can_delete = run_meta.can_delete if run_meta else False
+        else:
+            starter_id, starter_name, can_delete = current_user.id, current_user.name, True
+        items.append(
+            ExecutionHistoryListResponse(
+                id=row.id,
+                workflow_id=row.workflow_id,
+                workflow_name=row.workflow_name,
+                run_type=row.run_type,
+                started_at=row.started_at,
+                status=row.status,
+                execution_time_ms=row.execution_time_ms,
+                trigger_source=row.trigger_source,
+                recovered=row.recovered,
+                encrypted=row.encrypted,
+                executed_by_instance_id=row.executed_by_instance_id,
+                executed_by_instance_name=row.executed_by_instance_name,
+                executed_by_user_id=starter_id,
+                executed_by_user_name=starter_name,
+                can_delete=can_delete,
+            )
         )
-        for row in items_result.all()
-    ]
     return HistoryListResponse(total=total, items=items)
+
+
+@router.delete("/history/all/{entry_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_execution_history_entry(
+    entry_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    """Delete one run: a workflow run of a workflow the caller owns, or the caller's own chat run."""
+    row = (
+        await db.execute(
+            select(ExecutionHistory, Workflow)
+            .join(Workflow, ExecutionHistory.workflow_id == Workflow.id)
+            .where(ExecutionHistory.id == entry_id)
+            .where(workflow_access_clause(current_user.id))
+        )
+    ).first()
+    if row is not None:
+        history, workflow = row
+        await _delete_workflow_run(db, current_user, workflow, history)
+        return
+
+    run_deleted = await db.execute(
+        RunHistory.__table__.delete().where(
+            RunHistory.id == entry_id, RunHistory.user_id == current_user.id
+        )
+    )
+    if not run_deleted.rowcount:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Execution history entry not found",
+        )
+    audit(
+        action="workflow.history_delete",
+        actor=current_user,
+        target_type="execution",
+        target_id=entry_id,
+        run_type="chat",
+    )
+
+
+async def _delete_workflow_run(
+    db: AsyncSession, current_user: User, workflow: Workflow, history: ExecutionHistory
+) -> None:
+    """Delete one workflow run for its owner; anyone else with access is refused and audited."""
+    if workflow.owner_id != current_user.id:
+        audit(
+            action="workflow.history_delete",
+            outcome=OUTCOME_DENIED,
+            actor=current_user,
+            target_type="workflow",
+            target_id=workflow.id,
+            target_name=workflow.name,
+            execution_id=history.id,
+            reason="not_owner",
+        )
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the owner can delete a run",
+        )
+    audit(
+        action="workflow.history_delete",
+        actor=current_user,
+        target_type="workflow",
+        target_id=workflow.id,
+        target_name=workflow.name,
+        execution_id=history.id,
+        encrypted=bool(history.encrypted),
+    )
+    await db.execute(ExecutionHistory.__table__.delete().where(ExecutionHistory.id == history.id))
 
 
 @router.delete("/history/all", status_code=status.HTTP_204_NO_CONTENT)
@@ -1300,7 +1526,11 @@ async def get_workflow_execution_status(
             raise not_found
     else:
         await validate_workflow_auth(workflow, request, current_user, db)
-    body = await workflow_concurrency.build_status_body(workflow_id, execution_id)
+    body = await workflow_concurrency.build_status_body(
+        workflow_id,
+        execution_id,
+        run_token=request.headers.get(workflow_concurrency.RUN_TOKEN_HEADER),
+    )
     if body is None:
         raise not_found
     return WorkflowExecutionStatusResponse.model_validate(body)
@@ -1311,10 +1541,15 @@ async def stream_active_workflow_execution(
     workflow_id: uuid.UUID,
     execution_id: uuid.UUID,
     request: Request,
+    unlock: bool = Query(default=False),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> StreamingResponse:
-    """Stream a running execution into any authorized workflow canvas."""
+    """Stream a running execution into any authorized workflow canvas.
+
+    A run of a workflow with run history encryption answers 423 until the viewer confirms
+    the unlock (``unlock=true``); that request is audited before the stream starts.
+    """
     workflow = await get_workflow_for_user(db, workflow_id, current_user.id)
     if workflow is None:
         raise HTTPException(
@@ -1326,6 +1561,7 @@ async def stream_active_workflow_execution(
         execution_id,
         workflow_id=workflow_id,
     )
+    persisted_inputs = None
     if initial_inputs is None:
         async with async_session_maker() as stream_db:
             active_inputs_result = await stream_db.execute(
@@ -1336,7 +1572,34 @@ async def stream_active_workflow_execution(
                 )
             )
             persisted_inputs = active_inputs_result.scalar_one_or_none()
-        initial_inputs = dict(persisted_inputs or {})
+    run_encrypted = workflow.encrypt_run_history is True or is_sealed_queue_value(persisted_inputs)
+    if run_encrypted and not unlock:
+        raise HTTPException(
+            status_code=status.HTTP_423_LOCKED,
+            detail="This run is encrypted. Unlock it to watch it live.",
+        )
+    if run_encrypted:
+        audit(
+            action="workflow.live_run_unlock",
+            actor=current_user,
+            target_type="workflow",
+            target_id=workflow.id,
+            target_name=workflow.name,
+            execution_id=execution_id,
+            owned=workflow.owner_id == current_user.id,
+            permission=await get_workflow_permission(db, workflow, current_user.id),
+            admin=is_instance_admin(current_user),
+        )
+    if initial_inputs is None:
+        async with async_session_maker() as stream_db:
+            initial_inputs = dict(
+                await open_active_inputs(
+                    stream_db,
+                    workflow_id=workflow_id,
+                    execution_id=execution_id,
+                    inputs=persisted_inputs,
+                )
+            )
 
     async def event_generator():
         emitted_result_count = 0
@@ -1450,7 +1713,8 @@ async def stream_active_workflow_execution(
                     execution_id,
                     workflow_id=workflow_id,
                 )
-                if completed_result is not None:
+                # A queue worker leaves an empty payload: its run is read from history below.
+                if completed_result:
                     yield f"data: {json.dumps(completed_result)}\n\n"
                     break
                 async with async_session_maker() as stream_db:
@@ -1462,11 +1726,22 @@ async def stream_active_workflow_execution(
                         )
                     )
                     active = active_result.scalar_one_or_none()
+                    if active is not None:
+                        node_results = (
+                            await open_active_node_results(
+                                stream_db,
+                                workflow_id=workflow_id,
+                                execution_id=execution_id,
+                                node_results=active.node_results,
+                                sealed=active.encrypted_node_results,
+                            )
+                            if run_encrypted
+                            else list(active.node_results or [])
+                        )
                 if active is not None:
                     active_found = True
                     running_node_ids = list(active.running_node_ids or [])
                     running_node_started_at_ms = dict(active.running_node_started_at_ms or {})
-                    node_results = list(active.node_results or [])
 
             if active_found:
                 missing_ticks = 0
@@ -1498,21 +1773,30 @@ async def stream_active_workflow_execution(
                     )
                 )
                 history = history_result.scalar_one_or_none()
+                # The viewer unlocked this live view, so the finished run opens for them too.
+                final = None
+                if history is not None:
+                    final = (
+                        await open_run_payload_or_placeholders(stream_db, history)
+                        if run_encrypted
+                        else stored_run_payload(history)
+                    )
 
-            if history is not None:
-                final_node_results = list(history.node_results or [])
+            if history is not None and final is not None:
+                final_node_results = list(final.node_results)
                 final_event = {
                     "type": "execution_complete",
                     "workflow_id": str(workflow_id),
                     "status": history.status,
-                    "outputs": history.outputs or {},
+                    "outputs": final.outputs,
                     "execution_time_ms": history.execution_time_ms,
                     "node_results": final_node_results,
                     "execution_history_id": str(history.id),
+                    "encrypted": history.encrypted,
                     "highlight": build_highlight_payload(
                         final_node_results,
                         workflow.nodes or [],
-                        history.inputs or {},
+                        final.inputs,
                     ),
                 }
                 yield f"data: {json.dumps(final_event)}\n\n"
@@ -1654,6 +1938,9 @@ def _reject_stale_update(workflow: Workflow, base_updated_at: datetime | None) -
 # The error workflow runs with the failed run's context, which is the owner's for
 # anonymous and triggered runs, so a collaborator pointing it at a workflow they own
 # would run their own nodes as the owner (GHSA-c3f4-2mrj-jfqr).
+# The run settings (timeout, concurrency, recovery, time saved) shape every production run
+# and the owner's analytics, so they are the owner's on every client, not only in the
+# editor's settings panel.
 OWNER_ONLY_EXECUTION_FIELDS = (
     "auth_type",
     "auth_header_key",
@@ -1665,6 +1952,24 @@ OWNER_ONLY_EXECUTION_FIELDS = (
     "sse_enabled",
     "sse_node_config",
     "error_workflow_id",
+    "auto_recover_runs",
+    "minutes_saved_per_run",
+    "workflow_timeout_seconds",
+    "concurrency_limit",
+    "concurrency_max_queue",
+    "concurrency_max_wait_seconds",
+)
+
+# Fields where zero (or less) clears the stored value.
+_POSITIVE_OR_CLEARED_FIELDS = (
+    "cache_ttl_seconds",
+    "rate_limit_requests",
+    "rate_limit_window_seconds",
+    "minutes_saved_per_run",
+    "workflow_timeout_seconds",
+    "concurrency_limit",
+    "concurrency_max_queue",
+    "concurrency_max_wait_seconds",
 )
 
 
@@ -1677,7 +1982,7 @@ def _normalized_execution_value(field: str, value: Any) -> Any:
     """
     if field == "http_method":
         return value.strip().upper()
-    if field in ("cache_ttl_seconds", "rate_limit_requests", "rate_limit_window_seconds"):
+    if field in _POSITIVE_OR_CLEARED_FIELDS:
         return value if value > 0 else None
     # An unset key/config reads back as "" or {} through the API, so a client echoing
     # what it was given must not look like a change against the stored NULL.
@@ -1747,7 +2052,10 @@ async def update_workflow(
     old_cache_ttl_seconds = workflow.cache_ttl_seconds
     old_rate_limit_requests = workflow.rate_limit_requests
     old_rate_limit_window_seconds = workflow.rate_limit_window_seconds
-    sanitized_nodes = _sanitize_invalid_unicode(workflow_data.nodes)
+    # Per-record checklists are written only by the dashboards' markdown-task endpoints.
+    sanitized_nodes = keep_stored_record_data(
+        _sanitize_invalid_unicode(workflow_data.nodes), old_nodes
+    )
     sanitized_edges = _sanitize_invalid_unicode(workflow_data.edges)
     sanitized_sse_node_config = _sanitize_invalid_unicode(workflow_data.sse_node_config)
 
@@ -2018,6 +2326,60 @@ async def clear_workflow_response_cache(
     await response_cache.clear_workflow(db, workflow_id)
 
 
+@router.put(
+    "/{workflow_id}/run-history-encryption",
+    response_model=RunHistoryEncryptionResponse,
+)
+async def set_run_history_encryption(
+    workflow_id: uuid.UUID,
+    body: RunHistoryEncryptionUpdate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> RunHistoryEncryptionResponse:
+    """Turn run history encryption on or off for runs written from now on. Owner only."""
+    workflow = await get_workflow_for_user(db, workflow_id, current_user.id)
+    if workflow is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Workflow not found",
+        )
+    if workflow.owner_id != current_user.id:
+        audit(
+            action="workflow.run_history_encryption",
+            outcome=OUTCOME_DENIED,
+            actor=current_user,
+            target_type="workflow",
+            target_id=workflow.id,
+            target_name=workflow.name,
+            enabled=body.enabled,
+            reason="not_owner",
+        )
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the workflow owner can change run history encryption",
+        )
+    previous = bool(workflow.encrypt_run_history)
+    if body.enabled:
+        await ensure_user_key(db, workflow.owner_id)
+    # updated_at stays: an open editor's next save would otherwise read as a conflict.
+    await db.execute(
+        update(Workflow)
+        .where(Workflow.id == workflow.id)
+        .values(encrypt_run_history=body.enabled, updated_at=Workflow.updated_at)
+    )
+    await db.commit()
+    audit(
+        action="workflow.run_history_encryption",
+        actor=current_user,
+        target_type="workflow",
+        target_id=workflow.id,
+        target_name=workflow.name,
+        enabled=body.enabled,
+        previous=previous,
+    )
+    return RunHistoryEncryptionResponse(encrypt_run_history=body.enabled)
+
+
 @router.delete("/{workflow_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_workflow(
     workflow_id: uuid.UUID,
@@ -2215,8 +2577,8 @@ async def list_workflow_versions(
     workflow_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-    limit: int = 50,
-    offset: int = 0,
+    limit: Annotated[int, Query(ge=0)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
 ) -> list[WorkflowVersionResponse]:
     workflow = await get_workflow_for_user(db, workflow_id, current_user.id)
 
@@ -2408,12 +2770,34 @@ async def revert_workflow_to_version(
             detail="Revert confirmation required",
         )
 
-    reverted_nodes = _sanitize_invalid_unicode(version.nodes)
+    # A version's per-record checklists are older than the stored ones, which stay.
+    reverted_nodes = keep_stored_record_data(
+        _sanitize_invalid_unicode(version.nodes), workflow.nodes
+    )
     reverted_edges = _sanitize_invalid_unicode(version.edges)
     if getattr(workflow, "kind", None) == "dashboard_widget":
         blocked_error = dashboard_widget_blocked_nodes_error(reverted_nodes)
         if blocked_error is not None:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=blocked_error)
+
+    # A revert is a save: keep the state it replaces in Edit History, so the work on the
+    # canvas before the revert can be restored like any other version.
+    before = WorkflowSnapshot.capture(workflow)
+    restored = WorkflowSnapshot(
+        nodes=reverted_nodes,
+        edges=reverted_edges,
+        auth_type=version.auth_type,
+        auth_header_key=version.auth_header_key,
+        auth_header_value=version.auth_header_value,
+        webhook_body_mode=version.webhook_body_mode,
+        cache_ttl_seconds=version.cache_ttl_seconds,
+        rate_limit_requests=version.rate_limit_requests,
+        rate_limit_window_seconds=version.rate_limit_window_seconds,
+    )
+    if before != restored:
+        await add_workflow_version(db, workflow, before, current_user.id)
+    renamed = version.name != workflow.name
+    described = version.description != workflow.description
 
     workflow.name = version.name
     workflow.description = version.description
@@ -2426,10 +2810,19 @@ async def revert_workflow_to_version(
     workflow.cache_ttl_seconds = version.cache_ttl_seconds
     workflow.rate_limit_requests = version.rate_limit_requests
     workflow.rate_limit_window_seconds = version.rate_limit_window_seconds
+    await sync_dashboard_widget(
+        db,
+        workflow,
+        renamed=renamed,
+        described=described,
+        graph_changed=(before.nodes, before.edges) != (reverted_nodes, reverted_edges),
+    )
 
     await queue_collab_saved(db, workflow.id, current_user.id, session=None, state_hash=None)
     await db.flush()
+    await db.commit()
     await db.refresh(workflow)
+    await announce_workflow_saved(workflow, current_user.id, publish=publish_event)
 
     audit(
         action="workflow.version_revert",
@@ -2536,8 +2929,7 @@ async def create_workflow_share(
             detail="Only owner can add shares",
         )
 
-    result = await db.execute(select(User).where(User.email == share_data.email))
-    target_user = result.scalar_one_or_none()
+    target_user = await find_user_by_email(db, share_data.email)
     if target_user is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -3189,20 +3581,15 @@ async def collect_referenced_workflows(
 async def get_grist_columns(
     doc_id: str,
     table_id: str,
+    credential_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> JSONResponse:
+    """Fetch Grist table columns using an accessible Grist credential."""
     from app.services.grist_pool import get_grist_client
 
-    result = await db.execute(
-        select(Credential)
-        .where(Credential.type == CredentialType.grist)
-        .where(Credential.owner_id == current_user.id)
-        .limit(1)
-    )
-    credential = result.scalar_one_or_none()
-
-    if not credential:
+    credential = await get_accessible_credential(db, credential_id, current_user.id)
+    if not credential or credential.type != CredentialType.grist:
         raise HTTPException(status_code=404, detail="Grist credential not found")
 
     try:
@@ -3214,7 +3601,9 @@ async def get_grist_columns(
             raise HTTPException(status_code=400, detail="Invalid Grist configuration")
 
         client = get_grist_client(server_url, api_key)
-        response = client.get(f"/api/docs/{doc_id}/tables/{table_id}/columns")
+        doc_path = encode_path_segment(doc_id)
+        table_path = encode_path_segment(table_id)
+        response = client.get(f"/api/docs/{doc_path}/tables/{table_path}/columns")
         response.raise_for_status()
 
         data = response.json()
@@ -3230,31 +3619,76 @@ async def get_grist_columns(
         ]
 
         return JSONResponse({"columns": formatted_columns})
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
-async def parse_execute_body(request: Request) -> tuple[object, bool, str | None, bool]:
+@dataclass(frozen=True)
+class ParsedExecuteRequest:
+    """Parsed payload and flags from a workflow execute request."""
+
+    raw_body: object
+    test_run: bool
+    trigger_source: str
+    simple_response: bool
+    pinned_outputs: dict[str, Any] | None = None
+
+
+async def parse_execute_request(request: Request) -> ParsedExecuteRequest:
+    """Parse inputs, test_run, trigger_source, and optional ephemeral pinned_outputs."""
     raw_body: object = {}
     test_run = _coerce_bool(request.query_params.get("test_run"))
     trigger_source = str(request.query_params.get("trigger_source") or "").strip() or None
     simple_response = _coerce_bool(request.headers.get("x-simple-response", "true"), default=True)
+    envelope_header = request.headers.get("x-heym-execute-envelope") == "1"
+    pinned_outputs: dict[str, Any] | None = None
     if not trigger_source:
         trigger_source = str(request.headers.get("x-trigger-source") or "").strip() or None
     try:
         body_bytes = await request.body()
         if body_bytes:
             raw_body = json.loads(body_bytes.decode("utf-8"))
-            if isinstance(raw_body, dict):
-                if "inputs" in raw_body:
-                    test_run = _coerce_bool(raw_body.get("test_run", test_run))
-                    body_trigger_source = str(raw_body.get("trigger_source") or "").strip()
-                    if body_trigger_source:
-                        trigger_source = body_trigger_source
-                    raw_body = raw_body.get("inputs", {})
+            if isinstance(raw_body, dict) and ("inputs" in raw_body or envelope_header):
+                test_run = _coerce_bool(raw_body.get("test_run", test_run))
+                body_trigger_source = str(raw_body.get("trigger_source") or "").strip()
+                if body_trigger_source:
+                    trigger_source = body_trigger_source
+                raw_pinned = raw_body.get("pinned_outputs")
+                if isinstance(raw_pinned, dict):
+                    valid_pins = {k: v for k, v in raw_pinned.items() if isinstance(k, str)}
+                    if valid_pins:
+                        pinned_outputs = valid_pins
+                raw_body = raw_body.get("inputs", {})
     except (json.JSONDecodeError, UnicodeDecodeError):
-        pass
-    return raw_body, test_run, trigger_source or "API", simple_response
+        raw_body = _form_body(request, body_bytes)
+    return ParsedExecuteRequest(
+        raw_body=raw_body,
+        test_run=test_run,
+        trigger_source=trigger_source or "API",
+        simple_response=simple_response,
+        pinned_outputs=pinned_outputs,
+    )
+
+
+async def parse_execute_body(request: Request) -> tuple[object, bool, str | None, bool]:
+    parsed = await parse_execute_request(request)
+    return parsed.raw_body, parsed.test_run, parsed.trigger_source, parsed.simple_response
+
+
+def _form_body(request: Request, body: bytes) -> object:
+    """A form-encoded webhook body as a dict of its fields, else `{}` as before.
+
+    Twilio, Slack slash commands, Mailgun and PayPal post `application/x-www-form-urlencoded`.
+    JSON is tried first, since `curl -d '{...}'` sends JSON under that same content type.
+    A field sent once is a string, a repeated field a list.
+    """
+    content_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+    if content_type != "application/x-www-form-urlencoded":
+        return {}
+    fields = parse_qs(body.decode("utf-8", errors="replace"), keep_blank_values=True)
+    return {key: values[0] if len(values) == 1 else values for key, values in fields.items()}
 
 
 #: The verbs a workflow's execute endpoint can be configured to accept.
@@ -3264,8 +3698,9 @@ ALLOWED_WORKFLOW_HTTP_METHODS: frozenset[str] = frozenset({"GET", "POST", "PUT",
 def enforce_workflow_http_method(workflow: Workflow, request: Request, test_run: bool) -> None:
     """Reject a verb the workflow is not configured for.
 
-    ``test_run`` requests are exempt: the editor's Run button and the debug panel always POST,
-    and a workflow set to GET would otherwise be untestable from inside the product.
+    The editor's own test runs are exempt (see ``_editor_test_run``): its Run button and the
+    debug panel always POST, and a workflow set to GET would otherwise be untestable from
+    inside the product.
     """
     if test_run:
         return
@@ -3278,11 +3713,25 @@ def enforce_workflow_http_method(workflow: Workflow, request: Request, test_run:
         )
 
 
-@router.api_route(
-    "/{workflow_id}/execute",
-    methods=["GET", "POST", "PUT", "DELETE"],
-    response_model=WorkflowExecuteResponse,
-)
+async def _editor_test_run(
+    db: AsyncSession, workflow: Workflow, session_user: User | None, requested: bool
+) -> bool:
+    """Whether a request that asks for a test run is the editor's own.
+
+    ``test_run`` is read from the request, so any caller can send it. A test run skips the
+    rate limit, the response cache and the HTTP method check, and uses pinned node outputs in
+    place of live ones. Only a signed-in session that can open the workflow gets one; any
+    other caller runs as a production call.
+    """
+    if not requested or session_user is None:
+        return False
+    return await user_has_workflow_access(db, workflow, session_user.id)
+
+
+@router.post("/{workflow_id}/execute", response_model=WorkflowExecuteResponse)
+@router.get("/{workflow_id}/execute", response_model=WorkflowExecuteResponse)
+@router.put("/{workflow_id}/execute", response_model=WorkflowExecuteResponse)
+@router.delete("/{workflow_id}/execute", response_model=WorkflowExecuteResponse)
 async def execute_workflow_endpoint(
     workflow_id: uuid.UUID,
     request: Request,
@@ -3303,6 +3752,8 @@ async def execute_workflow_endpoint(
 
     session_user = current_user
     current_user = await validate_workflow_auth(workflow, request, current_user, db)
+    started_by_user_id = current_user.id if current_user else None
+    test_run = await _editor_test_run(db, workflow, session_user, test_run)
     enforce_workflow_http_method(workflow, request, test_run)
 
     enriched_inputs = {
@@ -3336,6 +3787,7 @@ async def execute_workflow_endpoint(
                     status="rate_limited",
                     execution_time_ms=0,
                     trigger_source=trigger_source,
+                    executed_by_user_id=started_by_user_id,
                 )
                 db.add(history_entry)
                 await upsert_workflow_analytics_snapshot(
@@ -3372,6 +3824,7 @@ async def execute_workflow_endpoint(
                     status="cached",
                     execution_time_ms=0,
                     trigger_source=trigger_source,
+                    executed_by_user_id=started_by_user_id,
                 )
                 db.add(history_entry)
                 await upsert_workflow_analytics_snapshot(
@@ -3385,6 +3838,16 @@ async def execute_workflow_endpoint(
                 await db.flush()
 
                 if simple_response:
+                    html_node_id = find_sole_html_terminal(workflow.nodes, workflow.edges)
+                    if html_node_id:
+                        html_response = build_html_response(
+                            None,
+                            html_node_id,
+                            outputs=cached_response.get("outputs"),
+                            html_terminal=cached_response.get("html_terminal"),
+                        )
+                        if html_response is not None:
+                            return html_response
                     return JSONResponse(content=cached_response["outputs"])
                 return WorkflowExecuteResponse(
                     workflow_id=workflow.id,
@@ -3454,12 +3917,6 @@ async def execute_workflow_endpoint(
         trigger_source=trigger_source,
         actor_user_id=credentials_owner_id,
     )
-    # Only the editor's own test runs skip the queue; ?test_run=true alone does not.
-    concurrency_exempt = bool(
-        test_run
-        and session_user is not None
-        and await user_has_workflow_access(db, workflow, session_user.id)
-    )
     await db.commit()
     try:
         execution_result = await dispatch_workflow(
@@ -3477,12 +3934,16 @@ async def execute_workflow_endpoint(
             global_variables_context=global_variables_context,
             trace_user_id=trace_user_id,
             actor_user_id=credentials_owner_id,
+            started_by_user_id=started_by_user_id,
             cancel_event=cancel_event,
             timeout_seconds=getattr(workflow, "workflow_timeout_seconds", None),
             concurrency_limit=getattr(workflow, "concurrency_limit", None),
-            concurrency_exempt=concurrency_exempt,
+            concurrency_exempt=test_run,
             on_queued="return",
-            mint_status_token=getattr(workflow, "auth_type", None) == WorkflowAuthType.anonymous,
+            # Anonymous callers read their run with it; for an encrypted workflow it is the
+            # only way back to the outputs without an audited unlock.
+            mint_status_token=getattr(workflow, "auth_type", None) == WorkflowAuthType.anonymous
+            or bool(getattr(workflow, "encrypt_run_history", False)),
         )
     except WorkflowCancelledError:
         audit_workflow_run(
@@ -3505,6 +3966,7 @@ async def execute_workflow_endpoint(
                 status="cancelled",
                 execution_time_ms=0,
                 trigger_source=trigger_source,
+                executed_by_user_id=started_by_user_id,
             )
             db.add(history_entry)
             await upsert_workflow_analytics_snapshot(
@@ -3587,6 +4049,7 @@ async def execute_workflow_endpoint(
                 public_base_url=build_public_base_url(request),
                 history_entry_id=execution_id,
             )
+        history_entry.executed_by_user_id = started_by_user_id
         await upsert_workflow_analytics_snapshot(
             db,
             workflow_id=workflow.id,
@@ -3612,16 +4075,21 @@ async def execute_workflow_endpoint(
         )
 
     if (
-        workflow.cache_ttl_seconds
+        not test_run
+        and workflow.cache_ttl_seconds
         and workflow.cache_ttl_seconds > 0
         and execution_result.status == "success"
     ):
+        cached_payload: dict[str, Any] = {"outputs": execution_result.outputs}
+        cached_html_terminal = html_terminal_summary(execution_result)
+        if cached_html_terminal is not None:
+            cached_payload["html_terminal"] = cached_html_terminal
         await response_cache.set(
             db,
             workflow_id_str,
             raw_body,
             dict(request.query_params),
-            {"outputs": execution_result.outputs},
+            cached_payload,
             workflow.cache_ttl_seconds,
         )
 
@@ -3641,6 +4109,7 @@ async def execute_workflow_endpoint(
             execution_time_ms=execution_result.execution_time_ms,
             trigger_source=trigger_source,
             node_analytics_pending=pending_on_first_write(execution_result),
+            executed_by_user_id=started_by_user_id,
         )
         db.add(history_entry)
         if not execution_result.allow_downstream_pending:
@@ -3672,8 +4141,18 @@ async def execute_workflow_endpoint(
             )
             if simple_response:
                 html_node_id = find_sole_html_terminal(workflow.nodes, workflow.edges)
+                html_terminal = (
+                    getattr(execution_result, "html_terminal", None)
+                    if execution_result.status == "success"
+                    else None
+                )
                 html_response = (
-                    build_html_response(execution_result.node_results, html_node_id)
+                    build_html_response(
+                        execution_result.node_results,
+                        html_node_id,
+                        outputs=execution_result.outputs,
+                        html_terminal=html_terminal,
+                    )
                     if html_node_id
                     else None
                 )
@@ -3730,15 +4209,7 @@ async def execute_workflow_endpoint(
     await db.flush()
 
     if execution_result.status == "error":
-        custom_status_code = None
-        for node_result in execution_result.node_results:
-            if (
-                node_result.get("node_type") == "throwError"
-                and node_result.get("status") == "error"
-                and node_result.get("output", {}).get("httpStatusCode")
-            ):
-                custom_status_code = node_result["output"]["httpStatusCode"]
-                break
+        custom_status_code = throw_error_http_status_code(execution_result)
 
         if custom_status_code:
             if simple_response:
@@ -3754,6 +4225,8 @@ async def execute_workflow_endpoint(
             }
             if history_entry is not None:
                 payload["execution_history_id"] = str(history_entry.id)
+            elif remote_history_id is not None:
+                payload["execution_history_id"] = str(remote_history_id)
             return JSONResponse(
                 status_code=custom_status_code,
                 content=payload,
@@ -3762,7 +4235,17 @@ async def execute_workflow_endpoint(
     if simple_response:
         html_node_id = find_sole_html_terminal(workflow.nodes, workflow.edges)
         if html_node_id:
-            html_response = build_html_response(execution_result.node_results, html_node_id)
+            html_terminal = (
+                getattr(execution_result, "html_terminal", None)
+                if execution_result.status == "success"
+                else None
+            )
+            html_response = build_html_response(
+                execution_result.node_results,
+                html_node_id,
+                outputs=execution_result.outputs,
+                html_terminal=html_terminal,
+            )
             if html_response is not None:
                 return html_response
         return JSONResponse(content=execution_result.outputs)
@@ -3822,10 +4305,15 @@ async def stream_workflow_execution_history_entry(
     workflow_id: uuid.UUID,
     entry_id: uuid.UUID,
     request: Request,
+    unlock: bool = Query(default=False),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> StreamingResponse:
-    """Stream changes for a single workflow execution history entry."""
+    """Stream changes for a single workflow execution history entry.
+
+    An encrypted entry streams its placeholders, or, after the viewer confirmed the unlock
+    (``unlock=true``, audited here), its real values.
+    """
     workflow = await get_workflow_for_user(db, workflow_id, current_user.id)
     if workflow is None:
         raise HTTPException(
@@ -3845,6 +4333,19 @@ async def stream_workflow_execution_history_entry(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Execution history entry not found",
         )
+    open_encrypted = unlock and bool(initial_history.encrypted)
+    if open_encrypted:
+        audit(
+            action="workflow.live_run_unlock",
+            actor=current_user,
+            target_type="workflow",
+            target_id=workflow.id,
+            target_name=workflow.name,
+            execution_id=entry_id,
+            owned=workflow.owner_id == current_user.id,
+            permission=await get_workflow_permission(db, workflow, current_user.id),
+            admin=is_instance_admin(current_user),
+        )
 
     async def event_generator():
         last_payload = ""
@@ -3862,6 +4363,11 @@ async def stream_workflow_execution_history_entry(
                     )
                 )
                 history = result.scalar_one_or_none()
+                payload = (
+                    await open_run_payload_or_placeholders(stream_db, history)
+                    if history is not None and open_encrypted
+                    else None
+                )
 
             if history is None:
                 error_event = {
@@ -3872,9 +4378,23 @@ async def stream_workflow_execution_history_entry(
                 break
 
             entry_response = ExecutionHistoryResponse.model_validate(history)
+            if payload is not None:
+                entry_response = entry_response.model_copy(
+                    update={
+                        "inputs": payload.inputs,
+                        "outputs": payload.outputs,
+                        "node_results": [
+                            NodeResultSchema.model_validate(item)
+                            for item in payload.node_results
+                            if isinstance(item, dict)
+                        ],
+                    }
+                )
             entry_response.highlight = HighlightPayloadSchema.model_validate(
                 build_highlight_payload(
-                    history.node_results or [], workflow.nodes or [], history.inputs or {}
+                    payload.node_results if payload is not None else history.node_results or [],
+                    workflow.nodes or [],
+                    payload.inputs if payload is not None else history.inputs or {},
                 )
             )
             entry_payload = entry_response.model_dump(mode="json")
@@ -3912,8 +4432,8 @@ async def get_execution_history(
     workflow_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-    limit: int = 50,
-    offset: int = 0,
+    limit: Annotated[int, Query(ge=0)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
     search: str | None = None,
     trigger_source: str | None = Query(default=None),
     instance_id: str | None = Query(default=None),
@@ -3949,9 +4469,10 @@ async def get_execution_history(
             or_(
                 ExecutionHistory.status.ilike(pattern),
                 ExecutionHistory.trigger_source.ilike(pattern),
+                # jsonb: its text holds the characters, never JSON escapes.
                 cast(ExecutionHistory.inputs, String).ilike(pattern),
                 cast(ExecutionHistory.outputs, String).ilike(pattern),
-                cast(ExecutionHistory.node_results, String).ilike(pattern),
+                json_text_ilike(ExecutionHistory.node_results, search),
             )
         )
     total_query = apply_instance_filter(total_query, instance_id)
@@ -3969,15 +4490,17 @@ async def get_execution_history(
             or_(
                 ExecutionHistory.status.ilike(pattern),
                 ExecutionHistory.trigger_source.ilike(pattern),
+                # jsonb: its text holds the characters, never JSON escapes.
                 cast(ExecutionHistory.inputs, String).ilike(pattern),
                 cast(ExecutionHistory.outputs, String).ilike(pattern),
-                cast(ExecutionHistory.node_results, String).ilike(pattern),
+                json_text_ilike(ExecutionHistory.node_results, search),
             )
         )
     history_result = await db.execute(
         history_query.order_by(ExecutionHistory.started_at.desc()).limit(limit).offset(offset)
     )
     history = history_result.scalars().all()
+    meta = await workflow_run_meta(db, [h.id for h in history], current_user.id)
     items = [
         ExecutionHistoryListResponse(
             id=h.id,
@@ -3989,8 +4512,12 @@ async def get_execution_history(
             execution_time_ms=h.execution_time_ms,
             trigger_source=h.trigger_source,
             recovered=h.recovered,
+            encrypted=h.encrypted,
             executed_by_instance_id=h.executed_by_instance_id,
             executed_by_instance_name=h.executed_by_instance_name,
+            executed_by_user_id=meta[h.id].user_id if h.id in meta else None,
+            executed_by_user_name=meta[h.id].user_name if h.id in meta else None,
+            can_delete=meta[h.id].can_delete if h.id in meta else False,
         )
         for h in history
     ]
@@ -4049,7 +4576,40 @@ async def clear_execution_history(
     )
 
 
-@router.api_route("/{workflow_id}/execute/stream", methods=["GET", "POST", "PUT", "DELETE"])
+@router.delete("/{workflow_id}/history/{entry_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_workflow_execution_history_entry(
+    workflow_id: uuid.UUID,
+    entry_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    """Delete one run of a workflow. Only the owner can, as with clearing the whole history."""
+    workflow = await get_workflow_for_user(db, workflow_id, current_user.id)
+    if workflow is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Workflow not found",
+        )
+    history = (
+        await db.execute(
+            select(ExecutionHistory).where(
+                ExecutionHistory.id == entry_id,
+                ExecutionHistory.workflow_id == workflow_id,
+            )
+        )
+    ).scalar_one_or_none()
+    if history is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Execution history entry not found",
+        )
+    await _delete_workflow_run(db, current_user, workflow, history)
+
+
+@router.post("/{workflow_id}/execute/stream")
+@router.get("/{workflow_id}/execute/stream")
+@router.put("/{workflow_id}/execute/stream")
+@router.delete("/{workflow_id}/execute/stream")
 async def execute_workflow_stream(
     workflow_id: uuid.UUID,
     request: Request,
@@ -4060,7 +4620,11 @@ async def execute_workflow_stream(
         Query(description="Canvas test run: execute this node and its upstream dependencies"),
     ] = None,
 ) -> StreamingResponse:
-    raw_body, test_run, trigger_source, simple_response = await parse_execute_body(request)
+    parsed = await parse_execute_request(request)
+    raw_body = parsed.raw_body
+    test_run = parsed.test_run
+    trigger_source = parsed.trigger_source
+    simple_response = parsed.simple_response
 
     result = await db.execute(select(Workflow).where(Workflow.id == workflow_id))
     workflow = result.scalar_one_or_none()
@@ -4083,6 +4647,9 @@ async def execute_workflow_stream(
 
     session_user = current_user
     current_user = await validate_workflow_auth(workflow, request, current_user, db)
+    started_by_user_id = current_user.id if current_user else None
+    test_run = await _editor_test_run(db, workflow, session_user, test_run)
+    ephemeral_pinned_outputs = parsed.pinned_outputs if test_run else None
     enforce_workflow_http_method(workflow, request, test_run)
 
     if not workflow.sse_enabled and trigger_source not in _INTERNAL_STREAM_TRIGGER_SOURCES:
@@ -4123,6 +4690,7 @@ async def execute_workflow_stream(
                     node_results=[],
                     status="rate_limited",
                     execution_time_ms=0,
+                    executed_by_user_id=started_by_user_id,
                 )
                 db.add(history_entry)
                 await upsert_workflow_analytics_snapshot(
@@ -4159,6 +4727,7 @@ async def execute_workflow_stream(
                     status="cached",
                     execution_time_ms=0,
                     trigger_source=trigger_source,
+                    executed_by_user_id=started_by_user_id,
                 )
                 db.add(history_entry)
                 await upsert_workflow_analytics_snapshot(
@@ -4201,9 +4770,14 @@ async def execute_workflow_stream(
         )
 
     upload_node = file_intake_service.find_file_upload_trigger(execution_graph.nodes)
-    # Partial test runs use trigger sample/pinned data. An upload slot would later
-    # start a separate production run without this node boundary.
-    if upload_node is not None and run_until_node_id is None:
+    # Partial test runs and ephemeral-pinned history re-runs use trigger sample/pinned data.
+    # An upload slot would later start a separate production run without this node boundary.
+    upload_is_ephemerally_pinned = bool(
+        upload_node is not None
+        and ephemeral_pinned_outputs
+        and upload_node.get("id") in ephemeral_pinned_outputs
+    )
+    if upload_node is not None and run_until_node_id is None and not upload_is_ephemerally_pinned:
         minter_id = current_user.id if current_user else workflow.owner_id
         slot, token = await file_intake_service.mint_slot(
             db,
@@ -4259,14 +4833,8 @@ async def execute_workflow_stream(
     run_workflow_name = workflow.name
 
     execution_id = uuid.uuid4()
-    # Only the editor's own test runs skip the queue; ?test_run=true alone does not.
-    concurrency_exempt = bool(
-        test_run
-        and session_user is not None
-        and await user_has_workflow_access(db, workflow, session_user.id)
-    )
     holds_slot = False
-    if getattr(workflow, "concurrency_limit", None) is not None and not concurrency_exempt:
+    if getattr(workflow, "concurrency_limit", None) is not None and not test_run:
         admission = await workflow_concurrency.admit(
             workflow_concurrency.HeldRun(
                 workflow_id=workflow.id,
@@ -4277,7 +4845,10 @@ async def execute_workflow_stream(
                 actor_user_id=credentials_owner_id,
                 credentials_owner_id=credentials_owner_id,
                 timeout_seconds=getattr(workflow, "workflow_timeout_seconds", None),
-                run_options={"run_error_workflow": True},
+                run_options={
+                    "run_error_workflow": True,
+                    **started_by_user_options(started_by_user_id),
+                },
             )
         )
         if admission.kind == "queue_full":
@@ -4374,6 +4945,7 @@ async def execute_workflow_stream(
                 public_base_url=public_base_url,
                 timeout_seconds=getattr(workflow, "workflow_timeout_seconds", None),
                 execution_id=str(execution_id),
+                ephemeral_pinned_outputs=ephemeral_pinned_outputs,
             ):
                 event_queue.put(event)
                 if event.get("type") == "execution_complete":
@@ -4472,6 +5044,7 @@ async def execute_workflow_stream(
                 final_result=final_result,
                 was_cancelled=was_cancelled,
                 test_run=test_run,
+                started_by_user_id=started_by_user_id,
             )
             if written:
                 await session.commit()
@@ -4574,6 +5147,7 @@ async def execute_workflow_stream(
                                 public_base_url=public_base_url,
                                 history_entry_id=execution_id,
                             )
+                        history_entry.executed_by_user_id = started_by_user_id
                         await upsert_workflow_analytics_snapshot(
                             db,
                             workflow_id=workflow.id,
@@ -4651,6 +5225,7 @@ async def execute_workflow_stream(
                                         public_base_url=public_base_url,
                                         history_entry_id=execution_id,
                                     )
+                                history_entry.executed_by_user_id = started_by_user_id
                                 await upsert_workflow_analytics_snapshot(
                                     db,
                                     workflow_id=workflow.id,

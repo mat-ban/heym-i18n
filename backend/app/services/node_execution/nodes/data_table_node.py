@@ -4,8 +4,39 @@ import json
 import uuid
 from importlib import import_module
 
+from app.services.data_table_filters import build_data_table_filter_clauses
 from app.services.node_execution.base import NodeExecutionContext
 from app.services.node_execution.json_fields import resolve_json_field as _resolve_json_field
+
+
+def _json_field(
+    executor: object, template: object, inputs: dict, node_id: str, *, operation: str, field: str
+) -> object:
+    """The field's parsed value; a field that is not JSON once filled in fails the node.
+
+    A blank field stays an empty object, as before.
+    """
+    if isinstance(template, str) and not template.strip():
+        return {}
+    try:
+        return _resolve_json_field(executor, template, inputs, node_id)
+    except json.JSONDecodeError as exc:
+        raise ValueError(
+            f"DataTable {operation}: the {field} is not valid JSON once its expressions "
+            f"are filled in ({exc.msg})"
+        ) from exc
+
+
+def _row_uuid(row_id: str) -> uuid.UUID | None:
+    """The Row ID as a UUID, or None when it is not one.
+
+    Row ids are UUIDs, so such a Row ID matches no row. Sent as is, PostgreSQL refused the
+    cast and the node failed with the raw SQL error instead of "not found".
+    """
+    try:
+        return uuid.UUID(row_id)
+    except ValueError:
+        return None
 
 
 def _build_data_table_sort_clauses(sort_str: str, columns: list) -> list:
@@ -94,8 +125,9 @@ def _check_unique_sync(
 
 def execute(ctx: NodeExecutionContext) -> object:
     """Execute the dataTable node."""
+    from app.api.data_tables import _apply_defaults, _changed_values, _parse_number_text
+
     _workflow_executor = import_module("app.services.workflow_executor")
-    _build_data_table_filter_clauses = _workflow_executor._build_data_table_filter_clauses
     _coerce_row_data = _workflow_executor._coerce_row_data
     _check_unique_constraints_sync = _workflow_executor._check_unique_constraints_sync
     self = ctx.executor
@@ -133,7 +165,7 @@ def execute(ctx: NodeExecutionContext) -> object:
                 col_type = col.get("type", "string")
                 try:
                     if col_type == "number" and isinstance(value, str):
-                        result[key] = float(value) if "." in value else int(value)
+                        result[key] = _parse_number_text(value)
                     elif col_type == "boolean":
                         if isinstance(value, str):
                             result[key] = value.lower() in ("true", "1", "yes")
@@ -159,14 +191,13 @@ def execute(ctx: NodeExecutionContext) -> object:
 
         if operation == "find":
             filter_template = node_data.get("dataTableFilter", "{}")
-            try:
-                filter_dict = _resolve_json_field(self, filter_template, inputs, node_id)
-            except json.JSONDecodeError:
-                filter_dict = {}
+            filter_dict = _json_field(
+                self, filter_template, inputs, node_id, operation="find", field="filter"
+            )
 
             query = db.query(DataTableRow).filter(DataTableRow.table_id == data_table_id)
             if filter_dict and isinstance(filter_dict, dict):
-                clauses = _build_data_table_filter_clauses(filter_dict, columns)
+                clauses = build_data_table_filter_clauses(filter_dict, columns)
                 if clauses:
                     query = query.filter(*clauses)
 
@@ -227,14 +258,13 @@ def execute(ctx: NodeExecutionContext) -> object:
 
         elif operation == "count":
             filter_template = node_data.get("dataTableFilter", "{}")
-            try:
-                filter_dict = _resolve_json_field(self, filter_template, inputs, node_id)
-            except json.JSONDecodeError:
-                filter_dict = {}
+            filter_dict = _json_field(
+                self, filter_template, inputs, node_id, operation="count", field="filter"
+            )
 
             query = db.query(DataTableRow).filter(DataTableRow.table_id == data_table_id)
             if isinstance(filter_dict, dict) and filter_dict:
-                clauses = _build_data_table_filter_clauses(filter_dict, columns)
+                clauses = build_data_table_filter_clauses(filter_dict, columns)
                 if clauses:
                     query = query.filter(*clauses)
             total = query.count()
@@ -246,16 +276,19 @@ def execute(ctx: NodeExecutionContext) -> object:
 
         elif operation == "getById":
             row_id_template = node_data.get("dataTableRowId", "")
-            row_id = self.evaluate_message_template(row_id_template, inputs, node_id)
+            row_id = self.evaluate_nonempty_message_template(row_id_template, inputs, node_id)
             if not row_id:
                 raise ValueError("DataTable getById requires a row ID")
+            row_uuid = _row_uuid(row_id)
             row = (
                 db.query(DataTableRow)
                 .filter(
-                    DataTableRow.id == row_id,
+                    DataTableRow.id == row_uuid,
                     DataTableRow.table_id == data_table_id,
                 )
                 .first()
+                if row_uuid
+                else None
             )
             output = {
                 "success": True,
@@ -272,12 +305,13 @@ def execute(ctx: NodeExecutionContext) -> object:
 
         elif operation == "insert":
             data_template = node_data.get("dataTableData", "{}")
-            try:
-                row_data = _resolve_json_field(self, data_template, inputs, node_id)
-            except json.JSONDecodeError:
-                row_data = {}
+            row_data = _json_field(
+                self, data_template, inputs, node_id, operation="insert", field="row data"
+            )
 
-            coerced_data = row_data if isinstance(row_data, dict) else {}
+            # Column defaults are filled as in the DataTable tab; the column rules are not
+            # enforced here, so existing workflows keep running.
+            coerced_data = _apply_defaults(row_data if isinstance(row_data, dict) else {}, columns)
             coerced_data, _ = _coerce_row_data(coerced_data, table.columns or [])
             _check_unique_sync(coerced_data)
 
@@ -304,34 +338,36 @@ def execute(ctx: NodeExecutionContext) -> object:
 
         elif operation == "update":
             row_id_template = node_data.get("dataTableRowId", "")
-            row_id = self.evaluate_message_template(row_id_template, inputs, node_id)
+            row_id = self.evaluate_nonempty_message_template(row_id_template, inputs, node_id)
             if not row_id:
                 raise ValueError("DataTable update requires a row ID")
 
             data_template = node_data.get("dataTableData", "{}")
-            try:
-                update_data = _resolve_json_field(self, data_template, inputs, node_id)
-            except json.JSONDecodeError:
-                update_data = {}
+            update_data = _json_field(
+                self, data_template, inputs, node_id, operation="update", field="row data"
+            )
 
+            row_uuid = _row_uuid(row_id)
             row = (
                 db.query(DataTableRow)
                 .filter(
-                    DataTableRow.id == row_id,
+                    DataTableRow.id == row_uuid,
                     DataTableRow.table_id == data_table_id,
                 )
                 .first()
+                if row_uuid
+                else None
             )
             if not row:
                 raise ValueError(f"Row not found: {row_id}")
 
-            merged = {
-                **(row.data or {}),
-                **(update_data if isinstance(update_data, dict) else {}),
-            }
-            merged, _ = _coerce_row_data(merged, table.columns or [])
-            _check_unique_sync(merged, exclude_row_id=str(row.id))
-            row.data = merged
+            # Only the values that change are checked, as in the DataTable tab.
+            changes = _changed_values(
+                row.data, update_data if isinstance(update_data, dict) else {}
+            )
+            changes, _ = _coerce_row_data(changes, table.columns or [])
+            _check_unique_sync(changes, exclude_row_id=str(row.id))
+            row.data = {**(row.data or {}), **changes}
             row.updated_by = owner_id
             db.commit()
             db.refresh(row)
@@ -348,17 +384,20 @@ def execute(ctx: NodeExecutionContext) -> object:
 
         elif operation == "remove":
             row_id_template = node_data.get("dataTableRowId", "")
-            row_id = self.evaluate_message_template(row_id_template, inputs, node_id)
+            row_id = self.evaluate_nonempty_message_template(row_id_template, inputs, node_id)
             if not row_id:
                 raise ValueError("DataTable remove requires a row ID")
 
+            row_uuid = _row_uuid(row_id)
             row = (
                 db.query(DataTableRow)
                 .filter(
-                    DataTableRow.id == row_id,
+                    DataTableRow.id == row_uuid,
                     DataTableRow.table_id == data_table_id,
                 )
                 .first()
+                if row_uuid
+                else None
             )
             if not row:
                 raise ValueError(f"Row not found: {row_id}")
@@ -373,16 +412,14 @@ def execute(ctx: NodeExecutionContext) -> object:
 
         elif operation == "upsert":
             filter_template = node_data.get("dataTableFilter", "{}")
-            try:
-                filter_dict = _resolve_json_field(self, filter_template, inputs, node_id)
-            except json.JSONDecodeError:
-                filter_dict = {}
+            filter_dict = _json_field(
+                self, filter_template, inputs, node_id, operation="upsert", field="filter"
+            )
 
             data_template = node_data.get("dataTableData", "{}")
-            try:
-                upsert_data = _resolve_json_field(self, data_template, inputs, node_id)
-            except json.JSONDecodeError:
-                upsert_data = {}
+            upsert_data = _json_field(
+                self, data_template, inputs, node_id, operation="upsert", field="row data"
+            )
 
             # Try to find existing row by filter
             existing_row = None
@@ -400,7 +437,7 @@ def execute(ctx: NodeExecutionContext) -> object:
                 and isinstance(filter_dict, dict)
                 and not any(isinstance(v, dict) for v in filter_dict.values())
             ):
-                clauses = _build_data_table_filter_clauses(filter_dict, columns)
+                clauses = build_data_table_filter_clauses(filter_dict, columns)
                 if clauses:
                     query = db.query(DataTableRow).filter(
                         DataTableRow.table_id == data_table_id,
@@ -409,13 +446,12 @@ def execute(ctx: NodeExecutionContext) -> object:
                     existing_row = query.first()
 
             if existing_row:
-                merged = {
-                    **(existing_row.data or {}),
-                    **(upsert_data if isinstance(upsert_data, dict) else {}),
-                }
-                merged, _ = _coerce_row_data(merged, table.columns or [])
-                _check_unique_sync(merged, exclude_row_id=str(existing_row.id))
-                existing_row.data = merged
+                changes = _changed_values(
+                    existing_row.data, upsert_data if isinstance(upsert_data, dict) else {}
+                )
+                changes, _ = _coerce_row_data(changes, table.columns or [])
+                _check_unique_sync(changes, exclude_row_id=str(existing_row.id))
+                existing_row.data = {**(existing_row.data or {}), **changes}
                 existing_row.updated_by = owner_id
                 db.commit()
                 db.refresh(existing_row)
@@ -430,7 +466,9 @@ def execute(ctx: NodeExecutionContext) -> object:
                     "id": str(existing_row.id),
                 }
             else:
-                upsert_coerced = upsert_data if isinstance(upsert_data, dict) else {}
+                upsert_coerced = _apply_defaults(
+                    upsert_data if isinstance(upsert_data, dict) else {}, columns
+                )
                 upsert_coerced, _ = _coerce_row_data(upsert_coerced, table.columns or [])
                 _check_unique_sync(upsert_coerced)
                 new_row = DataTableRow(

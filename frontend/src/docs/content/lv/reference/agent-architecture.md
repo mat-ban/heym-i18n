@@ -101,7 +101,7 @@ Prasmes paplašina aģenta sistēmas kontekstu un var pievienot Python rīkus.
 - **Forma**: `AgentSkill` = `{ id, name, content, files?, timeoutSeconds? }`
 - **Saturs**: Pievienots sistēmas instrukcijas sākumā (savienots ar `---`)
 - **Python rīki**: Katrai prasmei ar `.py` failiem tiek pievienots rīks `skill_{skill_name}`
-- **Izpilde**: `skill_python_executor.py` palaiž skriptus ar `uv run python` pagaidu direktorijā; argumenti kā JSON uz stdin, rezultāts kā JSON uz stdout
+- **Izpilde**: `skill_python_executor.py` izpilda skillu sandboxā. Rīks pieņem `script` (vienu no skilla paša `.py` failiem; pēc noklusējuma `main.py`, `run.py` vai pirmo), `args` (argv, nekad caur shell; `{output_dir}` ir mape, kuras faili sasniedz Drive) un `input` (stdin). Izsaukums tikai ar `input` saglabā veco formu: ievade vai argumenti kā JSON stdin. Rezultāts ir skripta stdout, kas tiek lasīts kā JSON, ja tas ir JSON
 
 Prasmes var pievienot, nometot `.zip` vai `.md` failu uz Prasmju apgabalu [Agent mezgla](../nodes/agent-node.md) konfigurācijā.
 

@@ -58,7 +58,7 @@ Egy riasztás létrehozása öt lépésen vezet végig.
 
 Az Áttekintés lépés arra a kérdésre ad választ, amely valójában számít a mentés előtt: *az elmúlt 24 órában hányszor aktiválódott volna ez?*
 
-Jelenti az aktiválások számát és a küszöbértékhez viszonyított legmagasabb megfigyelt értéket. Ha azt írja, hogy a feltétel 400 alkalommal aktiválódott volna, a küszöbértéket a mentés előtt javítja, nem pedig azt követően, hogy riasztást kapott. A visszatekintési időszakot 3 vagy 7 napra is kiterjesztheti.
+Jelenti az aktiválások számát és a küszöbértékhez viszonyított legmagasabb megfigyelt értéket. Az alapértelmezett újraértesítési beállítással a több ablakot átfogó incidens egyszer számít, mert a riasztás akkor aktiválódik, amikor a metrika átlépi a küszöbértéket, és megvárja annak helyreállását, mielőtt újra aktiválódna. Cooldown esetén minden cooldown-periódusban újra számít, amíg a túllépés fennáll. Ha azt írja, hogy a feltétel 400 alkalommal aktiválódott volna, a küszöbértéket a mentés előtt javítja, nem pedig azt követően, hogy riasztást kapott. A visszatekintési időszakot 3 vagy 7 napra is kiterjesztheti.
 
 ## AI-piszkozatkészítés
 

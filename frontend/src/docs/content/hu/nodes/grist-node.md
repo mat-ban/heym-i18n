@@ -20,10 +20,10 @@ A **Grist** csomópont adatokat olvas, ír és kezel Grist táblázatokban. CRUD
 | `gristTableId` | expression | Tábla ID |
 | `gristRecordId` | expression | Rekord ID (egyrekordos műveletekhez) |
 | `gristRecordData` | JSON string | Mezőértékek létrehozáshoz/frissítéshez. Használja a **oszlop ID-kat** (pl. `User_Name`), ne a címkéket. |
-| `gristRecordsData` | JSON string | Rekordok tömbje kötegelt műveletekhez |
+| `gristRecordsData` | JSON string | Rekordok tömbje kötegelt műveletekhez. A `updateRecords` esetén minden rekord `{"id": 1, "fields": {"Status": "Done"}}` vagy a lapos `{"id": 1, "Status": "Done"}` forma, ahol az `id` kivételével minden kulcs egy oszlop |
 | `gristFilter` | JSON string | Szűrő: `{"Column_ID": [values]}` |
 | `gristSort` | string | Rendezés: `Column_ID` vagy `-Column_ID` (csökkenő) |
-| `gristLimit` | number | Rekordok maximális száma (alapértelmezett: 100) |
+| `gristLimit` | number | Maximális rekordszám. A vászonról hozzáadott csomópont `100`-ról indul; üresen minden rekordot visszaad |
 
 ## Oszlop ID-k vs címkék
 

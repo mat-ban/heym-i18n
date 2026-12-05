@@ -29,6 +29,9 @@ Jotkut integraatiosolmut **eivät** vaadi tunnistetietoja. [WebSocket Trigger](.
 | **Google Sheets** | [Google Sheets -solmu](../nodes/google-sheets-node.md) | `client_id`, `client_secret` + OAuth2 -suostumus |
 | **Google Drive** | [Google Drive -solmu](../nodes/google-drive-node.md) | `client_id`, `client_secret` + OAuth2 -suostumus (täysi Drive-käyttöoikeusalue) |
 | **Google Meet** | [Google Meet node](../nodes/google-meet-node.md) | `client_id`, `client_secret` + OAuth2 consent |
+| **Gmail** | [Gmail Trigger](../nodes/gmail-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md) | `client_id`, `client_secret` + Google OAuth -suostumus (`gmail.modify`) |
+| **Outlook Mail** | [Outlook Trigger](../nodes/outlook-trigger-node.md), [Outlook Send](../nodes/outlook-send-node.md) | `client_id`, `client_secret`, `tenant` + Microsoft OAuth -suostumus (`Mail.ReadWrite`, `Mail.Send`, `User.Read`, `offline_access`) |
+| **Outlook Calendar** | [Outlook Calendar -solmu](../nodes/outlook-calendar-node.md) | `client_id`, `client_secret`, `tenant` + Microsoft OAuth -suostumus (`Calendars.ReadWrite`, `User.Read`, `offline_access`) |
 | **BigQuery** | [BigQuery-solmu](../nodes/bigquery-node.md) | `client_id`, `client_secret` + OAuth2 -suostumus |
 | **Supabase** | [Supabase-solmu](../nodes/supabase-node.md) | `supabase_url`, `supabase_key`, valinnainen `supabase_schema` |
 | **ClickHouse** | [ClickHouse-solmu](../nodes/clickhouse-node.md) | `host`, `port`, `username`, `password`, `database`, `secure` |
@@ -614,8 +617,8 @@ SMTP-tunnistetieto tallentaa sähköpostipalvelimen yhteystiedot lähtevän post
 
 | Palveluntarjoaja | Isäntä | Portti | Huomautukset |
 |----------|------|------|-------|
-| Gmail | `smtp.gmail.com` | `587` | Edellyttää [sovellussalasanaa](https://support.google.com/accounts/answer/185833) (kaksivaiheinen tunnistus on oltava käytössä) |
-| Outlook / Office 365 | `smtp.office365.com` | `587` | Käytä Microsoft-tilin tunnistetietoja |
+| Gmail | `smtp.gmail.com` | `587` | Edellyttää [sovellussalasanaa](https://support.google.com/accounts/answer/185833) (kaksivaiheinen tunnistus on oltava käytössä). [Gmail Send](../nodes/gmail-send-node.md) ei tarvitse sovellussalasanaa |
+| Outlook / Office 365 | `smtp.office365.com` | `587` | Käytä Microsoft-tilin tunnistetietoja. [Outlook Send](../nodes/outlook-send-node.md) kirjautuu sen sijaan sisään OAuthilla |
 | Mailgun | `smtp.mailgun.org` | `587` | Käytä Mailgunin SMTP-tunnistetietoja verkkotunnuksen asetuksista |
 | SendGrid | `smtp.sendgrid.net` | `587` | Käytä käyttäjänimenä `apikey` ja API-avainta salasanana |
 | Mukautettu / Omatoiminen isännöinti | verkkotunnuksesi | `587` / `465` | Postfix, Exim jne. |
@@ -898,6 +901,103 @@ Reitittää jokaisen pyynnön jollekin käytettävissä olevista mallitunnisteti
 ### Huomiot
 
 Vaihtoehtojen nimet ovat se, mitä päätösmalli valitsee, joten niiden on oltava erillisiä. Vaihtoehto ei voi viitata toiseen Model Routeriin.
+
+## Gmail (OAuth2)
+
+Gmail-tunnistetieto yhdistää [Gmail Trigger](../nodes/gmail-trigger-node.md) -solmun ja [Gmail Send](../nodes/gmail-send-node.md) -solmun Gmail APIin samalla "Bring Your Own App" -mallilla kuin muut Google-tunnistetiedot.
+
+### Asennus
+
+1. Ota [Google Cloud Consolessa](https://console.cloud.google.com) käyttöön **Gmail API**.
+2. Luo **Web application** -tyyppinen OAuth-asiakas ja rekisteröi `https://your-heym-domain/api/credentials/gmail/oauth/callback` valtuutetuksi uudelleenohjaus-URI:ksi.
+3. Heym Dashboardissa → **Tunnistetiedot** → **Uusi** → tyyppi **Gmail (OAuth2)**: syötä nimi, Client ID ja Client Secret, napsauta sitten **Connect** ja kirjaudu sisään Gmail-tilillä, jota haluat seurata.
+
+### Huomioita
+
+- Käyttöalue on `https://www.googleapis.com/auth/gmail.modify`: sähköpostin luku ja lähetys, tunnisteiden muuttaminen, siirto Roskakoriin. Se ei voi poistaa sähköpostia pysyvästi.
+- Yhdistämisen jälkeen tunnistetieto näyttää yhdistetyn osoitteen. Tokenit salataan ja päivitetään automaattisesti.
+- Yhdistäminen epäonnistuu viestillä "enable the Gmail API", kun OAuth-asiakkaan projektista on Gmail API kytketty pois päältä.
+- Gmail-tilin kohdalla suosi tätä tunnistetietoa IMAPin tai SMTP:n sovellussalasanan sijaan: se ei vaadi sovellussalasanaa, antaa triggerille välilehdet, tunnisteet, aliakset ja ajon jälkeiset toiminnot, ja lähettää Gmail Send -solmun kautta.
+
+### Käyttäjät
+
+- [Gmail Trigger -solmu](../nodes/gmail-trigger-node.md)
+- [Gmail Send -solmu](../nodes/gmail-send-node.md)
+- [HTTP-solmu](../nodes/http-node.md) `$credentials.<name>`-syntaksin kautta, joka ratkeaa tuoreeksi käyttöoikeustokeniksi Gmail API -kutsuille, joita solmut eivät tee
+
+## Outlook Mail (OAuth2)
+
+Outlook Mail -tunnistetieto yhdistää [Outlook Trigger](../nodes/outlook-trigger-node.md) -solmun ja [Outlook Send](../nodes/outlook-send-node.md) -solmun Microsoft Graphiin (tai organisaation omassa Exchange Serverissä Exchange Web Servicesiin) omalla sovelluksesi rekisteröinnillä, samalla "Bring Your Own App" -mallilla kuin Google-tunnistetiedot. Se toimii Outlook.com-, Hotmail- ja Live-tileillä sekä Microsoft 365 -työ- tai koulupostilaatikoilla.
+
+### Asennus
+
+1. [Microsoft Entra -hallintakeskuksessa](https://entra.microsoft.com): **App registrations → New registration**. Valitse tuetut tilityypit sen mukaan, kuka yhdistää.
+2. Lisää **Web**-uudelleenohjaus-URI `https://your-heym-domain/api/credentials/outlook/oauth/callback`.
+3. Lisää kohdassa **API permissions** Microsoft Graphin delegoidut oikeudet `Mail.ReadWrite`, `Mail.Send`, `User.Read` ja `offline_access`. Myönnä järjestelmänvalvojan suostumus, kun organisaatiosi sitä vaatii.
+4. Luo kohdassa **Certificates & secrets** asiakassalaisuus ja kopioi sen **Value**.
+5. Heym Dashboardissa → **Tunnistetiedot** → **Uusi** → tyyppi **Outlook Mail (OAuth2)**: syötä nimi, sovelluksen (asiakas) ID, asiakassalaisuus ja vuokraaja, napsauta sitten **Connect** ja kirjaudu sisään postilaatikolla, jota haluat seurata.
+
+### Huomioita
+
+- **Vuokraaja (Tenant)** on oletuksena `common` (työ-, koulu- ja henkilökohtaiset tilit). Käytä `organizations`, `consumers` tai organisaatiosi vuokraaja-ID:tä tai verkkotunnusta rajataksesi, kuka voi yhdistää.
+- `Mail.ReadWrite` antaa Heymin lukea sähköpostia, merkitä sen luetuksi ja siirtää sitä kansioiden välillä. `Mail.Send` antaa Outlook Sendin lähettää tilin puolesta. Heym ei koskaan poista sähköpostia pysyvästi.
+- Ennen Outlook Sendiä yhdistetyssä tunnistetiedossa on vain `Mail.ReadWrite`. Sen triggerit toimivat edelleen; lähettämistä varten lisää `Mail.Send` sovellukseen ja napsauta tunnistetiedossa uudelleen **Connect**.
+- Yhdistämisen jälkeen tunnistetieto näyttää yhdistetyn osoitteen. Tokenit salataan ja päivitetään automaattisesti; Microsoft vaihtaa virkistystokenit ja Heym säilyttää uusimman.
+- Yhdistäminen epäonnistuu viestillä "Allow Heym to read and organize your Outlook mail", kun `Mail.ReadWrite` -oikeutta ei myönnetty. Organisaatiot, jotka estävät käyttäjien suostumuksen, tarvitsevat järjestelmänvalvojan myöntämään suostumuksen sovellukselle ensin.
+- Microsoft 365:ssä suosi tätä tunnistetietoa IMAPin ja SMTP:n sijaan: Exchange Online ei enää hyväksy salasanoja IMAPin kautta ja poistaa ne käytöstä SMTP:n osalta.
+
+### Exchange Server (on-premises)
+
+Organisaatiot, jotka ylläpitävät omaa Exchange Serveriä (2013 tai uudempi) Microsoft 365:n sijaan, kirjautuvat sisään ilman sovellusrekisteröintiä. Valitse tunnistetiedossa **Sign in with → Exchange Server (on-premises)** ja syötä:
+
+- **Email Address**: postilaatikko, josta Heym lukee ja lähettää.
+- **User Name** (valinnainen): jos jätetään tyhjäksi, Heym kirjautuu sisään sähköpostiosoitteella, kuten Outlook verkossa tekee. Syötä `CONTOSO\jane` vain, jos organisaatio kirjautuu sisään verkkotunnuksen käyttäjänimellä.
+- **Password**: käyttäjän Windows-salasana, sama jota käytetään Outlookissa.
+- **Server** (valinnainen): Outlook verkossa -isäntä ilman `/owa`-polkua, esimerkiksi `mail.contoso.com`. Jos jätetään tyhjäksi, Heym lukee verkkotunnuksen `_autodiscover._tcp` SRV -tietueen.
+
+Napsauta **Test Connection** kirjautuaksesi sisään ja avataksesi saapuneet-kansion ennen tallentamista. Heym yhdistää osoitteeseen `https://<server>/EWS/Exchange.asmx` (Exchange Web Services) NTLM:llä tai Basicilla, jos palvelin tarjoaa vain sitä, HTTPS:n yli vahvistetulla varmenteella. Palvelinosoite läpäisee saman yksityisverkon tarkistuksen kuin HTTP-solmu.
+
+- Salasana tallennetaan salattuna eikä sitä näytetä enää uudelleen. Tunnistetietoa muokattaessa se säilytetään, kun käyttäjänimi ja palvelin pysyvät samoina; jommankumman muuttaminen kysyy sen uudelleen.
+- Kun Exchange hylkää salasanan, Outlook Trigger lopettaa kyselyn, kunnes tunnistetieto päivitetään, joten vaihdettu salasana ei koskaan lukitse verkkotunnuksen tiliä.
+- Exchange Serverissä ei ole Focused Inboxia, joten triggerin **Focused**- ja **Other**-postilaatikoita ei tarjota. **Move to Archive** käyttää postilaatikon Archive-kansiota, joka löydetään nimen perusteella.
+- `$credentials.<name>`-arvolla ei ole arvoa Exchange Server -kirjautumisessa; jaettavaa tokenia ei ole.
+- Microsoft 365 -postilaatikot käyttävät Microsoft-tilin vaihtoehtoa: Microsoft poistaa Exchange Web Servicesin käytöstä Exchange Onlinessa.
+
+### Käyttäjät
+
+- [Outlook Trigger -solmu](../nodes/outlook-trigger-node.md)
+- [Outlook Send -solmu](../nodes/outlook-send-node.md)
+- [HTTP-solmu](../nodes/http-node.md) `$credentials.<name>`-syntaksin kautta, joka ratkeaa tuoreeksi käyttöoikeustokeniksi Microsoft Graph -sähköpostikutsuille, joita solmut eivät tee
+
+## Outlook Calendar (OAuth2)
+
+Outlook Calendar -tunnistetieto yhdistää [Outlook Calendar -solmun](../nodes/outlook-calendar-node.md) Microsoft Graphiin omalla sovelluksesi rekisteröinnillä tai paikalliseen Exchange Serveriin. Se toimii Outlook.com-, Hotmail- ja Live-tileillä sekä Microsoft 365 -työ- tai koulukalentereilla. Se on erillinen tunnistetieto Outlook Mailista, mutta sama sovellusrekisteröinti voi palvella molempia.
+
+### Asennus
+
+1. Avaa [Microsoft Entra -hallintakeskuksessa](https://entra.microsoft.com) **App registrations** ja valitse Outlook Mail -sovelluksesi tai luo uusi rekisteröinti.
+2. Lisää **Web**-uudelleenohjaus-URI `https://your-heym-domain/api/credentials/outlook-calendar/oauth/callback`.
+3. Lisää kohdassa **API permissions** Microsoft Graphin delegoidut oikeudet `Calendars.ReadWrite`, `User.Read` ja `offline_access`. Myönnä järjestelmänvalvojan suostumus, kun organisaatiosi sitä vaatii.
+4. Luo kohdassa **Certificates & secrets** asiakassalaisuus ja kopioi sen **Value**.
+5. Heym Dashboardissa → **Tunnistetiedot** → **Uusi** → tyyppi **Outlook Calendar (OAuth2)**: syötä nimi, sovelluksen (asiakas) ID, asiakassalaisuus ja vuokraaja, napsauta sitten **Connect** ja kirjaudu sisään kalenterin tilillä.
+
+### Huomioita
+
+- **Vuokraaja (Tenant)** on oletuksena `common` (työ-, koulu- ja henkilökohtaiset tilit). Käytä `organizations`, `consumers` tai organisaatiosi vuokraaja-ID:tä tai verkkotunnusta rajataksesi, kuka voi yhdistää.
+- `Calendars.ReadWrite` antaa Heymin lukea kalentereitasi, lukea organisaatiosi jakamien henkilöiden vapaana/varattuna-tiedot sekä luoda, päivittää tai poistaa tapahtumia omissa kalentereissasi. Se ei ulotu postilaatikkoon eikä muiden kalentereihin kirjoittamista varten.
+- Teams-linkit vaativat työ- tai koulutilin; henkilökohtaiset tilit luovat tapahtumia ilman linkkiä.
+- Yhdistäminen epäonnistuu viestillä "Allow Heym to read and edit your Outlook calendar", kun `Calendars.ReadWrite` -oikeutta ei myönnetty.
+- Yhdistämisen jälkeen tunnistetieto näyttää yhdistetyn osoitteen. Tokenit salataan ja päivitetään automaattisesti; Microsoft vaihtaa virkistystokenit ja Heym säilyttää uusimman.
+
+### Exchange Server (on-premises)
+
+Valitse **Sign in with → Exchange Server (on-premises)** ja syötä postilaatikon sähköpostiosoite, Windows-salasana sekä valinnaisesti käyttäjänimi ja palvelin, kuten kohdassa [Outlook Mail](#exchange-server-on-premises). **Test Connection** avaa kalenterin. Kaikki toiminnot toimivat: vapaa aika tulee kalenterista, kollegan vapaa/varattu Exchange-varattavuudesta, ja kutsut ja peruutukset lähettää Exchange. Exchange Serverissä ei ole Teams-kokouksia, joten tapahtumat luodaan ilman linkkiä ja `teams_status` on `unavailable`, kun **Add Teams meeting** on päällä.
+
+### Käyttäjät
+
+- [Outlook Calendar -solmu](../nodes/outlook-calendar-node.md)
+- [HTTP-solmu](../nodes/http-node.md) `$credentials.<name>`-syntaksin kautta, joka ratkeaa tuoreeksi käyttöoikeustokeniksi Microsoft Graph -kalenterikutsuille, joita solmu ei tee
+
 ## Google Meet
 
 Read availability and create, update or delete calendar meetings with Google Meet conferences through OAuth2. Tokens refresh automatically. See the [Google Meet node](../nodes/google-meet-node.md) for full configuration and calendar permission requirements.

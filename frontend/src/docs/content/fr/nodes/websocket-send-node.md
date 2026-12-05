@@ -21,7 +21,7 @@ Le nœud **WebSocket Send** ouvre une connexion client sortante vers un serveur 
 
 ## Règles de sérialisation des messages
 
-- Si `websocketMessage` se résout en une **chaîne**, Heym envoie une trame texte.
+- Si `websocketMessage` se résout en une **chaîne**, Heym envoie une trame texte. Obligatoire : un message vide fait échouer le nœud.
 - S'il se résout en un **objet**, un **tableau**, un **nombre**, un **booléen** ou `null`, Heym le sérialise en texte JSON.
 - S'il se résout en **octets**, Heym envoie une trame binaire.
 - Les expressions complètes telles que `$input` préservent les types natifs avant sérialisation.

@@ -35,7 +35,7 @@ De **Merge**-node wacht op meerdere parallelle invoeren en combineert deze tot Ã
 }
 ```
 
-Verbind meerdere vertakkingen met de merge-node. De node wacht op alle invoeren voordat uitvoer wordt geproduceerd.
+Verbind meerdere vertakkingen met de merge-node. De node wacht op alle invoeren voordat uitvoer wordt geproduceerd. Wanneer een Condition of Switch de tak achter sommige invoeren overslaat, draait de Merge-node met de invoeren die aankomen, en de overgeslagen invoeren ontbreken in `merged`. Wanneer elke invoer wordt overgeslagen, worden de Merge en de nodes erna ook overgeslagen.
 
 ## Gerelateerd
 

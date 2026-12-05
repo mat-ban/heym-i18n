@@ -16,7 +16,7 @@ Le nœud **Telegram** envoie un message via l'API Telegram Bot. Utilisez-le pour
 |-----------|------|-------------|
 | `credentialId` | UUID | Identifiant `telegram` contenant le token du bot |
 | `chatId` | expression | ID du chat, du groupe ou du canal de destination |
-| `message` | expression | Texte du message sortant. Prend en charge les [expressions](../reference/expression-dsl.md). |
+| `message` | expression | Texte du message sortant. Prend en charge les [expressions](../reference/expression-dsl.md). Obligatoire : un message vide fait échouer le nœud. |
 
 ## Configuration
 
@@ -44,7 +44,7 @@ Le nœud **Telegram** envoie un message via l'API Telegram Bot. Utilisez-le pour
 
 | Expression | Description |
 |------------|-------------|
-| `$nodeLabel.status` | `"sent"` en cas de succès |
+| `$nodeLabel.status` | Code de statut HTTP de la réponse de Telegram (`200` en cas de succès) |
 | `$nodeLabel.ok` | Indicateur de succès de l'API Telegram |
 | `$nodeLabel.result` | Objet de résultat brut `sendMessage` renvoyé par Telegram |
 | `$nodeLabel.result.message_id` | ID du message Telegram |

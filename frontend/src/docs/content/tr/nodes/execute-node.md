@@ -33,6 +33,12 @@
 }
 ```
 
+## Hata İşleme
+
+Yürütülen sub-workflow başarısız olduğunda Execute düğümü, sub-workflow'un hata mesajıyla başarısız olur ve çağıran çalıştırmayı başarısız olarak işaretler (`status: "error"`). Sub-workflow hatalarını üst workflow'u başarısız kılmadan işlemek için düğümün ayarlarında **On Error** (`onErrorEnabled`) seçeneğini etkinleştirerek yürütmeyi hata dalına yönlendirin.
+
+> **Yeniden deneme notu:** Execute düğümünde **Retry on failure** etkinleştirildiğinde her deneme tüm sub-workflow'u baştan yeniden çalıştırır. Sub-workflow başarısız olmadan önce yürütülen yan etkili adımlar (tablo satırları oluşturma, dosya yazma veya harici bildirimler gönderme gibi) her yeniden denemede yeniden çalışır.
+
 ## Bekleme Yapma
 
 `executeDoNotWait: true` olduğunda, düğüm alt workflow'u arka plan iş parçacığına gönderir ve hemen döner:

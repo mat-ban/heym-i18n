@@ -80,7 +80,7 @@ Tarayıcı yolu bildirdiği için bir `page.view` satırı, kullanıcının nere
 
 ### Workflow'lar
 
-`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_clear` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
+`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_unlock` · `workflow.live_run_unlock` · `workflow.history_clear` · `workflow.history_delete` · `workflow.run_history_encryption` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
 
 `workflow.run`, API aracılığıyla bir çalıştırma başlatıldığında yazılır: düzenleyicinin Çalıştır düğmesi, bir oturum, API anahtarı veya webhook içeren execute uç noktası, sohbet portalı ve MCP araçları. Kimin başlattığını, nasıl başlattığını ve nasıl bittiğini kaydeder:
 
@@ -92,10 +92,16 @@ Tarayıcı yolu bildirdiği için bir `page.view` satırı, kullanıcının nere
 
 Bir zamanlama, bir tetikleyici düğümü, bir kuyruk veya bir olay tarafından başlatılan çalıştırmalar denetim satırları değildir. Bunları talep eden örnek üzerinde yürütülürler ve tetikleyici kaynakları ve bunları çalıştıran örnekle birlikte Çalıştırma Geçmişi'ne kaydedilirler.
 
+`workflow.history_delete`, birisi Geçmiş'ten tek bir çalıştırmayı sildiğinde yazılır. `execution_id` ve bir workflow çalıştırması için `encrypted` alanlarını taşır; deneyen bir iş arkadaşı `reason=not_owner` ile `outcome=denied` alır. Kendi sohbet çalıştırmanızı silmek `run_type=chat` ile yazılır.
+
 `workflow.history_view`, biri bir workflow'un çalıştırma geçmişini açtığında yazılır. Bir workflow'un tuvaldeki veya listedeki en son çalıştırmasını gösteren küçük arama denetlenmez.
 
 
 `workflow.history_view`, bir işbirlikçi başkasının çalıştırma geçmişini okuduğunda `owned=false` kaydeder. `workflow.delete`, bir işbirlikçi silmeye çalıştığında `reason=not_owner` ile `outcome=denied` kaydeder.
+
+`workflow.history_unlock`, birisi bir [şifrelenmiş çalıştırmanın](./run-history-encryption.md) kilidini her açtığında yazılır; kim olursa olsun: sahibi, bir iş arkadaşı veya bir instance yöneticisi. `execution_id`, `owned`, `permission` (`write` veya `read`) ve `admin` alanlarını taşır. Workflow'a erişimi olmayan bir kullanıcı `outcome=denied` alır ve artık şifresi çözülemeyen bir çalıştırma `reason=undecryptable` ile `outcome=failure` alır. `workflow.live_run_unlock`, birisi canvas'ta hâlâ çalışan şifrelenmiş bir çalıştırmayı izlemeyi onayladığında aynı alanlarla yazılır. `workflow.run_history_encryption`, sahibi şifrelemeyi açtığında veya kapattığında `enabled` ve `previous` alanlarıyla yazılır; deneyen bir iş arkadaşı `reason=not_owner` ile `outcome=denied` alır.
+
+[winston.audit] audit action=workflow.history_unlock outcome=success actor_id=8f2c1b04-3d5a-4f21-9c7e-1a2b3c4d5e6f actor_email=alex@example.com target=workflow:3a91d7e2-55c8-4b19-b0a1-9e8d7c6b5a43 target_name="Payroll intake" execution_id=c1d2e3f4-0a1b-4c2d-8e3f-5a6b7c8d9e0f owned=false permission=read admin=false
 
 ### Credential'lar
 
@@ -107,7 +113,7 @@ Bir zamanlama, bir tetikleyici düğümü, bir kuyruk veya bir olay tarafından 
 | Kaynak | Eylemler |
 |----------|---------|
 | Variables | `variable.create` · `update` · `delete` · `bulk_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
-| Vector stores | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
+| Vector stores | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_update` · `share_remove` · `team_share_add` · `team_share_update` · `team_share_remove` |
 | Alerts | `alert.create` · `update` · `delete` · `event_acknowledge` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` · `disable_on_access_revoke` |
 | Data tables | `data_table.create` · `update` · `delete` · `clone` · `row_create` · `row_update` · `row_delete` · `rows_clear` · `rows_bulk_create` · `import_csv` · `export_csv` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
 | Dashboards | `dashboard.create` · `update` · `delete` · `widget_create` · `widget_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |

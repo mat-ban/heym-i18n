@@ -33,6 +33,12 @@ Node **Execute** gọi một workflow khác (sub-workflow) và truyền dữ li�
 }
 ```
 
+## Xử lý lỗi
+
+Khi sub-workflow được thực thi thất bại, node Execute thất bại với thông báo lỗi của sub-workflow, đánh dấu lần chạy gọi là thất bại (`status: "error"`). Để xử lý lỗi của sub-workflow mà không làm workflow cha thất bại, hãy bật **On Error** (`onErrorEnabled`) trong cài đặt của node để chuyển hướng thực thi sang nhánh lỗi.
+
+> **Lưu ý về thử lại:** khi bật **Retry on failure** trên node Execute, mỗi lần thử sẽ chạy lại toàn bộ sub-workflow từ đầu. Các bước có tác dụng phụ (như tạo hàng bảng, ghi tệp hoặc gửi thông báo bên ngoài) đã thực hiện trước khi sub-workflow thất bại sẽ chạy lại trong mỗi lần thử.
+
 ## Không chờ đợi
 
 Khi `executeDoNotWait: true`, node gửi sub-workflow đến một luồng nền và trả về ngay lập tức:

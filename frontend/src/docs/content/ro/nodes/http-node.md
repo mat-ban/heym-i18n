@@ -47,11 +47,27 @@ Nodul **HTTP** realizează cereri HTTP folosind sintaxa cURL. Poate reprezenta u
 }
 ```
 
-Utilizați sintaxa cURL cu `-H` pentru antete, `-d` pentru corpul unei cereri POST etc. Expresiile pot fi folosite oriunde în șirul curl, inclusiv în URL, într-un antet sau într-o linie întreagă de antet. O [acreditare de tip Header](../reference/credentials.md) se rezolvă la `key: value`, astfel încât `-H "$credentials.MyApiKey"` trimite antetul complet:
+Utilizați sintaxa cURL cu `-H` pentru antete, `-d` pentru corpul unei cereri POST etc. Ca în curl, `-XDELETE` este citit ca `-X DELETE`, iar opțiunile scurte se combină: `-fsSL` urmează redirecționările și `-sXPOST` este `-s -X POST`. O redirecționare urmată cu `-L` către altă schemă, gazdă sau port transportă doar antetele `Accept`, `Content-Type` și `User-Agent` ale comenzii; antetele din `-H`, `-b`, `-u` sau dintr-o acreditare rămân la prima origine. O redirecționare către prima origine le păstrează pe toate, inclusiv o actualizare de la http la https pe aceeași gazdă și o redirecționare care revine după vizitarea altei origini, și trimite cookie-urile setate de server în timpul rulării împreună cu cookie-ul din `-b`. `--location-trusted` urmează redirecționările și trimite antetele comenzii către fiecare gazdă, așa cum face curl; folosiți-l numai pentru gazdele în care aveți încredere cu aceste acreditări. O redirecționare 307 sau 308 trimite aceeași metodă și corp la noua locație, inclusiv către altă origine; 301, 302 și 303 transformă un POST în GET fără corp. Expresiile pot fi folosite oriunde în șirul curl, inclusiv în URL, într-un antet sau într-o linie întreagă de antet. O [acreditare de tip Header](../reference/credentials.md) se rezolvă la `key: value`, astfel încât `-H "$credentials.MyApiKey"` trimite antetul complet:
 
 ```
 curl -X GET "https://api.example.com/search?q=$query.body.text.urlEncode()" -H "$credentials.MyApiKey"
 ```
+
+`-u user:password` (așa cum Stripe, Twilio și Mailgun își documentează API-urile) trimite autentificare HTTP Basic; un `-H "Authorization: ..."` explicit are prioritate, iar rezultatul afișează un antet Basic ca `Basic **`. `--json '{...}'` trimite un corp JSON și setează `Content-Type` și `Accept` la `application/json`, dacă comanda nu le setează. Un corp JSON (`application/json` sau orice tip `application/*+json`) redă expresiile în siguranță pentru JSON, astfel încât o valoare cu ghilimele sau linii noi rămâne JSON valid. Pentru tipurile `+json`, o valoare text în afara ghilimelelor care este ea însăși JSON este inserată ca atare, așa că `-d '$json'` poate transmite în continuare un document JSON gata pregătit:
+
+```
+curl https://api.stripe.com/v1/customers -u "$credentials.Stripe:"
+curl https://api.example.com/users --json '{"name": "$input.body.name"}'
+```
+
+Opțiunile `-d` repetate sunt unite cu `&`, așa cum face curl, astfel încât `-d name=$input.body.name -d email=$input.body.email` trimite ambele câmpuri. `--data-urlencode "name=value"` codifică procentual partea de după primul `=` odată ce expresiile ei sunt completate, astfel încât un `+`, `&` sau `#` dintr-o valoare rămâne în acea valoare. `-G` trimite datele ca șir de interogare al URL-ului unui GET în locul unui corp, așa cum Stripe își documentează endpoint-urile de listă; un `-X` explicit setează în continuare metoda. `-A`, `-b 'name=value'` și `-e` setează `User-Agent`, `Cookie` și `Referer`, iar același antet dat cu `-H` are prioritate:
+
+```
+curl -G https://api.stripe.com/v1/customers -u "$credentials.Stripe:" -d limit=3
+curl -G "https://quickbooks.api.intuit.com/v3/company/$input.body.realm/query" --data-urlencode "query=SELECT * FROM Customer WHERE PrimaryEmailAddr = '$input.body.email'"
+```
+
+`-I` (`--head`) trimite o cerere `HEAD` dacă `-X` nu setează metoda; ca și curl, refuză `-d`, `--data` sau `--json` (cu `-G` datele intră în șirul de interogare). `-x` (`--proxy`, `--proxy1.0`) nu este folosit: nodul se conectează direct la URL.
 
 Ghilimelele și spațiile din interiorul unei expresii aparțin expresiei, nu comenzii cURL, astfel încât metodele care primesc argumente de tip șir de caractere funcționează inline:
 

@@ -15,6 +15,13 @@ Fiecare execuție stochează:
 | **Node results** | Ieșirile per nod, statusul și timpul de execuție |
 | **Status** | `success`, `error`, `pending`, `skipped` sau `failed` (consultați [Crash Recovery](#crash-recovery)) |
 | **trigger_source** | Modul în care a fost declanșată rularea (consultați [Triggers](./triggers.md)) |
+| **Pornit de** | Utilizatorul autentificat care a pornit rularea, afișat ca avatar și nume în lista de rulări (vezi [Cine a pornit o rulare](#who-started-a-run)) |
+
+## Cine a pornit o rulare
+
+Ambele dialoguri de istoric afișează **avatarul și numele** utilizatorului (Gravatarul sau inițiala sa) lângă eticheta de declanșare a unei rulări pornite de un utilizator autentificat: din editor, prin API cu o sesiune, cheie API sau [token de execuție](./execution-tokens.md), din instrumentele [MCP](../tabs/mcp-tab.md), dintr-un card [Board](../tabs/board-tab.md) sau din Chat. Rulările pornite de un trigger fără utilizator (o programare, un webhook fără sesiune, Slack, Telegram și alte triggere de mesagerie) afișează doar eticheta lor. Rulările de chat și asistent din Tot istoricul afișează propriul dumneavoastră nume.
+
+Nimic nu este completat retroactiv: rulările înregistrate înainte de adăugarea acestei funcții nu afișează niciun nume. Ștergerea unui utilizator elimină numele din rulările sale și păstrează rulările.
 
 ## Accesarea istoricului
 
@@ -50,6 +57,14 @@ Faceți clic pe butonul **History** (pictograma cu ceas) pentru a deschide dialo
 ### Deep link către execuție
 
 Deschiderea unui workflow la `/workflows/{workflowId}/{executionId}` aduce automat acea execuție pe canvas — la fel ca selectarea rulării și alegerea opțiunii **Bring to Canvas**. Astfel, o anumită rulare anterioară poate fi partajată ca URL. Dacă execuția nu poate fi găsită (id greșit sau șters), editorul revine la încărcarea workflow-ului simplu.
+
+### Bara de rerulare din Canvas
+
+După **Bring to Canvas** (sau deschiderea unui link direct către o rulare), apare o bară de acțiuni care poate fi închisă în **partea de jos, la centru**, a canvasului, cu două acțiuni rapide:
+
+- **Rulează din nou** (portocaliu) – Reexecută workflow-ul folosind intrările din rularea de istoric adusă.
+- **Rulează din nou cu date** – Rulează workflow-ul cu ieșirile de noduri înregistrate ale rulării aduse **fixate efemer doar pentru acea rulare** (fără a modifica pinii salvați pe workflow sau a adăuga intrări în Istoricul modificărilor). Nodurile pe care le-ați editat după aducerea rulării se execută din nou, astfel încât modificările dumneavoastră sunt testate cu datele upstream fixate.
+  - Când rularea adusă include noduri eșuate (`error`), clic pe **Rulează din nou cu date** deschide un meniu în care puteți alege **Rulează din nou nodurile eșuate** (fixează ieșirile reușite și reexecută nodurile eșuate) sau **Nu rerula nodurile eșuate** (fixează toate ieșirile înregistrate).
 
 ### Cazuri de utilizare
 
@@ -155,6 +170,20 @@ Acest lucru este deosebit de util pentru rulările de portal și workflow-urile 
 
 Folosiți **Copy** lângă Inputs sau Outputs pentru a copia JSON-ul în clipboard.
 
+## Rulări criptate
+
+Când un workflow are **Encrypt run history** activat, rulările sale afișează o pictogramă de lacăt și se deschid ca **Rulare criptată** fără intrări, ieșiri sau rezultate de noduri. Faceți clic pe **Deblochează** și confirmați pentru a decripta rularea pe server; deblocarea este scrisă în jurnalul de audit. O rulare blocată nu poate fi adusă pe canvas, iar **Open live** la o rulare în curs cere aceeași confirmare. Vezi [Criptarea istoricului rulărilor](./run-history-encryption.md).
+
+## Ștergerea unei rulări
+
+Treceți cu mouse-ul peste o rulare din oricare listă și faceți clic pe pictograma de coș care apare pentru a șterge doar acea rulare. Se cere mai întâi o confirmare, iar ștergerea nu poate fi anulată.
+
+- Doar proprietarul workflow-ului poate șterge o rulare a workflow-ului, ca la **Clear history**. Rulările unui workflow partajat cu dumneavoastră nu afișează pictograma de coș.
+- În Tot istoricul puteți șterge și propriile rulări de chat și asistent.
+- O [rulare criptată](./run-history-encryption.md) poate fi ștearsă fără a o debloca.
+- Rulările de sub-workflow ale acelei rulări sunt intrări în istoricele propriilor workflow-uri și rămân.
+- Fiecare ștergere este scrisă în [jurnalul de audit](./audit.md) ca `workflow.history_delete`, iar o încercare refuzată ca `outcome=denied`.
+
 ## Ștergerea istoricului
 
 - **Per workflow**: În dialogul de istoric al Editorului, faceți clic pe **Clear history** pentru a elimina rulările pentru workflow-ul curent.
@@ -173,6 +202,7 @@ Dialogurile de istoric din canvas și dashboard păstrează controalele de rular
 
 - [Triggers](./triggers.md) – Cum sunt pornite workflow-urile; istoricul înregistrează `trigger_source` (inclusiv `board` pentru rulările pornite de mutările de carduri din [Board](../tabs/board-tab.md) și follow-up-uri)
 - [Human-in-the-Loop](./human-in-the-loop.md) – URL-uri de revizuire în așteptare și comportamentul de reluare
+- [Criptarea istoricului rulărilor](./run-history-encryption.md): criptați rulările unui workflow și deblocați-le cu o pistă de audit
 - [Edit History](./edit-history.md) – Controlul versiunilor pentru salvările de workflow (revert, diff)
 - [Quick Start](../getting-started/quick-start.md) – Construiți și rulați primul dumneavoastră workflow
 - [Workflows Tab](../tabs/workflows-tab.md) – Creați și gestionați workflow-uri

@@ -15,11 +15,13 @@ O separador **Analytics** apresenta métricas de execução e tendências dos se
 
 ## Intervalo Temporal
 
-- **1h**, **3h**, **6h** – Última hora, 3 horas ou 6 horas. As analíticas são guardadas por hora, pelo que contabilizam a hora de início da janela na totalidade: Última hora às 15:20 abrange desde as 14:00 até agora
+- **1h**, **3h**, **6h** – Última hora, 3 horas ou 6 horas
 - **24h** – Últimas 24 horas
 - **7d** – Últimos 7 dias
 - **30d** – Últimos 30 dias
 - **Tudo** – Histórico completo disponível
+
+As analíticas são guardadas por hora, pelo que cada intervalo contabiliza a hora em que começa na totalidade: Última hora às 15:20 abrange desde as 14:00 até agora, e 24h às 15:20 abrange desde as 15:00 do dia anterior até agora.
 
 ## Filtro de Workflow
 

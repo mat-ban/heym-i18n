@@ -9,9 +9,11 @@ from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 from app.services.expression_evaluator import (
+    EXPRESSION_MAX_LENGTH,
     ExpressionEvaluateResponse,
     ExpressionEvaluatorService,
     ExpressionTooLongError,
+    _code_nesting_depths_at,
     build_eval_context,
     build_vars_context,
     classify_type,
@@ -30,6 +32,58 @@ from app.services.workflow_executor import (
     _normalize_js_logical_ops_for_eval,
     execute_workflow,
 )
+
+
+def _reference_nesting_depth_before_index(text: str, end_index: int) -> int:
+    """The per-index scan `_code_nesting_depths_at` replaced, kept to prove they agree."""
+    paren = square = curly = 0
+    index = 0
+    in_string: str | None = None
+    while index < end_index:
+        char = text[index]
+        if in_string is not None:
+            if char == "\\" and index + 1 < end_index:
+                index += 2
+                continue
+            if char == in_string:
+                in_string = None
+            index += 1
+            continue
+        if char in ('"', "'"):
+            in_string = char
+            index += 1
+            continue
+        if char == "(":
+            paren += 1
+        elif char == ")":
+            paren = max(0, paren - 1)
+        elif char == "[":
+            square += 1
+        elif char == "]":
+            square = max(0, square - 1)
+        elif char == "{":
+            curly += 1
+        elif char == "}":
+            curly = max(0, curly - 1)
+        index += 1
+    return paren + square + curly
+
+
+class TestCodeNestingDepthsAt(unittest.TestCase):
+    def test_single_pass_matches_a_fresh_scan_at_every_dollar(self) -> None:
+        import random
+
+        rng = random.Random(1016)
+        alphabet = "()[]{}\"'\\$ab "
+        for _ in range(400):
+            text = "".join(rng.choice(alphabet) for _ in range(rng.randint(0, 80)))
+            starts = [i for i, c in enumerate(text) if c == "$"]
+            expected = [_reference_nesting_depth_before_index(text, i) for i in starts]
+            self.assertEqual(_code_nesting_depths_at(text, starts), expected, text)
+
+    def test_index_past_the_end_and_no_indices(self) -> None:
+        self.assertEqual(_code_nesting_depths_at("(a)[", [0, 1, 3, 4]), [0, 1, 0, 1])
+        self.assertEqual(_code_nesting_depths_at("(a", []), [])
 
 
 class TestShouldEvaluateAsMultiRefCondition(unittest.TestCase):
@@ -1533,6 +1587,31 @@ class TestExpressionEvaluatorServiceEvaluate(unittest.TestCase):
         self.assertEqual(response.result_type, "number")
         self.assertTrue(response.preserved_type)
 
+    def test_add_hours_and_minutes_count_real_time_across_dst(self) -> None:
+        berlin_tz = ZoneInfo("Europe/Berlin")
+        cases = [
+            # Autumn: 24 h from noon is 11:00 the next day, not 12:00 (25 h).
+            ('$Date("2026-10-24T12:00:00").addHours(24).toISO()', "2026-10-25T11:00:00+01:00"),
+            ('$Date("2026-10-25T01:30:00").addHours(2).toISO()', "2026-10-25T02:30:00+01:00"),
+            # Spring: 02:00-03:00 does not exist in Berlin.
+            ('$Date("2026-03-29T01:30:00").addHours(1).format("HH:mm")', "03:30"),
+            ('$Date("2026-03-29T01:30:00").addMinutes(90).format("HH:mm")', "04:00"),
+            # Days stay calendar days, and nothing changes away from a DST change.
+            ('$Date("2026-10-24T12:00:00").addDays(1).toISO()', "2026-10-25T12:00:00+01:00"),
+            ('$Date("2026-06-10T12:00:00").addHours(24).toISO()', "2026-06-11T12:00:00+02:00"),
+        ]
+        executor = WorkflowExecutor(nodes=[], edges=[])
+        executor.configured_timezone = berlin_tz
+        with patch(
+            "app.services.workflow_executor.get_configured_timezone", return_value=berlin_tz
+        ):
+            for expression, expected in cases:
+                with self.subTest(expression=expression):
+                    self.assertEqual(
+                        executor.resolve_expression(expression, {}, preserve_type=True), expected
+                    )
+                    self.assertEqual(self._service().evaluate(expression, {}).result, expected)
+
     def test_date_format_callable_uses_default_pattern(self) -> None:
         response = self._service().evaluate('$Date("2024-01-15T08:09:10+00:00").format', {})
         self.assertEqual(response.result, "2024-01-15 08:09:10")
@@ -1705,7 +1784,22 @@ class TestExpressionEvaluatorServiceEvaluate(unittest.TestCase):
 
     def test_expression_over_length_limit_raises(self) -> None:
         with self.assertRaises(ExpressionTooLongError):
-            self._service().evaluate("$" + ("x" * 10001), {})
+            self._service().evaluate("$" + ("x" * EXPRESSION_MAX_LENGTH), {})
+
+    def test_long_system_prompt_template_resolves_like_a_run(self) -> None:
+        """An agent prompt of ~18.5k characters reached the dialog as a 422 while the run used it.
+
+        The executor puts no cap on a template, so the evaluate dialog must accept one this long.
+        """
+        paragraph = "You are a legal assistant for privacy and AI regulation questions. " * 270
+        template = f"{paragraph}\nClient: $input.client\n{paragraph}"
+        self.assertGreater(len(template), 18_500)
+
+        response = self._service().evaluate(template, {"input": {"client": "Acme"}})
+
+        self.assertIsNone(response.error)
+        self.assertIn("Client: Acme", str(response.result))
+        self.assertEqual(len(str(response.result)), len(template) - len("$input.client") + 4)
 
     def test_response_model_type(self) -> None:
         response = self._service().evaluate("$array(1, 2)", {})
@@ -2229,6 +2323,54 @@ class TestDotBoolComparisonsAndPreview(unittest.TestCase):
         self.assertIsNone(res_filter.error)
         self.assertEqual(res_filter.result, ["alice"])
 
+    def test_sort_keeps_items_without_a_key_last_in_both_orders(self) -> None:
+        players = [
+            {"name": "Ann", "score": 42},
+            {"name": "Bob", "score": None},
+            {"name": "Cy", "score": 97},
+            {"name": "Dee"},
+        ]
+        service = self._service()
+        context = {"node": {"players": players}}
+
+        desc = service.evaluate(
+            "$node.players.sort('item.score', 'desc').map('item.name')", context
+        )
+        asc = service.evaluate("$node.players.sort('item.score').map('item.name')", context)
+
+        self.assertEqual(desc.result, ["Cy", "Ann", "Bob", "Dee"])
+        self.assertEqual(asc.result, ["Ann", "Cy", "Bob", "Dee"])
+
+        result = execute_workflow(
+            workflow_id=uuid.uuid4(),
+            nodes=[
+                {
+                    "id": "start",
+                    "type": "textInput",
+                    "data": {"label": "start", "inputFields": [{"key": "players"}]},
+                },
+                {
+                    "id": "rank",
+                    "type": "set",
+                    "data": {
+                        "label": "rank",
+                        "mappings": [
+                            {
+                                "key": "top2",
+                                "value": "$start.players.sort('item.score', 'desc')"
+                                ".take(2).map('item.name')",
+                            }
+                        ],
+                    },
+                },
+            ],
+            edges=[{"id": "e1", "source": "start", "target": "rank"}],
+            inputs={"players": players},
+            test_run=True,
+        )
+        rank = next(row for row in result.node_results if row["node_label"] == "rank")
+        self.assertEqual(rank["output"], {"top2": ["Cy", "Ann"]})
+
     def test_maintainer_two_node_workflow_execution(self) -> None:
         nodes = [
             {
@@ -2552,3 +2694,105 @@ class TestLeadingDollarTextTemplates(unittest.TestCase):
             resolve_leading_dollar_value(executor, condition, inputs, "n1"),
             executor.resolve_expression(condition, inputs, "n1", preserve_type=True),
         )
+
+
+class TestOutputNodeTemplatesRenderJson(unittest.TestCase):
+    """A list or object inside an Output node's text reads as JSON, as in a Set node and in
+    the dialog, not as a Python repr."""
+
+    BODY = {"name": "Alice", "tags": ["vip", "beta"], "meta": {"plan": "pro"}}
+    TAGS = ("Tags: $userInput.body.tags", 'Tags: ["vip", "beta"]')
+    META = (
+        "Customer $userInput.body.name meta=$userInput.body.meta",
+        'Customer Alice meta={"plan": "pro"}',
+    )
+
+    def test_output_fields_and_message_match_the_set_node_and_the_dialog(self) -> None:
+        nodes = [
+            {"id": "in", "type": "textInput", "data": {"label": "userInput"}},
+            {
+                "id": "set1",
+                "type": "set",
+                "data": {
+                    "label": "compose",
+                    "mappings": [
+                        {"key": "tags", "value": self.TAGS[0]},
+                        {"key": "meta", "value": self.META[0]},
+                    ],
+                },
+            },
+            {
+                "id": "out1",
+                "type": "output",
+                "data": {
+                    "label": "reply",
+                    "outputSchema": [
+                        {"key": "tags", "value": self.TAGS[0]},
+                        {"key": "meta", "value": self.META[0]},
+                    ],
+                },
+            },
+            {"id": "out2", "type": "output", "data": {"label": "note", "message": self.TAGS[0]}},
+        ]
+        edges = [
+            {"id": "e1", "source": "in", "target": "set1"},
+            {"id": "e2", "source": "in", "target": "out1"},
+            {"id": "e3", "source": "in", "target": "out2"},
+        ]
+        result = execute_workflow(
+            workflow_id=uuid.uuid4(),
+            nodes=nodes,
+            edges=edges,
+            inputs={"body": self.BODY},
+            test_run=True,
+        )
+        outputs = {r["node_id"]: r["output"] for r in result.node_results}
+        canvas = [
+            {"node_id": r["node_id"], "label": r["node_label"], "output": r["output"]}
+            for r in result.node_results
+        ]
+        context = build_eval_context(
+            nodes,
+            canvas,
+            workflow_edges=edges,
+            current_node_id="out1",
+            initial_inputs={"body": self.BODY},
+        )
+        service = ExpressionEvaluatorService(
+            workflow_nodes=nodes,
+            workflow_edges=edges,
+            vars_context=build_vars_context(
+                nodes, canvas, workflow_edges=edges, current_node_id="out1"
+            ),
+            workflow_id=uuid.uuid4(),
+        )
+
+        for key, (template, expected) in (("tags", self.TAGS), ("meta", self.META)):
+            with self.subTest(key=key):
+                self.assertEqual(outputs["set1"][key], expected)
+                self.assertEqual(outputs["out1"]["result"][key], expected)
+                dialog = service.evaluate(template, context, current_node_id="out1").result
+                self.assertEqual(dialog, expected)
+        self.assertEqual(outputs["out2"]["result"], self.TAGS[1])
+
+    def test_a_value_json_cannot_hold_keeps_the_old_text(self) -> None:
+        meta = {"plan": "pro", "at": datetime(2026, 11, 15, 9, 30)}
+        nodes = [
+            {"id": "in", "type": "textInput", "data": {"label": "userInput"}},
+            {
+                "id": "o",
+                "type": "output",
+                "data": {"label": "note", "message": "At $userInput.body.meta"},
+            },
+        ]
+        result = execute_workflow(
+            workflow_id=uuid.uuid4(),
+            nodes=nodes,
+            edges=[{"id": "e", "source": "in", "target": "o"}],
+            inputs={"body": {"meta": meta}},
+            test_run=True,
+        )
+        out = next(r for r in result.node_results if r["node_id"] == "o")
+
+        self.assertEqual(out["status"], "success")
+        self.assertEqual(out["output"]["result"], f"At {meta}")

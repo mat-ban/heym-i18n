@@ -22,7 +22,7 @@ Node cũng yêu cầu credential **GitHub** để clone các kho lưu trữ riê
 Việc cô lập thực thi được chọn bởi `HEYM_OPENCODE_CLI_COMMAND`, hoàn toàn giống node Codex:
 
 - **Phát triển cục bộ (`run.sh`)** giữ nguyên giá trị mặc định `opencode`, nên OpenCode chạy như một tiến trình con trên máy chủ đối với workspace đã clone — không cần Docker, không cần cờ bổ sung.
-- **Triển khai Docker (`deploy.sh` và image GHCR đơn lẻ)** đặt nó thành `/usr/local/bin/heym-opencode-docker`, một wrapper chạy `opencode run` bên trong một **container anh em dùng một lần, được gia cố bảo mật** chia sẻ volume có tên OpenCode workspace. On [Kubernetes](../getting-started/kubernetes.md) the same wrapper runs it as a restricted pod.
+- **Triển khai Docker (`deploy.sh` và image GHCR đơn lẻ)** đặt nó thành `/usr/local/bin/heym-opencode-docker`, một wrapper chạy `opencode run` bên trong một **container anh em dùng một lần, được gia cố bảo mật** chia sẻ volume có tên OpenCode workspace. Trên [Kubernetes](../getting-started/kubernetes.md), cùng wrapper đó chạy nó dưới dạng pod bị hạn chế. Chỉ không gian làm việc của lần chạy này và thư mục `.oc-home` của nó được gắn từ ổ đĩa không gian làm việc OpenCode.
 
 Container runner được gia cố sẽ loại bỏ toàn bộ Linux capabilities, đặt `no-new-privileges`, sử dụng root chỉ đọc với tmpfs `/tmp`, và áp dụng giới hạn pid/memory/CPU. Lưu lượng mạng ra ngoài được cho phép (OpenCode phải kết nối được tới cổng model). **Token GitHub không bao giờ được đặt bên trong container** — mọi thao tác git và GitHub đều chạy phía máy chủ, nên chỉ có OpenCode API key và các tệp kho lưu trữ là nằm bên trong.
 
@@ -41,7 +41,7 @@ Danh sách model của OpenCode Go thay đổi thường xuyên, nên trường 
 | Repository URL | URL kho lưu trữ GitHub dạng HTTPS; hỗ trợ biểu thức |
 | Base Branch | Nhánh để clone trước khi OpenCode chạy, mặc định `main` |
 | Model | Model OpenCode Go (dropdown có thể tìm kiếm trực tiếp, `opencode-go/<model>`); để trống sẽ dùng mặc định của runner |
-| Reasoning Variant | Tùy chọn; ánh xạ tới `opencode run --variant` cho các model hỗ trợ reasoning effort |
+| Reasoning Variant | Tùy chọn; được gửi dưới dạng `--model provider/model#variant`. Model không có biến thể đó chạy với giá trị mặc định |
 | Task Prompt | Tác vụ lập trình cho OpenCode; hỗ trợ biểu thức như `$input.text` |
 | Publish Mode | Cách các thay đổi được gửi đi (xem bảng bên dưới) |
 | Branch Name | Nhánh làm việc cho chế độ PR/commit, mặc định `opencode/$executionId` |

@@ -381,11 +381,11 @@ describe("shipped release registry", () => {
     const catalog = buildReleaseTourCatalog(RELEASE_REGISTRY);
 
     expect(catalog?.slides.map((slide) => slide.id)).toEqual([
-      "mcp-endpoint",
-      "imap-attachments",
-      "chat-widget-revert",
-      "rag-media-upload",
-      "decision-reranker",
+      "mcp-oauth-login",
+      "history-rerun-bar",
+      "heym-board-reads",
+      "run-history-encryption",
+      "mail-send",
     ]);
   });
 
@@ -398,11 +398,11 @@ describe("shipped release registry", () => {
       section.tour ? [section.tour] : [],
     );
 
-    expect(tours.map((tour) => tour.tourVisual)).toContain("decision-reranker");
-    expect(tours.map((tour) => tour.tourVisual)).toContain("chat-widget-revert");
-    expect(tours.map((tour) => tour.tourVisual)).toContain("imap-attachments");
-    expect(tours.map((tour) => tour.tourVisual)).toContain("rag-media-upload");
-    expect(tours.map((tour) => tour.tourVisual)).toContain("mcp-endpoint");
+    expect(tours.map((tour) => tour.tourVisual)).toContain("history-rerun-bar");
+    expect(tours.map((tour) => tour.tourVisual)).toContain("mail-send");
+    expect(tours.map((tour) => tour.tourVisual)).toContain("heym-board-reads");
+    expect(tours.map((tour) => tour.tourVisual)).toContain("mcp-oauth-login");
+    expect(tours.map((tour) => tour.tourVisual)).toContain("run-history-encryption");
     for (const tour of tours) {
       expect(TOUR_VISUALS[tour.tourVisual], `missing visual for "${tour.tourVisual}"`)
         .toBeDefined();

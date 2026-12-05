@@ -8,14 +8,14 @@ Le nœud **Error Handler** intercepte les erreurs provenant de n'importe quel n�
 |----------|-------|
 | Entrées | 0 (déclenché en cas d'erreur) |
 | Sorties | 1 |
-| Sortie | `$nodeLabel.error`, `$nodeLabel.errorNode`, `$nodeLabel.errorNodeType`, `$nodeLabel.timestamp` |
+| Sortie | `$nodeLabel.error.message`, `$nodeLabel.error.node_label`, `$nodeLabel.error.node_type`, `$nodeLabel.error.node_id`, et `$nodeLabel.message` lorsque `message` est défini |
 
 ## Paramètres
 
 | Paramètre | Type | Description |
 |-----------|------|-------------|
 | `label` | string | Identifiant du nœud (camelCase) |
-| `message` | expression | Facultatif. Valeur par défaut : `$error.message` |
+| `message` | expression | Facultatif. Valeur par défaut (préremplie sur le canvas) : `$error.message`. Son texte est ajouté à la sortie sous le nom `message`. À l'intérieur, `$error.message`, `$error.node_label`, `$error.node_type` et `$error.node_id` décrivent l'échec |
 
 ## Contexte d'erreur
 
@@ -23,10 +23,10 @@ Lorsque l'Error Handler s'exécute, les champs suivants sont disponibles :
 
 | Champ | Description |
 |-------|-------------|
-| `$errorHandler.error` | Chaîne du message d'erreur |
-| `$errorHandler.errorNode` | Label du nœud qui a échoué |
-| `$errorHandler.errorNodeType` | Type du nœud en échec |
-| `$errorHandler.timestamp` | Moment où l'erreur s'est produite |
+| `$errorHandler.error.message` | Chaîne du message d'erreur |
+| `$errorHandler.error.node_label` | Libellé du nœud qui a échoué |
+| `$errorHandler.error.node_type` | Type du nœud en échec |
+| `$errorHandler.error.node_id` | ID du nœud qui a échoué |
 
 ## Cas d'usage
 
@@ -49,12 +49,12 @@ Un seul Error Handler par workflow.
 
 Connectez-le à Output pour une réponse d'erreur personnalisée :
 ```json
-{"message": "Error: $errorHandler.error at $errorHandler.errorNode"}
+{"message": "Error: $errorHandler.error.message at $errorHandler.error.node_label"}
 ```
 
 Ou connectez-le à Slack pour les notifications :
 ```json
-{"message": "Workflow failed: $errorHandler.error in $errorHandler.errorNode"}
+{"message": "Workflow failed: $errorHandler.error.message in $errorHandler.error.node_label"}
 ```
 
 ## Voir aussi

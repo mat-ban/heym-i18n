@@ -47,11 +47,27 @@ El nodo **HTTP** realiza solicitudes HTTP utilizando la sintaxis de cURL. Puede 
 }
 ```
 
-Utilice la sintaxis de cURL con `-H` para encabezados, `-d` para el cuerpo de POST, etc. Las expresiones pueden utilizarse en cualquier parte de la cadena curl, incluida la URL, un encabezado o una línea de encabezado completa. Una [credencial](../reference/credentials.md) de tipo Header se resuelve como `key: value`, por lo que `-H "$credentials.MyApiKey"` envía el encabezado completo:
+Utilice la sintaxis de cURL con `-H` para encabezados, `-d` para el cuerpo de POST, etc. Igual que en curl, `-XDELETE` se lee como `-X DELETE`, y las opciones cortas se combinan: `-fsSL` sigue redirecciones y `-sXPOST` es `-s -X POST`. Una redirección seguida con `-L` a otro esquema, host o puerto solo lleva las cabeceras `Accept`, `Content-Type` y `User-Agent` del comando; las cabeceras de `-H`, `-b`, `-u` o una credencial se quedan con el primer origen. Una redirección al primer origen las conserva todas, incluida una actualización de http a https en el mismo host y una redirección que vuelve tras visitar otro origen, y envía las cookies que el servidor estableció durante la ejecución junto con la cookie de `-b`. `--location-trusted` sigue redirecciones y envía las cabeceras del comando a cada host, como hace curl; úselo solo con hosts en los que confíe con esas credenciales. Una redirección 307 o 308 envía el mismo método y cuerpo a la nueva ubicación, incluido otro origen; 301, 302 y 303 cambian un POST a GET sin el cuerpo. Las expresiones pueden utilizarse en cualquier parte de la cadena curl, incluida la URL, un encabezado o una línea de encabezado completa. Una [credencial](../reference/credentials.md) de tipo Header se resuelve como `key: value`, por lo que `-H "$credentials.MyApiKey"` envía el encabezado completo:
 
 ```
 curl -X GET "https://api.example.com/search?q=$query.body.text.urlEncode()" -H "$credentials.MyApiKey"
 ```
+
+`-u user:password` (como Stripe, Twilio y Mailgun lo documentan para sus API) envía autenticación HTTP Basic; un `-H "Authorization: ..."` explícito tiene prioridad, y la salida muestra un encabezado Basic como `Basic **`. `--json '{...}'` envía un cuerpo JSON y establece `Content-Type` y `Accept` en `application/json` a menos que el comando los establezca. Un cuerpo JSON (`application/json` o cualquier tipo `application/*+json`) procesa las expresiones de forma segura para JSON, de modo que un valor con comillas o saltos de línea sigue siendo JSON válido. Para los tipos `+json`, un valor de texto fuera de comillas que ya es JSON se inserta tal cual, por lo que `-d '$json'` aún puede enviar un documento JSON ya preparado:
+
+```
+curl https://api.stripe.com/v1/customers -u "$credentials.Stripe:"
+curl https://api.example.com/users --json '{"name": "$input.body.name"}'
+```
+
+Las opciones `-d` repetidas se unen con `&`, como hace curl, de modo que `-d name=$input.body.name -d email=$input.body.email` envía ambos campos. `--data-urlencode "name=value"` codifica como porcentaje la parte posterior al primer `=` una vez rellenadas sus expresiones, para que un `+`, `&` o `#` en un valor permanezca en ese valor. `-G` envía los datos como cadena de consulta de la URL de un GET en lugar de un cuerpo, tal como Stripe documenta sus endpoints de lista; un `-X` explícito sigue estableciendo el método. `-A`, `-b 'name=value'` y `-e` establecen `User-Agent`, `Cookie` y `Referer`, y el mismo encabezado indicado con `-H` tiene prioridad:
+
+```
+curl -G https://api.stripe.com/v1/customers -u "$credentials.Stripe:" -d limit=3
+curl -G "https://quickbooks.api.intuit.com/v3/company/$input.body.realm/query" --data-urlencode "query=SELECT * FROM Customer WHERE PrimaryEmailAddr = '$input.body.email'"
+```
+
+`-I` (`--head`) envía una solicitud `HEAD` a menos que `-X` establezca el método; al igual que curl, rechaza `-d`, `--data` o `--json` (con `-G` los datos van en la cadena de consulta). `-x` (`--proxy`, `--proxy1.0`) no se usa: el nodo se conecta directamente a la URL.
 
 Las comillas y los espacios dentro de una expresión pertenecen a la expresión, no al comando cURL, por lo que los métodos que aceptan argumentos de tipo string funcionan en línea:
 

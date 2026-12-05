@@ -215,6 +215,7 @@ Luo objekteja/sanakirjoja aaltosulkusyntaksilla millä tahansa merkkijonoavaimil
 - `join(erotin, lista)` - Yhdistä lista
 - `replace(teksti, vanha, uusi)` - Korvaa teksti
 - `regexReplace(teksti, malli, korvaus)` - Korvaa regex-mallilla
+- `hash(text)` - Tekstin MD5-tiiviste
 - `base64Encode(teksti)` - Koodaa UTF-8-teksti standardi Base64:ksi
 - `base64Decode(teksti)` - Dekoodaa standardi Base64 UTF-8-tekstiksi
 - `toJson(teksti)` - Jäsennä JSON-merkkijono objektiksi, taulukoksi tai arvoksi
@@ -230,7 +231,7 @@ Luo objekteja/sanakirjoja aaltosulkusyntaksilla millä tahansa merkkijonoavaimil
 - `.contains(teksti)` - Tarkista, sisältääkö osajonon
 - `.startswith(etuliite)` / `.endswith(jälkiliite)` - Tarkista etu-/jälkiliite
 - `.indexOf(teksti)` - Etsi sijainti (palauttaa -1, jos ei löydy)
-- `.replace(vanha, uusi)` - Korvaa ensimmäinen esiintymä
+- `.replace(vanha, uusi)` - Korvaa kaikki esiintymät (sama kuin `.replaceAll`)
 - `.replaceAll(vanha, uusi)` - Korvaa kaikki esiintymät
 - `.regexReplace(malli, korvaus)` - Korvaa regex-mallilla
 - `.hash()` - Merkkijonon MD5-tiiviste

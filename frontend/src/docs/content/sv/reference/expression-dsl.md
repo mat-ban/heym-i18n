@@ -215,6 +215,7 @@ Skapa objekt/dictionaries med klammerparentes-syntax med valfria strängnycklar:
 - `join(separator, list)` - Sammanfoga lista
 - `replace(text, old, new)` - Ersätt text
 - `regexReplace(text, pattern, replacement)` - Ersätt med regex-mönster
+- `hash(text)` - MD5-hash av texten
 - `base64Encode(text)` - Koda UTF-8-text som standard Base64
 - `base64Decode(text)` - Avkoda standard Base64 till UTF-8-text
 - `toJson(text)` - Tolka en JSON-sträng som ett objekt, en array eller ett värde
@@ -230,7 +231,7 @@ Skapa objekt/dictionaries med klammerparentes-syntax med valfria strängnycklar:
 - `.contains(text)` - Kontrollera om delsträng finns
 - `.startswith(prefix)` / `.endswith(suffix)` - Kontrollera prefix/suffix
 - `.indexOf(text)` - Hitta position (returnerar -1 om den inte hittas)
-- `.replace(old, new)` - Ersätt första förekomsten
+- `.replace(old, new)` - Ersätt alla förekomster (samma som `.replaceAll`)
 - `.replaceAll(old, new)` - Ersätt alla förekomster
 - `.regexReplace(pattern, replacement)` - Ersätt med regex-mönster
 - `.hash()` - MD5-hash av strängen

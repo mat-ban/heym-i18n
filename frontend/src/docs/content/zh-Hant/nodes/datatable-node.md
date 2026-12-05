@@ -18,9 +18,9 @@
 | `dataTableOperation` | string | 操作：`find`、`getAll`、`count`、`getById`、`insert`、`update`、`remove`、`upsert` |
 | `dataTableRowId` | expression | 資料列 UUID（用於 getById、update、remove） |
 | `dataTableData` | JSON string | 欄位值：`{"column_name": "value"}` |
-| `dataTableFilter` | JSON string | 篩選條件（find/upsert/count）。`find` 與 `count` 支援運算子 `{"age": {"$gt": 18}}`；`upsert` 使用完全相符的 `{"column_name": "value"}` |
+| `dataTableFilter` | JSON string | 篩選條件（find/upsert/count）。`find` 與 `count` 支援運算子 `{"age": {"$gt": 18}}`；`upsert` 使用完全相符的 `{"column_name": "value"}`。 布林欄位使用不加引號的 JSON 值 `true` 和 `false`。 |
 | `dataTableSort` | string | 排序欄位，加上前綴 `-` 表示遞減排序 |
-| `dataTableLimit` | number | 傳回的資料列數上限（預設：100） |
+| `dataTableLimit` | number | 傳回的資料列數上限。從畫布新增的節點預設為 `100`；留空或為 `0` 時傳回所有符合的資料列 |
 
 ## 操作
 
@@ -34,6 +34,8 @@
 | `update` | dataTableId、dataTableRowId、dataTableData | 更新資料列（合併資料） |
 | `remove` | dataTableId、dataTableRowId | 刪除資料列 |
 | `upsert` | dataTableId、dataTableFilter、dataTableData | 若找到相符項目則更新，否則插入 |
+
+`insert` 以及執行插入的 `upsert` 會為資料未包含的欄位填入表格的欄位預設值，與 DataTable 索引標籤的行為一致。節點不會因缺少必填欄位、值類型不符或欄位未知而拒絕一列，因此，例如將模型輸出寫入數字欄的 Workflow 會繼續執行。唯一欄位會被強制執行，`update` 和 `upsert` 僅檢查它們變更的值。
 
 ## 範例 - 尋找資料列
 
@@ -95,7 +97,7 @@
 | `$contains` | 不區分大小寫的子字串比對 |
 | `$in` | 值位於給定的陣列中 |
 
-結合多個運算子的範例：`{"status": "active", "is_active": true, "age": {"$gte": 18}, "plan": {"$in": ["pro", "team"]}, "name": {"$contains": "jo"}}`。未知的運算子會被忽略。`upsert` 篩選條件仍使用完全相符的值來尋找要更新的資料列。
+結合多個運算子的範例：`{"status": "active", "is_active": true, "age": {"$gte": 18}, "plan": {"$in": ["pro", "team"]}, "name": {"$contains": "jo"}}`。`null` 值匹配為 null 或缺失的儲存格，`{"$ne": null}` 匹配包含值的儲存格。在 Data Tables 方格中清除的儲存格包含空字串，`null` 不會與其匹配：請對它使用 `""`。在 `upsert` 篩選器中，`{"email": null}` 會找到 email 為 null 或缺失的列並更新它，而不是插入新列。未知的運算子會被忽略。`upsert` 篩選條件仍使用完全相符的值來尋找要更新的資料列。 布林欄位使用不加引號的 JSON 值 `true` 和 `false`。
 
 您也可以依資料列中繼資料進行篩選 — `id`、`table_id`、`created_at`、`updated_at`、`created_by`、`updated_by` — 這些中繼資料會儲存為實際的欄位，而非儲存於您的資料內。若為日期，請傳入完整值以進行範圍比較（例如 `{"created_at": {"$gt": "2026-06-04"}}`），或使用 `$contains` 進行部分文字比對（例如 `{"created_at": {"$contains": "2026-06-04"}}`）。若您自己的欄位名稱與中繼資料欄位相同，則以資料欄位優先。
 

@@ -18,7 +18,7 @@ La pestanya **Vectorstores** gestiona els magatzems vectorials utilitzats pels n
 ## Pujada de documents
 
 - **Upload files** – Drag and drop or pick several files. A store takes:
-  - **Documents** – PDF, Markdown, text, CSV and JSON
+  - **Documents** – PDF, Word (DOCX), Excel (XLSX), Markdown, text, CSV and JSON
   - **Images** – PNG, JPEG, TIFF, WebP and BMP, read with the same Tesseract OCR as the
     [Converter](../nodes/converter-node.md) node, language detected automatically
   - **Audio** – mp3, wav, ogg, opus (WhatsApp voice notes) and flac, transcribed with the Converter's Whisper model on your
@@ -26,6 +26,8 @@ La pestanya **Vectorstores** gestiona els magatzems vectorials utilitzats pels n
     (`start_seconds`, `end_seconds`)
   - **Any other plain-text file** – a file such as `notes` or `README` is read as text when
     it is valid UTF-8
+- **Documents de Word** – el cos es llegeix en ordre: paràgrafs, files de taula, controls de contingut i quadres de text. Els canvis registrats compten com a acceptats. S'ometen capçaleres, peus de pàgina, notes al peu i comentaris
+- **Llibres d'Excel** – es llegeix cada full de càlcul. La seva primera fila no buida anomena les columnes, i cada fila posterior es converteix en un chunk, `Column: value | Column: value`, com una fila CSV. Cada chunk conserva el seu `sheet` i el seu número de `row` tal com els mostra Excel. Una columna sense nom s'anomena per la seva lletra, i les fórmules es llegeixen com l'últim valor desat per Excel
 - **Scanned PDFs** – pages without a text layer are read with OCR, up to 200 such pages per file
 - **Background uploads** – audio and PDFs with scanned pages take minutes, so Heym reads them in
   the background. They show at the top of the store's items as *Transcribing* or *Reading scanned
@@ -34,6 +36,8 @@ La pestanya **Vectorstores** gestiona els magatzems vectorials utilitzats pels n
   one is ready
 - **Duplicate handling** – Trieu entre sobreescriure o ometre els noms de fitxer duplicats
 - **Progress** – L'avenç de la pujada es mostra durant la ingesta
+
+Una imatge sense text llegible, un document de Word o un llibre d'Excel sense text, un fitxer d'àudio sense parla i un fitxer binari d'un altre tipus es rebutgen amb un missatge.
 
 ## Gestió del contingut
 
@@ -50,9 +54,28 @@ La pestanya **Vectorstores** gestiona els magatzems vectorials utilitzats pels n
 
 ## Compartició
 
-- Compartiu magatzems vectorials amb altres usuaris per correu electrònic
-- Els magatzems compartits apareixen amb un indicador
-- Revogueu la compartició des del menú de la targeta del magatzem
+El propietari comparteix un store amb usuaris per correu electrònic o amb un equip, i tria un permís per a cada compartició:
+
+| Permís | Què pot fer l'usuari |
+|------------|----------------------|
+| **Read** | Veure el store i els seus documents, cercar-lo i usar-lo en operacions RAG `search` |
+| **Write** | Tot el que permet Read, més pujar documents, eliminar documents i chunks, descartar càrregues en segon pla fallides i executar operacions RAG `insert`, `upsert` i `delete` |
+
+Canviar el permís d'una compartició des del desplegable del diàleg, o eliminar la compartició
+Reanomenar, eliminar i compartir el store continuen sent del propietari
+Les comparticions creades abans que existissin els permisos són **Read**
+Un usuari que arriba a un store a través de diverses comparticions obté la més forta
+Els stores compartits mostren el seu permís a la targeta (**Shared · Read** o **Shared · Write**)
+`POST /api/vector-stores/{id}/shares` i `/team-shares` accepten `permission` (`read` o `write`, per defecte `read`); tornar a publicar un usuari o equip existent actualitza el seu permís
+
+## Des de Chat i MCP
+
+El [Chat](./chat-tab.md), el Chat de Heym Work, l'[eina MCP](./mcp-tab.md) `heym_chat` i [A2A](../reference/a2a.md) tracten els teus vector stores com a bases de coneixement:
+
+- **Fer una pregunta** – Quan el nom o la descripció d'un store encaixa amb una pregunta, com «què diu la nostra política de reemborsament sobre els béns digitals?», el Chat cerca en aquest store abans d'executar un workflow i respon a partir dels chunks coincidents, anomenant els documents que ha usat. Pot cercar en fins a cinc stores en un sol pas i ho indica quan cap d'ells cobreix la pregunta
+- **Llistar stores i documents** – Pregunta quines bases de coneixement tens o quins documents hi ha en una; el Chat llista cada document amb el seu recompte de chunks
+- **Accés** – El Chat arriba als stores que posseeixes i als compartits amb tu directament o mitjançant un equip, i els cerca a través del mateix endpoint de cerca que Heym Work
+- **Les descripcions importen** – Cada torn mostra al Chat el nom i els primers 200 caràcters de la descripció de fins a 50 stores (llista la resta si se li demana), de manera que una breu descripció del que conté un store l'ajuda a triar el correcte
 
 ## Ús en workflows
 

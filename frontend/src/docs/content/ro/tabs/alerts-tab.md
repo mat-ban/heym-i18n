@@ -58,7 +58,7 @@ Crearea unei alerte parcurge cinci pași.
 
 Pasul de verificare răspunde la întrebarea care contează cu adevărat înainte de a salva: *în ultimele 24 de ore, cât de des s-ar fi declanșat aceasta?*
 
-Acesta raportează numărul de declanșări și cea mai mare valoare observată în raport cu pragul dumneavoastră. Dacă indică faptul că condiția s-ar fi declanșat de 400 de ori, corectați pragul înainte de salvare, în loc să o faceți după ce ați fost alertat. Puteți extinde perioada de analiză retrospectivă la 3 sau 7 zile.
+Acesta raportează numărul de declanșări și cea mai mare valoare observată în raport cu pragul dumneavoastră. Cu setarea implicită de renotificare, un incident care acoperă mai multe ferestre se numără o singură dată, deoarece alerta se declanșează când metrica depășește pragul și așteaptă să revină la normal înainte de a se declanșa din nou. Cu un cooldown, se numără din nou la fiecare perioadă de cooldown cât timp depășirea persistă. Dacă indică faptul că condiția s-ar fi declanșat de 400 de ori, corectați pragul înainte de salvare, în loc să o faceți după ce ați fost alertat. Puteți extinde perioada de analiză retrospectivă la 3 sau 7 zile.
 
 ## Redactare AI
 

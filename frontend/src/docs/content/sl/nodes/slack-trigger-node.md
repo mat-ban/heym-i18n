@@ -8,13 +8,24 @@ Vozlišče **Slack Trigger** je vhodna točka brez vhodnih parametrov, ki prejem
 |----------|-------|
 | Vhodi | 0 |
 | Izhodi | 1 |
-| Izhod | `$nodeLabel.event`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id` |
+| Izhod | `$nodeLabel.event`, `$nodeLabel.headers` |
 
 ## Parametri
 
 | Parameter | Tip | Opis |
 |-----------|------|-------------|
-| `credentialId` | UUID | Poverilnica `slack_trigger`, ki vsebuje podpisni skrivni ključ |
+| `credentialId` | UUID | Poverilnica `slack_trigger` ali poverilnica `slack_bot` s signing secretom |
+| `slackEventScope` | string | Kaj zažene izvajanje: `all` (privzeto, vsak dogodek), `messages` (sporočilo osebe v kanalu ali DM), `directMessages` (DM-ji botu), `mentions` (bot je omenjen), `channel` (sporočila v enem kanalu) |
+| `slackEventChannel` | string | ID kanala za obseg `channel`, npr. `C0123ABCD` |
+| `slackEventFilesOnly` | boolean | **Samo sporočila z datotekami**: izvajanje se začne le, ko sporočilo vsebuje datoteke. Za trigger dodajte vozlišče [Slack](./slack-node.md) s **Download files**, da jih shranite v Heym Drive. |
+
+## Ena aplikacija Slack, več workflowov
+
+Aplikacija Slack ima en sam Request URL v Event Subscriptions. Uporabite URL dogodkov poverilnice, `<Heym URL>/api/slack/events/<credential id>`, prikazan v plošči vozlišča in v pogovornem oknu poverilnice Slack Bot. Vsak Slack Trigger, ki uporablja poverilnico, prejema dogodke aplikacije in vsak se zažene le za svoj obseg: en workflow lahko odgovarja na DM-je, medtem ko drugi spremlja `#support`. Lastni webhook URL vozlišča še vedno deluje, ko mora aplikacijo prejemati le ta workflow.
+
+## Neposredna sporočila
+
+Za začetek na DM-jih aplikacija potrebuje obseg `im:history`, dogodek bota `message.im` in vklopljen **Messages Tab** z možnostjo »Allow users to send Slash commands and messages from the messages tab«. Manifest iz poverilnice Slack Bot nastavi vse tri. DM prispe z `$nodeLabel.event.channel_type`, nastavljenim na `im`, odgovor na `$nodeLabel.event.channel` pa odgovori v istem DM-ju.
 
 ## Navodila za nastavitev
 
@@ -56,9 +67,8 @@ Po aktivaciji vozlišča lahko spodnja vozlišča dostopajo do:
 | `$nodeLabel.event.user` | ID Slack uporabnika, ki je sprožil dogodek |
 | `$nodeLabel.event.channel` | ID kanala |
 | `$nodeLabel.event.ts` | Časovna oznaka dogodka |
+| `$nodeLabel.event.files` | Datoteke, deljene s sporočilom, če obstajajo |
 | `$nodeLabel.headers` | Sanitizirani HTTP glave iz Slacka |
-| `$nodeLabel.triggered_by` | Oznaka vira sprožitve (`"Slack"`) |
-| `$nodeLabel.trigger_node_id` | ID vozlišča na platnu, ki je prejel Slack dogodek |
 
 ## Primer Workflow
 
@@ -69,7 +79,7 @@ slackTrigger → llm → slack
 ```
 
 - Oznaka **slackTrigger**: `slackEvent`
-- Sporočilo uporabnika **LLM**: `"Odgovori na to Slack sporočilo: $slackEvent.event.text"`
+- Sporočilo uporabnika **LLM**: `"Reply to this Slack message: $slackEvent.event.text"`
 - Slack sporočilo: `$llm.text`
 
 ## Varnost
@@ -84,5 +94,3 @@ slackTrigger → llm → slack
 - Heym takoj odgovori z `200 OK` in izvaja workflow v ozadju — to zadostuje Slackovemu zahtevku po 3-sekundnem odgovoru
 - Webhook URL je izpeljan iz ID-ja vozlišča in se nikoli ne spremeni, tudi po preimenovanju workflow
 - Potrebno je le eno `slackTrigger` vozlišče na workflow; uporabite **Switch** ali **Condition** vozlišča spodaj za usmerjanje različnih tipov dogodkov
-
-When messages contain file attachments, attachment metadata is provided in the trigger payload for downstream nodes to download or analyze.

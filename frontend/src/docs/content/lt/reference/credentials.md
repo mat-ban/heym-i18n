@@ -18,6 +18,7 @@ Kredencialai saugo API raktus ir slaptažodžius, naudojamus workflow mazguose. 
 | [Codex](../nodes/codex-node.md) | OpenAI Codex + GitHub | ChatGPT prenumeratos prisijungimas (OAuth) arba Codex prieigos raktas vykdytojui, plius GitHub PAT saugyklos operacijoms |
 | [OpenCode Go](../nodes/opencode-go-node.md) | OpenCode Go + GitHub | OpenCode Go vartotojo API raktas (neprivalomas pagrindinis URL) vykdytojui, plius GitHub PAT saugyklos operacijoms |
 | [Agent](../nodes/agent-node.md), [HTTP](../nodes/http-node.md), [GitHub](../nodes/github-node.md) | GitHub | GitHub asmeninis prieigos raktas (PAT) GitHub API skambučiams, GitHub mazgo operacijoms ir MCP integracijoms |
+| [Agent](../nodes/agent-node.md), [MCP Call](../nodes/mcp-call-node.md) | MCP OAuth Login | Sukuriamas naudojant **OAuth Login** vienam nuotoliniam MCP serveriui. Agente pavadinamas `{agent} - {mcp}`, MCP Call atveju – `{mcp} - login`. Nesukuriamas rankiniu būdu, bendrinamas kaip bet kuris kitas credential ir nepasiekiamas kaip `$credentials`. |
 | [Jira](../nodes/jira-node.md) | Jira | Debesų el. pašto/API raktas, Data Center vartotojo vardas/slaptažodis arba asmeninis prieigos tokenas, Jira svetainės pagrindinis URL, diegimo režimas ir neprivaloma REST API versija |
 | [Linear](../nodes/linear-node.md) | Linear | Asmeninis API raktas arba OAuth2 komandoms, projektams, užduotims ir komentarams |
 | [HTTP](../nodes/http-node.md) | Bearer, Header | Autentifikacija užklausoms |
@@ -27,12 +28,15 @@ Kredencialai saugo API raktus ir slaptažodžius, naudojamus workflow mazguose. 
 | [RAG](../nodes/rag-node.md) | RAG: Qdrant + OpenAI, RAG: Psql + OpenAI, RAG: Custom Embeddings | Vektorių saugyklos ryšys (išorinis Qdrant arba Heym nuosavas Postgres per pgvector), su OpenAI arba bet kuriuo OpenAI suderinamu embedding endpointu |
 | [Slack](../nodes/slack-node.md) | Slack | Webhook arba API raktas |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | IMAP | Įeinančio pašto dėžutės ryšys |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md) | Gmail (OAuth2) | Kliento ID + Kliento slaptažodis + OAuth2 sutikimas |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md), [Outlook Send](../nodes/outlook-send-node.md) | Outlook Mail (OAuth2) | Programos (kliento) ID + Client Secret + Tenant + OAuth2 sutikimas (`Mail.Send` siuntimui) arba [Exchange Server prisijungimas](./integrations.md#exchange-server-on-premises): el. paštas, `DOMAIN\user` ir slaptažodis |
 | [Send Email](../nodes/send-email-node.md) | SMTP | Pašto serveris |
 | [Redis](../nodes/redis-node.md) | Redis | Ryšys |
 | [Grist](../nodes/grist-node.md) | Grist | API raktas + serverio URL |
 | [Google Sheets](../nodes/google-sheets-node.md) | Google Sheets (OAuth2) | Kliento ID + Kliento slaptažodis + OAuth2 sutikimas |
 | [Google Drive](../nodes/google-drive-node.md) | Google Drive (OAuth2) | Kliento ID + Kliento slaptažodis + OAuth2 sutikimas |
 | [Google Meet](../nodes/google-meet-node.md) | `google_meet` | OAuth2 (`client_id`, `client_secret`) |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Outlook Calendar (OAuth2) | Exchange Server prisijungimas (el. paštas, `DOMAIN\user`, slaptažodis) arba programos (kliento) ID + Client Secret + Tenant + OAuth2 sutikimas |
 | [BigQuery](../nodes/bigquery-node.md) | BigQuery (OAuth2) | Kliento ID + Kliento slaptažodis + OAuth2 sutikimas |
 | [Supabase](../nodes/supabase-node.md) | Supabase | Projekto URL + API raktas (+ neprivalomas numatytasis schemos) |
 | [ClickHouse](../nodes/clickhouse-node.md) | ClickHouse | Host + prievadas + vartotojo vardas/slaptažodis + duomenų bazė (+ saugus) |

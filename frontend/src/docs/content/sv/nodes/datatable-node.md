@@ -18,9 +18,9 @@ Noden **DataTable** läser, skriver och hanterar data i Heym DataTables. Den anv
 | `dataTableOperation` | string | Operation: `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove`, `upsert` |
 | `dataTableRowId` | expression | Rad-UUID (för getById, update, remove) |
 | `dataTableData` | JSON string | Kolumnvärden: `{"column_name": "value"}` |
-| `dataTableFilter` | JSON string | Filter (find/upsert/count). `find` och `count` stöder operatorer `{"age": {"$gt": 18}}`; `upsert` använder exakt matchning `{"column_name": "value"}` |
+| `dataTableFilter` | JSON string | Filter (find/upsert/count). `find` och `count` stöder operatorer `{"age": {"$gt": 18}}`; `upsert` använder exakt matchning `{"column_name": "value"}`. Booleska kolumner använder JSON-värden utan citattecken `true` och `false`. |
 | `dataTableSort` | string | Sorteringskolumn, prefix `-` för fallande ordning |
-| `dataTableLimit` | number | Max antal rader som returneras (standard: 100) |
+| `dataTableLimit` | number | Max antal rader som returneras. En nod som läggs till från arbetsytan börjar på `100`; tomt eller `0` returnerar varje matchande rad |
 
 ## Operationer
 
@@ -34,6 +34,8 @@ Noden **DataTable** läser, skriver och hanterar data i Heym DataTables. Den anv
 | `update` | dataTableId, dataTableRowId, dataTableData | Uppdatera rad (sammanfogar data) |
 | `remove` | dataTableId, dataTableRowId | Ta bort en rad |
 | `upsert` | dataTableId, dataTableFilter, dataTableData | Uppdatera om matchning hittas, infoga annars |
+
+`insert`, och `upsert` när det infogar, fyller i tabellens kolumnstandardvärden för kolumner som data utelämnar, som fliken DataTable gör. Noden avvisar inte en rad på grund av en saknad obligatorisk kolumn, ett värde av en annan typ eller en okänd kolumn, så ett workflow som till exempel skriver modellutdata till en numerisk kolumn fortsätter att köras. Unika kolumner tillämpas, och `update` och `upsert` kontrollerar bara de värden de ändrar.
 
 ## Exempel - Hitta rader
 
@@ -95,7 +97,7 @@ I ett `find`- eller `count`-filter innebär ett vanligt värde lika med; ett obj
 | `$contains` | Skiftlägesokänslig delsträngsmatchning |
 | `$in` | Värdet finns i den angivna arrayen |
 
-Exempel som kombinerar flera: `{"status": "active", "is_active": true, "age": {"$gte": 18}, "plan": {"$in": ["pro", "team"]}, "name": {"$contains": "jo"}}`. Okända operatorer ignoreras. `upsert`-filter använder fortfarande exakt matchning för att hitta raden som ska uppdateras.
+Exempel som kombinerar flera: `{"status": "active", "is_active": true, "age": {"$gte": 18}, "plan": {"$in": ["pro", "team"]}, "name": {"$contains": "jo"}}`. Värdet `null` matchar celler som är null eller saknas, och `{"$ne": null}` matchar de celler som innehåller ett värde. En cell som rensats i Data Tables-rutnätet innehåller en tom sträng, som `null` inte matchar: använd `""` för den. I ett `upsert`-filter hittar `{"email": null}` en rad vars e-post är null eller saknas och uppdaterar den, i stället för att infoga en ny rad. Okända operatorer ignoreras. `upsert`-filter använder fortfarande exakt matchning för att hitta raden som ska uppdateras. Booleska kolumner använder JSON-värden utan citattecken `true` och `false`.
 
 Det går även att filtrera på radmetadata — `id`, `table_id`, `created_at`, `updated_at`, `created_by`, `updated_by` — som lagras som riktiga kolumner i stället för inuti data. För datum anges ett fullständigt värde för intervalljämförelser (t.ex. `{"created_at": {"$gt": "2026-06-04"}}`) eller används `$contains` för en partiell textmatchning (t.ex. `{"created_at": {"$contains": "2026-06-04"}}`). Om en egen kolumn har samma namn som ett metadatafält har datakolumnen företräde.
 

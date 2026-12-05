@@ -216,6 +216,7 @@ Herhangi bir string anahtarla süslü parantez sözdizimini kullanarak object/di
 - `join(separator, list)` - List'i birleştirir
 - `replace(text, old, new)` - Metni değiştirir
 - `regexReplace(text, pattern, replacement)` - Regex pattern ile değiştirir
+- `hash(text)` - Metnin MD5 hash'i
 - `base64Encode(text)` - UTF-8 metni standart Base64 olarak kodlar
 - `base64Decode(text)` - Standart Base64'ü UTF-8 metne çözer
 - `toJson(text)` - Bir JSON string'ini object, array veya değere parse eder
@@ -231,7 +232,7 @@ Herhangi bir string anahtarla süslü parantez sözdizimini kullanarak object/di
 - `.contains(text)` - Alt string içerip içermediğini kontrol eder
 - `.startswith(prefix)` / `.endswith(suffix)` - Prefix/suffix kontrol eder
 - `.indexOf(text)` - Konumu bulur (bulunamazsa -1 döndürür)
-- `.replace(old, new)` - İlk eşleşmeyi değiştirir
+- `.replace(old, new)` - Tüm eşleşmeleri değiştirir (`.replaceAll` ile aynı)
 - `.replaceAll(old, new)` - Tüm eşleşmeleri değiştirir
 - `.regexReplace(pattern, replacement)` - Regex pattern ile değiştirir
 - `.hash()` - String'in MD5 hash'i

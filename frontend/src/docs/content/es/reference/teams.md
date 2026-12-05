@@ -55,7 +55,7 @@ Uso compartido con teams por recurso:
 - `GET/POST/DELETE /api/workflows/{id}/team-shares` – el body del POST acepta `permission` (`read` o `write`, por defecto `write`); si se publica un team existente de nuevo, se actualiza su permiso
 - `GET/POST/DELETE /api/credentials/{id}/team-shares`
 - `GET/POST/DELETE /api/global-variables/{id}/team-shares`
-- `GET/POST/DELETE /api/vector-stores/{id}/team-shares`
+- `GET/POST/DELETE /api/vector-stores/{id}/team-shares` – el cuerpo POST acepta `permission` (`read` o `write`, por defecto `read`); publicar de nuevo un equipo existente actualiza su permiso
 - `PATCH /api/files/{id}/team-sharing`
 
 ## Relacionado

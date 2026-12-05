@@ -12,6 +12,8 @@ Heym 提供多种节点类型用于构建 Workflow。在节点配置中使用[�
 | [Slack Trigger](../nodes/slack-trigger-node.md) | 当 Slack 发送 Events API Webhook 时触发 | 1 |
 | [Discord Trigger](../nodes/discord-trigger-node.md) | 当 Discord 发送应用交互 Webhook 时触发 | 1 |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | 当 IMAP 邮箱收到新邮件时触发 | 1 |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md) | 当新邮件到达 Gmail 邮箱、标签页或标签时启动；可将其标记为已读、归档或移至垃圾箱 | 1 |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md) | 当新的或被标记的邮件到达 Outlook 或 Microsoft 365 邮箱、重点收件箱或文件夹时启动；可将其标记为已读、归档或移至已删除邮件 | 1 |
 | [Heym Trigger](../nodes/heym-trigger-node.md) | 当 Heym 发布平台事件时触发（批量数组） | 1 |
 | [WebSocket Trigger](../nodes/websocket-trigger-node.md) | 通过出站连接至外部 WebSocket 服务器触发 | 1 |
 | [File Upload Trigger](../nodes/file-upload-trigger-node.md) | 生成一次性上传链接，并在大文件上传时启动 | 1 |
@@ -50,7 +52,7 @@ Heym 提供多种节点类型用于构建 Workflow。在节点配置中使用[�
 | [Code](../nodes/code-node.md) | 在一次性、网络隔离的沙箱中运行 Python，并带有独立的 requirements.txt | 1 | 1 |
 | [Variable](../nodes/variable-node.md) | 设置或获取变量（Workflow 局部或[全局](./global-variables.md)） | 1 | 1 |
 | [Execute](../nodes/execute-node.md) | 调用另一个 Workflow | 1 | 1 |
-| [Heym](../nodes/heym-node.md) | 读取 Heym Workflow 和执行历史 | 1 | 1 |
+| [Heym](../nodes/heym-node.md) | 读取 Heym workflow、运行历史和看板，或向 Heym Chat 发送消息 | 1 | 1（使用 Send Chat Message 时为 2） |
 
 ## 集成节点
 
@@ -62,6 +64,8 @@ Heym 提供多种节点类型用于构建 Workflow。在节点配置中使用[�
 | [Slack](../nodes/slack-node.md) | 发送 Slack 消息 | 1 | 1 |
 | [Discord](../nodes/discord-node.md) | 发送 Discord webhook 消息 | 1 | 1 |
 | [Send Email](../nodes/send-email-node.md) | 通过 SMTP 发送邮件 | 1 | 1 |
+| [Gmail Send](../nodes/gmail-send-node.md) | 从 Gmail 账户发送邮件，可选地作为其某个 Send mail as 地址发送 | 1 | 1 |
+| [Outlook Send](../nodes/outlook-send-node.md) | 从 Outlook 或 Microsoft 365 邮箱发送邮件，可选地作为别名或共享邮箱发送 | 1 | 1 |
 | [Redis](../nodes/redis-node.md) | Redis 操作（set、get、hasKey、deleteKey） | 1 | 1 |
 | [Grist](../nodes/grist-node.md) | 读写 Grist 电子表格 | 1 | 1 |
 | [GitHub](../nodes/github-node.md) | 通过 GitHub REST API 管理仓库、用户、issue、pull request、review、release、Actions workflow 及文件 | 1 | 1 |
@@ -70,6 +74,7 @@ Heym 提供多种节点类型用于构建 Workflow。在节点配置中使用[�
 | [Google Sheets](../nodes/google-sheets-node.md) | 通过 OAuth2 读写 Google Sheets | 1 | 1 |
 | [Google Drive](../nodes/google-drive-node.md) | 通过 OAuth2 列出、下载、更新及删除 Google Drive 文件 | 1 | 1 |
 | [Google Meet](../nodes/google-meet-node.md) | 读取空闲状态并创建、更新或删除 Meet 邀请 | 1 | 1 |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | 读取 Outlook 或 Microsoft 365 的可用性，并创建、更新或删除带 Teams 链接的邀请 | 1 | 1 |
 | [BigQuery](../nodes/bigquery-node.md) | 在 BigQuery 中运行 SQL 查询并插入行 | 1 | 1 |
 | [Supabase](../nodes/supabase-node.md) | 通过 PostgREST 查询和修改 Supabase 表 | 1 | 1 |
 | [ClickHouse](../nodes/clickhouse-node.md) | 对 ClickHouse 执行 SQL、CRUD 及计数操作 | 1 | 1 |

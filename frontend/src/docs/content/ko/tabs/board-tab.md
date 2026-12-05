@@ -23,7 +23,15 @@
 - **write** — 보드를 완전히 사용할 수 있습니다: 카드, 이동, 댓글, 실행이 가능합니다.
 - **owner**만이 톱니바퀴와 삭제 버튼을 볼 수 있으며, owner만이 보드 설정, Agentic Kanban Model, 공유 설정을 변경할 수 있습니다.
 
-공유된 보드의 체인은 항상 **owner**의 credential과 Agentic Kanban Model로 실행되므로, 협업자는 자신의 credential을 준비할 필요가 없습니다.
+### 실행이 사용하는 자격 증명
+
+체인은 이를 **시작한** 사용자로 실행됩니다. 카드를 이동했거나 **Run**을 눌렀거나 계획 단계에서 대기 중인 카드에 답한 사람입니다. 해당 Workflow는 그 사용자의 자격 증명과 전역 변수를 사용하며, 보드 소유자나 열에 Workflow를 추가한 사람과 관계없이 사용자가 편집기에서 시작한 실행과 동일합니다. Workflow가 기록하는 전역 변수도 해당 사용자에게 저장됩니다.
+
+- 자동 진행은 같은 사용자를 유지합니다. 한 사람이 이동한 카드는 이후 각 열의 체인을 그 사람으로 실행합니다.
+- [검토 또는 Codex 질문](#human-in-the-loop-and-codex-questions)에 답한 뒤에도 체인의 나머지는 답한 사람이 아니라 이를 시작한 사용자로 계속 실행됩니다.
+- 체인의 Workflow는 실행을 시작한 사용자와 **공유되어야** 합니다(또는 해당 사용자 소유여야 함). 그렇지 않으면 해당 단계가 실행되지 않고 카드에 "*Workflow* did not run: it is not shared with the user who started the run"이 표시되며 빨간색으로 바뀌고 나머지 단계는 건너뜁니다.
+- `$credentials.<name>`을 읽거나 노드에서 선택한 자격 증명을 사용하는 Workflow는 해당 자격 증명을 사용할 수 있는 공동 작업자에게만 작동합니다. 그들과 공유하거나 각 공동 작업자가 같은 이름의 자체 자격 증명을 추가해야 합니다.
+- Agentic Kanban Model은 계속 보드 설정입니다. 카드 매핑과 출력 요약은 모든 사람에게 소유자의 모델을 사용합니다.
 
 ## 카드 첨부 파일
 
@@ -109,6 +117,8 @@ Workflow는 `$input.card.attachments`에서 이를 읽습니다(그리고 매퍼
 ## Card details
 
 Card details open in a wide dialog on desktop and fit the viewport on phones.
+
+카드를 열면 주소가 `/b/<board-id>/cards/<card-id>`로 업데이트됩니다. 이 URL을 복사하여 카드로 돌아가거나 보드에 접근 권한이 있는 사람과 공유하세요. 마지막 세그먼트는 [Heym 노드](../nodes/heym-node.md#board-reads)가 **Get Board Card by ID**에서 사용하는 UUID입니다.
 Use **Preview** beside **Description** to view Markdown formatting, including unsaved
 edits. Choose **Edit** to return to the source text, then **Save description** to keep
 your changes. Label chips use brighter text in dark mode; hover over a shortened label

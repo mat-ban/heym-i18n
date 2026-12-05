@@ -8,7 +8,7 @@
 |----------|-------|
 | 输入 | 1 |
 | 输出 | 1 |
-| 输出 | `$nodeLabel.body`（HTML 或提取的内容） |
+| 输出 | `$nodeLabel.html`、`$nodeLabel.url`、`$nodeLabel.status`，以及 `extract` 模式下的 `$nodeLabel.extracted` |
 
 ## 参数
 
@@ -18,8 +18,8 @@
 | `crawlerUrl` | expression | 要抓取的 URL（支持表达式） |
 | `crawlerWaitSeconds` | number | 抓取前等待的秒数（默认：0） |
 | `crawlerMaxTimeout` | number | 最大超时时间（毫秒）（默认：60000） |
-| `crawlerMode` | string | `"basic"` 或其他模式 |
-| `crawlerSelectors` | array | 用于提取的 CSS 选择器。每个为：`{ selector, attribute? }` |
+| `crawlerMode` | string | `"basic"` 返回页面 HTML；`"extract"` 还会运行 `crawlerSelectors`（默认：`"basic"`） |
+| `crawlerSelectors` | array | 仅 `extract` 模式。每项：`{ name, selector, attributes? }`；没有 `name` 的 selector 会被跳过 |
 
 ## 示例
 
@@ -31,13 +31,16 @@
     "credentialId": "flaresolverr-credential-uuid",
     "crawlerUrl": "$userInput.body.url",
     "crawlerWaitSeconds": 2,
+    "crawlerMode": "extract",
     "crawlerSelectors": [
-      { "selector": "h1" },
-      { "selector": ".content", "attribute": "innerHTML" }
+      { "name": "title", "selector": "h1" },
+      { "name": "links", "selector": "a.post-link", "attributes": ["href"] }
     ]
   }
 }
 ```
+
+`$scrapePage.extracted.title` 是一个列表，每个匹配元素对应一个 `{"text": ...}` 对象，`$scrapePage.extracted.links` 的每一项也带有其 `href`。`$scrapePage.html` 在两种模式下都包含页面 HTML。
 
 ## 出口安全
 

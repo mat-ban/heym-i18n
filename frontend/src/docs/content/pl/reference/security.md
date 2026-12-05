@@ -40,6 +40,10 @@ Gdy skonfigurowano `REDIS_URL`, limity liczby żądań są współdzielone międ
 
 Wszystkie klucze API, adresy URL webhooków i tokeny bearer przechowywane w panelu [Dane logowania](../tabs/credentials-tab.md) są szyfrowane w spoczynku przy użyciu AES-256 (Fernet), zanim zostaną zapisane w bazie danych. Klucz jest wyprowadzany ze zmiennej środowiskowej `ENCRYPTION_KEY`. Skrypty `run.sh` i `deploy.sh` automatycznie generują silną wartość, gdy jest pusta; aplikacja odmawia uruchomienia, jeśli `ENCRYPTION_KEY` jest pusta lub pozostawiona na znanym placeholderze.
 
+## Szyfrowanie historii wykonań
+
+Właściciel workflow może włączyć **Encrypt run history**, aby dane wejściowe, wyjściowe i wyniki węzłów nowych wykonań były przechowywane z AES-256-GCM pod kluczem właściciela. Sekret klucza jest opakowany za pomocą `ENCRYPTION_KEY`, nigdy nie opuszcza serwera i jest ponownie szyfrowany przez [rotację kluczy](#rotating-the-key). Wyświetlenie zaszyfrowanego wykonania wymaga jawnego, audytowanego odblokowania. Zobacz [Run History Encryption](./run-history-encryption.md).
+
 ## Klucz API MCP
 
 Klucz API MCP służy do uwierzytelniania zewnętrznych klientów MCP łączących się z endpointem `/api/mcp/sse`. Po nawiązaniu połączenia SSE wydawany jest krótkotrwały (1-godzinny) token sesji, który jest osadzany w adresie URL endpointu wiadomości zamiast prawdziwego klucza API, co zapobiega pojawianiu się klucza w logach dostępu serwera. Konfigurację opisano w sekcji [Zakładka MCP](../tabs/mcp-tab.md).
@@ -116,6 +120,7 @@ Limity sandboxa są stałymi, a nie zmiennymi środowiskowymi — 512 MB pamięc
 - [Węzeł Code](../nodes/code-node.md) – Wykonywanie kodu Python w sandboxie z własnymi zależnościami
 - [Węzeł Agent](../nodes/agent-node.md) – Niestandardowe narzędzia Python uruchamiane w sandboxie
 - [Tokeny wykonania](./execution-tokens.md) – Ograniczone zakresem tokeny JWT do wywoływania workflow z systemów zewnętrznych
+- [Run History Encryption](./run-history-encryption.md): Zaszyfrowana historia wykonań z audytowanym odblokowaniem
 - [Guardrails](./guardrails.md) – Blokowanie niebezpiecznych treści w węzłach LLM i Agent
 - [Ustawienia](./user-settings.md) – Zmiana hasła
 - [Karta Dane logowania](../tabs/credentials-tab.md) – Zarządzanie kluczami API

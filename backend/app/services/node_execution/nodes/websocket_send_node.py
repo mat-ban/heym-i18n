@@ -4,6 +4,7 @@ from importlib import import_module
 from typing import Any
 
 from app.services.node_execution.base import NodeExecutionContext
+from app.services.node_execution.json_fields import render_json_template
 
 
 def execute(ctx: NodeExecutionContext) -> object:
@@ -34,11 +35,9 @@ def execute(ctx: NodeExecutionContext) -> object:
             preserve_type=True,
         )
     elif headers_template:
-        resolved_headers = self.evaluate_message_template(
-            headers_template,
-            inputs,
-            node_id,
-        )
+        # Resolved per value like the message below, so a quote in a header value stays
+        # inside its string instead of breaking the JSON object.
+        resolved_headers = render_json_template(self, headers_template, inputs, node_id)
     else:
         resolved_headers = {}
 
@@ -60,6 +59,10 @@ def execute(ctx: NodeExecutionContext) -> object:
         resolved_subprotocols = []
 
     message_template = node_data.get("websocketMessage", "$input")
+    # Required, as the editor says: evaluate_message_template renders a blank template as
+    # str(inputs), which sent every input of the run to the server.
+    if isinstance(message_template, str) and not message_template.strip():
+        raise ValueError("WebSocket Send node requires a message")
     if isinstance(message_template, str) and _is_single_dollar_expression(message_template.strip()):
         resolved_message = self.resolve_expression(
             message_template.strip(),
@@ -67,6 +70,10 @@ def execute(ctx: NodeExecutionContext) -> object:
             node_id,
             preserve_type=True,
         )
+    elif "$" in str(message_template):
+        # A JSON message is resolved per value, so a quote or a line break in a value
+        # stays inside its string instead of turning the frame into broken JSON.
+        resolved_message = render_json_template(self, str(message_template), inputs, node_id)
     else:
         resolved_message = self.evaluate_message_template(
             str(message_template),

@@ -12,6 +12,8 @@ Heym poskytuje řadu typů uzlů pro sestavování workflow. Při konfiguraci uz
 | [Slack Trigger](../nodes/slack-trigger-node.md) | Trigger když Slack odešle webhook Events API | 1 |
 | [Discord Trigger](../nodes/discord-trigger-node.md) | Trigger když Discord odešle webhook interakce aplikace | 1 |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | Trigger při příchodu nového e-mailu do IMAP schránky | 1 |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md) | Spustí se, když do schránky, karty nebo štítku Gmailu dorazí nový e-mail; může jej označit jako přečtený, archivovat nebo přesunout do Koše | 1 |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md) | Spustí se, když nový nebo označený e-mail dorazí do schránky Outlook nebo Microsoft 365, zaměřené doručené pošty nebo složky; může jej označit jako přečtený, archivovat nebo přesunout do Odstraněné pošty | 1 |
 | [Heym Trigger](../nodes/heym-trigger-node.md) | Trigger když Heym publikuje platformní událost (dávkované pole) | 1 |
 | [WebSocket Trigger](../nodes/websocket-trigger-node.md) | Trigger z odchozího připojení k externímu WebSocket serveru | 1 |
 | [File Upload Trigger](../nodes/file-upload-trigger-node.md) | Vytvoří jednorázový odkaz pro nahrání a spustí se při nahrání velkého souboru | 1 |
@@ -50,7 +52,7 @@ Všechny vstupní body naleznete v části [Triggers](./triggers.md).
 | [Code](../nodes/code-node.md) | Spouští Python v jednorázovém, síťově izolovaném sandboxu s vlastním requirements.txt | 1 | 1 |
 | [Variable](../nodes/variable-node.md) | Nastavení nebo získání proměnné (lokální pro workflow nebo [globální](./global-variables.md)) | 1 | 1 |
 | [Execute](../nodes/execute-node.md) | Volá jiný workflow | 1 | 1 |
-| [Heym](../nodes/heym-node.md) | Čte Heym workflow a historii spuštění | 1 | 1 |
+| [Heym](../nodes/heym-node.md) | Čte workflows, historii běhů a kanbanové tabule Heymu nebo odešle zprávu do Heym Chat | 1 | 1 (2 se Send Chat Message) |
 ## Integrační uzly
 
 | Uzel | Popis | Vstupy | Výstupy |
@@ -61,6 +63,8 @@ Všechny vstupní body naleznete v části [Triggers](./triggers.md).
 | [Slack](../nodes/slack-node.md) | Odesílání zpráv Slack | 1 | 1 |
 | [Discord](../nodes/discord-node.md) | Odesílání zpráv Discord webhooku | 1 | 1 |
 | [Send Email](../nodes/send-email-node.md) | Odesílání e-mailů přes SMTP | 1 | 1 |
+| [Gmail Send](../nodes/gmail-send-node.md) | Odesílá e-maily z účtu Gmail, volitelně jako jednu z jeho adres Send mail as | 1 | 1 |
+| [Outlook Send](../nodes/outlook-send-node.md) | Odesílá e-maily ze schránky Outlook nebo Microsoft 365, volitelně jako alias nebo sdílenou schránku | 1 | 1 |
 | [Redis](../nodes/redis-node.md) | Operace Redis (set, get, hasKey, deleteKey) | 1 | 1 |
 | [Grist](../nodes/grist-node.md) | Čtení a zápis tabulek Grist | 1 | 1 |
 | [GitHub](../nodes/github-node.md) | Správa repozitářů, uživatelů, issues, pull requestů, recenzí, releasů, Actions workflow a souborů prostřednictvím GitHub REST API | 1 | 1 |
@@ -69,6 +73,7 @@ Všechny vstupní body naleznete v části [Triggers](./triggers.md).
 | [Google Sheets](../nodes/google-sheets-node.md) | Čtení a zápis Google Sheets přes OAuth2 | 1 | 1 |
 | [Google Drive](../nodes/google-drive-node.md) | Výpis, stahování, aktualizace a mazání souborů Google Drive přes OAuth2 | 1 | 1 |
 | [Google Meet](../nodes/google-meet-node.md) | Čtení dostupnosti a vytváření, aktualizace nebo mazání pozvánek Meet | 1 | 1 |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Čte dostupnost Outlook nebo Microsoft 365 a vytváří, aktualizuje nebo maže pozvánky s odkazy Teams | 1 | 1 |
 | [BigQuery](../nodes/bigquery-node.md) | Spouštění SQL dotazů a vkládání řádků v BigQuery | 1 | 1 |
 | [Supabase](../nodes/supabase-node.md) | Dotazování a úprava tabulek Supabase prostřednictvím PostgREST | 1 | 1 |
 | [ClickHouse](../nodes/clickhouse-node.md) | Spouštění SQL, CRUD a count operací vůči ClickHouse | 1 | 1 |

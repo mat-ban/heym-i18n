@@ -99,7 +99,7 @@ Heym bevat een [RAG / Vector Store-knooppunt](../nodes/rag-node.md) en een behee
 - Uw vector-backend kiezen: **Qdrant** (externe server) of **Postgres (pgvector)**, dat vectoren opslaat in Heym's eigen database zonder extra service die moet draaien
 - Documenten rechtstreeks vanuit een workflow-knooppunt in een vector store invoegen
 - Semantisch zoeken uitvoeren en resultaten doorgeven aan een LLM- of Agent-knooppunt
-- Resultaten refereren met expressies zoals `$ragNode.results.map("item.payload.content").join("\n\n")`
+- Resultaten refereren met expressies zoals `$ragNode.results.map("item.text").join("\n\n")`
 
 In Heym is RAG twee knooppunten met volledige controle over embeddings en retrieval.
 
@@ -158,7 +158,7 @@ Het [Board-tabblad](../tabs/board-tab.md) is een ingebouwd Kanban-bord waarbij d
 - **Workflow-ketens per kolom** – Het verplaatsen van een kaart naar een kolom activeert de workflow-keten van die kolom; een **Agentic Kanban Model** (uw referentie + model) zet kaartinhoud om naar workflow-invoer en zet uitvoer terug naar leesbare tekst
 - **Kaartbijlagen** – Sleep bestanden naar een kaart; documenten worden naar tekst geëxtraheerd en afbeeldingen worden vóór elke uitvoering doorgegeven aan vision-capabele modellen
 - **Live uitvoeringscanvas** – Open de actieve uitvoering in een kaart en bekijk deze knooppunt voor knooppunt op het echte workflow-canvas
-- **Teams delen** – Deel borden met gebruikers of teams met lees-/schrijfrechten; ketens op gedeelde borden worden uitgevoerd met de referenties van de eigenaar, zodat medewerkers nooit hun eigen referenties nodig hebben
+- **Teams delen** – Deel borden met gebruikers of teams met lees-/schrijfrechten; een keten wordt uitgevoerd als de gebruiker die deze heeft gestart, met diens eigen referenties en globale variabelen, zoals in de editor
 - **Zichtbaarheid van fouten** – Mislukte kaarten tonen een indicator voor foutgeschiedenis, en vervolguitvoeringen kunnen pauzeren om op opmerkingen te wachten
 
 Het bord is een native oppervlak van het platform: kaarten, workflows, referenties en live uitvoeringen bevinden zich allemaal op één plek.

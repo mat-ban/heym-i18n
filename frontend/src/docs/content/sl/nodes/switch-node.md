@@ -8,7 +8,7 @@
 |----------|----------|
 | Vhodi | 1 |
 | Izhodi | n (en za vsak primer + privzeto) |
-| Izhod | Prenese vhod na ujemajočo vejo |
+| Izhod | `$nodeLabel.branch` (`case-0`, `case-1`, … ali `default`) in `$nodeLabel.value`. Vhod se ne posreduje: polja prejšnjega vozlišča berite po njegovi oznaki |
 
 ## Parametri
 
@@ -20,8 +20,8 @@
 
 ## Ročaji robov
 
-- Vsak primer dobi izvorni ročaj (indeks 0, 1, 2, …)
-- Privzeti ročaj za neujemajoče vrednosti
+- Vsak primer dobi izvorni ročaj, poimenovan po svojem indeksu: `case-0`, `case-1`, `case-2`, …
+- `default` za neujemajoče vrednosti
 
 ## Primer
 
@@ -36,7 +36,7 @@
 }
 ```
 
-Povežite robove z `sourceHandle`, nastavljenim na indeks primera (0, 1, 2) ali privzeti ročaj za neujemajoče vrednosti.
+Povežite robove z `sourceHandle`, nastavljenim na `case-0`, `case-1`, `case-2`, … za primere po vrstnem redu ali `default` za neujemajoče vrednosti.
 
 ## Sorodno
 

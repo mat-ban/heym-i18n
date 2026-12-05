@@ -15,7 +15,7 @@ O nó **Discord** envia uma mensagem para um canal do Discord por meio de um Inc
 | Parâmetro | Tipo | Descrição |
 |-----------|------|-------------|
 | `credentialId` | UUID | Credencial `discord` contendo a URL do incoming webhook |
-| `message` | expression | Texto da mensagem de saída. Suporta [expressões](../reference/expression-dsl.md). |
+| `message` | expression | Texto da mensagem de saída. Suporta [expressões](../reference/expression-dsl.md). Obrigatório: uma mensagem vazia faz o nó falhar. |
 | `username` | expression | Nome de exibição opcional para substituir nesta mensagem |
 | `avatarUrl` | expression | URL de avatar opcional para substituir nesta mensagem |
 

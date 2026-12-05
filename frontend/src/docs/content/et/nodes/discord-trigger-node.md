@@ -8,7 +8,7 @@
 |----------|-------|
 | Sisendid | 0 |
 | Väljundid | 1 |
-| Väljund | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Väljund | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Parameetrid
 
@@ -54,8 +54,6 @@ Pärast node'i käivitumist saavad järgnevad sõlmed juurde pääseda järgmise
 | `$nodeLabel.data.name` | Slash-käsu nimi, kui see on kohaldatav |
 | `$nodeLabel.data.options` | Slash-käsu valikute massiiv |
 | `$nodeLabel.headers` | Puhastatud webhook päised |
-| `$nodeLabel.triggered_by` | Triggeri allika silt (`"Discord"`) |
-| `$nodeLabel.trigger_node_id` | Lõuendi node'i ID, mis võttis Discordi interaktsiooni vastu |
 | `$nodeLabel.triggered_at` | Selle workflow käivituse ISO ajatempel |
 
 ## Näidis-workflow

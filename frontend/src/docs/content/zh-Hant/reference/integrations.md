@@ -29,6 +29,9 @@ Heym 透過 **credentials** 連接外部服務。每種 credential 類型會儲�
 | **Google Sheets** | [Google Sheets 節點](../nodes/google-sheets-node.md) | `client_id`、`client_secret` + OAuth2 同意 |
 | **Google Drive** | [Google Drive 節點](../nodes/google-drive-node.md) | `client_id`、`client_secret` + OAuth2 同意（完整 Drive 範圍） |
 | **Google Meet** | [Google Meet node](../nodes/google-meet-node.md) | `client_id`, `client_secret` + OAuth2 consent |
+| **Gmail** | [Gmail Trigger](../nodes/gmail-trigger-node.md)、[Gmail Send](../nodes/gmail-send-node.md) | `client_id`、`client_secret` + Google OAuth 同意（`gmail.modify`） |
+| **Outlook Mail** | [Outlook Trigger](../nodes/outlook-trigger-node.md)、[Outlook Send](../nodes/outlook-send-node.md) | `client_id`、`client_secret`、`tenant` + Microsoft OAuth 同意（`Mail.ReadWrite`、`Mail.Send`、`User.Read`、`offline_access`） |
+| **Outlook Calendar** | [Outlook Calendar 節點](../nodes/outlook-calendar-node.md) | `client_id`、`client_secret`、`tenant` + Microsoft OAuth 同意（`Calendars.ReadWrite`、`User.Read`、`offline_access`） |
 | **BigQuery** | [BigQuery 節點](../nodes/bigquery-node.md) | `client_id`、`client_secret` + OAuth2 同意 |
 | **Supabase** | [Supabase 節點](../nodes/supabase-node.md) | `supabase_url`、`supabase_key`、選用 `supabase_schema` |
 | **ClickHouse** | [ClickHouse 節點](../nodes/clickhouse-node.md) | `host`、`port`、`username`、`password`、`database`、`secure` |
@@ -600,8 +603,8 @@ SMTP 憑證會儲存電子郵件伺服器連線詳細資訊，用於傳送外寄
 
 | 供應商 | 主機 | 連接埠 | 備註 |
 |----------|------|------|-------|
-| Gmail | `smtp.gmail.com` | `587` | 需要[應用程式密碼](https://support.google.com/accounts/answer/185833)（必須啟用兩步驟驗證） |
-| Outlook / Office 365 | `smtp.office365.com` | `587` | 使用您的 Microsoft 帳戶憑證 |
+| Gmail | `smtp.gmail.com` | `587` | 需要[應用程式密碼](https://support.google.com/accounts/answer/185833)（必須啟用兩步驟驗證）。[Gmail Send](../nodes/gmail-send-node.md) 無需應用程式密碼 |
+| Outlook / Office 365 | `smtp.office365.com` | `587` | 使用您的 Microsoft 帳戶憑證。改由 [Outlook Send](../nodes/outlook-send-node.md) 以 OAuth 登入 |
 | Mailgun | `smtp.mailgun.org` | `587` | 使用您網域設定中的 Mailgun SMTP 憑證 |
 | SendGrid | `smtp.sendgrid.net` | `587` | 使用 `apikey` 作為使用者名稱，並以 API 金鑰作為密碼 |
 | 自訂 / 自行託管 | 您的網域 | `587` / `465` | Postfix、Exim 等 |
@@ -886,6 +889,103 @@ OpenAI 會自動快取系統 Prompt 中靜態（不變）的前綴部分——�
 ### 備註
 
 選項名稱即為決策模型從中挑選的依據，因此它們必須彼此不同。一個選項不能指向另一個 Model Router。
+
+## Gmail (OAuth2)
+
+Gmail 認證透過與其他 Google 認證相同的「Bring Your Own App」模式，將 [Gmail Trigger](../nodes/gmail-trigger-node.md) 與 [Gmail Send](../nodes/gmail-send-node.md) 連接至 Gmail API。
+
+### 設定
+
+1. 在 [Google Cloud Console](https://console.cloud.google.com) 中啟用 **Gmail API**。
+2. 建立一個 **Web application** 類型的 OAuth 用戶端，並將 `https://your-heym-domain/api/credentials/gmail/oauth/callback` 註冊為已授權的重新導向 URI。
+3. 在 Heym Dashboard → **Credentials** → **New** → **Gmail (OAuth2)**，輸入名稱、Client ID 與 Client Secret，然後點擊 **Connect**，並以要監控的 Gmail 帳戶登入。
+
+### 備註
+
+- 範圍為 `https://www.googleapis.com/auth/gmail.modify`：讀取與傳送郵件、變更標籤、移至垃圾桶。它無法永久刪除郵件。
+- 連線後，認證會顯示已連線的地址。Token 會加密並自動更新。
+- 當 OAuth 用戶端所屬專案關閉 Gmail API 時，連線會失敗並顯示「enable the Gmail API」。
+- 對於 Gmail 帳戶，請優先使用此認證，而非搭配應用程式密碼的 IMAP 或 SMTP：它不需要應用程式密碼，可為 Trigger 提供分頁、標籤、別名與執行後動作，並透過 Gmail Send 傳送。
+
+### 使用此憑證的項目
+
+- [Gmail Trigger 節點](../nodes/gmail-trigger-node.md)
+- [Gmail Send 節點](../nodes/gmail-send-node.md)
+- 透過 `$credentials.<name>` 使用 [HTTP 節點](../nodes/http-node.md)，該表達式會解析為最新的 access token，供節點未發起的 Gmail API 呼叫使用
+
+## Outlook Mail (OAuth2)
+
+Outlook Mail 認證透過您自己的應用程式註冊，將 [Outlook Trigger](../nodes/outlook-trigger-node.md) 與 [Outlook Send](../nodes/outlook-send-node.md) 連接至 Microsoft Graph（若為組織自有的 Exchange Server，則連接至 Exchange Web Services），並採用與 Google 認證相同的「Bring Your Own App」模式。它適用於 Outlook.com、Hotmail 與 Live 帳戶，以及 Microsoft 365 工作或學校信箱。
+
+### 設定
+
+1. 在 [Microsoft Entra 系統管理中心](https://entra.microsoft.com) 中，前往 **App registrations** → **New registration**。選擇符合將要連線之對象的支援帳戶類型。
+2. 新增 **Web** 重新導向 URI `https://your-heym-domain/api/credentials/outlook/oauth/callback`。
+3. 在 **API permissions** 下新增 Microsoft Graph 委派權限 `Mail.ReadWrite`、`Mail.Send`、`User.Read` 與 `offline_access`。若您的組織要求，請授予管理員同意。
+4. 在 **Certificates & secrets** 下建立用戶端密碼，並複製其 **Value**。
+5. 在 Heym Dashboard → **Credentials** → **New** → **Outlook Mail (OAuth2)**，輸入名稱、Application (client) ID、用戶端密碼與租用戶，然後點擊 **Connect**，並以要監控的信箱登入。
+
+### 備註
+
+- **Tenant** 預設為 `common`（工作、學校與個人帳戶）。使用 `organizations`、`consumers`，或您組織的租用戶識別碼或網域來縮小可連線的範圍。
+- `Mail.ReadWrite` 讓 Heym 讀取郵件、將其標示為已讀並在資料夾之間移動。`Mail.Send` 讓 Outlook Send 以該帳戶傳送。Heym 絕不會永久刪除郵件。
+- 在 Outlook Send 之前連線的認證僅持有 `Mail.ReadWrite`。其 Trigger 會繼續運作；若要傳送，請在應用程式中新增 `Mail.Send`，然後在認證上再次點擊 **Connect**。
+- 連線後，認證會顯示已連線的地址。Token 會加密並自動更新；Microsoft 會輪替 refresh token，而 Heym 會保留最新的一個。
+- 當未授予 `Mail.ReadWrite` 時，連線會失敗並顯示「Allow Heym to read and organize your Outlook mail」。封鎖使用者同意的組織需要管理員先為應用程式授予同意。
+- 對於 Microsoft 365，請優先使用此認證而非 IMAP 與 SMTP：Exchange Online 已不再接受透過 IMAP 使用密碼，並正在逐步取消 SMTP 的密碼驗證。
+
+### Exchange Server (on-premises)
+
+使用自架 Exchange Server（2013 或更新版本）而非 Microsoft 365 的組織，無需應用程式註冊即可登入。在認證中選擇 **Sign in with → Exchange Server (on-premises)**，然後輸入：
+
+- **Email Address**：Heym 用於讀取與傳送郵件的信箱。
+- **User Name**（選用）：留空時，Heym 會像 Outlook on the web 一樣以電子郵件地址登入。僅當組織使用網域使用者名稱登入時，才輸入 `CONTOSO\jane`。
+- **Password**：使用者的 Windows 密碼，也就是用於 Outlook 的同一組密碼。
+- **Server**（選用）：不含 `/owa` 的 Outlook on the web 主機，例如 `mail.contoso.com`。留空時，Heym 會讀取網域的 `_autodiscover._tcp` SRV 記錄。
+
+點擊 **Test Connection**，以便在儲存前登入並開啟收件匣。Heym 會透過 HTTPS 與經驗證的憑證，使用 NTLM（或伺服器僅支援時使用 Basic）連線至 `https://<server>/EWS/Exchange.asmx`（Exchange Web Services）。伺服器地址會經過與 HTTP 節點相同的私人網路檢查。
+
+- 密碼會加密儲存，且之後不再顯示。當使用者名稱與伺服器維持不變時，編輯認證會保留密碼；變更其中任一項都會要求重新輸入。
+- 當 Exchange 拒絕密碼時，Outlook Trigger 會停止輪詢，直到認證更新為止，因此密碼變更絕不會鎖定網域帳戶。
+- Exchange Server 沒有「Focused Inbox」，因此不會提供 Trigger 的 **Focused** 與 **Other** 信箱。**Move to Archive** 會使用信箱的 Archive 資料夾，並依名稱尋找。
+- `$credentials.<name>` 對 Exchange Server 登入沒有值；沒有可交出的 Token。
+- Microsoft 365 信箱請使用 Microsoft 帳戶選項：Microsoft 正在 Exchange Online 中停用 Exchange Web Services。
+
+### 使用此憑證的項目
+
+- [Outlook Trigger 節點](../nodes/outlook-trigger-node.md)
+- [Outlook Send 節點](../nodes/outlook-send-node.md)
+- 透過 `$credentials.<name>` 使用 [HTTP 節點](../nodes/http-node.md)，該表達式會解析為最新的 access token，供節點未發起的 Microsoft Graph 郵件呼叫使用
+
+## Outlook Calendar (OAuth2)
+
+Outlook Calendar 認證透過您自己的應用程式註冊，將 [Outlook Calendar 節點](../nodes/outlook-calendar-node.md) 連接至 Microsoft Graph，或連接至內部部署 Exchange Server。它適用於 Outlook.com、Hotmail 與 Live 帳戶，以及 Microsoft 365 工作或學校行事曆。它是與 Outlook Mail 分開的認證，但同一個應用程式註冊可同時服務兩者。
+
+### 設定
+
+1. 在 [Microsoft Entra 系統管理中心](https://entra.microsoft.com) 中開啟 **App registrations**，選取您的 Outlook Mail 應用程式或建立新的註冊。
+2. 新增 **Web** 重新導向 URI `https://your-heym-domain/api/credentials/outlook-calendar/oauth/callback`。
+3. 在 **API permissions** 下新增 Microsoft Graph 委派權限 `Calendars.ReadWrite`、`User.Read` 與 `offline_access`。若您的組織要求，請授予管理員同意。
+4. 在 **Certificates & secrets** 下建立用戶端密碼，並複製其 **Value**。
+5. 在 Heym Dashboard → **Credentials** → **New** → **Outlook Calendar (OAuth2)**，輸入名稱、Application (client) ID、用戶端密碼與租用戶，然後點擊 **Connect**，並以該行事曆的帳戶登入。
+
+### 備註
+
+- **Tenant** 預設為 `common`（工作、學校與個人帳戶）。使用 `organizations`、`consumers`，或您組織的租用戶識別碼或網域來縮小可連線的範圍。
+- `Calendars.ReadWrite` 讓 Heym 讀取您的行事曆、讀取您組織與其共用行事曆之人員的忙碌/空閒狀態，並在您的行事曆中建立、更新或刪除事件。它無法觸及信箱，也無法寫入他人的行事曆。
+- Teams 連結需要工作或學校帳戶；個人帳戶建立的事件不會包含連結。
+- 當未授予 `Calendars.ReadWrite` 時，連線會失敗並顯示「Allow Heym to read and edit your Outlook calendar」。
+- 連線後，認證會顯示已連線的地址。Token 會加密並自動更新；Microsoft 會輪替 refresh token，而 Heym 會保留最新的一個。
+
+### Exchange Server (on-premises)
+
+選擇 **Sign in with → Exchange Server (on-premises)**，然後輸入信箱的電子郵件地址、Windows 密碼，以及選用的使用者名稱與伺服器，方式與 [Outlook Mail](#exchange-server-on-premises) 相同。**Test Connection** 會開啟行事曆。所有操作皆可運作：空閒時間來自行事曆，同事的忙碌/空閒來自 Exchange 可用性服務，邀請與取消則由 Exchange 傳送。Exchange Server 沒有 Teams 會議，因此建立的事件不會包含連結，且開啟 **Add Teams meeting** 時 `teams_status` 為 `unavailable`。
+
+### 使用此憑證的項目
+
+- [Outlook Calendar 節點](../nodes/outlook-calendar-node.md)
+- 透過 `$credentials.<name>` 使用 [HTTP 節點](../nodes/http-node.md)，該表達式會解析為最新的 access token，供節點未發起的 Microsoft Graph 行事曆呼叫使用
+
 ## Google Meet
 
 Read availability and create, update or delete calendar meetings with Google Meet conferences through OAuth2. Tokens refresh automatically. See the [Google Meet node](../nodes/google-meet-node.md) for full configuration and calendar permission requirements.

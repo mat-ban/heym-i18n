@@ -47,11 +47,27 @@
 }
 ```
 
-Kasutage cURL-süntaksi koos `-H` päiste jaoks, `-d` POST-sisu jaoks jne. Avaldisi saab kasutada kõikjal curl-stringis, sealhulgas URL-is, päises või terves päisereal. [Header credential](../reference/credentials.md) laheneb kujule `key: value`, seega `-H "$credentials.MyApiKey"` saadab tervikliku päise:
+Kasutage cURL-süntaksi koos `-H` päiste jaoks, `-d` POST-sisu jaoks jne. Nagu curlis, `-XDELETE` loetakse kui `-X DELETE`, ja lühikesed valikud ühinevad: `-fsSL` järgib ümbersuunamisi ja `-sXPOST` on `-s -X POST`. Ümbersuunamine, mida järgitakse `-L`-ga teisele skeemile, hostile või pordile, kannab ainult käsu `Accept`, `Content-Type` ja `User-Agent` päiseid; `-H`, `-b`, `-u` või credential'i päised jäävad esimese origin'i juurde. Ümbersuunamine esimesele origin'ile säilitab need kõik, sealhulgas http-st https-ks uuendamise samal hostil ja ümbersuunamise, mis naaseb pärast teise origin'i külastamist, ning saadab serveri käivituse ajal seatud küpsised koos `-b` küpsisega. `--location-trusted` järgib ümbersuunamisi ja saadab käsu päised igale hostile, nagu curl teeb; kasutage seda ainult hostide puhul, keda nende volitustega usaldate. 307 või 308 ümbersuunamine saadab sama meetodi ja keha uude asukohta, sealhulgas teisele origin'ile; 301, 302 ja 303 muudavad POST-i GET-iks ilma kehata. Avaldisi saab kasutada kõikjal curl-stringis, sealhulgas URL-is, päises või terves päisereal. [Header credential](../reference/credentials.md) laheneb kujule `key: value`, seega `-H "$credentials.MyApiKey"` saadab tervikliku päise:
 
 ```
 curl -X GET "https://api.example.com/search?q=$query.body.text.urlEncode()" -H "$credentials.MyApiKey"
 ```
+
+`-u user:password` (nagu Stripe, Twilio ja Mailgun oma API-de jaoks dokumenteerivad) saadab HTTP Basic autentimise; selgesõnaline `-H "Authorization: ..."` on ülimuslik ja väljund näitab Basic päist kujul `Basic **`. `--json '{...}'` saadab JSON-keha ja seab `Content-Type` ja `Accept` väärtuseks `application/json`, kui käsk neid ei sea. JSON-keha (`application/json` või mis tahes `application/*+json` tüüp) renderdab avaldisi JSON-turvaliselt, nii et jutumärke või reavahetusi sisaldav väärtus jääb kehtivaks JSON-iks. `+json` tüüpide puhul sisestatakse jutumärkide välisest tekstiväärtusest, mis on ise JSON, see nii nagu on, seega `-d '$json'` saab endiselt edastada valmis JSON-dokumendi:
+
+```
+curl https://api.stripe.com/v1/customers -u "$credentials.Stripe:"
+curl https://api.example.com/users --json '{"name": "$input.body.name"}'
+```
+
+Korduvad `-d` valikud ühendatakse märgiga `&`, nagu curl seda teeb, seega `-d name=$input.body.name -d email=$input.body.email` saadab mõlemad väljad. `--data-urlencode "name=value"` kodeerib protsentides esimese `=` järel oleva osa pärast selle avaldiste täitmist, nii et väärtuses olev `+`, `&` või `#` jääb sellesse väärtusesse. `-G` saadab andmed GET-i URL-i päringustringina keha asemel, nagu Stripe oma loendi otspunkte dokumenteerib; selgesõnaline `-X` määrab siiski meetodi. `-A`, `-b 'name=value'` ja `-e` määravad `User-Agent`, `Cookie` ja `Referer` ning sama `-H`-ga antud päis on ülimuslik:
+
+```
+curl -G https://api.stripe.com/v1/customers -u "$credentials.Stripe:" -d limit=3
+curl -G "https://quickbooks.api.intuit.com/v3/company/$input.body.realm/query" --data-urlencode "query=SELECT * FROM Customer WHERE PrimaryEmailAddr = '$input.body.email'"
+```
+
+`-I` (`--head`) saadab `HEAD` päringu, kui `-X` meetodit ei määra; nagu curl, keeldub see `-d`, `--data` või `--json` valikust (`-G` korral lähevad andmed päringustringi). `-x` (`--proxy`, `--proxy1.0`) ei ole kasutusel: sõlm ühendub URL-iga otse.
 
 Jutumärgid ja tühikud avaldise sees kuuluvad avaldisele, mitte cURL-käsule, seega string-argumente võtvad meetodid töötavad reasiseselt:
 

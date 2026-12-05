@@ -58,7 +58,7 @@ Criar um alerta percorre cinco etapas.
 
 A etapa Review responde à pergunta que realmente importa antes de você salvar: *nas últimas 24 horas, quantas vezes isso teria disparado?*
 
-Ela informa a contagem de disparos e o maior valor observado em relação ao seu limite. Se ela disser que a condição teria disparado 400 vezes, você corrige o limite antes de salvar, em vez de depois de ser acionado. Você pode ampliar o período de análise para 3 ou 7 dias.
+Ela informa a contagem de disparos e o maior valor observado em relação ao seu limite. Com a configuração padrão de renotificação, um incidente que abrange várias janelas conta uma vez, porque o alerta dispara quando a métrica ultrapassa o limite e aguarda a recuperação antes de disparar novamente. Com um cooldown, ele conta novamente a cada período de cooldown enquanto a violação persistir. Se ela disser que a condição teria disparado 400 vezes, você corrige o limite antes de salvar, em vez de depois de ser acionado. Você pode ampliar o período de análise para 3 ou 7 dias.
 
 ## Rascunho com IA
 

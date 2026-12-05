@@ -58,7 +58,7 @@ Skaičiuoja bet kokių statusų vykdymus per intervalą. Tai yra tas, kuris užf
 
 Peržiūros žingsnis atsako į klausimą, kuris iš tikrųjų yra svarbus prieš išsaugant: *per paskutines 24 valandas, kaip dažnai tai būtų aktyvavęsi?*
 
-Jis praneša apie aktyvavimo skaičių ir didžiausią stebėtą vertę, palyginti su Jūsų slenksčiu. Jei jis sako, kad sąlyga būtų aktyvavusi 400 kartų, Jūs turėtumėte pataisyti slenkstį prieš išsaugodami, o ne po to, kai būsite įspėti. Galite praplėsti atgalinį laikotarpį iki 3 arba 7 dienų.
+Jis praneša apie aktyvavimo skaičių ir didžiausią stebėtą vertę, palyginti su Jūsų slenksčiu. Naudojant numatytąjį pakartotinio pranešimo nustatymą, kelių langų incidentas skaičiuojamas vieną kartą, nes įspėjimas suveikia, kai metrika viršija slenkstį, ir laukia atsistatymo prieš suveikiant dar kartą. Su cooldown jis skaičiuojamas iš naujo kiekvienu cooldown laikotarpiu, kol pažeidimas tęsiasi. Jei jis sako, kad sąlyga būtų aktyvavusi 400 kartų, Jūs turėtumėte pataisyti slenkstį prieš išsaugodami, o ne po to, kai būsite įspėti. Galite praplėsti atgalinį laikotarpį iki 3 arba 7 dienų.
 
 ## AI projektavimas
 

@@ -30,18 +30,20 @@ suunatud. Vt [Custom Embeddings](../reference/integrations.md#custom-embeddings-
 | `vectorStoreId` | UUID | Vector store from [Vectorstores](../tabs/vectorstores-tab.md) tab |
 | `ragOperation` | `"insert"` \| `"upsert"` \| `"delete"` \| `"search"` | Operation type (also `operation`) |
 | `documentContent` | expression | Document text to store (insert, upsert) |
-| `documentMetadata` | JSON string | Metadata for stored docs (insert, upsert); values support expressions |
+| `documentMetadata` | JSON string | Salvestatud dokumentide metaandmed (insert, upsert); väärtused toetavad avaldisi või kogu väli võib olla üks avaldis, näiteks `$start.meta`. Tekst, mis ei ole kehtiv JSON, või väärtus, mis ei ole objekt, nurjab sõlme selle asemel, et dokument metaandmeteta salvestada |
 | `documentIdField` | string | Payload field holding the unique id (upsert, delete; default `doc_id`) |
 | `documentId` | expression | Value of the unique id (upsert, delete) |
 | `queryText` | expression | Search query (search only) |
 | `searchLimit` | number | Max results (default: 5) |
-| `metadataFilters` | JSON string | Metadata filters for search (values support expressions) |
+| `metadataFilters` | JSON string | Otsingu metaandmefiltrid (väärtused toetavad avaldisi või kogu väli võib olla üks avaldis, näiteks `$start.filter`). Tekst, mis ei ole kehtiv JSON, või väärtus, mis ei ole objekt, nurjab sõlme selle asemel, et filtrita otsida |
 | `hybridSearch` | boolean | Vektorotsingu kombineerimine BM25 märksõnaotsinguga (ainult search; vaikimisi: väljas) |
 | `enableReranker` | boolean | Use Cohere to rerank search results |
 | `rerankerCredentialId` | UUID | Cohere or Decision Model credential for reranking |
 | `rerankerTopN` | number | Number of top results to keep after reranking |
 
 ## Toimingud
+
+Sinuga jagatud hoidlas nõuab **Search** lugemisjagamist. **Insert**, **Upsert** ja **Delete** nõuavad kirjutamisjagamist; lugemisjagamise korral nurjub sõlm teatega „Write access required for this operation”. Vaata [Vectorstores › Sharing](../tabs/vectorstores-tab.md#sharing).
 
 ### Insert
 
@@ -52,7 +54,7 @@ Lisab dokumente vektorhoidlasse.
 | `documentContent` | yes | Text to embed and store |
 | `documentMetadata` | no | JSON object, e.g. `{"source": "user", "category": "general"}` |
 
-**Output:** `$nodeLabel.status`, `$nodeLabel.inserted_ids`
+**Output:** `$nodeLabel.success`, `$nodeLabel.point_id` (salvestatud punkti id)
 
 ### Metaandmete avaldised
 
@@ -72,6 +74,10 @@ massiivid käiakse samuti läbi.
 Sama kehtib `upsert`-i ja otsingu `metadataFilters` kohta: see parsitakse esmalt ja selle
 väärtused lahendatakse seejärel samade reeglite järgi. Seega filter kujul
 `{"count": "$start.count"}` sobitab arvu, mille insert salvestas, mitte stringi `"7"`.
+
+Kogu väli võib olla ka üks avaldis, näiteks `$start.meta`, et võtta objekt käitusest. See lahendatakse üks kord: objekt või JSON-objekti sisaldav tekst kasutatakse sellisena, nagu see on. Selle väärtused pärinevad juba käitusest, nii et `$` nende sees jääb tekstiks ja numbrid jäävad numbriteks.
+
+Tühi, `{}` ja `null` ei salvesta enda metaandmeid (ja otsivad filtrita). Kõik muu, mis ei ole JSON-objekt, nurjab sõlme: tekst, mis ei ole kehtiv JSON, massiiv või väärtus, ja avaldis, mis ei lahene objektiks. Dokumendi salvestamine ilma selle metaandmeteta jätaks selle välja igast otsingust, mis on nende metaandmete järgi filtreeritud.
 
 ### Milline workflow dokumenti salvestas
 

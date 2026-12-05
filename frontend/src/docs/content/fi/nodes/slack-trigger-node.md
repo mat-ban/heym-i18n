@@ -8,13 +8,24 @@
 |----------|-------|
 | Syötteet | 0 |
 | Tulosteet | 1 |
-| Tulos | `$nodeLabel.event`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id` |
+| Tulos | `$nodeLabel.event`, `$nodeLabel.headers` |
 
 ## Parametrit
 
 | Parametri | Tyyppi | Kuvaus |
 |-----------|------|-------------|
-| `credentialId` | UUID | `slack_trigger` -tunnistetiedot, jotka sisältävät signing secret -avaimen |
+| `credentialId` | UUID | `slack_trigger`-tunnistetieto tai `slack_bot`-tunnistetieto, jossa on signing secret |
+| `slackEventScope` | string | Mikä käynnistää ajon: `all` (oletus, jokainen tapahtuma), `messages` (henkilön viesti kanavassa tai DM:ssä), `directMessages` (DM:t botille), `mentions` (botti mainitaan), `channel` (viestit yhdessä kanavassa) |
+| `slackEventChannel` | string | Kanavan ID `channel`-laajuudelle, esim. `C0123ABCD` |
+| `slackEventFilesOnly` | boolean | **Vain viestit, joissa on tiedostoja**: ajo käynnistyy vain, kun viestissä on tiedostoja. Lisää triggerin jälkeen [Slack](./slack-node.md)-solmu, jossa on **Download files**, jotta ne tallennetaan Heym Driveen. |
+
+## Yksi Slack-sovellus, monta workflowta
+
+Slack-sovelluksella on vain yksi Event Subscriptions -Request URL. Käytä tunnistetiedon tapahtuma-URL:ää, `<Heym URL>/api/slack/events/<credential id>`, joka näkyy solmun paneelissa ja Slack Bot -tunnistetiedon valintaikkunassa. Jokainen Slack Trigger, joka käyttää tunnistetietoa, vastaanottaa sovelluksen tapahtumat, ja kukin käynnistyy vain omalla laajuudellaan: yksi workflow voi vastata DM:iin, kun toinen seuraa `#support`-kanavaa. Solmun oma webhook-URL toimii edelleen, kun vain kyseisen workflowin tulee vastaanottaa sovellus.
+
+## Yksityisviestit
+
+Jotta ajo käynnistyy DM:istä, sovellus tarvitsee `im:history`-laajuuden, `message.im`-bottitapahtuman ja päälle kytketyn **Messages Tab** -välilehden asetuksella "Allow users to send Slash commands and messages from the messages tab". Slack Bot -tunnistetiedon manifesti asettaa kaikki kolme. DM saapuu, kun `$nodeLabel.event.channel_type` on `im`, ja vastaus osoitteeseen `$nodeLabel.event.channel` vastaa samassa DM:ssä.
 
 ## Asetusopas
 
@@ -56,9 +67,8 @@ Kun solmu on käynnistynyt, seuraavat solmut voivat käyttää:
 | `$nodeLabel.event.user` | Slack-käyttäjän ID, joka käynnisti tapahtuman |
 | `$nodeLabel.event.channel` | Kanavan ID |
 | `$nodeLabel.event.ts` | Tapahtuman aikaleima |
+| `$nodeLabel.event.files` | Viestin kanssa jaetut tiedostot, jos niitä on |
 | `$nodeLabel.headers` | Siivotut HTTP-otsakkeet Slackilta |
-| `$nodeLabel.triggered_by` | Käynnistyslähteen tunniste (`"Slack"`) |
-| `$nodeLabel.trigger_node_id` | Canvas-solmun ID, joka vastaanotti Slack-tapahtuman |
 
 ## Esimerkkiworkflow
 
@@ -69,7 +79,7 @@ slackTrigger → llm → slack
 ```
 
 - **slackTrigger** -solmun tunniste: `slackEvent`
-- **LLM** -käyttäjäviesti: `"Vastaa tähän Slack-viestiin: $slackEvent.event.text"`
+- **LLM** -käyttäjäviesti: `"Reply to this Slack message: $slackEvent.event.text"`
 - **Slack** -viesti: `$llm.text`
 
 ## Turvallisuus
@@ -84,5 +94,3 @@ slackTrigger → llm → slack
 - Heym vastaa välittömästi `200 OK` -statuskoodilla ja suorittaa workflown taustalla - tämä täyttää Slackin 3 sekunnin vastausvaatimuksen
 - Webhook URL -osoite johdetaan solmun ID:stä eikä muutu workflown nimeämisen jälkeen
 - Workflowssa tarvitaan vain yksi `slackTrigger` -solmu; eri tapahtumatyypit voidaan ohjata eteenpäin **Switch**- tai **Condition** -solmuilla
-
-When messages contain file attachments, attachment metadata is provided in the trigger payload for downstream nodes to download or analyze.

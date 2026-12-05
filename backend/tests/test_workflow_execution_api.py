@@ -1303,13 +1303,15 @@ class WorkflowExecutorDataTableNodeTests(unittest.TestCase):
         fake_db = _SequenceSession(
             [
                 _SequenceQuery(first_result=None),
+                _SequenceQuery(all_result=[("read",)]),
+                _SequenceQuery(all_result=[]),
                 _SequenceQuery(first_result=store),
                 _SequenceQuery(first_result=credential),
             ]
         )
         executor = WorkflowExecutor(nodes=[], edges=[], actor_user_id=actor_id)
 
-        accessible_store = executor._get_accessible_vector_store(fake_db, store.id)
+        accessible_store = executor._get_accessible_vector_store(fake_db, store.id, "search")
         backing_credential = executor._get_vector_store_backing_credential(
             fake_db, accessible_store.credential_id
         )
@@ -1660,9 +1662,9 @@ class DataTableFilterClauseTests(unittest.TestCase):
         )
 
     def test_plain_value_is_equality(self) -> None:
-        from app.services.workflow_executor import _build_data_table_filter_clauses
+        from app.services.data_table_filters import build_data_table_filter_clauses
 
-        clauses = _build_data_table_filter_clauses(
+        clauses = build_data_table_filter_clauses(
             {"status": "active"}, [{"name": "status", "type": "string"}]
         )
         self.assertEqual(len(clauses), 1)
@@ -1671,9 +1673,9 @@ class DataTableFilterClauseTests(unittest.TestCase):
         self.assertIn("= 'active'", sql)
 
     def test_ne_operator(self) -> None:
-        from app.services.workflow_executor import _build_data_table_filter_clauses
+        from app.services.data_table_filters import build_data_table_filter_clauses
 
-        clauses = _build_data_table_filter_clauses(
+        clauses = build_data_table_filter_clauses(
             {"status": {"$ne": "done"}}, [{"name": "status", "type": "string"}]
         )
         sql = self._sql(clauses[0])
@@ -1681,9 +1683,9 @@ class DataTableFilterClauseTests(unittest.TestCase):
         self.assertIn("!= 'done'", sql)
 
     def test_gt_on_number_column_casts_to_numeric(self) -> None:
-        from app.services.workflow_executor import _build_data_table_filter_clauses
+        from app.services.data_table_filters import build_data_table_filter_clauses
 
-        clauses = _build_data_table_filter_clauses(
+        clauses = build_data_table_filter_clauses(
             {"age": {"$gt": 18}}, [{"name": "age", "type": "number"}]
         )
         sql = self._sql(clauses[0]).upper()
@@ -1692,9 +1694,9 @@ class DataTableFilterClauseTests(unittest.TestCase):
         self.assertIn("> 18", sql)
 
     def test_gt_on_string_column_does_not_cast(self) -> None:
-        from app.services.workflow_executor import _build_data_table_filter_clauses
+        from app.services.data_table_filters import build_data_table_filter_clauses
 
-        clauses = _build_data_table_filter_clauses(
+        clauses = build_data_table_filter_clauses(
             {"name": {"$gt": "m"}}, [{"name": "name", "type": "string"}]
         )
         sql = self._sql(clauses[0])
@@ -1703,19 +1705,40 @@ class DataTableFilterClauseTests(unittest.TestCase):
         self.assertIn("> 'm'", sql)
 
     def test_contains_uses_ilike(self) -> None:
-        from app.services.workflow_executor import _build_data_table_filter_clauses
+        from app.services.data_table_filters import build_data_table_filter_clauses
 
-        clauses = _build_data_table_filter_clauses(
+        clauses = build_data_table_filter_clauses(
             {"name": {"$contains": "john"}}, [{"name": "name", "type": "string"}]
         )
         sql = self._sql(clauses[0]).upper()
         self.assertIn("ILIKE", sql)
         self.assertIn("%JOHN%", sql)
 
-    def test_in_uses_in_clause(self) -> None:
-        from app.services.workflow_executor import _build_data_table_filter_clauses
+    def test_contains_matches_like_characters_literally(self) -> None:
+        from sqlalchemy.dialects import postgresql
 
-        clauses = _build_data_table_filter_clauses(
+        from app.services.data_table_filters import build_data_table_filter_clauses
+
+        cases = {
+            "100%": "%100/%%",
+            "A_1": "%A/_1%",
+            "C:\\Users": "%C:\\Users%",
+            "a/b": "%a//b%",
+        }
+        for value, pattern in cases.items():
+            with self.subTest(value=value):
+                clauses = build_data_table_filter_clauses(
+                    {"name": {"$contains": value}}, [{"name": "name", "type": "string"}]
+                )
+                compiled = clauses[0].compile(dialect=postgresql.dialect())
+                self.assertIn("ILIKE", str(compiled))
+                self.assertIn("ESCAPE '/'", str(compiled))
+                self.assertEqual(list(compiled.params.values())[-1], pattern)
+
+    def test_in_uses_in_clause(self) -> None:
+        from app.services.data_table_filters import build_data_table_filter_clauses
+
+        clauses = build_data_table_filter_clauses(
             {"plan": {"$in": ["pro", "team"]}}, [{"name": "plan", "type": "string"}]
         )
         sql = self._sql(clauses[0]).upper()
@@ -1724,9 +1747,9 @@ class DataTableFilterClauseTests(unittest.TestCase):
         self.assertIn("'TEAM'", sql)
 
     def test_meta_created_at_maps_to_real_column(self) -> None:
-        from app.services.workflow_executor import _build_data_table_filter_clauses
+        from app.services.data_table_filters import build_data_table_filter_clauses
 
-        clauses = _build_data_table_filter_clauses(
+        clauses = build_data_table_filter_clauses(
             {"created_at": {"$gt": "2026-06-04"}}, [{"name": "status", "type": "string"}]
         )
         sql = self._sql(clauses[0])
@@ -1735,44 +1758,44 @@ class DataTableFilterClauseTests(unittest.TestCase):
         self.assertIn("> '2026-06-04'", sql)
 
     def test_meta_created_at_contains_casts_to_text(self) -> None:
-        from app.services.workflow_executor import _build_data_table_filter_clauses
+        from app.services.data_table_filters import build_data_table_filter_clauses
 
-        clauses = _build_data_table_filter_clauses({"created_at": {"$contains": "06-04"}}, [])
+        clauses = build_data_table_filter_clauses({"created_at": {"$contains": "06-04"}}, [])
         sql = self._sql(clauses[0]).upper()
         self.assertIn("CAST", sql)
         self.assertIn("ILIKE", sql)
         self.assertIn("%06-04%", sql)
 
     def test_meta_id_plain_value_maps_to_real_column(self) -> None:
-        from app.services.workflow_executor import _build_data_table_filter_clauses
+        from app.services.data_table_filters import build_data_table_filter_clauses
 
-        clauses = _build_data_table_filter_clauses({"id": "abc-123"}, [])
+        clauses = build_data_table_filter_clauses({"id": "abc-123"}, [])
         sql = self._sql(clauses[0])
         self.assertIn("data_table_rows.id", sql)
         self.assertNotIn("->>", sql)
 
     def test_schema_column_shadowing_meta_name_uses_json(self) -> None:
-        from app.services.workflow_executor import _build_data_table_filter_clauses
+        from app.services.data_table_filters import build_data_table_filter_clauses
 
         # A user-defined data column literally named created_at must still use JSONB.
-        clauses = _build_data_table_filter_clauses(
+        clauses = build_data_table_filter_clauses(
             {"created_at": "x"}, [{"name": "created_at", "type": "string"}]
         )
         sql = self._sql(clauses[0])
         self.assertIn("->>", sql)
 
     def test_unknown_operator_is_ignored(self) -> None:
-        from app.services.workflow_executor import _build_data_table_filter_clauses
+        from app.services.data_table_filters import build_data_table_filter_clauses
 
-        clauses = _build_data_table_filter_clauses(
+        clauses = build_data_table_filter_clauses(
             {"age": {"$regex": ".*"}}, [{"name": "age", "type": "number"}]
         )
         self.assertEqual(clauses, [])
 
     def test_empty_filter_yields_no_clauses(self) -> None:
-        from app.services.workflow_executor import _build_data_table_filter_clauses
+        from app.services.data_table_filters import build_data_table_filter_clauses
 
-        self.assertEqual(_build_data_table_filter_clauses({}, []), [])
+        self.assertEqual(build_data_table_filter_clauses({}, []), [])
 
 
 class DataTableSortClauseTests(unittest.TestCase):
@@ -2488,7 +2511,9 @@ class ExecuteWorkflowApiDownstreamFailureTests(unittest.IsolatedAsyncioTestCase)
 
 
 class TestRunExecuteNoHistoryTests(unittest.IsolatedAsyncioTestCase):
-    """test_run=True (e.g. expression preview) must not insert ExecutionHistory rows."""
+    """The editor's own test run (e.g. expression preview) must not insert ExecutionHistory rows."""
+
+    EDITOR = SimpleNamespace(id=uuid.uuid4())
 
     def _make_workflow(self) -> SimpleNamespace:
         return SimpleNamespace(
@@ -2523,6 +2548,7 @@ class TestRunExecuteNoHistoryTests(unittest.IsolatedAsyncioTestCase):
 
         with (
             patch("app.api.workflows.validate_workflow_auth", AsyncMock()),
+            patch("app.api.workflows.user_has_workflow_access", AsyncMock(return_value=True)),
             patch("app.api.workflows.collect_referenced_workflows", AsyncMock(return_value={})),
             patch("app.api.workflows.get_credentials_context", AsyncMock(return_value={})),
             patch("app.api.workflows.get_global_variables_context", AsyncMock(return_value={})),
@@ -2536,7 +2562,7 @@ class TestRunExecuteNoHistoryTests(unittest.IsolatedAsyncioTestCase):
             await execute_workflow_endpoint(
                 workflow_id=workflow.id,
                 request=make_request(query_string=b"test_run=true&trigger_source=Canvas"),
-                current_user=None,
+                current_user=self.EDITOR,
                 db=db,
             )
 
@@ -2570,6 +2596,7 @@ class TestRunExecuteNoHistoryTests(unittest.IsolatedAsyncioTestCase):
 
         with (
             patch("app.api.workflows.validate_workflow_auth", AsyncMock()),
+            patch("app.api.workflows.user_has_workflow_access", AsyncMock(return_value=True)),
             patch("app.api.workflows.collect_referenced_workflows", AsyncMock(return_value={})),
             patch("app.api.workflows.get_credentials_context", AsyncMock(return_value={})),
             patch("app.api.workflows.get_global_variables_context", AsyncMock(return_value={})),
@@ -2583,7 +2610,7 @@ class TestRunExecuteNoHistoryTests(unittest.IsolatedAsyncioTestCase):
             await execute_workflow_endpoint(
                 workflow_id=workflow.id,
                 request=make_request(query_string=b"test_run=true&trigger_source=Canvas"),
-                current_user=None,
+                current_user=self.EDITOR,
                 db=db,
             )
 
@@ -2600,6 +2627,7 @@ class TestRunExecuteNoHistoryTests(unittest.IsolatedAsyncioTestCase):
 
         with (
             patch("app.api.workflows.validate_workflow_auth", AsyncMock()),
+            patch("app.api.workflows.user_has_workflow_access", AsyncMock(return_value=True)),
             patch("app.api.workflows.collect_referenced_workflows", AsyncMock(return_value={})),
             patch("app.api.workflows.get_credentials_context", AsyncMock(return_value={})),
             patch("app.api.workflows.get_global_variables_context", AsyncMock(return_value={})),
@@ -2616,7 +2644,7 @@ class TestRunExecuteNoHistoryTests(unittest.IsolatedAsyncioTestCase):
                 await execute_workflow_endpoint(
                     workflow_id=workflow.id,
                     request=make_request(query_string=b"test_run=true&trigger_source=Canvas"),
-                    current_user=None,
+                    current_user=self.EDITOR,
                     db=db,
                 )
 

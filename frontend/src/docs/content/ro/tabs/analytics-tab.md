@@ -15,11 +15,13 @@ Fila **Analytics** afișează metrici de execuție și tendințe pentru workflow
 
 ## Interval de timp
 
-- **1h**, **3h**, **6h** – Ultima oră, 3 ore sau 6 ore. Analizele sunt păstrate pe oră, astfel încât contorizează întreaga oră de început a ferestrei: Ultima oră la 15:20 acoperă intervalul de la 14:00 până în prezent
+- **1h**, **3h**, **6h** – Ultima oră, 3 ore sau 6 ore
 - **24h** – Ultimele 24 de ore
 - **7d** – Ultimele 7 zile
 - **30d** – Ultimele 30 de zile
 - **All** – Întregul istoric disponibil
+
+Analizele sunt păstrate pe oră, astfel încât fiecare fereastră contorizează integral ora în care începe: Ultima oră la 15:20 acoperă de la 14:00 până în prezent, iar 24h la 15:20 acoperă de la 15:00 a zilei precedente până în prezent.
 
 ## Filtru workflow
 

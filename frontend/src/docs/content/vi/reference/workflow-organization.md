@@ -65,11 +65,15 @@ Authentication là lý do khối này chỉ dành cho chủ sở hữu: `Anonymo
 
 **On error, run workflow** (`error_workflow_id`) trong bảng **Properties** cấp workflow cũng chỉ dành cho chủ sở hữu vì lý do tương tự: [error workflow](./features.md#error-workflow) chạy với credentials và biến toàn cục của lần chạy thất bại, vốn thuộc về chủ sở hữu đối với các lần chạy được kích hoạt và ẩn danh. Người cộng tác thấy cài đặt ở chế độ chỉ đọc, và việc thêm, thay thế hoặc xóa nó với tư cách không phải chủ sở hữu sẽ bị từ chối với `403`.
 
+Các cài đặt chạy khác trong bảng đó cũng chỉ dành cho chủ sở hữu, vì chúng định hình mọi lần chạy sản xuất và phân tích của chủ sở hữu: **Time saved per run** (`minutes_saved_per_run`), **Workflow timeout** (`workflow_timeout_seconds`), **Concurrency limit** (`concurrency_limit`, `concurrency_max_queue`, `concurrency_max_wait_seconds`), **Encrypt run history** và **Auto-recover runs** (`auto_recover_runs`). Cộng tác viên chỉ thấy chúng ở chế độ chỉ đọc, và API từ chối thay đổi của người không phải chủ sở hữu với `403`, bất kể ứng dụng khách nào gửi. Yêu cầu lặp lại các giá trị đã lưu vẫn được lưu.
+
 Việc chỉnh sửa canvas, tên và mô tả không bị ảnh hưởng.
 
 ### Execution tokens
 
 Một người cộng tác có thể tạo một execution token cho một workflow được chia sẻ với họ. Lần chạy được gán cho **bất kỳ ai đã tạo token**, vì vậy nó sử dụng credentials và biến toàn cục của người dùng đó, không phải của chủ sở hữu. Chỉ một lệnh gọi thực sự ẩn danh — `auth_type: anonymous` không có người gọi — mới chạy trong ngữ cảnh của chủ sở hữu.
+
+[Nút Heym](../nodes/heym-node.md#access-scope) tuân theo cùng quy tắc. Khi cộng tác viên chạy workflow, nút đọc các workflow và lịch sử chạy mà cộng tác viên đó có thể tiếp cận. Lần chạy Cron hoặc lần chạy được kích hoạt khác không có bên gọi, nên nó đọc với phạm vi của chủ sở hữu, và cộng tác viên có **Write** có thể thêm trigger như vậy. Chia sẻ **Read** với những người không nên tiếp cận những gì bạn có thể tiếp cận.
 
 ## Lên lịch xóa
 

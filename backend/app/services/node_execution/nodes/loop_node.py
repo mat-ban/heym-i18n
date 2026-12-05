@@ -26,6 +26,10 @@ def execute(ctx: NodeExecutionContext) -> object:
 
     if node_id not in self.loop_states or not is_loop_back:
         array_expression = node_data.get("arrayExpression", "$input")
+        if not str(array_expression or "").strip():
+            # evaluate_message_template renders a blank template as the inputs' text, so a
+            # cleared field looped once over str(inputs), request headers included.
+            raise ValueError("Loop node requires an array expression")
 
         if array_expression.startswith("$"):
             array_value = self.resolve_expression(
@@ -92,6 +96,7 @@ def execute(ctx: NodeExecutionContext) -> object:
                     active_targets=self.get_downstream_nodes(node_id, "done"),
                     inactive_targets=self.get_downstream_nodes(node_id, "loop"),
                     inactive_stop_node_ids={node_id},
+                    keep_fed_joins=False,
                 )
         else:
             with self.lock:
@@ -101,5 +106,6 @@ def execute(ctx: NodeExecutionContext) -> object:
                     inactive_targets=self.get_downstream_nodes(node_id, "done"),
                     active_exclude_node_ids={node_id},
                     inactive_stop_node_ids={node_id},
+                    keep_fed_joins=False,
                 )
     return output

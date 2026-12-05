@@ -38,8 +38,15 @@ kas `read` või `write` õigusega:
 - Ainult **omanik** näeb hammasratta ja kustutamise nuppe ning ainult omanik saab muuta
   tahvli seadeid, selle Agentic Kanban Modelit või jagamisi.
 
-Jagatud tahvli ahelad käivitatakse alati **omaniku** mandaatide ja Agentic Kanban
-Modeliga, seega kaastöötajad ei vaja kunagi omaenda omi.
+### Kelle mandaate üks käivitus kasutab
+
+Ahel käivitatakse kasutajana, kes selle **käivitas**: kes liigutas kaarti, vajutas **Run** või vastas planeerimisetapis ootavale kaardile. Selle workflow'd kasutavad selle kasutaja mandaate ja globaalseid muutujaid, samamoodi nagu redaktorist käivitatud käivitus, sõltumata sellest, kellele tahvel kuulub või kes lisas workflow' veergu. Workflow' kirjutatud globaalsed muutujad salvestatakse samuti selle kasutaja jaoks.
+
+- Automaatne edasiliikumine säilitab sama kasutaja: ühe inimese liigutatud kaart käivitab iga järgneva veeru ahela selle inimesena.
+- Pärast [ülevaatusele või Codexi küsimusele](#human-in-the-loop-and-codex-questions) vastamist jätkub ülejäänud ahel endiselt selle käivitaja kasutajana, mitte vastaja kasutajana.
+- Ahelas olev workflow peab olema **jagatud** käivituse algatanud kasutajaga (või tema omanduses). Kui ei ole, siis see samm ei käivitu: kaart kuvab „*Workflow* did not run: it is not shared with the user who started the run”, muutub punaseks ja ülejäänud sammud jäetakse vahele.
+- Workflow, mis loeb `$credentials.<name>` või kasutab sõlmes valitud mandaati, töötab ainult nende kaastöötajate jaoks, kes tohivad seda mandaati kasutada: jagage seda nendega või iga kaastöötaja lisab oma samanimelise mandaadi.
+- Agentic Kanban Model jääb tahvli säteteks: kaartide kaardistamine ja väljundi kokkuvõtted kasutavad kõigi jaoks omaniku mudelit.
 
 ## Kaardi manused
 
@@ -161,6 +168,8 @@ lülid jäetakse vahele.
 ## Card details
 
 Card details open in a wide dialog on desktop and fit the viewport on phones.
+
+Kaardi avamine uuendab aadressi kujule `/b/<board-id>/cards/<card-id>`. Kopeerige see URL, et naasta kaardi juurde või jagada seda isikuga, kellel on tahvlile juurdepääs. Viimane segment on UUID, mille [Heymi sõlm](../nodes/heym-node.md#board-reads) võtab vastu jaotises **Get Board Card by ID**.
 Use **Preview** beside **Description** to view Markdown formatting, including unsaved
 edits. Choose **Edit** to return to the source text, then **Save description** to keep
 your changes. Label chips use brighter text in dark mode; hover over a shortened label

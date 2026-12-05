@@ -8,13 +8,24 @@ Der **Slack Trigger**-Knoten ist ein Eingabe-freier Einstiegspunkt, der Slack Ev
 |----------|-------|
 | Eingaben | 0 |
 | Ausgaben | 1 |
-| Ausgabe | `$nodeLabel.event`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id` |
+| Ausgabe | `$nodeLabel.event`, `$nodeLabel.headers` |
 
 ## Parameter
 
 | Parameter | Typ | Beschreibung |
 |-----------|------|-------------|
-| `credentialId` | UUID | `slack_trigger`-Anmeldedaten, die das Signing Secret enthalten |
+| `credentialId` | UUID | `slack_trigger`-Anmeldedaten oder `slack_bot`-Anmeldedaten mit einem Signing Secret |
+| `slackEventScope` | string | Was einen Lauf startet: `all` (Standard, jedes Ereignis), `messages` (die Nachricht einer Person in einem Kanal oder einer DM), `directMessages` (DMs an den Bot), `mentions` (der Bot wird erwähnt), `channel` (Nachrichten in einem Kanal) |
+| `slackEventChannel` | string | Kanal-ID für den Bereich `channel`, z. B. `C0123ABCD` |
+| `slackEventFilesOnly` | boolean | **Nur Nachrichten mit Dateien**: Ein Lauf startet nur, wenn die Nachricht Dateien enthält. Folge dem Trigger mit **Dateien herunterladen** eines [Slack](./slack-node.md)-Knotens, um sie in Heym Drive zu speichern. |
+
+## Eine Slack-App, viele Workflows
+
+Eine Slack-App hat genau eine Event-Subscriptions-Request-URL. Verwende die Events-URL der Anmeldedaten, `<Heym URL>/api/slack/events/<credential id>`, die im Knotenpanel und im Slack-Bot-Anmeldedaten-Dialog angezeigt wird. Jeder Slack Trigger, der diese Anmeldedaten verwendet, hört die Ereignisse der App, und jeder startet nur für seinen eigenen Bereich: Ein Workflow kann DMs beantworten, während ein anderer `#support` überwacht. Die eigene Webhook-URL des Knotens funktioniert weiterhin, wenn nur dieser eine Workflow die App hören soll.
+
+## Direktnachrichten
+
+Um bei DMs zu starten, benötigt die App den `im:history`-Scope, das Bot-Ereignis `message.im` und den aktivierten **Messages Tab** mit „Allow users to send Slash commands and messages from the messages tab“. Das Manifest aus Slack-Bot-Anmeldedaten setzt alle drei. Eine DM kommt mit `$nodeLabel.event.channel_type` gleich `im` an, und eine Antwort an `$nodeLabel.event.channel` antwortet in derselben DM.
 
 ## Einrichtungsanleitung
 
@@ -23,7 +34,7 @@ Der **Slack Trigger**-Knoten ist ein Eingabe-freier Einstiegspunkt, der Slack Ev
 1. Gehe zu **Settings → Credentials → New Credential**
 2. Wähle den Typ **Slack Trigger (Signing Secret)**
 3. Füge das **Signing Secret** aus deiner Slack-App ein:
-   - In Slack: **App settings → Basic Information → App Credentials → Signing Secret**
+   - In Slack: **App-Einstellungen → Grundlegende Informationen → App-Anmeldedaten → Signing Secret**
 4. Speichere die Anmeldedaten
 
 ### 2. Den Knoten zu deinem Workflow hinzufügen
@@ -56,9 +67,8 @@ Nachdem der Knoten ausgelöst wurde, können nachgelagerte Knoten auf Folgendes 
 | `$nodeLabel.event.user` | Slack-Benutzer-ID, die das Event ausgelöst hat |
 | `$nodeLabel.event.channel` | Kanal-ID |
 | `$nodeLabel.event.ts` | Event-Zeitstempel |
+| `$nodeLabel.event.files` | Mit der Nachricht geteilte Dateien, sofern vorhanden |
 | `$nodeLabel.headers` | Bereinigte HTTP-Header von Slack |
-| `$nodeLabel.triggered_by` | Trigger-Quellbezeichnung (`"Slack"`) |
-| `$nodeLabel.trigger_node_id` | Canvas-Knoten-ID, die das Slack-Event empfangen hat |
 
 ## Beispiel-Workflow
 
@@ -84,5 +94,3 @@ slackTrigger → llm → slack
 - Heym antwortet sofort mit `200 OK` und führt den Workflow im Hintergrund aus — dies erfüllt Slacks 3-Sekunden-Antwortanforderung
 - Die Webhook URL wird aus der Knoten-ID abgeleitet und ändert sich nie, auch nicht nach Workflow-Umbenennungen
 - Nur ein `slackTrigger`-Knoten pro Workflow ist erforderlich; verwende nachgelagerte **Switch**- oder **Condition**-Knoten, um verschiedene Event-Typen weiterzuleiten
-
-When messages contain file attachments, attachment metadata is provided in the trigger payload for downstream nodes to download or analyze.

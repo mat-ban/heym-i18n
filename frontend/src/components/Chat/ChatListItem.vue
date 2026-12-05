@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextTick, ref } from "vue";
-import { Pin, PinOff, Pencil, Plug, Network, Trash2, Check, X } from "lucide-vue-next";
+import { Pin, PinOff, Pencil, Plug, Network, Trash2, Check, Workflow, X } from "lucide-vue-next";
 
 import type { Conversation } from "@/types/chat";
 import { cn } from "@/lib/utils";
@@ -117,11 +117,19 @@ function handleSelect(): void {
       title="Started by an A2A agent"
     />
 
+    <Workflow
+      v-if="conversation.source === 'workflow'"
+      class="w-3 h-3 shrink-0 text-primary opacity-70"
+      aria-label="Started by a workflow"
+      title="Started by a workflow"
+    />
+
     <div class="flex-1 min-w-0">
       <template v-if="isEditing">
         <input
           ref="editInputRef"
           v-model="editTitle"
+          maxlength="255"
           class="w-full text-sm bg-background border border-border rounded px-1 py-0.5 outline-none"
           @keydown="onEditKeydown"
           @blur="onEditBlur"

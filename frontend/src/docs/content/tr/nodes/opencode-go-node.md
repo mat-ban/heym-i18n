@@ -22,7 +22,7 @@ Düğüm ayrıca özel depoları klonlamak, çalışma dalını push etmek ve pu
 Yürütme izolasyonu, tıpkı Codex düğümünde olduğu gibi `HEYM_OPENCODE_CLI_COMMAND` tarafından seçilir:
 
 - **Yerel geliştirme (`run.sh`)** bunu varsayılan `opencode` değerinde bırakır, böylece OpenCode klonlanan çalışma alanına karşı bir ana makine alt süreci olarak çalışır — Docker gerekmez, ek bayrak gerekmez.
-- **Docker dağıtımları (`deploy.sh` ve tek GHCR imajı)** bunu `/usr/local/bin/heym-opencode-docker` olarak ayarlar; bu, OpenCode çalışma alanı adlı volume'ünü paylaşan **sıkılaştırılmış, tek kullanımlık bir kardeş konteyner** içinde `opencode run` komutunu çalıştıran bir sarmalayıcıdır. On [Kubernetes](../getting-started/kubernetes.md) the same wrapper runs it as a restricted pod.
+- **Docker dağıtımları (`deploy.sh` ve tek GHCR imajı)** bunu `/usr/local/bin/heym-opencode-docker` olarak ayarlar; bu, OpenCode çalışma alanı adlı volume'ünü paylaşan **sıkılaştırılmış, tek kullanımlık bir kardeş konteyner** içinde `opencode run` komutunu çalıştıran bir sarmalayıcıdır. [Kubernetes](../getting-started/kubernetes.md) üzerinde aynı sarmalayıcı bunu kısıtlı bir pod olarak çalıştırır. OpenCode çalışma alanı biriminden yalnızca bu çalıştırmanın çalışma alanı ve `.oc-home` dizini bağlanır.
 
 Sıkılaştırılmış runner konteyneri tüm Linux yeteneklerini düşürür, `no-new-privileges` ayarlar, salt okunur bir kök ve bir tmpfs `/tmp` kullanır ve pid/bellek/CPU limitleri uygular. Ağ çıkışına izin verilir (OpenCode model ağ geçidine ulaşmalıdır). **GitHub token'ı asla konteynerin içine yerleştirilmez** — tüm git ve GitHub işlemleri ana makine tarafında çalışır, böylece içeride yalnızca OpenCode API anahtarı ve depo dosyaları bulunur.
 
@@ -41,7 +41,7 @@ OpenCode Go'nun model listesi sık sık değişir, bu nedenle **Model** alanı a
 | Repository URL | HTTPS GitHub depo URL'si; ifadeleri destekler |
 | Base Branch | OpenCode çalışmadan önce klonlanacak dal, varsayılan `main` |
 | Model | OpenCode Go modeli (canlı aranabilir açılır menü, `opencode-go/<model>`); boş bırakılırsa runner varsayılanı kullanılır |
-| Reasoning Variant | İsteğe bağlı; reasoning effort destekleyen modeller için `opencode run --variant` ile eşleşir |
+| Reasoning Variant | İsteğe bağlı; `--model provider/model#variant` olarak gönderilir. Bu varyantı olmayan bir model varsayılanıyla çalışır |
 | Task Prompt | OpenCode için kodlama görevi; `$input.text` gibi ifadeleri destekler |
 | Publish Mode | Değişikliklerin nasıl teslim edileceği (aşağıdaki tabloya bakın) |
 | Branch Name | PR/commit modları için çalışma dalı, varsayılan `opencode/$executionId` |

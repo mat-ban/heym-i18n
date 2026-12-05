@@ -89,7 +89,7 @@ data: {"type":"execution_complete","status":"success","outputs":{"LLM":{"text":"
 - `anonymous`、`jwt` 及 `header_auth` workflow 的行為與一般 webhook Endpoint 相同
 - 當設定了 `cache_ttl_seconds` 時，回應快取仍會生效
 - 當設定了 `rate_limit_requests` 及 `rate_limit_window_seconds` 時，workflow 速率限制仍會生效
-- `test_run` 會同時繞過快取與速率限制，與 `/execute` 的行為相同
+- 編輯器自身的測試執行會同時繞過快取與速率限制，與 `/execute` 的行為相同；來自任何其他呼叫方的 `test_run=true` 都會作為一般呼叫執行
 
 ## 相關內容
 

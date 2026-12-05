@@ -13,6 +13,13 @@ Jokainen suoritus tallentaa seuraavat tiedot:
 | **Solmujen tulokset** | Solmukohtaiset tulosteet, tila ja suoritusaika |
 | **Tila** | `success`, `error`, `pending`, `skipped` tai `failed` (katso [Crash Recovery](#crash-recovery)) |
 | **trigger_source** | Miten suoritus käynnistettiin (katso [Triggers](./triggers.md)) |
+| **Käynnistäjä** | Kirjautunut käyttäjä, joka käynnisti suorituksen, näytetään avatarina ja nimenä suoritusluettelossa (katso [Kuka käynnisti suorituksen](#who-started-a-run)) |
+
+## Kuka käynnisti suorituksen
+
+Molemmat historian dialogit näyttävät käyttäjän **avatarin ja nimen** (hänen Gravatarsa tai alkukirjaimensa) kirjautuneen käyttäjän käynnistämän suorituksen trigger-tunnisteen vieressä: editorista, API:n kautta istunnolla, API-avaimella tai [suoritustokenilla](./execution-tokens.md), [MCP](../tabs/mcp-tab.md)-työkaluista, [Board](../tabs/board-tab.md)-kortilta tai Chatista. Ilman käyttäjää olevan triggerin käynnistämät suoritukset (aikataulu, webhook ilman istuntoa, Slack, Telegram ja muut viestintätriggerit) näyttävät vain tunnisteensa. Koko historian chat- ja assistenttisuoritukset näyttävät oman nimesi.
+
+Mitään ei täytetä jälkikäteen: ennen tämän lisäämistä tallennetut suoritukset eivät näytä nimeä. Käyttäjän poistaminen poistaa nimen hänen suorituksistaan ja säilyttää suoritukset.
 
 ## Historian käyttö
 
@@ -48,6 +55,14 @@ Avaa dialogi napsauttamalla **History**-painiketta (kellokuvake).
 ### Suorituslinkki
 
 Workflown avaaminen osoitteessa `/workflows/{workflowId}/{executionId}` lataa automaattisesti kyseisen suorituksen canvasille – sama kuin valitsisi suorituksen ja käyttäisi **Bring to Canvas** -toimintoa. Tämä tekee tietystä menneestä suorituksesta jaettavan URL-osoitteen. Jos suoritusta ei löydy (väärä tai poistettu id), editori palauttaa workflown tavallisesti.
+
+### Uudelleensuorituspalkki Canvasilla
+
+Kun **Bring to Canvas** on tehty (tai suorituksen suora linkki avattu), canvasin **alareunaan keskelle** ilmestyy suljettava toimintopalkki, jossa on kaksi pikatoimintoa:
+
+- **Suorita uudelleen** (oranssi) – Suorittaa workflow'n uudelleen käyttäen tuodun historiasuorituksen syötteitä.
+- **Suorita uudelleen tiedoilla** – Suorittaa workflow'n tuodun suorituksen tallennetuilla solmutulosteilla, jotka on **kiinnitetty väliaikaisesti vain kyseiselle suoritukselle** (muuttamatta workflow'n tallennettuja pinnejä tai lisäämättä merkintöjä Muokkaushistoriaan). Suorituksen tuonnin jälkeen muokkaamasi solmut suoritetaan tuoreina, jotta muutoksesi testataan kiinnitettyjä upstream-tietoja vasten.
+  - Kun tuotu suoritus sisältää epäonnistuneita solmuja (`error`), **Suorita uudelleen tiedoilla** -painikkeen klikkaaminen avaa valikon, josta voit valita **Suorita epäonnistuneet solmut uudelleen** (kiinnitä onnistuneet tulosteet ja suorita epäonnistuneet solmut uudelleen) tai **Älä suorita epäonnistuneita solmuja uudelleen** (kiinnitä kaikki tallennetut tulosteet).
 
 ### Käyttötapaukset
 
@@ -150,6 +165,20 @@ Tämä on erityisen hyödyllistä portaalisuorituksissa ja pitkäikäisissä wor
 
 Käytä **Copy** -painiketta Inputs- tai Outputs-kohdien vieressä kopioidaksesi JSON:n leikepöydälle.
 
+## Salatut suoritukset
+
+Kun workflow'ssa on **Encrypt run history** päällä, sen suoritukset näyttävät lukkokuvakkeen ja avautuvat **Salattuna suorituksena** ilman syötteitä, tulosteita tai solmutuloksia. Napsauta **Avaa lukitus** ja vahvista salataksesi suorituksen auki palvelimella; lukituksen avaaminen kirjataan audit-lokiin. Lukittua suoritusta ei voi tuoda canvasille, ja käynnissä olevan suorituksen **Open live** pyytää saman vahvistuksen. Katso [Suoritushistorian salaus](./run-history-encryption.md).
+
+## Suorituksen poistaminen
+
+Vie hiiren osoitin suorituksen päälle jommassakummassa luettelossa ja napsauta näkyviin tulevaa roskakorikuvaketta poistaaksesi vain kyseisen suorituksen. Ensin kysytään vahvistus, eikä poistamista voi kumota.
+
+- Vain workflow'n omistaja voi poistaa workflow'n suorituksen, kuten **Clear history** -toiminnossa. Kanssasi jaetun workflow'n suoritukset eivät näytä roskakorikuvaketta.
+- Koko historiassa voit poistaa myös omat chat- ja assistenttisuorituksesi.
+- [Salattu suoritus](./run-history-encryption.md) voidaan poistaa lukitusta avaamatta.
+- Kyseisen suorituksen alityönkulun suoritukset ovat merkintöjä niiden omien workflow'jen historioissa ja säilyvät.
+- Jokainen poisto kirjataan [audit-lokiin](./audit.md) merkinnällä `workflow.history_delete` ja hylätty yritys merkinnällä `outcome=denied`.
+
 ## Tyhjennä historia
 
 - **Workflowa kohti**: Editorin historiadialogissa klikkaa **Clear history** poistaaksesi nykyisen workflown suoritukset.
@@ -168,6 +197,7 @@ Canvas ja dashboard-historia -valintojen suoritusvalvonta pysyy yhdellä rivill�
 
 - [Triggerit](./triggers.md) – Kuinka workflowt käynnistetään; historia tallentaa `trigger_source` -arvon (mukaan lukien `board` -arvo [Board](../tabs/board-tab.md) -korttien siirroilla ja seurannoilla käynnistetyille suorituksille)
 - [Ihmisen osallistuminen](./human-in-the-loop.md) – Odottavat arviointilinkit ja jatkamiskäyttäytyminen
+- [Suoritushistorian salaus](./run-history-encryption.md): salaa workflow'n suoritukset ja avaa ne audit-jäljellä
 - [Muokkaushistoria](./edit-history.md) – Versionhallinta workflow-tallennuksille (palautus, vertailu)
 - [Pika-aloitus](../getting-started/quick-start.md) – Rakenna ja suorita ensimmäinen workflow
 - [Workflowt-välilehti](../tabs/workflows-tab.md) – Workflowjen luominen ja hallinta

@@ -107,6 +107,20 @@ $credentials.MyNotionWorkspace
 - [Node Types](./node-types.md) – 使用凭据的节点（[LLM](../nodes/llm-node.md)、[Agent](../nodes/agent-node.md)、[Codex](../nodes/codex-node.md)、[Jira](../nodes/jira-node.md)、[Linear](../nodes/linear-node.md)、[RAG](../nodes/rag-node.md)、[Playwright](../nodes/playwright-node.md)、[HTTP](../nodes/http-node.md)、[Notion](../nodes/notion-node.md)、[Sentry](../nodes/sentry-node.md)、[Supabase](../nodes/supabase-node.md)、[ClickHouse](../nodes/clickhouse-node.md)、[Telegram](../nodes/telegram-node.md)、[Telegram Trigger](../nodes/telegram-trigger-node.md)、[Discord](../nodes/discord-node.md)、[Discord Trigger](../nodes/discord-trigger-node.md)、[Slack](../nodes/slack-node.md)）
 - [Agent Node](../nodes/agent-node.md) – 使用 `credentialId` 调用 LLM
 
+## Gmail 邮箱访问权限
+
+共享 [Gmail 凭据](../nodes/gmail-trigger-node.md) 后，与其共享的人的工作流可以读取已连接邮箱中的每封电子邮件，并可通过 Gmail Trigger 的运行后操作将邮件标记为已读、存档或移至垃圾桶。它还可让其工作流以该账户以及该账户的 Send mail as 地址身份，通过 [Gmail Send](../nodes/gmail-send-node.md) 发送电子邮件。它不允许永久删除。请仅与你愿意让其读取该邮箱并以该邮箱名义写入的人共享。只有凭据所有者可以重新连接其 Google 授权。
+
+## Outlook 邮箱访问权限
+
+共享 [Outlook 凭据](../nodes/outlook-trigger-node.md) 后，与其共享的人的工作流可以读取已连接邮箱中的每封电子邮件，并可通过 Outlook Trigger 的运行后操作将邮件标记为已读或移至 Archive 或 Deleted Items。以 `Mail.Send` 连接后，它还可让其工作流以该账户身份，通过 [Outlook Send](../nodes/outlook-send-node.md) 发送电子邮件。它不允许永久删除。请仅与你愿意让其读取该邮箱并以该邮箱名义写入的人共享。只有凭据所有者可以重新连接其 Microsoft 授权。
+
+登录 Exchange Server 的 Outlook Mail 或 Outlook Calendar 凭据包含该用户的 Windows 密码。共享该凭据后，工作流可以在邮箱或日历上以该用户身份操作；密码本身永远不会向任何人显示，包括所有者，并且只有所有者可以更改密码或将凭据指向其他服务器。
+
+## Outlook Calendar 权限
+
+共享 [Outlook Calendar 凭据](../nodes/outlook-calendar-node.md) 后，使用它的工作流可以读取已连接账户的日历及其组织允许其查看的人员的忙闲状态，并以已连接的 Microsoft 账户身份创建、更改或删除事件，包括发送邀请和取消通知。它不提供对邮箱的访问权限。只有凭据所有者可以重新连接其 Microsoft 授权。
+
 ## Google Meet 日历权限
 
 共享 [Google Meet 凭证](../nodes/google-meet-node.md) 允许使用它的工作流读取可访问日历的忙闲时间段，并作为连接的 Google 账户创建、修改或删除日程事件，包括发送邀请和取消通知。访客的与会者电子邮箱不会改变哪个账户拥有或授权该事件。只有凭证所有者可以重新连接其 Google 授权。

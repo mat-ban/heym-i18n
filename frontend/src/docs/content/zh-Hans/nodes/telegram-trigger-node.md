@@ -8,7 +8,7 @@
 |----------|-------|
 | 输入 | 0 |
 | 输出 | 1 |
-| 输出 | `$nodeLabel.update`、`$nodeLabel.message`、`$nodeLabel.callback_query`、`$nodeLabel.headers`、`$nodeLabel.triggered_by`、`$nodeLabel.trigger_node_id`、`$nodeLabel.triggered_at` |
+| 输出 | `$nodeLabel.update`、`$nodeLabel.message`、`$nodeLabel.callback_query`、`$nodeLabel.headers`、`$nodeLabel.triggered_at` |
 
 ## 参数
 
@@ -63,8 +63,6 @@ curl -X POST "https://api.telegram.org/bot<YOUR_BOT_TOKEN>/setWebhook" \
 | `$nodeLabel.message.from.id` | Telegram 用户 ID |
 | `$nodeLabel.callback_query` | 当 update 来自内联键盘时的回调 payload |
 | `$nodeLabel.headers` | 经过清理的 webhook headers |
-| `$nodeLabel.triggered_by` | Trigger 来源标签（`"telegram"`） |
-| `$nodeLabel.trigger_node_id` | 接收 Telegram update 的画布节点 ID |
 | `$nodeLabel.triggered_at` | 本次工作流执行的 ISO 时间戳 |
 
 ## 示例工作流

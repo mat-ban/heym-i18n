@@ -58,7 +58,7 @@ Hälytyksen luominen etenee viidessä vaiheessa.
 
 Tarkistusvaiheessa vastataan kysymykseen, joka todella merkitsee ennen tallennusta: *kuinka usein tämä olisi aktivoitunut viimeisen 24 tunnin aikana?*
 
-Se raportoi aktivoitumisten määrän ja korkeimman havaittun arvon suhteessa kynnysarvoon. Jos se ilmoittaa, että ehto olisi aktivoitunut 400 kertaa, voit korjata kynnysarvon ennen tallennusta sen sijaan, että saisit hälytyksen jälkeen. Voit laajentaa tarkasteluaikaa 3 tai 7 päivään.
+Se raportoi aktivoitumisten määrän ja korkeimman havaittun arvon suhteessa kynnysarvoon. Oletusarvoisella uudelleenilmoituksella usean ikkunan yli ulottuva tapaus lasketaan kerran, koska hälytys laukeaa, kun mittari ylittää kynnysarvon, ja odottaa palautumista ennen kuin se laukeaa uudelleen. Cooldownin kanssa se lasketaan uudelleen joka cooldown-jaksolla niin kauan kuin rikkomus jatkuu. Jos se ilmoittaa, että ehto olisi aktivoitunut 400 kertaa, voit korjata kynnysarvon ennen tallennusta sen sijaan, että saisit hälytyksen jälkeen. Voit laajentaa tarkasteluaikaa 3 tai 7 päivään.
 
 ## Tekoälyavusteinen luonnos
 

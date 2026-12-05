@@ -72,9 +72,18 @@ class DataTableNodeJsonValuesPostgresTests(unittest.TestCase):
             db.execute(delete(User).where(User.id == self.user_id))
             db.commit()
 
-    def _run(self, operation: str, inputs: dict[str, Any], **fields: str) -> dict[str, Any]:
+    def _run(
+        self, operation: str, inputs: dict[str, Any], upstream: str = "start", **fields: str
+    ) -> dict[str, Any]:
+        node = self._node(operation, inputs, upstream, **fields)
+        self.assertEqual(node["status"], "success", node)
+        return node["output"]
+
+    def _node(
+        self, operation: str, inputs: dict[str, Any], upstream: str = "start", **fields: str
+    ) -> dict[str, Any]:
         nodes = [
-            {"id": "start", "type": "textInput", "data": {"label": "start"}},
+            {"id": "start", "type": "textInput", "data": {"label": upstream}},
             {
                 "id": "dt",
                 "type": "dataTable",
@@ -93,9 +102,7 @@ class DataTableNodeJsonValuesPostgresTests(unittest.TestCase):
             inputs=inputs,
             actor_user_id=self.user_id,
         )
-        node = next(r for r in result.node_results if r.get("node_id") == "dt")
-        self.assertEqual(node["status"], "success", node)
-        return node["output"]
+        return next(r for r in result.node_results if r.get("node_id") == "dt")
 
     def _stored(self) -> list[dict]:
         with SessionLocal() as db:
@@ -134,6 +141,96 @@ class DataTableNodeJsonValuesPostgresTests(unittest.TestCase):
         found = self._run("find", {"text": "x"}, dataTableFilter='{"age": {"$gt": 18}}')
 
         self.assertEqual(sorted(row["data"]["name"] for row in found["rows"]), ["Ada", "Cy"])
+
+    def test_an_operator_key_stays_an_operator_next_to_a_node_of_that_name(self) -> None:
+        cases = (
+            ("gt", '{"age": {"$gt": 18}}', ["Ada", "Cy"]),
+            ("in", '{"name": {"$in": ["Ben", "Cy"]}}', ["Ben", "Cy"]),
+            ("contains", '{"name": {"$contains": "d"}}', ["Ada"]),
+        )
+        for upstream, filter_template, want in cases:
+            with self.subTest(upstream=upstream):
+                found = self._run(
+                    "find", {"text": "x"}, upstream=upstream, dataTableFilter=filter_template
+                )
+                names = sorted(row["data"]["name"] for row in found["rows"])
+                self.assertEqual(names, want)
+
+    def test_a_key_with_a_path_still_resolves(self) -> None:
+        found = self._run(
+            "find", {"text": "x", "column": "name"}, dataTableFilter='{"$start.column": "Ben"}'
+        )
+
+        self.assertEqual([row["data"]["name"] for row in found["rows"]], ["Ben"])
+
+    def test_row_data_that_is_not_json_once_filled_in_fails_the_insert(self) -> None:
+        # The unquoted form with a value the request left out stays as text: not JSON.
+        node = self._node(
+            "insert",
+            {"text": "Eve"},
+            dataTableData='{"name": "$start.text", "age": $start.age}',
+        )
+
+        self.assertEqual(node["status"], "error")
+        self.assertIn("DataTable insert: the row data is not valid JSON", node["error"])
+        self.assertNotIn({}, self._stored())
+        self.assertEqual(len(self._stored()), 3)
+
+    def test_a_filter_that_is_not_json_fails_instead_of_matching_every_row(self) -> None:
+        for operation in ("find", "count", "upsert"):
+            with self.subTest(operation=operation):
+                node = self._node(
+                    operation,
+                    {"text": "Eve"},
+                    dataTableFilter='{"age": $start.age}',
+                    dataTableData='{"name": "Eve"}',
+                )
+
+                self.assertEqual(node["status"], "error")
+                self.assertIn(f"DataTable {operation}: the filter is not valid JSON", node["error"])
+        self.assertEqual(len(self._stored()), 3)
+
+    def test_a_blank_filter_still_finds_every_row(self) -> None:
+        found = self._run("find", {"text": "x"}, dataTableFilter="")
+
+        self.assertEqual(len(found["rows"]), 3)
+
+    def test_a_row_id_that_is_not_a_uuid_matches_no_row(self) -> None:
+        # Sent as is, PostgreSQL refused the cast and the node failed with the SQL error.
+        found = self._run("getById", {"text": "TCK-42"}, dataTableRowId="$start.text")
+        self.assertEqual((found["found"], found["row"]), (False, None))
+
+        for operation in ("update", "remove"):
+            with self.subTest(operation=operation):
+                node = self._node(
+                    operation,
+                    {"text": "TCK-42"},
+                    dataTableRowId="$start.text",
+                    dataTableData='{"status": "x"}',
+                )
+                self.assertEqual(node["status"], "error")
+                self.assertEqual(node["error"], "Row not found: TCK-42")
+        self.assertEqual(len(self._stored()), 3)
+
+    def test_a_row_id_still_finds_updates_and_removes_its_row(self) -> None:
+        with SessionLocal() as db:
+            row_id = str(
+                db.execute(
+                    select(DataTableRow.id).where(
+                        DataTableRow.table_id == self.table_id,
+                        DataTableRow.data["name"].astext == "Ben",
+                    )
+                ).scalar_one()
+            )
+
+        found = self._run("getById", {"text": row_id}, dataTableRowId="$start.text")
+        self.assertEqual(found["row"]["data"]["name"], "Ben")
+        updated = self._run(
+            "update", {"text": row_id}, dataTableRowId="$start.text", dataTableData='{"age": 18}'
+        )
+        self.assertEqual(updated["row"]["data"]["age"], 18)
+        self._run("remove", {"text": row_id.upper()}, dataTableRowId="$start.text")
+        self.assertEqual(sorted(row["name"] for row in self._stored()), ["Ada", "Cy"])
 
 
 if __name__ == "__main__":

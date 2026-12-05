@@ -29,6 +29,9 @@ Alguns nodes d'integració **no** requereixen credencials. [WebSocket Trigger](.
 | **Google Sheets** | [Node Google Sheets](../nodes/google-sheets-node.md) | `client_id`, `client_secret` + consentiment OAuth2 |
 | **Google Drive** | [Node Google Drive](../nodes/google-drive-node.md) | `client_id`, `client_secret` + consentiment OAuth2 (abast complet de Drive) |
 | **Google Meet** | [Google Meet node](../nodes/google-meet-node.md) | `client_id`, `client_secret` + OAuth2 consent |
+| **Gmail** | [Node Gmail Trigger](../nodes/gmail-trigger-node.md), [Node Gmail Send](../nodes/gmail-send-node.md) | `client_id`, `client_secret` + consentiment OAuth de Google (`gmail.modify`) |
+| **Outlook Mail** | [Node Outlook Trigger](../nodes/outlook-trigger-node.md), [Node Outlook Send](../nodes/outlook-send-node.md) | `client_id`, `client_secret`, `tenant` + consentiment OAuth de Microsoft (`Mail.ReadWrite`, `Mail.Send`, `User.Read`, `offline_access`) |
+| **Outlook Calendar** | [Node Outlook Calendar](../nodes/outlook-calendar-node.md) | `client_id`, `client_secret`, `tenant` + consentiment OAuth de Microsoft (`Calendars.ReadWrite`, `User.Read`, `offline_access`) |
 | **BigQuery** | [Node BigQuery](../nodes/bigquery-node.md) | `client_id`, `client_secret` + consentiment OAuth2 |
 | **Supabase** | [Node Supabase](../nodes/supabase-node.md) | `supabase_url`, `supabase_key`, `supabase_schema` opcional |
 | **ClickHouse** | [Node ClickHouse](../nodes/clickhouse-node.md) | `host`, `port`, `username`, `password`, `database`, `secure` |
@@ -612,8 +615,8 @@ La credencial SMTP emmagatzema els detalls de connexió del servidor de correu p
 
 | Proveïdor | Host | Port | Notes |
 |----------|------|------|-------|
-| Gmail | `smtp.gmail.com` | `587` | Requereix una [App Password](https://support.google.com/accounts/answer/185833) (cal activar el 2FA) |
-| Outlook / Office 365 | `smtp.office365.com` | `587` | Utilitzeu les credencials del vostre compte de Microsoft |
+| Gmail | `smtp.gmail.com` | `587` | Requereix una [App Password](https://support.google.com/accounts/answer/185833) (cal activar el 2FA). [Gmail Send](../nodes/gmail-send-node.md) no en necessita cap |
+| Outlook / Office 365 | `smtp.office365.com` | `587` | Utilitzeu les credencials del vostre compte de Microsoft. [Outlook Send](../nodes/outlook-send-node.md) inicia sessió amb OAuth en el seu lloc |
 | Mailgun | `smtp.mailgun.org` | `587` | Utilitzeu les credencials SMTP de Mailgun de la configuració del vostre domini |
 | SendGrid | `smtp.sendgrid.net` | `587` | Utilitzeu `apikey` com a nom d'usuari i una clau API com a contrasenya |
 | Personalitzat / autoallotjat | el vostre domini | `587` / `465` | Postfix, Exim, etc. |
@@ -901,6 +904,103 @@ triar-ne una. Emmagatzema referències, mai una clau pròpia.
 
 Els noms de les opcions són allò entre què tria el model de decisió, de manera que han de ser diferents. Una
 opció no pot apuntar a un altre Model Router.
+
+## Gmail (OAuth2)
+
+La credencial de Gmail connecta el [node Gmail Trigger](../nodes/gmail-trigger-node.md) i el [node Gmail Send](../nodes/gmail-send-node.md) amb l'API de Gmail utilitzant el mateix model "Bring Your Own App" que les altres credencials de Google.
+
+### Configuració
+
+1. A [Google Cloud Console](https://console.cloud.google.com), activeu l'**Gmail API**.
+2. Creeu un client OAuth de tipus **Web application** i registreu `https://your-heym-domain/api/credentials/gmail/oauth/callback` com a URI de redirecció autoritzat.
+3. Al Heym Dashboard, **Credentials → New → Gmail (OAuth2)**, introduïu un nom, el Client ID i el Client Secret, i després feu clic a **Connect** i inicieu sessió amb el compte de Gmail que voleu vigilar.
+
+### Notes
+
+- L'abast és `https://www.googleapis.com/auth/gmail.modify`: llegir i enviar correu, canviar etiquetes, moure a la Paperera. No pot eliminar correu de manera permanent.
+- Després de connectar, la credencial mostra l'adreça connectada. Els tokens es xifren i es renoven automàticament.
+- La connexió falla amb "enable the Gmail API" quan el projecte del client OAuth té l'API de Gmail desactivada.
+- Per a un compte de Gmail, preferiu aquesta credencial a IMAP o SMTP amb una contrasenya d'aplicació: no necessita contrasenya d'aplicació, ofereix al trigger les pestanyes, etiquetes, àlies i accions posteriors a l'execució, i envia mitjançant Gmail Send.
+
+### Utilitzat per
+
+- [Node Gmail Trigger](../nodes/gmail-trigger-node.md)
+- [Node Gmail Send](../nodes/gmail-send-node.md)
+- [Node HTTP](../nodes/http-node.md) mitjançant `$credentials.<name>`, que es resol en un token d'accés nou per a les crides a l'API de Gmail que els nodes no fan
+
+## Outlook Mail (OAuth2)
+
+La credencial d'Outlook Mail connecta el [node Outlook Trigger](../nodes/outlook-trigger-node.md) i el [node Outlook Send](../nodes/outlook-send-node.md) amb Microsoft Graph (o, per al servidor Exchange propi d'una organització, amb Exchange Web Services) amb la vostra pròpia registració d'aplicació, el mateix model "Bring Your Own App" que les credencials de Google. Funciona per a comptes d'Outlook.com, Hotmail i Live i per a bústies de treball o d'escola de Microsoft 365.
+
+### Configuració
+
+1. Al [Microsoft Entra admin center](https://entra.microsoft.com), **App registrations → New registration**. Trieu els tipus de compte compatibles que coincideixin amb qui es connectarà.
+2. Afegiu un URI de redirecció **Web** `https://your-heym-domain/api/credentials/outlook/oauth/callback`.
+3. A **API permissions**, afegiu els permisos delegats de Microsoft Graph `Mail.ReadWrite`, `Mail.Send`, `User.Read` i `offline_access`. Concediu el consentiment d'administrador quan la vostra organització ho requereixi.
+4. A **Certificates & secrets**, creeu un secret de client i copieu-ne el **Value**.
+5. Al Heym Dashboard, **Credentials → New → Outlook Mail (OAuth2)**, introduïu un nom, l'Application (client) ID, el secret de client i el tenant, i després feu clic a **Connect** i inicieu sessió amb la bústia que voleu vigilar.
+
+### Notes
+
+- El **Tenant** és `common` per defecte (comptes de treball, d'escola i personals). Utilitzeu `organizations`, `consumers`, o l'id de tenant o el domini de la vostra organització per limitar qui es pot connectar.
+- `Mail.ReadWrite` permet a Heym llegir correu, marcar-lo com a llegit i moure'l entre carpetes. `Mail.Send` permet a Outlook Send enviar com el compte. Heym mai no elimina correu de manera permanent.
+- Una credencial connectada abans d'Outlook Send només té `Mail.ReadWrite`. Els seus triggers continuen funcionant; per enviar, afegiu `Mail.Send` a l'aplicació i feu clic a **Connect** de nou a la credencial.
+- Després de connectar, la credencial mostra l'adreça connectada. Els tokens es xifren i es renoven automàticament; Microsoft rota els tokens de refresc i Heym conserva el més recent.
+- La connexió falla amb "Allow Heym to read and organize your Outlook mail" quan no s'ha concedit `Mail.ReadWrite`. Les organitzacions que bloquegen el consentiment d'usuari necessiten que un administrador concedeixi primer el consentiment per a l'aplicació.
+- Per a Microsoft 365, preferiu aquesta credencial a IMAP i SMTP: Exchange Online ja no accepta contrasenyes per IMAP i les està retirant per SMTP.
+
+### Exchange Server (on-premises)
+
+Les organitzacions que executen el seu propi Exchange Server (2013 o posterior) en lloc de Microsoft 365 inicien sessió sense una registració d'aplicació. A la credencial, trieu **Sign in with → Exchange Server (on-premises)** i introduïu:
+
+- **Email Address**: la bústia des de la qual Heym llegeix i envia.
+- **User Name** (opcional): si es deixa en blanc, Heym inicia sessió amb l'adreça de correu, com fa Outlook a la web. Introduïu `CONTOSO\jane` només si l'organització inicia sessió amb un nom d'usuari de domini.
+- **Password**: la contrasenya de Windows de l'usuari, la mateixa que s'utilitza per a Outlook.
+- **Server** (opcional): l'amfitrió d'Outlook a la web sense `/owa`, com ara `mail.contoso.com`. Si es deixa en blanc, Heym llegeix el registre SRV `_autodiscover._tcp` del domini.
+
+Feu clic a **Test Connection** per iniciar sessió i obrir la safata d'entrada abans de desar. Heym es connecta a `https://<server>/EWS/Exchange.asmx` (Exchange Web Services) amb NTLM, o Basic quan és tot el que ofereix el servidor, sobre HTTPS amb un certificat verificat. L'adreça del servidor passa la mateixa comprovació de xarxa privada que el node HTTP.
+
+- La contrasenya s'emmagatzema xifrada i no es torna a mostrar mai. Editar la credencial la conserva quan el nom d'usuari i el servidor segueixen igual; canviar qualsevol dels dos la torna a demanar.
+- Quan Exchange rebutja la contrasenya, un Outlook Trigger deixa de fer enquestes fins que s'actualitzi la credencial, de manera que una contrasenya canviada mai no bloqueja el compte de domini.
+- Exchange Server no té Focused Inbox, de manera que les bústies **Focused** i **Other** del trigger no s'ofereixen. **Move to Archive** utilitza la carpeta Archive de la bústia, trobada pel nom.
+- `$credentials.<name>` no té cap valor per a un inici de sessió d'Exchange Server; no hi ha cap token per lliurar.
+- Les bústies de Microsoft 365 utilitzen l'opció de compte de Microsoft: Microsoft està desactivant Exchange Web Services a Exchange Online.
+
+### Utilitzat per
+
+- [Node Outlook Trigger](../nodes/outlook-trigger-node.md)
+- [Node Outlook Send](../nodes/outlook-send-node.md)
+- [Node HTTP](../nodes/http-node.md) mitjançant `$credentials.<name>`, que es resol en un token d'accés nou per a les crides de correu a Microsoft Graph que els nodes no fan
+
+## Outlook Calendar (OAuth2)
+
+La credencial d'Outlook Calendar connecta el [node Outlook Calendar](../nodes/outlook-calendar-node.md) amb Microsoft Graph amb la vostra pròpia registració d'aplicació, o amb un Exchange Server on-premises. Funciona per a comptes d'Outlook.com, Hotmail i Live i per a calendaris de treball o d'escola de Microsoft 365. És una credencial separada d'Outlook Mail, però la mateixa registració d'aplicació pot servir per a totes dues.
+
+### Configuració
+
+1. Al [Microsoft Entra admin center](https://entra.microsoft.com), obriu **App registrations** i seleccioneu la vostra aplicació d'Outlook Mail o creeu una registració nova.
+2. Afegiu un URI de redirecció **Web** `https://your-heym-domain/api/credentials/outlook-calendar/oauth/callback`.
+3. A **API permissions**, afegiu els permisos delegats de Microsoft Graph `Calendars.ReadWrite`, `User.Read` i `offline_access`. Concediu el consentiment d'administrador quan la vostra organització ho requereixi.
+4. A **Certificates & secrets**, creeu un secret de client i copieu-ne el **Value**.
+5. Al Heym Dashboard, **Credentials → New → Outlook Calendar (OAuth2)**, introduïu un nom, l'Application (client) ID, el secret de client i el tenant, i després feu clic a **Connect** i inicieu sessió amb el compte del calendari.
+
+### Notes
+
+- El **Tenant** és `common` per defecte (comptes de treball, d'escola i personals). Utilitzeu `organizations`, `consumers`, o l'id de tenant o el domini de la vostra organització per limitar qui es pot connectar.
+- `Calendars.ReadWrite` permet a Heym llegir els vostres calendaris, llegir la disponibilitat de les persones amb qui la vostra organització els comparteix, i crear, actualitzar o eliminar esdeveniments als vostres propis calendaris. No arriba a la bústia ni als calendaris d'altres persones per escriure-hi.
+- Els enllaços de Teams necessiten un compte de treball o d'escola; els comptes personals creen esdeveniments sense cap enllaç.
+- La connexió falla amb "Allow Heym to read and edit your Outlook calendar" quan no s'ha concedit `Calendars.ReadWrite`.
+- Després de connectar, la credencial mostra l'adreça connectada. Els tokens es xifren i es renoven automàticament; Microsoft rota els tokens de refresc i Heym conserva el més recent.
+
+### Exchange Server (on-premises)
+
+Trieu **Sign in with → Exchange Server (on-premises)** i introduïu l'adreça de correu de la bústia, la contrasenya de Windows i, opcionalment, el nom d'usuari i el servidor, com per a [Outlook Mail](#exchange-server-on-premises). **Test Connection** obre el calendari. Totes les operacions funcionen: el temps lliure prové del calendari, la disponibilitat d'un company prové de la disponibilitat d'Exchange, i les invitacions i cancel·lacions les envia Exchange. Exchange Server no té reunions de Teams, de manera que els esdeveniments es creen sense enllaç i `teams_status` és `unavailable` quan **Add Teams meeting** està activat.
+
+### Utilitzat per
+
+- [Node Outlook Calendar](../nodes/outlook-calendar-node.md)
+- [Node HTTP](../nodes/http-node.md) mitjançant `$credentials.<name>`, que es resol en un token d'accés nou per a les crides de calendari a Microsoft Graph que el node no fa
+
 ## Google Meet
 
 Read availability and create, update or delete calendar meetings with Google Meet conferences through OAuth2. Tokens refresh automatically. See the [Google Meet node](../nodes/google-meet-node.md) for full configuration and calendar permission requirements.

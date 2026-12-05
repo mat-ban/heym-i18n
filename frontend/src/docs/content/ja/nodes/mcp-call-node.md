@@ -32,6 +32,7 @@ LLM にどのツールを呼び出すかを判断させたい場合や、多段�
 | `transport` | `sse` または `streamable_http` |
 | `url` | MCP サーバーの完全な URL（例：`https://mcp.example.com/sse`）。DSL 式をサポートします。 |
 | `headers` | HTTP ヘッダーの JSON オブジェクト（例：`{"Authorization": "Bearer ..."}`） |
+| OAuth Login | **Fetch tools** の隣にある **OAuth Login** は、URL が具体的な `http` または `https` アドレスの場合にサインインします。認証情報の名前は `{MCP name} - login` です。式の URL は、ログイン前に実際のアドレスへ解決する必要があります。 |
 | `timeoutSeconds` | 接続ごとのタイムアウト（秒単位、デフォルト：30） |
 
 ### stdio

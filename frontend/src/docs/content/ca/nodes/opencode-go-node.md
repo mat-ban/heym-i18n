@@ -22,7 +22,7 @@ El node també requereix una credencial de **GitHub** per clonar repositoris pri
 L'aïllament d'execució es tria mitjançant `HEYM_OPENCODE_CLI_COMMAND`, exactament igual que al node Codex:
 
 - **Desenvolupament local (`run.sh`)** el deixa amb el valor per defecte `opencode`, de manera que OpenCode s'executa com un subprocés de l'amfitrió contra l'espai de treball clonat — no cal Docker ni cap flag addicional.
-- **Desplegaments Docker (`deploy.sh` i la imatge única de GHCR)** el configuren com a `/usr/local/bin/heym-opencode-docker`, un embolcall que executa `opencode run` dins d'un **contenidor germà endurit i efímer** que comparteix el volum nomenat de l'espai de treball d'OpenCode. On [Kubernetes](../getting-started/kubernetes.md) the same wrapper runs it as a restricted pod.
+- **Desplegaments Docker (`deploy.sh` i la imatge única de GHCR)** el configuren com a `/usr/local/bin/heym-opencode-docker`, un embolcall que executa `opencode run` dins d'un **contenidor germà endurit i efímer** que comparteix el volum nomenat de l'espai de treball d'OpenCode. A [Kubernetes](../getting-started/kubernetes.md), el mateix wrapper l'executa com a pod restringit. Només es munten des del volum d'espai de treball d'OpenCode l'espai de treball d'aquesta execució i el seu directori `.oc-home`.
 
 El contenidor d'execució endurit elimina totes les capacitats de Linux, estableix `no-new-privileges`, utilitza una arrel de només lectura amb un tmpfs `/tmp` i aplica límits de pid/memòria/CPU. Es permet la sortida de xarxa (OpenCode ha d'arribar a la passarel·la de models). El **token de GitHub mai no s'introdueix dins del contenidor** — totes les operacions de git i GitHub s'executen a l'amfitrió, de manera que només la clau API d'OpenCode i els fitxers del repositori es troben mai a l'interior.
 
@@ -41,7 +41,7 @@ La llista de models d'OpenCode Go canvia sovint, de manera que el camp **Model**
 | URL del repositori | URL HTTPS del repositori de GitHub; admet expressions |
 | Branca base | Branca a clonar abans que s'executi OpenCode, per defecte `main` |
 | Model | Model d'OpenCode Go (desplegable cercable en directe, `opencode-go/<model>`); buit utilitza el valor per defecte de l'executor |
-| Variant de raonament | Opcional; s'assigna a `opencode run --variant` per als models que admeten esforç de raonament |
+| Variant de raonament | Opcional; s'envia com a `--model provider/model#variant`. Un model sense aquesta variant s'executa amb el seu valor per defecte |
 | Prompt de la tasca | Tasca de programació per a OpenCode; admet expressions com ara `$input.text` |
 | Mode de publicació | Com es lliuren els canvis (vegeu la taula següent) |
 | Nom de la branca | Branca de treball per als modes PR/commit, per defecte `opencode/$executionId` |

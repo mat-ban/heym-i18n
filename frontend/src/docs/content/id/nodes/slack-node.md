@@ -15,7 +15,8 @@ Node **Slack** mengirim pesan ke channel Slack melalui Incoming Webhook. Gunakan
 | Parameter | Tipe | Deskripsi |
 |-----------|------|-------------|
 | `credentialId` | UUID | Kredensial Slack (URL webhook) dari [Credentials](../tabs/credentials-tab.md) |
-| `message` | expression | Teks pesan. Mendukung [expressions](../reference/expression-dsl.md). |
+| `message` | expression | Teks pesan. Mendukung [expressions](../reference/expression-dsl.md). Dengan kredensial Webhook, pesan kosong membuat node gagal, sama seperti operasi Bot yang memerlukan pesan. |
+| `slackAllowedUsers` | expression | Siapa yang boleh menjawab persetujuan, tombol, atau formulir: ID pengguna atau email (dipisahkan koma, ekspresi, atau daftar). Kosong mengizinkan siapa pun di saluran menjawab; ekspresi yang tidak menghasilkan siapa pun membuat langkah gagal. |
 
 ## Penyiapan
 
@@ -38,7 +39,7 @@ Node **Slack** mengirim pesan ke channel Slack melalui Incoming Webhook. Gunakan
 
 Gunakan bersama [Error Handler](./error-handler-node.md) untuk notifikasi kegagalan:
 ```json
-"message": "Error in $errorHandler.errorNode: $errorHandler.error"
+"message": "Error in $errorHandler.error.node_label: $errorHandler.error.message"
 ```
 
 ## Keamanan Egress

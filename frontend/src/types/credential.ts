@@ -27,6 +27,9 @@ export type CredentialType =
   | "google_sheets"
   | "google_drive"
   | "google_meet"
+  | "gmail"
+  | "outlook"
+  | "outlook_calendar"
   | "bigquery"
   | "supabase"
   | "notion"
@@ -36,7 +39,8 @@ export type CredentialType =
   | "clickhouse"
   | "rag"
   | "decision"
-  | "model_router";
+  | "model_router"
+  | "agent_mcp_login";
 
 export interface Credential {
   id: string;
@@ -324,6 +328,25 @@ export interface CredentialConfigFlaresolverr {
   flaresolverr_url: string;
 }
 
+export interface CredentialConfigOutlook {
+  client_id: string;
+  client_secret: string;
+  /** Microsoft sign-in tenant: common, organizations, consumers, a tenant id or a domain. */
+  tenant: string;
+}
+
+/** Outlook Mail or Outlook Calendar signed in to an on-premises Exchange Server (EWS). */
+export interface CredentialConfigOutlookExchange {
+  auth_mode: "ews";
+  ews_email: string;
+  /** Domain sign-in such as CONTOSO\jane, or the user principal name. */
+  ews_username: string;
+  /** Blank on edit keeps the stored password for the same user name and server. */
+  ews_password: string;
+  /** Host or https EWS address; blank finds it through the domain's Autodiscover record. */
+  ews_server: string;
+}
+
 export interface CredentialConfigGoogleSheets {
   client_id: string;
   client_secret: string;
@@ -399,6 +422,8 @@ export type CredentialConfig =
   | CredentialConfigCohere
   | CredentialConfigFlaresolverr
   | CredentialConfigGoogleSheets
+  | CredentialConfigOutlook
+  | CredentialConfigOutlookExchange
   | CredentialConfigSupabase
   | CredentialConfigClickHouse
   | CredentialConfigNotion
@@ -531,6 +556,9 @@ export const CREDENTIAL_TYPE_LABELS: Record<CredentialType, string> = {
   google_sheets: "Google Sheets (OAuth2)",
   google_drive: "Google Drive (OAuth2)",
   google_meet: "Google Meet (OAuth2)",
+  gmail: "Gmail (OAuth2)",
+  outlook: "Outlook Mail (OAuth2)",
+  outlook_calendar: "Outlook Calendar (OAuth2)",
   bigquery: "BigQuery (OAuth2)",
   supabase: "Supabase",
   clickhouse: "ClickHouse",
@@ -538,6 +566,7 @@ export const CREDENTIAL_TYPE_LABELS: Record<CredentialType, string> = {
   sentry: "Sentry",
   s3: "Amazon S3",
   elevenlabs: "ElevenLabs (Voice)",
+  agent_mcp_login: "MCP OAuth Login",
 };
 
 export const CREDENTIAL_TYPE_DESCRIPTIONS: Record<CredentialType, string> = {
@@ -576,6 +605,11 @@ export const CREDENTIAL_TYPE_DESCRIPTIONS: Record<CredentialType, string> = {
   google_sheets: "Connect to Google Sheets via OAuth2 — read, write, append, and query spreadsheets",
   google_drive: "Connect to Google Drive via OAuth2 — list, download, update, and delete files",
   google_meet: "Connect Google Calendar to find free times and manage Meet invitations",
+  gmail: "Connect a Gmail account to start workflows from new email, by tab, label or alias",
+  outlook:
+    "Connect an Outlook.com or Microsoft 365 mailbox to start workflows from new or flagged email",
+  outlook_calendar:
+    "Connect an Outlook.com or Microsoft 365 calendar to find free time and send Teams invitations",
   bigquery: "Connect to Google BigQuery via OAuth2 — run SQL queries and insert rows",
   supabase: "Connect to Supabase PostgREST — query and mutate Postgres-backed tables",
   clickhouse:
@@ -584,6 +618,7 @@ export const CREDENTIAL_TYPE_DESCRIPTIONS: Record<CredentialType, string> = {
   sentry: "Connect to Sentry for organizations, projects, issues, events, and releases",
   s3: "Connect to Amazon S3 — manage buckets, folders, and objects",
   elevenlabs: "Text-to-speech and speech-to-text for chat voice features",
+  agent_mcp_login: "Created by OAuth Login on an Agent or MCP Call connection. Delete it to sign out.",
 };
 
 export interface ModelRouterOptionResponse {

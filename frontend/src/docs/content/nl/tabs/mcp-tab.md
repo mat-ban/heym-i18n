@@ -36,6 +36,7 @@ Elke workflow kan als MCP-tool beschikbaar worden gesteld:
 
 Workflowkaarten tonen de beschrijving en een voorbeeld van de namen van invoervelden, zodat u kunt zien wat elke tool verwacht voordat u deze inschakelt.
 
+De toolnaam van een workflow is zijn naam in kleine letters, waarbij spaties en koppeltekens in underscores veranderen en overige leestekens vervallen: "Invoice sync" wordt `invoice_sync`. Als twee beschikbaar gestelde workflows dezelfde naam krijgen, krijgt elk toch een eigen tool: één behoudt de eenvoudige naam, de andere krijgen `_2`, `_3` enzovoort. Je eigen workflows gaan voor op workflows die met je zijn gedeeld (op een benoemde server die van de servereigenaar), en binnen elke groep komt de oudste eerst. Een workflow die hoger staat kan de eenvoudige naam alsnog overnemen: een oudere eigen workflow die naar die naam is hernoemd, of een oudere gedeelde workflow wanneer de eenvoudige naam bij een andere gedeelde workflow lag. Een workflow waarvan de naam een van Heyms eigen tools wordt, `heym_chat` of `heym_execution_status`, begint bij `_2`. Geef beschikbaar gestelde workflows verschillende namen wanneer clients ze bij naam aanroepen.
 
 ### Uitvoeringen in de wachtrij en heym_execution_status
 
@@ -50,7 +51,7 @@ Een workflow met een [gelijktijdigheidslimiet](../reference/webhooks.md#concurre
 }
 ```
 
-De client pollt de tool `heym_execution_status` met dat `execution_id`. Het retourneert dezelfde body als de [status-URL](../reference/webhooks.md#status-url): `queued` met de huidige positie, `running`, en vervolgens `success` of `error` met de uitvoer. Het vindt alleen uitvoeringen van workflows die dezelfde server beschikbaar stelt. De tool wordt alleen vermeld op de standaardserver en op elke benoemde server zolang ten minste één van de workflows een gelijktijdigheidslimiet heeft. Wanneer de wachtrij vol is, retourneert de aanroep de fout "Concurrency queue is full".
+De client pollt de tool `heym_execution_status` met dat `execution_id`. Het retourneert dezelfde body als de [status-URL](../reference/webhooks.md#status-url): `queued` met de huidige positie, `running`, en vervolgens `success` of `error` met de uitvoer. Voor een workflow met [versleutelde uitvoeringsgeschiedenis](../reference/run-history-encryption.md) bevat het wachtrijresultaat ook een `run_token`; geef het als `run_token` mee aan `heym_execution_status` om de uitvoer te krijgen, die anders terugkomt als `null` met `encrypted: true`. Het vindt alleen uitvoeringen van workflows die dezelfde server beschikbaar stelt. De tool wordt alleen vermeld op de standaardserver en op elke benoemde server zolang ten minste één van de workflows een gelijktijdigheidslimiet heeft. Wanneer de wachtrij vol is, retourneert de aanroep de fout "Concurrency queue is full".
 ## Heym-agent
 
 De sectie **Heym Capabilities** verandert de engine van het Chat-tabblad in één MCP-tool met de naam `heym_chat`. Schakel deze in op de standaardserver, op een benoemde server, of op beide — elk oppervlak behoudt zijn eigen schakelaar en modelselectie.
@@ -63,12 +64,14 @@ Wanneer deze is ingeschakeld, verschijnt `heym_chat` in `tools/list` naast uw wo
 - Uitleggen waar workflows mislukken en waarom ze traag zijn: de workflows die het vaakst zijn uitgevoerd, het vaakst zijn mislukt en het traagst zijn, evenals de knooppunttypen met de meeste tijd, fouten en aanroepen over de afgelopen 1, 3 of 6 uur, 24 uur, 7 of 30 dagen of alle tijden
 - De uitvoeringsgeschiedenis van één workflow rapporteren: hoe vaak deze is uitgevoerd, statusaantallen, wanneer deze is uitgevoerd, en op verzoek de inputs, outputs en fouten per knooppunt van één uitvoering
 - Rapporteren wat er nu actief is: hoeveel uitvoeringen actief zijn, hun workflownamen, hoe lang elk al draait, op welk knooppunt elk zich momenteel bevindt, en een link naar de live uitvoering
-- Boards weergeven, kaarten aanmaken en kaartdetails lezen op het [Board-tabblad](./board-tab.md)
+- Lees boards, kolommen en kaartdetails rechtstreeks met board-tools, en maak kaarten op verzoek aan. Zie het [tabblad Board](./board-tab.md).
 - Uw dashboards (pagina's van Heym Work) en hun widgets weergeven, nagaan op welk dashboard een workflow staat, een nieuwe widget toevoegen en de bijbehorende workflow bouwen, een bestaande workflow als widget op een dashboard plaatsen, widgets hernoemen of verwijderen of de dashboardindeling opruimen (zie [Dashboard › Vanuit Chat en MCP](./dashboard-tab.md#from-chat-and-mcp))
 - Gegevenstabellen en rijen inspecteren, tabellen aanmaken, kolommen toevoegen of verwijderen, rijen invoegen, bijwerken of verwijderen en tabellen koppelen in workflows
+- Je kennisbanken ([vector stores](./vectorstores-tab.md)) en de documenten daarin opvragen, en vragen beantwoorden op basis van hun inhoud met de brondocumenten: wanneer de naam of beschrijving van een kennisbank bij een vraag past, doorzoekt `heym_chat` die voordat een workflow wordt uitgevoerd
 - Prompt- en agent-[evaluatiesuites](./evals-tab.md#from-chat-and-mcp) aanmaken, bewerken en uitvoeren, inclusief de baseline van een agent: gerapporteerd, opgebouwd uit uitvoeringen of als getallen opgegeven. Het resultaat vermeldt de Evals-koppeling van elke opgeslagen suite.
 - Referenties aanmaken of bijwerken op Heyms eigen pagina (zie [Referenties](#referenties))
 - Teams en globale variabelen lezen, en de documentatie doorzoeken
+- Wanneer [Heym Work](../reference/heym-work.md) is verbonden, namens jou daaruit antwoorden: de hoeken van je wereld en hun datatabellen, hoeveel flows je hebt en hoe ze laatst liepen, je skills met aantallen en details, Discover-zoekopdrachten en hun resultaten, een nieuwe Discover-zoekopdracht starten en de documentatie van Heym Work doorzoeken (zie [Chat › Vragen over Heym Work](./chat-tab.md#vragen-over-heym-work))
 - Openstaande human-in-the-loop-reviews goedkeuren, bewerken of weigeren
 
 Mogelijkheden die later aan het Chat-tabblad worden toegevoegd, worden automatisch beschikbaar via `heym_chat` — er is geen schakelaar per mogelijkheid die gesynchroniseerd moet blijven.
@@ -101,6 +104,19 @@ Om een referentie toe te voegen of een eigen referentie bij te werken, opent de 
 
 De pagina opent alleen voor het Heym-account dat het verzoek heeft gestart, dus een doorgestuurde link is voor niemand anders bruikbaar. Een formulier blijft 24 uur open en kan vanaf de pagina worden afgewezen. Zodra u het opslaat of afwijst, toont de stap in het gesprek van het tabblad Chat het resultaat.
 
+
+### Agentgeheugen
+
+Vraag `heym_chat` kennis aan een agent toe te voegen, bijvoorbeeld: "Voeg deze productfeiten toe aan het geheugen van de supportagent: …". De tekst wordt met de eigen referentie en het eigen model van de agent ingevoegd in de [persistente geheugengraaf](../reference/agent-persistent-memory.md), net als **AI insert** in de graafeditor, met maximaal 24.000 tekens per invoeging. Staat het persistente geheugen van de agent uit, dan zet dezelfde stap het aan als een normale opslag, bewaard in de Edit History van de workflow.
+
+Bevat je bericht de kennis al, dan wordt die meteen ingevoegd. Zo niet, bijvoorbeeld "Zet het geheugen van de supportagent aan, ik wil wat feiten toevoegen", dan vraagt Heym wat er ingevoegd moet worden:
+
+| Client | Wat er gebeurt |
+|--------|--------------|
+| Ondersteunt MCP-form elicitation | De client toont een vrij tekstveld met de workflow, de agent en of het geheugen wordt aangezet. De aanroep wacht tot vijf minuten; wat je typt wordt ingevoegd. Weigeren of leeg laten verandert niets. |
+| Al het andere | Het resultaat bevat de vraag. Antwoord met de tekst en dezelfde `conversation_id`, en de assistent voegt die in. |
+
+Invoegen vereist schrijftoegang tot de workflow, en de agent heeft een referentie en een model nodig.
 
 ### Referentie en model
 

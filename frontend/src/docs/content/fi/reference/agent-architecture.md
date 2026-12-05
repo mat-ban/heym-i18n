@@ -101,7 +101,7 @@ Taidot laajentavat agentin järjestelmäkontekstia ja voivat lisätä Python-ty�
 - **Muoto**: `AgentSkill` = `{ id, name, content, files?, timeoutSeconds? }`
 - **Sisältö**: Liitetään järjestelmäohjeistuksen alkuun (yhdessä `---`-merkillä)
 - **Python-työkalut**: Jokaiselle taidolle, jossa on `.py`-tiedostoja, lisätään `skill_{skill_name}`-työkalu
-- **Suoritus**: `skill_python_executor.py` suorittaa skriptejä `uv run python` -komennolla väliaikaisessa hakemistossa; argumentit JSON-muodossa stdinissä, tulos JSON-muodossa stdoutissa
+- **Suoritus**: `skill_python_executor.py` suorittaa skillin sandboxissa. Työkalu ottaa vastaan `script` (yksi skillin omista `.py`-tiedostoista; oletuksena `main.py`, `run.py` tai ensimmäinen), `args` (argv, ei koskaan shellin kautta; `{output_dir}` on kansio, jonka tiedostot päätyvät Driveen) ja `input` (stdin). Pelkällä `input`-arvolla tehty kutsu säilyttää vanhan muodon: syöte tai argumentit JSON-muodossa stdinissä. Tulos on skriptin stdout, luettuna JSON-muodossa kun se on JSON
 
 Taitoja voidaan lisätä pudottamalla `.zip`- tai `.md`-tiedosto [Agenttisolmun](../nodes/agent-node.md) määrityksen Taidot-alueelle.
 

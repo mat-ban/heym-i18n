@@ -58,7 +58,7 @@ Crear una alerta recorre cinc passos.
 
 El pas de Revisió respon la pregunta que realment importa abans de desar: *durant les últimes 24 hores, quantes vegades s'hauria activat això?*
 
-Reporta el recompte d'activacions i el valor més alt observat respecte al vostre llindar. Si diu que la condició s'hauria activat 400 vegades, corregiu el llindar abans de desar en lloc de després de rebre avisos. Podeu ampliar el període de retrospectiva a 3 o 7 dies.
+Reporta el recompte d'activacions i el valor més alt observat respecte al vostre llindar. Amb la configuració predeterminada de renotificació, un incident que abasta diverses finestres només compta una vegada, perquè l'alerta s'activa quan la mètrica creua el llindar i espera que es recuperi abans de tornar-se a activar. Amb un cooldown, torna a comptar a cada període de cooldown mentre la infracció persisteixi. Si diu que la condició s'hauria activat 400 vegades, corregiu el llindar abans de desar en lloc de després de rebre avisos. Podeu ampliar el període de retrospectiva a 3 o 7 dies.
 
 ## Esborrany amb IA
 

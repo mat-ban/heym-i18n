@@ -8,7 +8,7 @@ Nodul **Telegram Trigger** este un punct de intrare fără input care pornește 
 |----------|-------|
 | Intrări | 0 |
 | Ieșiri | 1 |
-| Ieșire | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Ieșire | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Parametri
 
@@ -63,8 +63,6 @@ După declanșarea nodului, nodurile din aval pot accesa:
 | `$nodeLabel.message.from.id` | ID-ul utilizatorului Telegram |
 | `$nodeLabel.callback_query` | Payload-ul de callback atunci când actualizarea provine de la o tastatură inline |
 | `$nodeLabel.headers` | Header-ele webhook sanitizate |
-| `$nodeLabel.triggered_by` | Eticheta sursei trigger-ului (`"telegram"`) |
-| `$nodeLabel.trigger_node_id` | ID-ul nodului din canvas care a primit actualizarea Telegram |
 | `$nodeLabel.triggered_at` | Timestamp ISO pentru această execuție a workflow-ului |
 
 ## Exemplu de workflow

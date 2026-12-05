@@ -40,6 +40,10 @@ Heym 플랫폼의 보안 관행 및 구성입니다.
 
 [Credentials](../tabs/credentials-tab.md) 패널에 저장된 모든 API 키, Webhook URL 및 Bearer Token은 데이터베이스에 기록되기 전에 AES-256(Fernet)을 사용하여 저장 시 암호화됩니다. 키는 `ENCRYPTION_KEY` 환경 변수에서 파생됩니다. `run.sh` 및 `deploy.sh` 스크립트는 값이 비어 있을 때 강력한 값을 자동으로 생성합니다. 애플리케이션은 `ENCRYPTION_KEY`가 비어 있거나 알려진 자리 표시자로 남아 있는 경우 시작을 거부합니다.
 
+## 실행 기록 암호화
+
+Workflow 소유자는 **Encrypt run history**를 활성화하여 새 실행의 입력, 출력 및 노드 결과가 소유자별 키 아래 AES-256-GCM으로 저장되도록 할 수 있습니다. 키의 비밀은 `ENCRYPTION_KEY`로 감싸지며 서버를 떠나지 않고 [키 로테이션](#rotating-the-key)을 통해 다시 암호화됩니다. 암호화된 실행을 보려면 명시적이고 감사된 잠금 해제가 필요합니다. [Run History Encryption](./run-history-encryption.md)을 참조하십시오.
+
 ## MCP API Key
 
 MCP API Key는 `/api/mcp/sse` Endpoint에 연결하는 외부 MCP 클라이언트를 인증하는 데 사용됩니다. SSE 연결이 설정되면 실제 API Key 대신 단기(1시간) 세션 Token이 발급되어 메시지 Endpoint URL에 포함되므로, 서버 액세스 로그에 Key가 나타나는 것을 방지합니다. 설정은 [MCP Tab](../tabs/mcp-tab.md)을 참조하십시오.
@@ -118,6 +122,7 @@ LLM 및 Agent 노드에서 [Guardrails](./guardrails.md)를 사용하여 안전�
 - [Code 노드](../nodes/code-node.md) – 자체 의존성을 갖춘 샌드박스 Python 실행
 - [Agent 노드](../nodes/agent-node.md) – 샌드박스에서 실행되는 사용자 정의 Python 도구
 - [Execution Tokens](./execution-tokens.md) – 외부 시스템에서 Workflow를 호출하기 위한 범위 지정 JWT
+- [Run History Encryption](./run-history-encryption.md): 감사된 잠금 해제를 지원하는 암호화된 실행 기록
 - [Guardrails](./guardrails.md) – LLM 및 Agent 노드에서 안전하지 않은 콘텐츠를 차단합니다
 - [설정](./user-settings.md) – 비밀번호를 변경합니다
 - [Credentials 탭](../tabs/credentials-tab.md) – API 키를 관리합니다

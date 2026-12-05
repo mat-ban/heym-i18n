@@ -9,7 +9,7 @@ Uzol **Google Sheets** číta, zapisuje a spravuje údaje v tabuľkách Google S
 | Vstupy | 1 |
 | Výstupy | 1 |
 | Prihlasovacie údaje | Google Sheets (OAuth2) |
-| Výstup | `$nodeLabel.values`, `$nodeLabel.updatedRange`, `$nodeLabel.sheets`, `$nodeLabel.success` |
+| Výstup | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.updatedRange`, `$nodeLabel.updatedRows`, `$nodeLabel.sheets`, `$nodeLabel.success` |
 
 ## Parametre
 
@@ -23,12 +23,11 @@ Uzol **Google Sheets** číta, zapisuje a spravuje údaje v tabuľkách Google S
 | `gsMaxRows` | expression | Pre `readRange`: maximálny počet dátových riadkov (0 = všetky). |
 | `gsHasHeader` | boolean | Pre `readRange`: ak je true, riadok 1 sa považuje za názvy stĺpcov. |
 | `gsUpdateRow` | expression | Iba pre `updateRange`: číslo riadku hárku (indexované od 1) na aktualizáciu (stĺpce A–Z); ak nie je nastavené, použije sa `gsStartRow`. Nejde o batchUpdate — jedno volanie values API PUT. |
-| `gsRange` | expression | Rozsah v A1 notácii (napr. `A1:D100`). Legacy príklady; editor používa polia riadkov pre čítanie/aktualizáciu. |
 | `gsKeepHeader` | boolean | Iba pre `clearRange`: ak je true, riadok 1 sa zachová a dátové riadky pod ním sa vymažú (stĺpce A–Z). |
 | `gsAppendPlacement` | `append` \| `prepend` | Iba pre `appendRows`: **Bottom** pridá za posledný riadok s údajmi; **Top** vloží nové riadky priamo pod riadok 1 (posunie údaje nadol). |
 | `gsValuesInputMode` | `raw` \| `selective` | Pre `appendRows` / `updateRange`: **Raw** = úplné JSON pole; **Selective** = jeden riadok hárku, iba polia stĺpcov (bez A1 označení). |
 | `gsValuesSelectiveCols` | string | Selective režim: počet stĺpcov (A–Z). |
-| `gsValues` | expression | Dvojrozmerné JSON pole hodnôt (napr. `[["Name","Age"],["Alice",30]]`). Vyžaduje sa pre `appendRows`, `updateRange`. |
+| `gsValues` | expression | Dvojrozmerné JSON pole hodnôt (napr. `[["Name","Age"],["Alice",30]]`). Vyžaduje sa pre `appendRows`, `updateRange`. Každá bunka sa vyhodnocuje samostatne, takže hodnota s úvodzovkami alebo zalomeniami riadkov, napríklad telo e-mailu, sa zapíše tak, ako je. |
 
 ## ID tabuľky
 
@@ -53,27 +52,28 @@ Tokeny sa obnovujú automaticky na pozadí — nie je potrebná manuálna správ
 
 | Operácia | Povinné polia | Popis |
 |-----------|-----------------|-------------|
-| `readRange` | gsSpreadsheetId, gsSheetName, gsStartRow, gsMaxRows, gsHasHeader | Číta hodnoty buniek (A–Z); voliteľné `gsRange` v legacy workflowoch |
+| `readRange` | gsSpreadsheetId, gsSheetName, gsStartRow, gsMaxRows, gsHasHeader | Číta hodnoty buniek (A–Z) |
 | `appendRows` | gsSpreadsheetId, gsSheetName, gsValues | Pridá riadky na koniec (`gsAppendPlacement` append) alebo pod riadok 1 (`prepend`) |
 | `updateRange` | gsSpreadsheetId, gsSheetName, gsUpdateRow, gsValues | Prepíše riadok(y) počnúc `gsUpdateRow` (A–Z); viacriadkové JSON zapisuje po sebe idúce riadky |
 | `clearRange` | gsSpreadsheetId, gsSheetName | Vymaže všetky hodnoty v stĺpcoch A–Z pre daný hárok; voliteľné `gsKeepHeader` zachová prvý riadok |
-| `getSheetInfo` | gsSpreadsheetId | Získa názov tabuľky a zoznam hárkov |
+| `getSheetInfo` | gsSpreadsheetId | Získa zoznam hárkov tabuľky |
 
 ## Referencia výstupu
 
 | Operácia | Výstupné pole | Typ | Popis |
 |-----------|-------------|------|-------------|
-| `readRange` | `.rows` | array | Objekty riadkov: kľúče stĺpcov (názvy hlavičiek alebo A, B, …) plus **`rowIndex`** (riadok hárku indexovaný od 1) |
+| `readRange` | `.rows` | array | Objekty riadkov: kľúče stĺpcov (názvy hlavičiek alebo A, B, …) plus **`rowIndex`** (riadok hárku indexovaný od 1). S riadkom hlavičky každý názov obsahuje bunku svojho stĺpca (opakovaný názov posledný takýto stĺpec, prázdne názvy kľúč `""`), potom za `rowIndex` bunky, ktoré nemá žiadny názov (každý stĺpec s prázdnym názvom, ktorý si tiež zachová `""`; skorší stĺpec s opakovaným názvom; stĺpec za koncom riadka hlavičky) podľa písmena stĺpca alebo `C_2`, keď je tento kľúč obsadený |
 | `readRange` | `.total` | number | Počet vrátených dátových riadkov |
 | `appendRows` | `.updatedRange` | string | Zapísaný rozsah |
-| `appendRows` | `.updates` | number | Počet pridaných riadkov |
+| `appendRows` | `.updatedRows` | number | Počet pridaných riadkov |
+| `appendRows` | `.updatedCells` | number | Počet aktualizovaných buniek (keď je `gsAppendPlacement` nastavené na `prepend`) |
 | `updateRange` | `.updatedRange` | string | Zapísaný rozsah |
 | `updateRange` | `.updatedCells` | number | Počet aktualizovaných buniek |
 | `clearRange` | `.clearedRange` | string | Vymazaný rozsah |
-| `getSheetInfo` | `.title` | string | Názov tabuľky |
-| `getSheetInfo` | `.sheets` | array | Zoznam objektov `{sheetId, title}` |
+| `getSheetInfo` | `.sheets` | array | Zoznam objektov hárkov: `{title, sheetId, index}` (k názvu hárku pristupujte cez `.sheets[i].title`) |
 
-Všetky operácie obsahujú vo výstupe `success: true` a `operation: "<name>"`.
+Všetky operácie obsahujú vo výstupe `success: true`.
+
 ## Príklad – Čítanie rozsahu
 
 ```json
@@ -85,7 +85,9 @@ Všetky operácie obsahujú vo výstupe `success: true` a `operation: "<name>"`.
     "gsOperation": "readRange",
     "gsSpreadsheetId": "1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms",
     "gsSheetName": "Sheet1",
-    "gsRange": "A1:D100"
+    "gsStartRow": "1",
+    "gsMaxRows": "100",
+    "gsHasHeader": true
   }
 }
 ```
@@ -108,8 +110,11 @@ Prístup k výstupu: `$readReport.rows[0]` (objekt prvého dátového riadku), `
 }
 ```
 
+Prístup k výstupu: `$logEntry.updatedRange` (zapísaný rozsah), `$logEntry.updatedRows` (počet pridaných riadkov).
+
 ## Súvisiace
 
 - [Typy uzlov](../reference/node-types.md) – Prehľad všetkých typov uzlov
 - [Karta Prihlasovacie údaje](../tabs/credentials-tab.md) – Pridanie prihlasovacích údajov Google Sheets OAuth2
 - [Integrácie tretích strán](../reference/integrations.md#google-sheets-oauth2) – Nastavenie prihlasovacích údajov Google Sheets
+- [Google Sheets Trigger](./google-sheets-trigger-node.md): spustite workflow, keď sa zmení riadok

@@ -8,7 +8,7 @@
 |----------|-------|
 | Girişler | 1 |
 | Çıkışlar | 1 |
-| Çıkış | `$nodeLabel.body` (HTML veya çıkarılan içerik) |
+| Çıkış | `$nodeLabel.html`, `$nodeLabel.url`, `$nodeLabel.status` ve `extract` modunda `$nodeLabel.extracted` |
 
 ## Parametreler
 
@@ -18,8 +18,8 @@
 | `crawlerUrl` | expression | Kazınacak URL (ifadeleri destekler) |
 | `crawlerWaitSeconds` | number | Kazımadan önce beklenecek saniye (varsayılan: 0) |
 | `crawlerMaxTimeout` | number | Maksimum zaman aşımı (ms) (varsayılan: 60000) |
-| `crawlerMode` | string | `"basic"` veya diğer modlar |
-| `crawlerSelectors` | array | Çıkarım için CSS seçicileri. Her biri: `{ selector, attribute? }` |
+| `crawlerMode` | string | `"basic"` sayfa HTML'ini döndürür; `"extract"` ayrıca `crawlerSelectors` çalıştırır (varsayılan: `"basic"`) |
+| `crawlerSelectors` | array | Yalnızca `extract` modunda. Her biri: `{ name, selector, attributes? }`; `name` içermeyen bir selector atlanır |
 
 ## Örnek
 
@@ -31,13 +31,16 @@
     "credentialId": "flaresolverr-credential-uuid",
     "crawlerUrl": "$userInput.body.url",
     "crawlerWaitSeconds": 2,
+    "crawlerMode": "extract",
     "crawlerSelectors": [
-      { "selector": "h1" },
-      { "selector": ".content", "attribute": "innerHTML" }
+      { "name": "title", "selector": "h1" },
+      { "name": "links", "selector": "a.post-link", "attributes": ["href"] }
     ]
   }
 }
 ```
+
+`$scrapePage.extracted.title`, eşleşen her öğe için bir `{"text": ...}` nesnesi içeren bir listedir ve her `$scrapePage.extracted.links` öğesi kendi `href` değerini de taşır. `$scrapePage.html` her iki modda da sayfanın HTML'ini içerir.
 
 ## Çıkış Güvenliği
 

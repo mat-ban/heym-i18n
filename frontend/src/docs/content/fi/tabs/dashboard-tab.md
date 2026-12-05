@@ -30,8 +30,7 @@ Impala on yksittäinen kaavio ruudukossa. Tuetut kaaviotyypit:
 - **Entity relationships (DB)** (taulukot, kentät, PK/FK-avaimet ja yhteydet)
 - **Pylväsmittari** (vaakasuora mittari per rivi punaisesta vihreään gradientilla ja arvolla, esim. levytilaa)
 - **Teksti** (Markdown-viesti, esim. tilatieto kuten "Viimeisin suoritus klo 19:47"; tukee [interaktiivisia valintalistoja](../nodes/chart-output-node.md#interactive-task-lists) staattisessa Markdownissa ja [numeroituja listoja](../nodes/chart-output-node.md#numbered-lists) mukautettua tai laskevaa numerointia varten)
-- **HTML** (your own HTML, CSS and JavaScript, filled in like the [HTML output mapper](../nodes/html-output-mapper-node.md) node. It runs in a sandboxed frame without network access or your Heym session; see [HTML widgets](#html-widgets))
-
+- **HTML** (oma HTML, CSS ja JavaScript sandboxatussa kehyksessä. Käytä [Action-tulostetta](../nodes/chart-output-node.md#action-output) lähettääksesi painikkeen klikkauksen ja JSON-tiedot workflowlle ja päivittääksesi kortin tuloksella.)
 - **HITL** (odottavat ihmisten tekemät tarkistukset. Otsikko näyttää `1/n odottaa`. Workflown nimi avaa kyseisen suorituksen canvasilla. **Hyväksy**, **Pyydä muutoksia** ja **Hylkää** ratkaisevat tarkistuksen. Historia-kuvake impalan otsikon vieressä avaa kyseisen suorituksen historianäkymään tällä sivulla. Impala ei käytä yläpuolisia rivejä, ja jokainen näkee oman jononsa. Se voi sen sijaan näyttää yhden Workflowin tarkistukset kaikille, joilla on oikeus avata kyseinen Workflow; katso [HITL-widgetit](#hitl-widgetit))
 
 Kaavioiden lisäksi **Run a workflow** -impala suorittaa yhden workflowstasi suoraan dashboardilta: pudotetulla tiedostolla, syötekentillään tai Run-painikkeella; katso [Suoritusimpalat](#run-widgets).
@@ -77,6 +76,7 @@ Tietodashboardilla jokainen impalan workflow lukee arvon muodossa `$page.record`
 - **Tietuemuoto.** Tietue tulee URL-osoitteesta, joten tietodashboard päättää, mitä se hyväksyy. Sen asetuksissa **Detail page records** on yksi seuraavista: tunnisteet (kirjaimet, numerot, `-`, `_` ja `.`, enintään 128 merkkiä; oletus), numerot, UUID-tunnisteet tai sähköpostiosoitteet. Mikä tahansa muu arvo hylätään ennen impalan suorittamista, ja impalat näyttävät ilmoituksen "This page does not accept that record".
 - **Suoritetaan edelleen omistajana.** Impalat suoritetaan dashboardin omistajana myös tietosivulla. Rakentajien tulisi välittää `$page.record` vain sinne, missä solmu suojaa (escape) sen, ei koskaan suoraan kyselytekstiin.
 - **Välimuisti.** Jokainen impala tallentaa kaavionsa välimuistiin tietuekohtaisesti samaksi elinajaksi (TTL) kuin itse impala, ja säilyttää 50 viimeksi käytettyä tietuetta.
+- **Tarkistuslistat.** Teksti-widgetin valintaruudun valitseminen detaljisivulla tallennetaan vain kyseiselle tietueelle; muut tietueet ja tietueeton dashboard säilyttävät omansa (katso [Interaktiiviset tehtävälistat](../nodes/chart-output-node.md#interactive-task-lists)).
 
 ## Suoritusimpalat
 

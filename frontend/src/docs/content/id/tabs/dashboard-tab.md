@@ -30,8 +30,7 @@ Widget adalah satu chart pada kisi. Jenis chart yang didukung:
 - **Entity relationships (DB)** (tabel, bidang, kunci PK/FK, dan koneksi)
 - **Bar gauge** (satu gauge horizontal per baris dengan gradien merah→hijau dan sebuah nilai, misalnya ruang disk kosong)
 - **Text** (pesan markdown, misalnya catatan status seperti "Last execution at 19:47"; mendukung [interactive checkboxes](../nodes/chart-output-node.md#interactive-task-lists) ketika markdown bersifat statis, dan [explicit numbered lists](../nodes/chart-output-node.md#numbered-lists) untuk penomoran kustom atau menurun)
-- **HTML** (your own HTML, CSS and JavaScript, filled in like the [HTML output mapper](../nodes/html-output-mapper-node.md) node. It runs in a sandboxed frame without network access or your Heym session; see [HTML widgets](#html-widgets))
-
+- **HTML** (HTML, CSS, dan JavaScript Anda sendiri dalam frame sandbox. Gunakan [output Action](../nodes/chart-output-node.md#action-output) untuk mengirim klik tombol dan data JSON ke Workflow serta memperbarui kartu dengan hasilnya.)
 - **HITL** (tinjauan human review Anda yang tertunda. Header menampilkan `1/n pending`. Nama Workflow membuka run tersebut di canvas. **Approve**, **Request changes**, dan **Reject** menyelesaikannya. Ikon riwayat di samping judul widget membuka run tersebut dalam dialog riwayat di halaman ini. Widget ini tidak menggunakan baris upstream, dan setiap orang melihat antreannya sendiri. Widget ini juga dapat menampilkan tinjauan dari satu Workflow untuk semua orang yang dapat membuka Workflow tersebut; lihat [Widget HITL](#widget-hitl))
 
 Selain grafik, widget **Run a workflow** menjalankan salah satu Workflow Anda dari dashboard: pada file yang dijatuhkan, dengan kolom inputnya, atau dengan tombol Run; lihat [Widget Run](#run-widgets).
@@ -77,6 +76,7 @@ Pada dashboard detail, setiap Workflow widget membaca nilai tersebut sebagai `$p
 - **Format rekaman.** Rekaman berasal dari URL, sehingga dashboard detail memutuskan apa yang diterimanya. Dalam pengaturannya, **Detail page records** adalah salah satu dari: ID (huruf, angka, `-`, `_`, dan `.`, hingga 128 karakter; default), angka, UUID, atau alamat email. Nilai lainnya akan ditolak sebelum widget dijalankan, dan widget menampilkan "This page does not accept that record".
 - **Tetap dijalankan sebagai pemilik.** Widget juga dijalankan sebagai pemilik dashboard pada halaman detail. Pembuat sebaiknya meneruskan `$page.record` hanya di tempat node melakukan escape terhadap nilai tersebut, jangan pernah langsung ke dalam teks kueri.
 - **Caching.** Setiap widget menyimpan cache grafiknya per rekaman, dengan time-to-live (TTL) yang sama seperti widget tersebut, dan menyimpan 50 rekaman yang paling baru digunakan.
+- **Checklist.** Mencentang kotak centang pada widget teks di halaman detail disimpan hanya untuk rekaman tersebut; rekaman lain dan dashboard tanpa rekaman mempertahankan miliknya (lihat [Daftar tugas interaktif](../nodes/chart-output-node.md#interactive-task-lists)).
 
 ## Widget Run
 

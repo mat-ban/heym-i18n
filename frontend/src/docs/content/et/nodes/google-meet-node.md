@@ -113,6 +113,7 @@ Kasutage allavoolu sõlmedes muutujaid `$Availability.available_slots` või `$Bo
 
 ## Seotud
 
+- [Outlook Calendar](outlook-calendar-node.md) Outlooki ja Microsoft 365 jaoks
 - [Mandaadid](../reference/credentials.md)
 - [Kolmandate osapoolte integratsioonid](../reference/integrations.md)
 - [Mandaatide jagamine](../reference/credentials-sharing.md)

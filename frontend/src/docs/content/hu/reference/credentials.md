@@ -18,6 +18,7 @@ A hitelesítési adatok tárolják a workflow-csomópontok által használt API-
 | [Codex](../nodes/codex-node.md) | OpenAI Codex + GitHub | ChatGPT-előfizetés bejelentkezés (OAuth) vagy Codex hozzáférési token a runnerhez, valamint GitHub PAT a repository-műveletekhez |
 | [OpenCode Go](../nodes/opencode-go-node.md) | OpenCode Go + GitHub | OpenCode Go gateway API-kulcs (opcionális alap URL) a runnerhez, valamint GitHub PAT a repository-műveletekhez |
 | [Agent](../nodes/agent-node.md), [HTTP](../nodes/http-node.md), [GitHub](../nodes/github-node.md) | GitHub | GitHub személyes hozzáférési token (PAT) GitHub API-hívásokhoz, GitHub csomópont-műveletekhez és MCP-integrációkhoz |
+| [Agent](../nodes/agent-node.md), [MCP Call](../nodes/mcp-call-node.md) | MCP OAuth Login | Az **OAuth Login** hozza létre egyetlen távoli MCP-kiszolgálóhoz. Egy agenten `{agent} - {mcp}`, MCP Call esetén `{mcp} - login` néven szerepel. Nem hozható létre kézzel, mint bármely más credential megosztható, és `$credentials` néven nem érhető el. |
 | [Jira](../nodes/jira-node.md) | Jira | Cloud e-mail/API token, Data Center felhasználónév/jelszó vagy személyes hozzáférési token, Jira site alap URL, telepítési mód, valamint opcionális REST API verzió |
 | [Linear](../nodes/linear-node.md) | Linear | Személyes API-kulcs vagy OAuth2 csapatokhoz, projektekhez, issue-khoz és hozzászólásokhoz |
 | [HTTP](../nodes/http-node.md) | Bearer, Header | Hitelesítés kérésekhez |
@@ -27,12 +28,15 @@ A hitelesítési adatok tárolják a workflow-csomópontok által használt API-
 | [RAG](../nodes/rag-node.md) | RAG: Qdrant + OpenAI, RAG: Psql + OpenAI, RAG: Custom Embeddings | Vektortároló kapcsolat (külső Qdrant, vagy a Heym saját Postgres-e pgvector segítségével), OpenAI vagy bármely OpenAI-kompatibilis embedding endpointtal |
 | [Slack](../nodes/slack-node.md) | Slack | Webhook vagy API token |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | IMAP | Bejövő postafiók kapcsolat |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md) | Gmail (OAuth2) | Client ID + Client Secret + OAuth2 hozzájárulás |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md), [Outlook Send](../nodes/outlook-send-node.md) | Outlook Mail (OAuth2) | Alkalmazás-(kliens-)ID + Client Secret + Tenant + OAuth2-hozzájárulás (`Mail.Send` küldéshez), vagy [Exchange Server bejelentkezés](./integrations.md#exchange-server-on-premises): e-mail, `DOMAIN\user` és jelszó |
 | [Send Email](../nodes/send-email-node.md) | SMTP | Levelezőszerver |
 | [Redis](../nodes/redis-node.md) | Redis | Kapcsolat |
 | [Grist](../nodes/grist-node.md) | Grist | API-kulcs + szerver URL |
 | [Google Sheets](../nodes/google-sheets-node.md) | Google Sheets (OAuth2) | Client ID + Client Secret + OAuth2 hozzájárulás |
 | [Google Drive](../nodes/google-drive-node.md) | Google Drive (OAuth2) | Client ID + Client Secret + OAuth2 hozzájárulás |
 | [Google Meet](../nodes/google-meet-node.md) | `google_meet` | OAuth2 (`client_id`, `client_secret`) |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Outlook Calendar (OAuth2) | Exchange Server bejelentkezés (e-mail, `DOMAIN\user`, jelszó), vagy alkalmazás-(kliens-)ID + Client Secret + Tenant + OAuth2-hozzájárulás |
 | [BigQuery](../nodes/bigquery-node.md) | BigQuery (OAuth2) | Client ID + Client Secret + OAuth2 hozzájárulás |
 | [Supabase](../nodes/supabase-node.md) | Supabase | Projekt URL + API-kulcs (+ opcionális alapértelmezett séma) |
 | [ClickHouse](../nodes/clickhouse-node.md) | ClickHouse | Host + port + felhasználónév/jelszó + adatbázis (+ secure) |

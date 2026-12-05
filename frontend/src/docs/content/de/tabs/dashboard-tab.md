@@ -30,8 +30,7 @@ Ein Widget ist ein einzelnes Diagramm im Raster. Unterstützte Diagrammtypen:
 - **Entity relationships (DB)** (Tabellen, Felder, PK/FK-Schlüssel und Verbindungen)
 - **Bar gauge** (eine horizontale Anzeige pro Zeile mit Rot→Grün-Verlauf und Wert, z. B. freier Speicherplatz)
 - **Text** (eine Markdown-Nachricht, z. B. eine Statusnotiz wie „Letzte Ausführung um 19:47"; unterstützt [interaktive Kontrollkästchen](../nodes/chart-output-node.md#interactive-task-lists) bei statischem Markdown sowie [explizite nummerierte Listen](../nodes/chart-output-node.md#numbered-lists) für benutzerdefinierte oder absteigende Nummerierung)
-- **HTML** (your own HTML, CSS and JavaScript, filled in like the [HTML output mapper](../nodes/html-output-mapper-node.md) node. It runs in a sandboxed frame without network access or your Heym session; see [HTML widgets](#html-widgets))
-
+- **HTML** (eigenes HTML, CSS und JavaScript in einem sandboxed Frame. Nutzen Sie die [Action-Ausgabe](../nodes/chart-output-node.md#action-output), um einen Button-Klick und JSON-Daten an den Workflow zu senden und die Karte mit dem Ergebnis zu aktualisieren.)
 - **HITL** (Ihre ausstehenden menschlichen Prüfungen. Die Kopfzeile zeigt `1/n pending`. Der Workflow-Name öffnet diesen Lauf auf der Arbeitsfläche. **Approve**, **Request changes** und **Reject** schließen ihn ab. Das Verlaufssymbol neben dem Widget-Titel öffnet diesen Lauf im Verlaufsdialog auf dieser Seite. Das Widget verwendet keine vorgelagerten Zeilen, und jede Person sieht ihre eigene Warteschlange. Es kann stattdessen die Prüfungen eines Workflows anzeigen, für alle, die diesen Workflow öffnen können; siehe [HITL-Widgets](#hitl-widgets))
 
 Neben Diagrammen führt ein **Run a workflow**-Widget einen Ihrer Workflows direkt über das Dashboard aus: über eine abgelegte Datei, über seine Eingabefelder oder über eine Schaltfläche **Run**; siehe [Ausführungs-Widgets](#run-widgets).
@@ -79,6 +78,7 @@ Auf dem Detail-Dashboard liest jeder Widget-Workflow den Wert als `$page.record`
 - **Datensatzformat.** Da der Datensatz aus der URL stammt, legt das Detail-Dashboard fest, welche Werte es akzeptiert. In seinen Einstellungen ist **Detail page records** eine der folgenden Optionen: IDs (Buchstaben, Ziffern, `-`, `_` und `.`, bis zu 128 Zeichen; Standard), Zahlen, UUIDs oder E-Mail-Adressen. Jeder andere Wert wird abgelehnt, bevor ein Widget startet, und die Widgets zeigen „This page does not accept that record".
 - **Weiterhin Ausführung als Eigentümer.** Auch auf einer Detailseite laufen Widgets unter dem Konto des Dashboard-Eigentümers. Ersteller sollten `$page.record` nur dort übergeben, wo ein Knoten den Wert maskiert/escaped, niemals direkt in Abfragetext.
 - **Caching.** Jedes Widget speichert sein Diagramm pro Datensatz für dieselbe Gültigkeitsdauer (TTL) wie das Widget im Cache und behält die 50 zuletzt verwendeten Datensätze.
+- **Checklisten.** Das Anhaken eines Kontrollkästchens in einem Text-Widget auf einer Detailseite wird nur für diesen Datensatz gespeichert; andere Datensätze und das Dashboard ohne Datensatz behalten ihren eigenen Stand (siehe [Interaktive Aufgabenlisten](../nodes/chart-output-node.md#interactive-task-lists)).
 
 ## Ausführungs-Widgets
 

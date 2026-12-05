@@ -18,6 +18,7 @@ Credentialsは、Workflowノードで使用されるAPIキーとシークレッ�
 | [Codex](../nodes/codex-node.md) | OpenAI Codex + GitHub | ChatGPTサブスクリプションのサインイン（OAuth）またはランナー用のCodexアクセスToken、およびリポジトリ操作用のGitHub PAT |
 | [OpenCode Go](../nodes/opencode-go-node.md) | OpenCode Go + GitHub | ランナー用のOpenCode GoゲートウェイAPIキー（オプションのベースURL）、およびリポジトリ操作用のGitHub PAT |
 | [Agent](../nodes/agent-node.md)、[HTTP](../nodes/http-node.md)、[GitHub](../nodes/github-node.md) | GitHub | GitHub API呼び出し、GitHubノード操作、MCP統合用のGitHub personal access token（PAT） |
+| [Agent](../nodes/agent-node.md), [MCP Call](../nodes/mcp-call-node.md) | MCP OAuth Login | **OAuth Login** によって 1 つのリモート MCP サーバー用に作成されます。agent では `{agent} - {mcp}`、MCP Call では `{mcp} - login` という名前になります。手動では作成されず、他の Credential と同様に共有され、`$credentials` として使用できません。 |
 | [Jira](../nodes/jira-node.md) | Jira | Cloudのメール/API Token、Data Centerのユーザー名/パスワード、または個人アクセストークン、JiraサイトのベースURL、デプロイモード、オプションのREST APIバージョン |
 | [Linear](../nodes/linear-node.md) | Linear | チーム、プロジェクト、Issue、コメント用のPersonal APIキーまたはOAuth2 |
 | [HTTP](../nodes/http-node.md) | Bearer、Header | リクエストの認証 |
@@ -27,12 +28,15 @@ Credentialsは、Workflowノードで使用されるAPIキーとシークレッ�
 | [RAG](../nodes/rag-node.md) | RAG: Qdrant + OpenAI、RAG: Psql + OpenAI、RAG: Custom Embeddings | ベクターストア接続（外部Qdrant、またはpgvector経由のHeym独自のPostgres）、OpenAIまたはOpenAI互換のEmbedding Endpoint |
 | [Slack](../nodes/slack-node.md) | Slack | WebhookまたはAPI Token |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | IMAP | 受信メールボックス接続 |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md) | Gmail (OAuth2) | Client ID + Client Secret + OAuth2同意 |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md), [Outlook Send](../nodes/outlook-send-node.md) | Outlook Mail (OAuth2) | アプリケーション（クライアント）ID + Client Secret + Tenant + OAuth2 同意（送信には `Mail.Send`）、または [Exchange Server サインイン](./integrations.md#exchange-server-on-premises): メールアドレス、`DOMAIN\user`、パスワード |
 | [Send Email](../nodes/send-email-node.md) | SMTP | メールサーバー |
 | [Redis](../nodes/redis-node.md) | Redis | 接続 |
 | [Grist](../nodes/grist-node.md) | Grist | APIキー + サーバーURL |
 | [Google Sheets](../nodes/google-sheets-node.md) | Google Sheets (OAuth2) | Client ID + Client Secret + OAuth2同意 |
 | [Google Drive](../nodes/google-drive-node.md) | Google Drive (OAuth2) | Client ID + Client Secret + OAuth2同意 |
 | [Google Meet](../nodes/google-meet-node.md) | `google_meet` | OAuth2 (`client_id`, `client_secret`) |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Outlook Calendar (OAuth2) | Exchange Server サインイン（メールアドレス、`DOMAIN\user`、パスワード）、またはアプリケーション（クライアント）ID + Client Secret + Tenant + OAuth2 同意 |
 | [BigQuery](../nodes/bigquery-node.md) | BigQuery (OAuth2) | Client ID + Client Secret + OAuth2同意 |
 | [Supabase](../nodes/supabase-node.md) | Supabase | プロジェクトURL + APIキー（+ オプションのデフォルトスキーマ） |
 | [ClickHouse](../nodes/clickhouse-node.md) | ClickHouse | ホスト + ポート + ユーザー名/パスワード + データベース（+ secure） |

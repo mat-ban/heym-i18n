@@ -33,6 +33,12 @@
 }
 ```
 
+## Klaidų apdorojimas
+
+Kai vykdomas sub-workflow nepavyksta, Execute mazgas nepavyksta su sub-workflow klaidos pranešimu ir pažymi kviečiantį vykdymą kaip nepavykusį (`status: "error"`). Norėdami apdoroti sub-workflow klaidas, nesukeldami tėvinio workflow klaidos, įgalinkite **On Error** (`onErrorEnabled`) mazgo nustatymuose, kad vykdymas būtų nukreiptas į klaidų šaką.
+
+> **Pastaba apie pakartotinius bandymus:** kai Execute mazge įgalinta **Retry on failure**, kiekvienas bandymas iš naujo vykdo visą sub-workflow nuo pradžios. Veiksmai su šalutiniais poveikiais (pvz., lentelės eilučių kūrimas, failų rašymas ar išorinių pranešimų siuntimas), atlikti prieš sub-workflow nepavykstant, bus atliekami iš naujo kiekvieno bandymo metu.
+
 ## Nesulaukti
 
 Kai `executeDoNotWait: true`, mazgas siunčia sub-workflow į fono giją ir iš karto grąžina:

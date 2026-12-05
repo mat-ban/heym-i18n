@@ -16,7 +16,7 @@
 |-----------|------|-------------|
 | `credentialId` | UUID | `telegram`-tunnistetiedot, jotka sisältävät bottitokenin |
 | `chatId` | lauseke | Kohdechatti, ryhmä tai kanavan ID |
-| `message` | lauseke | Lähtevä viestiteksti. Tukee [lausekkeita](../reference/expression-dsl.md). |
+| `message` | lauseke | Lähtevä viestiteksti. Tukee [lausekkeita](../reference/expression-dsl.md). Pakollinen: tyhjä viesti aiheuttaa solmun epäonnistumisen. |
 
 ## Asennus
 
@@ -44,7 +44,7 @@
 
 | Lauseke | Kuvaus |
 |------------|-------------|
-| `$nodeLabel.status` | `"sent"` onnistuneessa lähetyksessä |
+| `$nodeLabel.status` | Telegramin vastauksen HTTP-tilakoodi (`200` onnistuneessa lähetyksessä) |
 | `$nodeLabel.ok` | Telegram API:n onnistumismerkki |
 | `$nodeLabel.result` | Raaka `sendMessage` -tulosobjekti Telegramilta |
 | `$nodeLabel.result.message_id` | Telegram-viestin ID |

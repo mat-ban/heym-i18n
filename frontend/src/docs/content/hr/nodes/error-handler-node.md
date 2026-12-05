@@ -8,14 +8,14 @@
 |----------|-------|
 | Ulazi | 0 (pokreće se pri grešci) |
 | Izlazi | 1 |
-| Izlaz | `$nodeLabel.error`, `$nodeLabel.errorNode`, `$nodeLabel.errorNodeType`, `$nodeLabel.timestamp` |
+| Izlaz | `$nodeLabel.error.message`, `$nodeLabel.error.node_label`, `$nodeLabel.error.node_type`, `$nodeLabel.error.node_id` i `$nodeLabel.message` kada je `message` postavljen |
 
 ## Parametri
 
 | Parametar | Tip | Opis |
 |-----------|------|-------------|
 | `label` | string | Identifikator čvora (camelCase) |
-| `message` | expression | Neobavezno. Zadano: `$error.message` |
+| `message` | expression | Neobavezno. Zadano (unaprijed popunjeno na platnu): `$error.message`. Njegov tekst dodaje se izlazu kao `message`. Unutar njega `$error.message`, `$error.node_label`, `$error.node_type` i `$error.node_id` opisuju neuspjeh |
 
 ## Kontekst greške
 
@@ -23,10 +23,10 @@ Kada se error handler pokrene, dostupna su sljedeća polja:
 
 | Polje | Opis |
 |-------|-------------|
-| `$errorHandler.error` | Tekst poruke greške |
-| `$errorHandler.errorNode` | Oznaka čvora koji nije uspio |
-| `$errorHandler.errorNodeType` | Tip neuspjelog čvora |
-| `$errorHandler.timestamp` | Kada je greška nastala |
+| `$errorHandler.error.message` | Tekst poruke greške |
+| `$errorHandler.error.node_label` | Oznaka čvora koji nije uspio |
+| `$errorHandler.error.node_type` | Tip neuspjelog čvora |
+| `$errorHandler.error.node_id` | ID čvora koji nije uspio |
 
 ## Primjeri upotrebe
 
@@ -49,18 +49,18 @@ Samo jedan Error Handler po workflowu.
 
 Povežite s Output za prilagođeni odgovor o grešci:
 ```json
-{"message": "Error: $errorHandler.error at $errorHandler.errorNode"}
+{"message": "Error: $errorHandler.error.message at $errorHandler.error.node_label"}
 ```
 
 Ili povežite sa Slack za obavijesti:
 ```json
-{"message": "Workflow failed: $errorHandler.error in $errorHandler.errorNode"}
+{"message": "Workflow failed: $errorHandler.error.message in $errorHandler.error.node_label"}
 ```
 
 ## Povezano
 
-- [Node Types](../reference/node-types.md) – Pregled svih tipova čvorova
-- [Telegram Node](./telegram-node.md) – Obavijest pri grešci
-- [Slack Node](./slack-node.md) – Obavijest pri grešci
-- [Send Email Node](./send-email-node.md) – Email upozorenja
-- [Throw Error Node](./throw-error-node.md) – Namjerne greške
+- [Tipovi čvorova](../reference/node-types.md) – Pregled svih tipova čvorova
+- [Čvor Telegram](./telegram-node.md) – Obavijest pri grešci
+- [Čvor Slack](./slack-node.md) – Obavijest pri grešci
+- [Čvor Send Email](./send-email-node.md) – Email upozorenja
+- [Čvor Throw Error](./throw-error-node.md) – Namjerne greške

@@ -107,6 +107,20 @@ Nakon izvršenja, `mask_sensitive_output()` maskira vrijednosti vjerodajnica u i
 - [Tipovi Čvorova](./node-types.md) – Čvorovi koji koriste vjerodajnice ([LLM](../nodes/llm-node.md), [Agent](../nodes/agent-node.md), [Codex](../nodes/codex-node.md), [Jira](../nodes/jira-node.md), [Linear](../nodes/linear-node.md), [RAG](../nodes/rag-node.md), [Playwright](../nodes/playwright-node.md), [HTTP](../nodes/http-node.md), [Notion](../nodes/notion-node.md), [Sentry](../nodes/sentry-node.md), [Supabase](../nodes/supabase-node.md), [ClickHouse](../nodes/clickhouse-node.md), [Telegram](../nodes/telegram-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [Discord](../nodes/discord-node.md), [Discord Trigger](../nodes/discord-trigger-node.md), [Slack](../nodes/slack-node.md))
 - [Agent Čvor](../nodes/agent-node.md) – Koristi `credentialId` za LLM
 
+## Pristup Gmail poštanskom pretincu
+
+Dijeljenje [Gmail vjerodajnice](../nodes/gmail-trigger-node.md) omogućuje radnim tokovima osoba s kojima je dijelite da čitaju svaku e-poštu u povezanom poštanskom pretincu i da radnjom nakon izvršavanja Gmail Triggera označe e-poštu kao pročitanu, arhiviraju je ili je premjeste u Smeće. Također omogućuje njihovim radnim tokovima slanje e-pošte kao taj račun i kao njegove adrese „Send mail as” putem [Gmail Send](../nodes/gmail-send-node.md). Ne dopušta trajno brisanje. Dijelite je samo s osobama kojima biste dopustili da čitaju taj pretinac i pišu u njegovo ime. Samo vlasnik vjerodajnice može ponovno povezati svoju Google autorizaciju.
+
+## Pristup Outlook poštanskom pretincu
+
+Dijeljenje [Outlook vjerodajnice](../nodes/outlook-trigger-node.md) omogućuje radnim tokovima osoba s kojima je dijelite da čitaju svaku e-poštu u povezanom poštanskom pretincu i da radnjom nakon izvršavanja Outlook Triggera označe e-poštu kao pročitanu ili je premjeste u Archive ili Deleted Items. Nakon povezivanja s `Mail.Send` također omogućuje njihovim radnim tokovima slanje e-pošte kao taj račun putem [Outlook Send](../nodes/outlook-send-node.md). Ne dopušta trajno brisanje. Dijelite je samo s osobama kojima biste dopustili da čitaju taj pretinac i pišu u njegovo ime. Samo vlasnik vjerodajnice može ponovno povezati svoju Microsoft autorizaciju.
+
+Outlook Mail ili Outlook Calendar vjerodajnica koja se prijavljuje na Exchange Server sadrži Windows lozinku tog korisnika. Njezino dijeljenje omogućuje radnim tokovima da djeluju kao taj korisnik na poštanskom pretincu ili kalendaru; sama lozinka nikada se ne prikazuje nikome, uključujući vlasnika, a samo je vlasnik može promijeniti ili usmjeriti vjerodajnicu na drugi poslužitelj.
+
+## Dozvole Outlook Calendar
+
+Dijeljenje [Outlook Calendar vjerodajnice](../nodes/outlook-calendar-node.md) omogućuje radnim tokovima koji je koriste da čitaju kalendare povezanog računa i zauzetost osoba koje im njihova organizacija dopušta vidjeti te da stvaraju, mijenjaju ili brišu događaje kao povezani Microsoft račun, uključujući slanje pozivnica i otkazivanja. Ne daje pristup poštanskom pretincu. Samo vlasnik vjerodajnice može ponovno povezati svoju Microsoft autorizaciju.
+
 ## Dozvole kalendara Google Meet
 
 Dijeljenje [vjerodajnice Google Meet](../nodes/google-meet-node.md) omogućuje radnim tokovima čitanje intervala slobodno/zauzeto dostupnih kalendara te stvaranje, promjenu ili brisanje događaja kao povezani Google račun, uključujući slanje pozivnica i otkazivanja. E-pošta sudionika posjetitelja ne mijenja račun koji posjeduje ili autorizira događaj. Samo vlasnik vjerodajnice može ponovno povezati svoju Google autorizaciju.

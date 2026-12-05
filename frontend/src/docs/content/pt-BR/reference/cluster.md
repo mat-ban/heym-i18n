@@ -29,6 +29,11 @@ A alocação é decidida a partir dos nós do workflow antes do início da execu
 | Trigger File Upload | O upload chega ao disco do main |
 | Send Email | Relays SMTP corporativos comumente permitem apenas um endereço de origem |
 | Nós de plugin | Um plugin é instalado no disco de uma instância |
+| Operações de arquivos do Slack | Os arquivos baixados e enviados ficam no Heym Drive |
+| IMAP Trigger com **Download attachments to Drive** ativado | Os anexos são salvos no Heym Drive durante a execução |
+| Gmail Trigger com **Download attachments to Drive** ativado | Os anexos são salvos no Heym Drive durante a execução |
+| Outlook Trigger com **Download attachments to Drive** ativado | Os anexos são salvos no Heym Drive durante a execução |
+| Gmail Send ou Outlook Send com **Attachments** definido (ou deixado para um agente) | Os anexos são lidos do Heym Drive no disco do main |
 
 **Todo o restante é distribuído** — incluindo o nó Code, o Playwright e as ferramentas Python do Agent. Todas as instâncias executam a mesma imagem com seu próprio socket Docker, portanto um sandbox não é motivo para manter uma execução no main, e esses são os nós que mais consomem CPU no produto.
 

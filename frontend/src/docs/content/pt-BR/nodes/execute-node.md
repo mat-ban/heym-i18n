@@ -33,6 +33,12 @@ O nó **Execute** chama outro workflow (sub-workflow) e passa a entrada para ele
 }
 ```
 
+## Tratamento de erros
+
+Quando o sub-workflow executado falha, o nó Execute falha com a mensagem de erro do sub-workflow, marcando a execução chamadora como falha (`status: "error"`). Para tratar falhas do sub-workflow sem falhar o workflow pai, ative **On Error** (`onErrorEnabled`) nas configurações do nó para encaminhar a execução pelo ramo de erro.
+
+> **Nota sobre novas tentativas:** com **Retry on failure** ativado no nó Execute, cada tentativa executa todo o sub-workflow novamente desde o início. Quaisquer etapas com efeitos colaterais (como criar linhas de tabela, gravar arquivos ou enviar notificações externas) executadas antes da falha do sub-workflow serão executadas novamente a cada tentativa.
+
 ## Não Aguardar
 
 Quando `executeDoNotWait: true`, o nó despacha o sub-workflow para uma thread em segundo plano e retorna imediatamente:

@@ -7,6 +7,18 @@ from app.services.node_execution.base import NodeExecutionContext
 from app.services.node_execution.json_fields import render_json_template
 
 
+def _record_template(node_data: dict, field: str, empty: str) -> object:
+    """The record data template, with a cleared field read as the editor shows it.
+
+    The editor shows `{}` / `[]` for an empty field but saves `""`, and rendering `""` gives
+    the whole input context, which is not the record data the user left empty.
+    """
+    value = node_data.get(field)
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return empty
+    return value
+
+
 def execute(ctx: NodeExecutionContext) -> object:
     """Execute the grist node."""
     self = ctx.executor
@@ -45,10 +57,10 @@ def execute(ctx: NodeExecutionContext) -> object:
     client = get_grist_client(server_url, api_key)
 
     doc_id_template = node_data.get("gristDocId", "")
-    doc_id = self.evaluate_message_template(doc_id_template, inputs, node_id)
+    doc_id = self.evaluate_nonempty_message_template(doc_id_template, inputs, node_id)
 
     table_id_template = node_data.get("gristTableId", "")
-    table_id = self.evaluate_message_template(table_id_template, inputs, node_id)
+    table_id = self.evaluate_nonempty_message_template(table_id_template, inputs, node_id)
 
     # Both come from workflow data or upstream input, so they are encoded before
     # they reach a path: httpx resolves "../" and would rewrite the endpoint.
@@ -83,7 +95,7 @@ def execute(ctx: NodeExecutionContext) -> object:
         if not doc_id or not table_id:
             raise ValueError("Grist getRecord requires document ID and table ID")
         record_id_template = node_data.get("gristRecordId", "")
-        record_id = self.evaluate_message_template(record_id_template, inputs, node_id)
+        record_id = self.evaluate_nonempty_message_template(record_id_template, inputs, node_id)
         if not record_id:
             raise ValueError("Grist getRecord requires a record ID")
         filter_param = json.dumps({"id": [int(record_id)]})
@@ -124,7 +136,7 @@ def execute(ctx: NodeExecutionContext) -> object:
 
         sort_template = node_data.get("gristSort", "")
         if sort_template:
-            sort_str = self.evaluate_message_template(sort_template, inputs, node_id)
+            sort_str = self.evaluate_nonempty_message_template(sort_template, inputs, node_id)
             if sort_str:
                 params["sort"] = sort_str
 
@@ -149,14 +161,14 @@ def execute(ctx: NodeExecutionContext) -> object:
     elif operation == "createRecord":
         if not doc_id or not table_id:
             raise ValueError("Grist createRecord requires document ID and table ID")
-        record_data_template = node_data.get("gristRecordData", "{}")
+        record_data_template = _record_template(node_data, "gristRecordData", "{}")
         record_data_str = render_json_template(self, record_data_template, inputs, node_id)
         try:
             record_data = (
                 json.loads(record_data_str) if isinstance(record_data_str, str) else record_data_str
             )
-        except Exception:
-            record_data = {}
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"gristRecordData is not valid JSON: {exc}") from exc
 
         payload = {"records": [{"fields": record_data}]}
         response = client.post(
@@ -176,7 +188,7 @@ def execute(ctx: NodeExecutionContext) -> object:
     elif operation == "createRecords":
         if not doc_id or not table_id:
             raise ValueError("Grist createRecords requires document ID and table ID")
-        records_data_template = node_data.get("gristRecordsData", "[]")
+        records_data_template = _record_template(node_data, "gristRecordsData", "[]")
         records_data_str = render_json_template(self, records_data_template, inputs, node_id)
         try:
             records_data = (
@@ -184,8 +196,8 @@ def execute(ctx: NodeExecutionContext) -> object:
                 if isinstance(records_data_str, str)
                 else records_data_str
             )
-        except Exception:
-            records_data = []
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"gristRecordsData is not valid JSON: {exc}") from exc
 
         if not isinstance(records_data, list):
             records_data = [records_data]
@@ -210,17 +222,17 @@ def execute(ctx: NodeExecutionContext) -> object:
         if not doc_id or not table_id:
             raise ValueError("Grist updateRecord requires document ID and table ID")
         record_id_template = node_data.get("gristRecordId", "")
-        record_id = self.evaluate_message_template(record_id_template, inputs, node_id)
+        record_id = self.evaluate_nonempty_message_template(record_id_template, inputs, node_id)
         if not record_id:
             raise ValueError("Grist updateRecord requires a record ID")
-        record_data_template = node_data.get("gristRecordData", "{}")
+        record_data_template = _record_template(node_data, "gristRecordData", "{}")
         record_data_str = render_json_template(self, record_data_template, inputs, node_id)
         try:
             record_data = (
                 json.loads(record_data_str) if isinstance(record_data_str, str) else record_data_str
             )
-        except Exception:
-            record_data = {}
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"gristRecordData is not valid JSON: {exc}") from exc
 
         payload = {"records": [{"id": int(record_id), "fields": record_data}]}
         response = client.patch(
@@ -237,7 +249,7 @@ def execute(ctx: NodeExecutionContext) -> object:
     elif operation == "updateRecords":
         if not doc_id or not table_id:
             raise ValueError("Grist updateRecords requires document ID and table ID")
-        records_data_template = node_data.get("gristRecordsData", "[]")
+        records_data_template = _record_template(node_data, "gristRecordsData", "[]")
         records_data_str = render_json_template(self, records_data_template, inputs, node_id)
         try:
             records_data = (
@@ -245,15 +257,20 @@ def execute(ctx: NodeExecutionContext) -> object:
                 if isinstance(records_data_str, str)
                 else records_data_str
             )
-        except Exception:
-            records_data = []
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"gristRecordsData is not valid JSON: {exc}") from exc
 
         if not isinstance(records_data, list):
             records_data = [records_data]
 
         payload = {
             "records": [
-                {"id": int(r.get("id", 0)), "fields": r.get("fields", r)} for r in records_data
+                {
+                    "id": int(r.get("id", 0)),
+                    # A flat record holds its columns next to `id`, which is not a column.
+                    "fields": r.get("fields", {k: v for k, v in r.items() if k != "id"}),
+                }
+                for r in records_data
             ]
         }
         response = client.patch(
@@ -271,14 +288,26 @@ def execute(ctx: NodeExecutionContext) -> object:
         if not doc_id or not table_id:
             raise ValueError("Grist deleteRecord requires document ID and table ID")
         record_ids_template = node_data.get("gristRecordIds", "")
-        if not record_ids_template:
+        # A Record IDs value that is blank or exactly `[]` is treated as not set,
+        # so single Record ID is used (e.g. from canvas defaults or when cleared).
+        is_batch_empty = (
+            not record_ids_template
+            or (
+                isinstance(record_ids_template, str)
+                and record_ids_template.strip().replace(" ", "") in ("", "[]")
+            )
+            or record_ids_template == []
+        )
+        if is_batch_empty:
             record_id_template = node_data.get("gristRecordId", "")
-            record_id = self.evaluate_message_template(record_id_template, inputs, node_id)
+            record_id = self.evaluate_nonempty_message_template(record_id_template, inputs, node_id)
             if not record_id:
                 raise ValueError("Grist deleteRecord requires record ID(s)")
             record_ids = [int(record_id)]
         else:
-            record_ids_str = self.evaluate_message_template(record_ids_template, inputs, node_id)
+            record_ids_str = self.evaluate_nonempty_message_template(
+                record_ids_template, inputs, node_id
+            )
             try:
                 record_ids = (
                     json.loads(record_ids_str)

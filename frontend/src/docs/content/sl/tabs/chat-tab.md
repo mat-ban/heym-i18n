@@ -28,10 +28,13 @@ Klepet lahko začnete tudi iz klepetalnega okna na [zavihku Workflows](./workflo
 - **Poverilnice** – Ko workflow, ki ga Chat ustvari ali ureja, potrebuje poverilnico, Chat vpraša, katero uporabiti, ponudi možnost ustvarjanja nove v pogovoru ali vam omogoči, da nadaljujete brez nje. Prav tako lahko prosite Chat, da ustvari poverilnico ali posodobi eno, ki jo imate; odpre obrazec za poverilnico v pogovoru. Model vidi ime in vrsto poverilnice, nikoli pa njenih vrednosti, tako za poverilnice v vaši lasti kot tiste, deljene z vami. Vozlišča LLM in Agent, ki jih doda Chat, se izvajajo s poverilnico in modelom, izbranima za chat, vključno z deljenimi poverilnicami; ko Chat ureja workflow, obstoječa vozlišča LLM in Agent ohranijo svojo poverilnico in model. Oglejte si [AI Assistant › Poverilnice](../reference/ai-assistant.md#credentials)
 - **Dashboards** – Vprašajte, katere [dashboards](./dashboard-tab.md) imate, kaj je na eni izmed njih ali na kateri nadzorni plošči je workflow. Prosite Chat, da doda nov gradnik na dashboard (tja postavi prazen gradnik, nato zgradi in preizkusi njegov workflow), postavi obstoječi workflow na dashboard kot gradnik, preimenuje ali izbriše gradnik ali uredi postavitev nadzorne plošče. Heym Work prikazuje te nadzorne plošče kot svoje strani. Glejte [Dashboard › Iz klepeta in MCP](./dashboard-tab.md#iz-klepeta-in-mcp)
 - **Podatkovne tabele** – Ko workflow, ki ga Chat ustvari ali uredi, shranjuje zapise, Chat vpraša, katero [podatkovno tabelo](./datatable-tab.md) uporabiti, ali ponudi ustvarjanje nove s potrebnimi stolpci. Prav tako lahko pregleduje vrstice, dodaja ali odstranjuje stolpce ter neposredno vstavlja, posodablja ali briše vrstice v tabelah, katerih lastnik ste ali jih lahko urejate. Navedite ime tabele ali povezavo DataTable. Odstranitev stolpcev in brisanje vseh vrstic zahtevata potrditev; dodajanje stolpcev ohrani obstoječe podatke. Glejte [AI asistent › Podatkovne tabele](../reference/ai-assistant.md#data-tables)
+- **Spomin agenta** – Prosíte Chat, naj doda zapiske, dejstva ali dokument v spomin agenta, na primer »dodaj ta dejstva o izdelku v spomin agenta za podporo«. Model agenta sam izlušči entitete in razmerja v svoj [graf trajnega spomina](../reference/agent-persistent-memory.md#iz-chata-in-mcp), največ 24.000 znakov na vstavljanje. Če vprašate brez besedila, Chat zanj vpraša v vprašanju s prostim besedilom. Če je trajni spomin agenta izklopljen, vstavljanje vklopi kot običajno shranjevanje
+- **Baze znanja** – Postavite vprašanje, na katero odgovarjajo vaši dokumenti, na primer »kaj naša politika vračil pravi o digitalnem blagu?«, in Chat pred zagonom workflowa preišče [vector store](./vectorstores-tab.md#iz-chata-in-mcp), katerih ime ali opis se ujema, nato odgovori iz ustreznih odlomkov in navede uporabljene dokumente. Preišče shrambe, ki jih imate v lasti, in tiste, deljene z vami neposredno ali prek skupine, enako kot iskanje na zavihku Vector Stores. Vprašate lahko tudi, katere baze znanja imate ali kateri dokumenti so v kateri. Dober opis vsake shrambe pomaga Chatu izbrati pravo. Glejte [Vector Stores › Iz Chata in MCP](./vectorstores-tab.md#iz-chata-in-mcp)
 - **Pretakanje odgovorov** – Oglejte si izhod modela, medtem ko se pretaka
 - **Prekini odgovor** – Prekinite trenutni odgovor, ki se pretaka, kadarkoli; prekinitev prav tako izbriše čakajoča sporočila za ta pogovor
 - **Markdown oblikovanje** – Odgovori podpirajo markdown oblikovanje, vključno z vgrajenimi slikami
 - **Prikaz slik** – Slike, vključene v odgovore (npr. iz generiranja slik LLM), se prikažejo inline; kliknite katero koli sliko, da jo prikažete v celozaslonskem načinu. Pritisnite **Esc** ali gumb za nazaj (mobilno), da zaprete celozaslonski pogled
+- **Časi sporočil** – Pod vsakim sporočilom je čas, ko ste ga poslali ali ko je prispel odgovor, v časovnem pasu in jeziku brskalnika, na primer `14:32`, `Včeraj 14:32` ali `27. nov. 14:32`. Odgovor prikaže tudi, koliko časa je trajal po vašem sporočilu, na primer `14:33 · 48s`. Pomaknite se z miško nad čas, da vidite celoten datum s sekundami in časovnim pasom. Chat v Heym Worku prikazuje iste čase
 - **Kopiraj sporočila** – Kopirajte katero koli sporočilo v odložišče
 - **Počisti klepet** – Začnite nov pogovor
 - **Vnos z glasom** – Uporabite gumb mikrofona za pretvorbo govora v besedilo (podprto v brskalniku). Ko snemanje preneha, lahko Heym rahlo očisti transkript, preden ga pošljete
@@ -41,13 +44,17 @@ Klepet lahko začnete tudi iz klepetalnega okna na [zavihku Workflows](./workflo
 - **Trenutni status izvajanja** – Vprašajte, kaj se trenutno izvaja, in Chat odgovori s številom, imeni workflowov, koliko časa se vsako izvajanje izvaja, na katerem vozlišču je in povezavo neposredno do trenutnega izvajanja
 ## Uporaba Chata iz MCP odjemalca
 
-Chat motor je mogoče doseči tudi izven brskalnika. Omogočite **Heym Chat Orodje** na [MCP / A2A zavihku](./mcp-tab.md) in MCP odjemalci — Claude, Cursor in vse druge, ki govorijo MCP — dobijo enotno orodje `heym_chat`, ki deluje s tem istim motorjem in vsemi njegovimi zmožnostmi.
+Chat motor je mogoče doseči tudi izven brskalnika. Omogočite **Heym Chat Orodje** na [MCP / A2A zavihku](./mcp-tab.md) in MCP odjemalci — Claude, Cursor in vse druge, ki govorijo MCP — dobijo enotno orodje `heym_chat`, ki deluje s tem istim motorjem in vsemi njegovimi zmožnostmi. Workflow lahko pošlje sporočilo temu motorju tudi prek operacije **Send Chat Message** [vozlišča Heym](../nodes/heym-node.md); ti pogovori prikažejo ikono workflowa.
 
 Te pogovore najdete v zgodovini tega zavihka, označene z ikono vtiča v seznamu pogovorov. Odprite enega, da preberete, kaj je odjemalec vprašal, vidite kartice orodij, ki jih je sprožil, in nadaljujete nit sami. Odgovarjanje na vprašanje za pojasnilo deluje enako, ne glede na to, ali se je krog začel tukaj ali iz MCP odjemalca.
 
 Preko MCP Chat ne navaja, ne izbira in ne ustvarja poverilnic. Workflows, ki jih ustvari, pustijo polja za poverilnice prazna, odgovor pa imenuje vozlišča, ki potrebujejo poverilnico, da jih lahko nastavite v urejevalniku.
 
 Podatkovne tabele delujejo tudi prek MCP: Chat lahko neposredno ureja stolpce in vrstice, ustvarja tabele ter jih vključi v workflowe. Vprašanja o tabelah in potrditve brisanja prispejo kot besedilo v rezultatu; odgovorite z istim `conversation_id`.
+
+Baze znanja delujejo tudi prek MCP: `heym_chat` postavite vprašanje, na katero odgovarjajo vaši dokumenti, in preišče ustrezne baze znanja ter odgovori z odgovorom in izvornimi dokumenti.
+
+Spomin agenta deluje tudi prek MCP. Ko manjka besedilo za vstavljanje, odjemalec, ki podpira MCP pridobivanje obrazcev, zanj vpraša v polju prostega besedila; drugi odjemalci prejmejo vprašanje v rezultatu. Glejte [Zavihek MCP › Spomin agenta](./mcp-tab.md#spomin-agenta).
 
 ## Omejitev konteksta
 
@@ -66,6 +73,20 @@ To je najbolje za zahteve, kjer želite, da se delo opravi kot ponovno uporabna 
 Prosite Chat v običajnem jeziku, na primer, "Dodaj nalogo z imenom Popravi napako pri prijavi" ali "Ustvari novo kartico Posodobi dokumentacijo na zagonu." V isto zahtevo lahko vključite opis. Chat vedno ustvari kartico v prvem stolpcu izbranega odbora.
 
 Če ima vaše delovno okolje več odborov in ne navedete enega, Chat ustavi z izbiro odbora. Izberite odbor, da dokončate ustvarjanje kartice. Ni potrebna nobena ukazna ali posebna oblika sporočila.
+
+## Vprašanja o Heym Work
+
+Ko je [Heym Work](../reference/heym-work.md) povezan, lahko Chat odgovarja iz njega kot vi. Vprašajte v običajnem jeziku, na primer »koliko flowov imam in kako so nazadnje delovali?«, »kaj je v kotu Orders mojega sveta?«, »koliko skillov imam in kateri so deljeni z mano?«, »kaj je našlo moje zadnje iskanje Discover?« ali »zaženi iskanje Discover za skill, ki bere račune«.
+
+| Vprašate o | Chat odgovori z |
+|---------------|-------------------|
+| **World** | Kotih vašega industrijskega sveta, z podatkovno tabelo ali workflowi za vsakim. Za vrstice v tabeli kota Chat prebere to [podatkovno tabelo](./datatable-tab.md) v Heymu, zato Heym znova preveri vaš dostop. |
+| **Flows** | Koliko flowov imate (vsi štejejo kot aktivni, ker je trigger vsakega živ), trigger, korake in zadnjo izvedbo vsakega flowa. Za flow, ki pravkar teče, Chat vpraša [kaj se izvaja](#vprašanje-kaj-se-izvaja). |
+| **Skills** | Koliko skillov imate, koliko je vaših in koliko je deljenih z vami, število po mapah in podrobnosti enega skilla: njegov `SKILL.md`, datoteke in kaj je Discover rekel o njem. |
+| **Discover** | Vaša nedavna iskanja in kaj je vsako našlo, ter novo iskanje iz povezave ali opisa. Iskanje teče v ozadju v Heym Worku; vprašajte znova, da preberete rezultate, in uvozite rezultat na zaslonu Discover v Heym Worku. |
+| **Documentation** | Lastne članke Heym Worka, s povezavami v Heym Work. |
+
+Heym Work uporabi vašo vlogo v Heym Worku, enako kot na njegovih zaslonih: Viewer lahko vpraša o svetu in dokumentaciji, Flows, Skills in Discover pa zahtevajo Editorja ali Ownera. Kdor ni član Heym Worka, ali namestitev, katere licenca ni aktivna, lahko išče samo po dokumentaciji Heym Worka. Deaktiviran račun Heym ne prejme ničesar. Če Heym Work ne odgovori, Chat to pove, namesto da bi ugibal.
 
 ## Vprašanje, kaj se izvaja
 

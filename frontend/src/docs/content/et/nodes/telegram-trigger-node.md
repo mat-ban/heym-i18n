@@ -8,7 +8,7 @@
 |----------|-------|
 | Sisendid | 0 |
 | Väljundid | 1 |
-| Väljund | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Väljund | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Parameetrid
 
@@ -63,8 +63,6 @@ Pärast node'i käivitumist saavad allavoolu node'id juurde pääseda järgmisel
 | `$nodeLabel.message.from.id` | Telegrami kasutaja ID |
 | `$nodeLabel.callback_query` | Callback payload, kui uuendus tuli inline-klaviatuurilt |
 | `$nodeLabel.headers` | Puhastatud webhooki päised |
-| `$nodeLabel.triggered_by` | Triggeri allika silt (`"telegram"`) |
-| `$nodeLabel.trigger_node_id` | Lõuendi node'i ID, mis võttis Telegrami uuenduse vastu |
 | `$nodeLabel.triggered_at` | Selle workflow käivituse ISO ajatempel |
 
 ## Näidis-workflow

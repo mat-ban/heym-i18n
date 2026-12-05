@@ -1,6 +1,6 @@
 # 转换器
 
-**Converter** 节点无需编写代码即可在格式之间转换数据和文件。它与技术无关，因此可以随时间推移添加更多格式。它可以在 CSV、JSON 和 XML 数据之间进行双向转换，运行 Tesseract OCR 从图像和 PDF 中提取文本，并以另一种格式重写已存储的文件。
+**Converter** 节点无需编写代码即可在格式之间转换数据和文件。它与技术无关，因此可以随时间推移添加更多格式。它可以在 CSV、JSON 和 XML 数据之间进行双向转换，运行 Tesseract OCR 从图像和 PDF 中提取文本，并以另一种格式重写已存储的文件。它还会将音频文件中的语音转写为文本。
 
 ## 概览
 
@@ -8,15 +8,14 @@
 |----------|-------|
 | 输入 | 1 |
 | 输出 | 1 |
-| 输出 | `$nodeLabel.result`（`csvToJson` / `xmlToJson` 为解析后的数据，`jsonToCsv` / `jsonToXml` 为文本，`imageToText` / `pdfToText` 为提取的文本，`fileConvert` 为新文件元数据） |
+| 输出 | `$nodeLabel.result`（`csvToJson` / `xmlToJson` 为解析后的数据，`jsonToCsv` / `jsonToXml` 为文本，`imageToText` / `pdfToText` 为提取的文本，`fileConvert` 为新文件元数据，`audioToText` 的转写文本） |
 
 ## 参数
 
 | 参数 | 类型 | 描述 |
 |-----------|------|-------------|
 | `label` | string | 节点标识符（camelCase） |
-| `conversion` | string | `csvToJson`（CSV 文本 → 行对象数组）、`jsonToCsv`（对象/行数组 → CSV 文本）、`xmlToJson`（XML 文本 → 对象）、`jsonToXml`（对象 → XML 文本）、`imageToText`（对图像进行 OCR）、`pdfToText`（对每个选定的 PDF 页面进行 OCR）或 `fileConvert`（以另一种格式重写已存储的文件） |
-| `audio` | Transcribe voice notes and recordings (mp3, wav, ogg, opus, flac) to text using Whisper on your instance | `text`, `segments`, `language` |
+| `conversion` | string | `csvToJson`（CSV 文本 → 行对象数组）、`jsonToCsv`（对象/行数组 → CSV 文本）、`xmlToJson`（XML 文本 → 对象）、`jsonToXml`（对象 → XML 文本）、`imageToText`（对图像进行 OCR）、`pdfToText`（对每个选定的 PDF 页面进行 OCR）、`audioToText`（将音频文件中的语音转写为文本）或 `fileConvert`（以另一种格式重写已存储的文件） |
 | `source` | expression | 要转换的数据。留空则使用节点的第一个输入 |
 | `delimiter` | string | 单字符字段分隔符（默认 `,`） |
 | `hasHeader` | boolean | 仅 `csvToJson` — 将第一行视为表头（默认 `true`） |
@@ -32,16 +31,19 @@
 | `ocrPsm` | string | 仅 OCR — Tesseract 页面分割模式（默认 `3`） |
 | `ocrDpi` | number | 仅 `pdfToText` — 页面栅格化 DPI（默认 `300`） |
 | `ocrPageRange` | expression | 仅 `pdfToText` — `3` 或 `2-5`。留空表示每一页 |
+| `sttLanguage` | string | 仅 `audioToText`：`auto`（默认）、`tr` 等语言代码，或 `custom` |
+| `sttLanguageCustom` | string | 仅 `audioToText`：当 `sttLanguage` 为 `custom` 时使用的语言代码，例如 `yue` |
 
 ## 行为
 
 - **`csvToJson`** 解析源 CSV 文本。当 `hasHeader: true` 时，每一行变为一个以表头值为键的对象；当 `hasHeader: false` 时，每一行变为一个单元格值数组。带引号的字段、内嵌分隔符和内嵌换行符按 RFC 4180 处理。开头的 UTF-8 BOM（在 Excel 导出中常见）会被去除，重复的表头名称会被唯一化，而不会覆盖真实列（`a, a, a_2` → `a`、`a_3`、`a_2`）。将 `delimiter` 设置为 `\t` 以解析制表符分隔的值。
 - **`trimValues`**（默认 `true`）去除表头名称和单元格值周围的空白，**包括带引号字段内部的空白**（`" padded "` → `padded`）。RFC 4180 将带引号的空白视为数据，因此设置 `trimValues: false` 可精确保留它。
-- **`jsonToCsv`** 从对象（或数组）数组构建 CSV 文本。提供 `converterColumns` 时，列顺序取自它，否则从第一个对象的键推断。包含分隔符、引号或换行符的值会自动加引号。
+- **`jsonToCsv`** 从对象（或数组）数组构建 CSV 文本。提供 `converterColumns` 时，列顺序取自它，否则从第一个对象的键推断。包含分隔符、引号或换行符的值会自动加引号。 不是有效 JSON 的文本来源（例如每行一个对象的 NDJSON，或 `"text"`、`123` 这样的单个 JSON 值）会使节点失败，而不是生成空 CSV。开头的 UTF-8 BOM 会被忽略。
 - **`xmlToJson`** 将 XML 解析为对象。属性使用 `@` 前缀，与属性混合的文本使用 `#text`；重复的兄弟元素变为数组。XML 实体扩展被禁用。
 - **`jsonToXml`** 将对象序列化为 XML 文档。该对象必须恰好有一个顶层键，它将成为 XML 根元素。使用与 `xmlToJson` 相同的 `@attribute` 和 `#text` 约定，以在子元素旁生成属性和文本。
 - **`imageToText`** 对单张图像（PNG、JPEG、TIFF、WebP、BMP）运行 Tesseract。
 - **`pdfToText`** 以 `ocrDpi` 栅格化每个选定的页面并识别它。每一页都会经过 OCR，因此即使数字 PDF 拥有完好的文本层，也仍会从像素重新读取。这使扫描文档和数字文档的行为保持一致，代价是速度，因此对长文件应缩小 `ocrPageRange`。
+- **`audioToText`** 将音频文件中的语音转写为文本（mp3、wav、ogg、opus 和 flac；WhatsApp 语音消息是 `.opus` 文件）。识别在 Heym 实例本身上使用 Whisper 模型运行，因此音频永远不会离开实例，也无需凭据。一个多语言模型覆盖约一百种语言，并检测所讲的是哪一种。录音最长可达 30 分钟。
 - **`fileConvert`** 以另一种格式重写源文件，并将结果存储为**新的** Drive 文件。原始文件永远不会被修改。文档通过 pandoc 处理，图像通过 Pillow 处理，JSON 到 CSV 通过 Python csv writer 处理。图像不能变为文档，文档也不能变为图像；要从图像中读取文本，请使用 `imageToText`。
 
 ## 获取文件输入
@@ -61,6 +63,16 @@
 
 每个 Heym 镜像都附带 `osd`、英语、土耳其语、德语、法语、西班牙语、意大利语、葡萄牙语、荷兰语、俄语、阿拉伯语、简体中文、日语、韩语，以及 Latin、Cyrillic、Arabic、HanS、Japanese 和 Hangul 文字系统模型。
 
+## 语音转写
+
+`audioToText` 从 Heym Drive 读取录音并返回所说内容。典型来源包括通过 [File upload trigger](./file-upload-trigger-node.md) 到达的语音消息、使用 [Drive](./drive-node.md) 节点获取的通话录音，或 [Slack](./slack-node.md) 节点下载的文件。
+
+将 `sttLanguage` 保留为 `auto`，模型会从语音的最初几秒判断语言，并将其报告为 `$label.language`。如果你知道语言，请指定它：短片段以及以静音或音乐开头的录音最容易检测错误。代码是 Whisper 使用的两字母代码，例如 `en`、`tr`、`de`、`es`、`fr`、`ar`、`zh` 和 `ja`。
+
+转写结果以单个字符串形式返回到 `$label.result`，并以带时间戳的片段形式返回到 `$label.segments`，这正是字幕或引用某句话所说时刻所需要的。准确性取决于录音：靠近麦克风的清晰语音转写效果良好，而交叉谈话、背景噪声以及人名或产品术语则是容易出现错误的地方。当你需要摘要或清理后的版本时，请将转写结果传给 [LLM](./llm-node.md) 或 [Agent](./agent-node.md) 节点。
+
+转写是 CPU 工作。在几个核心上，录音预计需要其自身时长的一小部分；在小型实例上则更久。超过 30 分钟的文件会被拒绝，因此请先拆分长录音。
+
 ## 编码
 
 识别出的文本为 UTF-8，并保留 Tesseract 生成的每一个字符。`ocrNormalizeUnicode`（默认开启）会应用 NFC 规范化，因此一个写作 `s` 加上组合变音符号的字母会变成单个 `ş`——建议保持开启，因为这两种形式在比较或数据库查找中并不相等。
@@ -78,6 +90,16 @@
 | `$label.encoding` | 文本被规范化到的字符集 |
 | `$label.page_count` | 已识别的页数 |
 | `$label.pages` | 用于逐页处理的 `{ page, text }` 数组 |
+| `$label.file` | 源文件的 `{ id, filename, mime_type, size_bytes }` |
+
+`audioToText` 会添加：
+
+| 字段 | 描述 |
+|-------|-------------|
+| `$label.result` | 完整转写文本 |
+| `$label.language` | 检测到的语言代码或你选择的代码 |
+| `$label.duration_seconds` | 录音时长 |
+| `$label.segments` | 以秒计时的 `{ start, end, text }` 数组 |
 | `$label.file` | 源文件的 `{ id, filename, mime_type, size_bytes }` |
 
 `fileConvert` 则返回新文件：
@@ -142,6 +164,22 @@
 
 随后，下游的 [Agent](./agent-node.md) 或 [LLM](./llm-node.md) 节点可以从 `$readInvoice.result` 中提取结构化字段。
 
+转写通过文件上传 Trigger 上传的语音消息：
+
+```json
+{
+  "type": "converter",
+  "data": {
+    "label": "transcribe",
+    "conversion": "audioToText",
+    "converterFileId": "$audio.file.id",
+    "sttLanguage": "auto"
+  }
+}
+```
+
+`$transcribe.result` 保存转写文本，`$transcribe.language` 保存检测到的语言，可供负责汇总或路由该消息的 LLM 节点使用。
+
 将 Agent 的 markdown 报告转换为 PDF：
 
 ```json
@@ -160,7 +198,7 @@
 
 ## 要求
 
-OCR 会调用 `tesseract` 和 poppler 的 `pdftoppm`，文档转换则使用 pandoc。这三者都随每一种运行 Heym 的方式一同提供，包括 `run.sh`、docker-compose 和单一发布镜像，因此无需任何配置。页数限制、超时以及最大 DPI 均为固定的平台值，而非可配置项。
+OCR 会调用 `tesseract` 和 poppler 的 `pdftoppm`，文档转换使用 pandoc，语音转写会运行 Whisper 模型。它们都随每一种运行 Heym 的方式一同提供，包括 `run.sh`、docker-compose 以及 Docker 或 Kubernetes 上的单一发布镜像，因此无需任何配置。页数限制、超时、最大 DPI 和最长录音时长均为固定的平台值，而非设置项。
 
 ## 相关
 
@@ -170,6 +208,3 @@ OCR 会调用 `tesseract` 和 poppler 的 `pdftoppm`，文档转换则使用 pan
 - [Drive](./drive-node.md) – 存储、获取和分享文件
 - [Node Types](../reference/node-types.md) – 所有节点类型概览
 - [Expression DSL](../reference/expression-dsl.md) – 函数与语法
-## Voice Transcription (Whisper)
-
-The Converter node transcribes spoken audio locally using an embedded Whisper model without sending voice data to external APIs. It outputs full `text` alongside timestamped `segments` (`start_seconds`, `end_seconds`, `text`) and detected `language`.

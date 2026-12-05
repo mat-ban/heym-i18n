@@ -8,14 +8,14 @@
 |----------|-------|
 | Είσοδοι | 0 (ενεργοποιείται σε σφάλμα) |
 | Έξοδοι | 1 |
-| Έξοδος | `$nodeLabel.error`, `$nodeLabel.errorNode`, `$nodeLabel.errorNodeType`, `$nodeLabel.timestamp` |
+| Έξοδος | `$nodeLabel.error.message`, `$nodeLabel.error.node_label`, `$nodeLabel.error.node_type`, `$nodeLabel.error.node_id`, και `$nodeLabel.message` όταν έχει οριστεί το `message` |
 
 ## Παράμετροι
 
 | Παράμετρος | Τύπος | Περιγραφή |
 |-----------|------|-------------|
 | `label` | string | Αναγνωριστικό κόμβου (camelCase) |
-| `message` | expression | Προαιρετικό. Προεπιλογή: `$error.message` |
+| `message` | expression | Προαιρετικό. Προεπιλογή (προσυμπληρωμένο στον καμβά): `$error.message`. Το κείμενό του προστίθεται στην έξοδο ως `message`. Μέσα του, τα `$error.message`, `$error.node_label`, `$error.node_type` και `$error.node_id` περιγράφουν την αποτυχία |
 
 ## Πλαίσιο Σφάλματος
 
@@ -23,10 +23,10 @@
 
 | Πεδίο | Περιγραφή |
 |-------|-------------|
-| `$errorHandler.error` | Συμβολοσειρά μηνύματος σφάλματος |
-| `$errorHandler.errorNode` | Ετικέτα του κόμβου που απέτυχε |
-| `$errorHandler.errorNodeType` | Τύπος του κόμβου που απέτυχε |
-| `$errorHandler.timestamp` | Πότε συνέβη το σφάλμα |
+| `$errorHandler.error.message` | Συμβολοσειρά μηνύματος σφάλματος |
+| `$errorHandler.error.node_label` | Ετικέτα του κόμβου που απέτυχε |
+| `$errorHandler.error.node_type` | Τύπος του κόμβου που απέτυχε |
+| `$errorHandler.error.node_id` | ID του κόμβου που απέτυχε |
 
 ## Περιπτώσεις Χρήσης
 
@@ -49,18 +49,18 @@
 
 Σύνδεση με Output για προσαρμοσμένη απόκριση σφάλματος:
 ```json
-{"message": "Error: $errorHandler.error at $errorHandler.errorNode"}
+{"message": "Error: $errorHandler.error.message at $errorHandler.error.node_label"}
 ```
 
 Ή σύνδεση με Slack για ειδοποιήσεις:
 ```json
-{"message": "Workflow failed: $errorHandler.error in $errorHandler.errorNode"}
+{"message": "Workflow failed: $errorHandler.error.message in $errorHandler.error.node_label"}
 ```
 
 ## Σχετικά
 
-- [Node Types](../reference/node-types.md) – Επισκόπηση όλων των τύπων κόμβων
-- [Telegram Node](./telegram-node.md) – Ειδοποίηση σε σφάλμα
-- [Slack Node](./slack-node.md) – Ειδοποίηση σε σφάλμα
-- [Send Email Node](./send-email-node.md) – Ειδοποιήσεις email
-- [Throw Error Node](./throw-error-node.md) – Σκόπιμα σφάλματα
+- [Τύποι κόμβων](../reference/node-types.md) – Επισκόπηση όλων των τύπων κόμβων
+- [Κόμβος Telegram](./telegram-node.md) – Ειδοποίηση σε σφάλμα
+- [Κόμβος Slack](./slack-node.md) – Ειδοποίηση σε σφάλμα
+- [Κόμβος Send Email](./send-email-node.md) – Ειδοποιήσεις email
+- [Κόμβος Throw Error](./throw-error-node.md) – Σκόπιμα σφάλματα

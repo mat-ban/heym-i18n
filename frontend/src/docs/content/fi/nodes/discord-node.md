@@ -15,7 +15,7 @@
 | Parametri | Tyyppi | Kuvaus |
 |-----------|------|-------------|
 | `credentialId` | UUID | `discord`-tunnistetiedot, jotka sisältävät saapuvan webhookin URL-osoitteen |
-| `message` | lauseke | Lähtevä viestiteksti. Tukee [lausekkeita](../reference/expression-dsl.md). |
+| `message` | lauseke | Lähtevä viestiteksti. Tukee [lausekkeita](../reference/expression-dsl.md). Pakollinen: tyhjä viesti aiheuttaa solmun epäonnistumisen. |
 | `username` | lauseke | Valinnainen näyttönimen korvaus tälle viestille |
 | `avatarUrl` | lauseke | Valinnainen avatar-URL:n korvaus tälle viestille |
 

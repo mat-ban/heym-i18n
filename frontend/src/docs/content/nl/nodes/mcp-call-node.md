@@ -32,6 +32,7 @@ De node maakt verbinding met één MCP-server. Kies een transport en vul de bijb
 | `transport` | `sse` of `streamable_http` |
 | `url` | Volledige URL van de MCP-server (bijv. `https://mcp.example.com/sse`). Ondersteunt DSL-expressies. |
 | `headers` | JSON-object met HTTP-headers (bijv. `{"Authorization": "Bearer ..."}`) |
+| OAuth Login | **OAuth Login** naast **Fetch tools** meldt u aan wanneer de URL een concreet `http`- of `https`-adres is. De referentie heet `{MCP name} - login`. Een expressie-URL moet vóór het aanmelden worden omgezet naar een echt adres. |
 | `timeoutSeconds` | Time-out per verbinding in seconden (standaard: 30) |
 
 ### stdio

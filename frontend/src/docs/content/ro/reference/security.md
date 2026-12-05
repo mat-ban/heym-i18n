@@ -40,6 +40,10 @@ Când `REDIS_URL` este configurat, limitele de rată sunt partajate între toate
 
 Toate cheile API, URL-urile de webhook și tokenurile bearer stocate în panoul [Credentials](../tabs/credentials-tab.md) sunt criptate în repaus folosind AES-256 (Fernet) înainte de a fi scrise în baza de date. Cheia este derivată din variabila de mediu `ENCRYPTION_KEY`. Scripturile `run.sh` și `deploy.sh` generează automat o valoare puternică atunci când aceasta este goală; aplicația refuză să pornească dacă `ENCRYPTION_KEY` este goală sau lăsată la o valoare placeholder cunoscută.
 
+## Criptarea istoricului rulărilor
+
+Proprietarul unui workflow poate activa **Encrypt run history**, astfel încât intrările, ieșirile și rezultatele nodurilor noilor rulări să fie stocate cu AES-256-GCM sub o cheie proprie proprietarului. Secretul cheii este înfășurat cu `ENCRYPTION_KEY`, nu părăsește niciodată serverul și este recriptat prin [rotația cheilor](#rotating-the-key). Vizualizarea unei rulări criptate necesită o deblocare explicită și auditată. Consultați [Run History Encryption](./run-history-encryption.md).
+
 ## Cheia API MCP
 
 Cheia API MCP este utilizată pentru a autentifica clienții MCP externi care se conectează la endpoint-ul `/api/mcp/sse`. Când conexiunea SSE este stabilită, este emis un token de sesiune cu durată scurtă de viață (1 oră) și încorporat în URL-ul endpoint-ului de mesaje în locul cheii API reale, împiedicând apariția cheii în jurnalele de acces ale serverului. Consultați [MCP Tab](../tabs/mcp-tab.md) pentru configurare.
@@ -116,6 +120,7 @@ Limitele sandbox-ului sunt constante, nu variabile de mediu — 512 MB de memori
 - [Nodul Code](../nodes/code-node.md) – Execuție Python în sandbox cu dependențe proprii
 - [Nodul Agent](../nodes/agent-node.md) – Instrumente Python personalizate care rulează în sandbox
 - [Tokenuri de execuție](./execution-tokens.md) – JWT-uri cu domeniu de aplicare pentru apelarea workflow-urilor din sisteme externe
+- [Run History Encryption](./run-history-encryption.md): Istoric de rulări criptat cu deblocare auditată
 - [Guardrails](./guardrails.md) – Blocați conținutul nesigur în nodurile LLM și Agent
 - [Setări](./user-settings.md) – Schimbați-vă parola
 - [Fila Credentials](../tabs/credentials-tab.md) – Gestionați cheile API

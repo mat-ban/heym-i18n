@@ -18,6 +18,7 @@ Přihlašovací údaje ukládají API klíče a tajné hodnoty používané uzly
 | [Codex](../nodes/codex-node.md) | OpenAI Codex + GitHub | Přihlášení k předplatnému ChatGPT (OAuth) nebo přístupový token Codex pro runner plus GitHub PAT pro operace s repozitářem |
 | [OpenCode Go](../nodes/opencode-go-node.md) | OpenCode Go + GitHub | API klíč brány OpenCode Go (volitelná základní URL) pro runner plus GitHub PAT pro operace s repozitářem |
 | [Agent](../nodes/agent-node.md), [HTTP](../nodes/http-node.md), [GitHub](../nodes/github-node.md) | GitHub | GitHub personal access token (PAT) pro volání GitHub API, operace uzlu GitHub a integrace MCP |
+| [Agent](../nodes/agent-node.md), [MCP Call](../nodes/mcp-call-node.md) | MCP OAuth Login | Vytváří se pomocí **OAuth Login** pro jeden vzdálený MCP server. Na agentu se jmenuje `{agent} - {mcp}`, v MCP Call `{mcp} - login`. Nevytváří se ručně, sdílí se jako jakýkoli jiný credential a není dostupné jako `$credentials`. |
 | [Jira](../nodes/jira-node.md) | Jira | Cloud email/API token, Data Center uživatelské jméno/heslo nebo osobní přístupový token, základní URL Jira site, režim nasazení a volitelná verze REST API |
 | [Linear](../nodes/linear-node.md) | Linear | Osobní API klíč nebo OAuth2 pro týmy, projekty, úkoly a komentáře |
 | [HTTP](../nodes/http-node.md) | Bearer, Header | Autentizace pro požadavky |
@@ -27,12 +28,15 @@ Přihlašovací údaje ukládají API klíče a tajné hodnoty používané uzly
 | [RAG](../nodes/rag-node.md) | RAG: Qdrant + OpenAI, RAG: Psql + OpenAI, RAG: Custom Embeddings | Připojení k vektorovému úložišti (externí Qdrant nebo vlastní Postgres Heymu přes pgvector) s OpenAI nebo jakýmkoli endpointem pro embedding kompatibilním s OpenAI |
 | [Slack](../nodes/slack-node.md) | Slack | Webhook nebo API token |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | IMAP | Připojení k příchozí poštovní schránce |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md) | Gmail (OAuth2) | Client ID + Client Secret + souhlas OAuth2 |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md), [Outlook Send](../nodes/outlook-send-node.md) | Outlook Mail (OAuth2) | ID aplikace (klienta) + Client Secret + Tenant + souhlas OAuth2 (`Mail.Send` pro odesílání), nebo [přihlášení k Exchange Server](./integrations.md#exchange-server-on-premises): e-mail, `DOMAIN\user` a heslo |
 | [Send Email](../nodes/send-email-node.md) | SMTP | Poštovní server |
 | [Redis](../nodes/redis-node.md) | Redis | Připojení |
 | [Grist](../nodes/grist-node.md) | Grist | API klíč + URL serveru |
 | [Google Sheets](../nodes/google-sheets-node.md) | Google Sheets (OAuth2) | Client ID + Client Secret + souhlas OAuth2 |
 | [Google Drive](../nodes/google-drive-node.md) | Google Drive (OAuth2) | Client ID + Client Secret + souhlas OAuth2 |
 | [Google Meet](../nodes/google-meet-node.md) | `google_meet` | OAuth2 (`client_id`, `client_secret`) |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Outlook Calendar (OAuth2) | Přihlášení k Exchange Server (e-mail, `DOMAIN\user`, heslo), nebo ID aplikace (klienta) + Client Secret + Tenant + souhlas OAuth2 |
 | [BigQuery](../nodes/bigquery-node.md) | BigQuery (OAuth2) | Client ID + Client Secret + souhlas OAuth2 |
 | [Supabase](../nodes/supabase-node.md) | Supabase | URL projektu + API klíč (+ volitelné výchozí schéma) |
 | [ClickHouse](../nodes/clickhouse-node.md) | ClickHouse | Hostitel + port + uživatelské jméno/heslo + databáze (+ secure) |

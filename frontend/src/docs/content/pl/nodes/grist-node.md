@@ -20,10 +20,10 @@ Węzeł **Grist** odczytuje, zapisuje i zarządza danymi w arkuszach kalkulacyjn
 | `gristTableId` | expression | ID tabeli |
 | `gristRecordId` | expression | ID rekordu (operacje na pojedynczym rekordzie) |
 | `gristRecordData` | JSON string | Wartości pól dla operacji create/update. Należy używać **ID kolumn** (np. `User_Name`), a nie etykiet. |
-| `gristRecordsData` | JSON string | Tablica rekordów dla operacji wsadowych |
+| `gristRecordsData` | JSON string | Tablica rekordów dla operacji wsadowych. W przypadku `updateRecords` każdy rekord to `{"id": 1, "fields": {"Status": "Done"}}` lub płaska postać `{"id": 1, "Status": "Done"}`, gdzie każdy klucz poza `id` jest kolumną |
 | `gristFilter` | JSON string | Filtr: `{"Column_ID": [values]}` |
 | `gristSort` | string | Sortowanie: `Column_ID` lub `-Column_ID` (malejąco) |
-| `gristLimit` | number | Maksymalna liczba rekordów (domyślnie: 100) |
+| `gristLimit` | number | Maksymalna liczba rekordów. Węzeł dodany z kanwy zaczyna od `100`; pusta wartość zwraca każdy rekord |
 
 ## ID kolumn a etykiety
 

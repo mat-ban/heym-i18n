@@ -38,8 +38,15 @@ A tábla beállításai lehetővé teszik a tábla megosztását **felhasználó
 - Csak a **tulajdonos** látja a fogaskerék és törlés gombokat, és csak a tulajdonos módosíthatja
   a tábla beállításait, az Ügynökalapú Kanban Modelljét vagy a megosztásait.
 
-A megosztott táblán a láncok mindig a **tulajdonos** hitelesítési adataival és Ügynökalapú Kanban
-Modelljével futnak, így a közreműködőknek soha nem kell sajátot biztosítaniuk.
+### Kinek a hitelesítő adatait használja egy futtatás
+
+A lánc az azt **elindító** felhasználóként fut: aki a kártyát mozgatta, a **Run** gombot megnyomta, vagy a tervezési lépésben várakozó kártyára válaszolt. A workflow-k az adott felhasználó hitelesítő adatait és globális változóit használják, ugyanúgy, mint az editorból indított futtatás, függetlenül attól, hogy kié a tábla, vagy ki adta hozzá a workflow-t az oszlophoz. A workflow által írt globális változók szintén ehhez a felhasználóhoz mentődnek.
+
+- Az automatikus továbblépés ugyanazt a felhasználót tartja meg: az egy személy által mozgatott kártya minden későbbi oszlop láncát az adott személyként futtatja.
+- Miután egy [review vagy Codex-kérdés](#human-in-the-loop-and-codex-questions) megválaszolásra került, a lánc többi része továbbra is az azt elindító felhasználóként fut, nem a válaszolóként.
+- A láncban lévő workflow-nak **meg kell osztva lennie** azzal a felhasználóval, aki a futtatást elindította (vagy az övének kell lennie). Ha nem így van, az a lépés nem fut le: a kártya ezt mutatja: „*Workflow* did not run: it is not shared with the user who started the run”, piros lesz, és a hátralévő lépések kimaradnak.
+- Egy olyan workflow, amely `$credentials.<name>` értéket olvas, vagy egy csomópontban kiválasztott hitelesítő adatot használ, csak azon munkatársak számára működik, akik használhatják azt a hitelesítő adatot: ossza meg velük, vagy minden munkatárs saját, azonos nevű hitelesítő adatot ad hozzá.
+- Az Agentic Kanban Model továbbra is táblabeállítás: a kártyaleképezés és a kimeneti összegzések mindenki számára a tulajdonos modelljét használják.
 
 ## Kártyamellékletek
 
@@ -162,6 +169,8 @@ a fennmaradó elemek kimaradnak.
 ## Card details
 
 Card details open in a wide dialog on desktop and fit the viewport on phones.
+
+A kártya megnyitása a címet `/b/<board-id>/cards/<card-id>` értékre frissíti. Másolja ki ezt az URL-t a kártyához való visszatéréshez, vagy ossza meg olyannal, aki hozzáfér a táblához. Az utolsó szegmens az az UUID, amelyet a [Heym csomópont](../nodes/heym-node.md#board-reads) a **Get Board Card by ID** műveletben használ.
 Use **Preview** beside **Description** to view Markdown formatting, including unsaved
 edits. Choose **Edit** to return to the source text, then **Save description** to keep
 your changes. Label chips use brighter text in dark mode; hover over a shortened label

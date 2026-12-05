@@ -15,11 +15,13 @@ Zavihek **Analitika** prikazuje metrike in trende izvajanja vaših workflows. Sp
 
 ## Časovno Obdobje
 
-- **1h**, **3h**, **6h** – Zadnja 1 ura, 3 ure ali 6 ur. Analitika se beleži po urah, zato te možnosti upoštevajo začetno uro okna v celoti: Zadnja ura ob 15:20 pokriva čas od 14:00 do zdaj
+- **1h**, **3h**, **6h** – Zadnja 1 ura, 3 ure ali 6 ur
 - **24h** – Zadnjih 24 ur
 - **7d** – Zadnjih 7 dni
 - **30d** – Zadnjih 30 dni
 - **Vse** – Celotna razpoložljiva zgodovina
+
+Analitika se beleži po urah, zato vsako okno v celoti upošteva uro, v kateri se začne: Zadnja ura ob 15:20 pokriva od 14:00 do zdaj, 24h ob 15:20 pa od 15:00 prejšnjega dne do zdaj.
 
 ## Filter Workflow
 

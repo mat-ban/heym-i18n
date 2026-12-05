@@ -15,11 +15,13 @@ Fliken **Analytics** visar körningsstatistik och trender för workflows. Använ
 
 ## Tidsintervall
 
-- **1h**, **3h**, **6h** – Senaste timmen, 3 timmarna eller 6 timmarna. Analyser sparas per timme, så dessa räknar hela starttimmen för fönstret: Senaste timmen vid 15:20 täcker 14:00 fram till nu
+- **1h**, **3h**, **6h** – Senaste timmen, 3 timmarna eller 6 timmarna
 - **24h** – Senaste 24 timmarna
 - **7d** – Senaste 7 dagarna
 - **30d** – Senaste 30 dagarna
 - **All** – Hela tillgängliga historiken
+
+Analyser sparas per timme, så varje fönster räknar hela timmen det börjar i: Senaste timmen vid 15:20 täcker 14:00 fram till nu, och 24h vid 15:20 täcker 15:00 dagen innan fram till nu.
 
 ## Workflow-filter
 

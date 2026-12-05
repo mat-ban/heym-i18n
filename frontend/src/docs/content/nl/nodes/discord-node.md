@@ -15,7 +15,7 @@ De **Discord**-node verzendt een bericht naar een Discord-kanaal via een Incomin
 | Parameter | Type | Beschrijving |
 |-----------|------|-------------|
 | `credentialId` | UUID | `discord`-referentie met de URL van de inkomende webhook |
-| `message` | expressie | Uitgaande berichttekst. Ondersteunt [expressies](../reference/expression-dsl.md). |
+| `message` | expressie | Uitgaande berichttekst. Ondersteunt [expressies](../reference/expression-dsl.md). Vereist: een leeg bericht laat de node mislukken. |
 | `username` | expressie | Optionele overschrijving van de weergavenaam voor dit bericht |
 | `avatarUrl` | expressie | Optionele overschrijving van de avatar-URL voor dit bericht |
 

@@ -54,7 +54,7 @@ Resurssikohtaiset tiimijaot:
 - `GET/POST/DELETE /api/workflows/{id}/team-shares` – POST-pyynnön body hyväksyy `permission` (`read` tai `write`, oletus `write`); olemassa olevan tiimin uudelleen lähettäminen päivittää sen oikeudet
 - `GET/POST/DELETE /api/credentials/{id}/team-shares`
 - `GET/POST/DELETE /api/global-variables/{id}/team-shares`
-- `GET/POST/DELETE /api/vector-stores/{id}/team-shares`
+- `GET/POST/DELETE /api/vector-stores/{id}/team-shares` – POST-runko hyväksyy `permission`-arvon (`read` tai `write`, oletus `read`); olemassa olevan tiimin lähettäminen uudelleen päivittää sen käyttöoikeuden
 - `PATCH /api/files/{id}/team-sharing`
 
 ## Aiheeseen liittyvät

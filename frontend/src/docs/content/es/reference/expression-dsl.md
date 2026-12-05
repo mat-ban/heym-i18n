@@ -216,6 +216,7 @@ Cree objetos/diccionarios usando la sintaxis de llaves con cualquier clave de ti
 - `join(separator, list)` - Unir lista
 - `replace(text, old, new)` - Reemplazar texto
 - `regexReplace(text, pattern, replacement)` - Reemplazar con patrón regex
+- `hash(text)` - Hash MD5 del texto
 - `base64Encode(text)` - Codificar texto UTF-8 como Base64 estándar
 - `base64Decode(text)` - Decodificar Base64 estándar a texto UTF-8
 - `toJson(text)` - Parsear una cadena JSON a un objeto, array o valor
@@ -231,7 +232,7 @@ Cree objetos/diccionarios usando la sintaxis de llaves con cualquier clave de ti
 - `.contains(text)` - Comprobar si contiene la subcadena
 - `.startswith(prefix)` / `.endswith(suffix)` - Comprobar prefijo/sufijo
 - `.indexOf(text)` - Buscar posición (devuelve -1 si no se encuentra)
-- `.replace(old, new)` - Reemplazar la primera aparición
+- `.replace(old, new)` - Reemplaza todas las apariciones (igual que `.replaceAll`)
 - `.replaceAll(old, new)` - Reemplazar todas las apariciones
 - `.regexReplace(pattern, replacement)` - Reemplazar con patrón regex
 - `.hash()` - Hash MD5 del string

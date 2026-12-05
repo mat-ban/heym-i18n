@@ -9,7 +9,7 @@ Der **BigQuery**-Knoten führt SQL-Abfragen aus und fügt Zeilen in Google BigQu
 | Eingaben | 1 |
 | Ausgaben | 1 |
 | Anmeldedaten | BigQuery (OAuth2) |
-| Ausgabe | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.errors` |
+| Ausgabe | `$nodeLabel.rows`, `$nodeLabel.totalRows`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.success` |
 
 ## Parameter
 
@@ -53,10 +53,15 @@ Tokens werden automatisch im Hintergrund aktualisiert — keine manuelle Token-V
 | Operation | Ausgabefeld | Typ | Beschreibung |
 |-----------|-------------|------|-------------|
 | `query` | `.rows` | array | Array von Zeilenobjekten (Spaltenname → Wert) |
-| `query` | `.total` | number | Anzahl der zurückgegebenen Zeilen |
-| `query` | `.schema` | array | Schemafelder der Tabelle |
+| `query` | `.totalRows` | number | Zeilenanzahl des gesamten Abfrageergebnisses. Sie kann größer als `.rows` sein, wenn `bqMaxResults` die zurückgegebenen Zeilen begrenzt. Verwenden Sie `.rows.length()` für die Anzahl der zurückgegebenen Zeilen. |
+| `query` | `.schema` | array | Schemafelder der Tabelle (`name`, `type`) |
 | `insertRows` | `.insertedCount` | number | Anzahl der erfolgreich eingefügten Zeilen |
-| `insertRows` | `.errors` | array | Einfügefehler pro Zeile (leer bei vollständigem Erfolg) |
+
+Alle Operationen geben bei Erfolg `success: true` zurück.
+
+### Fehlerbehandlung
+
+BigQuery-Einfügefehler (etwa von der Streaming-API zurückgegebene `insertErrors`) lassen die Knotenausführung fehlschlagen, anstatt ein Fehlerarray in der Ausgabe zurückzugeben. Wenn ein Knoten fehlschlägt, erhalten nachgelagerte Knoten, die über den Fehler-Handle des Knotens verbunden sind, die Fehlermeldung in `$nodeLabel.error`.
 
 ## Beispiel – Eine Abfrage ausführen
 
@@ -74,7 +79,7 @@ Tokens werden automatisch im Hintergrund aktualisiert — keine manuelle Token-V
 }
 ```
 
-Auf die Ausgabe zugreifen: `$getUsers.rows` (Array von Zeilenobjekten), `$getUsers.rows[0].email`, `$getUsers.total`.
+Auf die Ausgabe zugreifen: `$getUsers.rows` (Array von Zeilenobjekten), `$getUsers.rows[0].email`, `$getUsers.totalRows` (Gesamtzahl der Abfragezeilen), `$getUsers.rows.length()` (Anzahl der zurückgegebenen Zeilen).
 
 ## Beispiel – Eine Zeile einfügen
 
@@ -97,6 +102,8 @@ Auf die Ausgabe zugreifen: `$getUsers.rows` (Array von Zeilenobjekten), `$getUse
   }
 }
 ```
+
+Auf die Ausgabe zugreifen: `$logEvent.insertedCount` (Anzahl der eingefügten Zeilen), `$logEvent.success`.
 
 ## Verwandte Themen
 

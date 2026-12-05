@@ -12,6 +12,8 @@ Heym은 Workflow를 구축하기 위한 다양한 노드 유형을 제공합니�
 | [Slack Trigger](../nodes/slack-trigger-node.md) | Slack이 Events API Webhook을 전송하면 Trigger | 1 |
 | [Discord Trigger](../nodes/discord-trigger-node.md) | Discord가 애플리케이션 상호작용 Webhook을 전송하면 Trigger | 1 |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | IMAP 메일함에 새 이메일이 도착하면 Trigger | 1 |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md) | Gmail 사서함, 탭 또는 라벨에 새 이메일이 도착하면 시작합니다. 읽음으로 표시, 보관 또는 휴지통으로 이동할 수 있습니다 | 1 |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md) | Outlook 또는 Microsoft 365 사서함, 집중 받은 편지함 또는 폴더에 새 이메일 또는 플래그 지정된 이메일이 도착하면 시작합니다. 읽음으로 표시, 보관 또는 삭제된 항목으로 이동할 수 있습니다 | 1 |
 | [Heym Trigger](../nodes/heym-trigger-node.md) | Heym이 플랫폼 이벤트를 게시하면 Trigger (배치 배열) | 1 |
 | [WebSocket Trigger](../nodes/websocket-trigger-node.md) | 외부 WebSocket 서버로의 아웃바운드 연결에서 Trigger | 1 |
 | [File Upload Trigger](../nodes/file-upload-trigger-node.md) | 일회용 업로드 링크를 발급하고 대용량 파일이 업로드되면 시작 | 1 |
@@ -50,7 +52,7 @@ Heym은 Workflow를 구축하기 위한 다양한 노드 유형을 제공합니�
 | [Code](../nodes/code-node.md) | 자체 requirements.txt를 갖춘 일회용 네트워크 격리 샌드박스에서 Python을 실행합니다 | 1 | 1 |
 | [Variable](../nodes/variable-node.md) | 변수(Workflow 로컬 또는 [전역](./global-variables.md))를 설정하거나 가져옵니다 | 1 | 1 |
 | [Execute](../nodes/execute-node.md) | 다른 Workflow를 호출합니다 | 1 | 1 |
-| [Heym](../nodes/heym-node.md) | Heym Workflow 및 실행 이력을 읽습니다 | 1 | 1 |
+| [Heym](../nodes/heym-node.md) | Heym workflow, 실행 기록, 칸반 보드를 읽거나 Heym Chat으로 메시지를 보냅니다 | 1 | 1(Send Chat Message 사용 시 2) |
 
 ## 통합 노드
 
@@ -62,6 +64,8 @@ Heym은 Workflow를 구축하기 위한 다양한 노드 유형을 제공합니�
 | [Slack](../nodes/slack-node.md) | Slack 메시지를 전송합니다 | 1 | 1 |
 | [Discord](../nodes/discord-node.md) | Discord Webhook 메시지를 전송합니다 | 1 | 1 |
 | [Send Email](../nodes/send-email-node.md) | SMTP를 통해 이메일을 전송합니다 | 1 | 1 |
+| [Gmail Send](../nodes/gmail-send-node.md) | Gmail 계정에서 이메일을 보냅니다. 선택적으로 해당 계정의 Send mail as 주소 중 하나로 보낼 수 있습니다 | 1 | 1 |
+| [Outlook Send](../nodes/outlook-send-node.md) | Outlook 또는 Microsoft 365 사서함에서 이메일을 보냅니다. 선택적으로 별칭 또는 공유 사서함으로 보낼 수 있습니다 | 1 | 1 |
 | [Redis](../nodes/redis-node.md) | Redis 작업(set, get, hasKey, deleteKey)을 수행합니다 | 1 | 1 |
 | [Grist](../nodes/grist-node.md) | Grist 스프레드시트를 읽고 씁니다 | 1 | 1 |
 | [GitHub](../nodes/github-node.md) | GitHub REST API를 통해 리포지토리, 사용자, 이슈, 풀 리퀘스트, 리뷰, 릴리스, Actions Workflow 및 파일을 관리합니다 | 1 | 1 |
@@ -70,6 +74,7 @@ Heym은 Workflow를 구축하기 위한 다양한 노드 유형을 제공합니�
 | [Google Sheets](../nodes/google-sheets-node.md) | OAuth2를 통해 Google Sheets를 읽고 씁니다 | 1 | 1 |
 | [Google Drive](../nodes/google-drive-node.md) | OAuth2를 통해 Google Drive 파일을 나열, 다운로드, 업데이트 및 삭제합니다 | 1 | 1 |
 | [Google Meet](../nodes/google-meet-node.md) | 가용성을 확인하고 Meet 초대를 생성, 업데이트 또는 삭제 | 1 | 1 |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Outlook 또는 Microsoft 365의 가용성을 읽고 Teams 링크가 포함된 초대를 만들거나 업데이트하거나 삭제합니다 | 1 | 1 |
 | [BigQuery](../nodes/bigquery-node.md) | BigQuery에서 SQL 쿼리를 실행하고 행을 삽입합니다 | 1 | 1 |
 | [Supabase](../nodes/supabase-node.md) | PostgREST를 통해 Supabase 테이블을 조회하고 변경합니다 | 1 | 1 |
 | [ClickHouse](../nodes/clickhouse-node.md) | ClickHouse에 대해 SQL, CRUD 및 count 작업을 실행합니다 | 1 | 1 |

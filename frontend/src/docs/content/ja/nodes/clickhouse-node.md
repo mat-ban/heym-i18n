@@ -18,13 +18,13 @@
 | `credentialId` | UUID | [Credentials](../tabs/credentials-tab.md) から取得した ClickHouse credential |
 | `clickhouseOperation` | string | 操作: `query`、`find`、`getAll`、`count`、`getById`、`insert`、`update`、`remove`、または `upsert` |
 | `clickhouseTable` | expression | シンプルなテーブル名。`query` 以外のすべての操作で必須です。 |
-| `clickhouseQuery` | expression | `query` 用の生の SQL。`SELECT`/`SHOW`/`DESCRIBE` は行を返し、その他のステートメントはコマンドとして実行されます。 |
+| `clickhouseQuery` | expression | `query` 用の生 SQL。`SELECT`/`WITH`/`SHOW`/`DESCRIBE`/`EXPLAIN` は先頭のコメントの後でも行を返します。それ以外のステートメントはコマンドとして実行されます。 |
 | `clickhouseFilter` | expression | 等値フィルタの JSON オブジェクト（例: `{"status":"active"}`）。`find`、`count`、`update`、`remove` で使用されます。値はパラメータ化されます。 |
 | `clickhouseLimit` | string | `find` / `getAll` の最大行数（`0` = 無制限、LIMIT 句なし）。デフォルトは `100`。 |
 | `clickhouseSort` | expression | `find` 用の任意の `column` または `column ASC\|DESC` |
 | `clickhouseRowId` | expression | `getById` でテーブルの `id` カラムと照合される値 |
 | `clickhouseInputMode` | string | `insert`/`upsert` 用: `raw` JSON 配列モード、または `selective` キー/値フィールドモード |
-| `clickhouseData` | expression | `insert`/`upsert` 用の行オブジェクトの JSON 配列、または `update` 用のカラム値の JSON オブジェクト |
+| `clickhouseData` | expression | `insert`/`upsert` 用の行オブジェクトの JSON 配列（どの行も名前を挙げないカラムは挿入から除外され、デフォルト値を取得します。別の行が名前を挙げてもこの行が省略したキー、または `null` は NULL になり、non-Nullable カラムはそれを拒否して実行が失敗します）、または `update` 用のカラム値の JSON オブジェクト（`null` はカラムを NULL に設定します。non-Nullable カラムはそれを拒否して実行が失敗します） |
 | `clickhouseMappings` | array | `clickhouseInputMode` が `selective` の場合に使用される `{key, value}` ペア |
 
 ## Credential の設定
@@ -55,7 +55,7 @@
 
 ## フィルタ構文
 
-`clickhouseFilter` は、カラムの等値チェックを行うフラットな JSON オブジェクトです。値はバインドされたクエリパラメータとして送信されるため、インジェクションに対して安全です。
+`clickhouseFilter` はカラムの等価チェックを表すフラットな JSON オブジェクトです。値はバインドされたクエリパラメータとして送信されるため、injection に対して安全です。`null` 値はカラムが NULL の行に一致します（`{"note": null}` は `note IS NULL` にコンパイルされます）。フィルタービルダーは等価のみをサポートします。範囲、join、集計には、生 SQL を指定した `query` 操作を使用してください。
 
 ```json
 { "status": "active", "tenant_id": 42 }
@@ -65,8 +65,8 @@
 
 ## 入力モード（insert / upsert）
 
-- **JSON 配列**（`raw`）: `clickhouseData` に行オブジェクトの JSON 配列を指定します。特定の行に存在しないキーは `NULL` として挿入されます。カラムセットは、すべての行のキーの和集合となります。
-- **キー/値**（`selective`）: credential とテーブルを選択すると、エディタがテーブルのカラムを検出し、カラムごとに 1 つの値フィールドを作成します。実行ごとに 1 行が挿入され、各値は式をサポートします。
+- **JSON 配列**（`raw`）：`clickhouseData` に行オブジェクトの JSON 配列を指定します。カラムセットはすべての行のキーの和集合です。どの行も名前を挙げないカラムは挿入から除外され、デフォルト値を取得します。別の行が名前を挙げても特定の行が省略したキーは、その行で `NULL` として挿入されます。`null` 値も同様です。non-Nullable カラムはそれを拒否し、バッチのどの行も挿入されずに実行が失敗します（`update` の場合と同じです）。
+- **キー/値**（`selective`）：credential とテーブルを選択すると、エディタがテーブルのカラムを検出し、カラムごとに 1 つの値フィールドを作成します。実行ごとに 1 行が挿入され、各値は式をサポートします。各値はそのカラムの型として読み取られます。Bool は `true`/`false`、数値、Decimal、Date、DateTime は ISO テキストから読み取られ、空の値は Nullable カラムで NULL になります。オフセットのない DateTime はカラムのタイムゾーンで読み取られ（`DateTime('Asia/Tokyo')`）、カラムがタイムゾーンを指定しない場合は UTC で読み取られます。
 
 ## ミューテーションと ClickHouse のセマンティクス
 

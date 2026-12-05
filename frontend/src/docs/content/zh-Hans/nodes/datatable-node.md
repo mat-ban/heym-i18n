@@ -18,9 +18,9 @@
 | `dataTableOperation` | string | 操作：`find`、`getAll`、`count`、`getById`、`insert`、`update`、`remove`、`upsert` |
 | `dataTableRowId` | expression | 行 UUID（用于 getById、update、remove） |
 | `dataTableData` | JSON string | 列值：`{"column_name": "value"}` |
-| `dataTableFilter` | JSON string | 过滤器（find/upsert/count）。`find` 和 `count` 支持运算符 `{"age": {"$gt": 18}}`；`upsert` 使用精确匹配 `{"column_name": "value"}` |
+| `dataTableFilter` | JSON string | 过滤器（find/upsert/count）。`find` 和 `count` 支持运算符 `{"age": {"$gt": 18}}`；`upsert` 使用精确匹配 `{"column_name": "value"}`。 布尔列使用不带引号的 JSON 值 `true` 和 `false`。 |
 | `dataTableSort` | string | 排序列，前缀 `-` 表示降序 |
-| `dataTableLimit` | number | 返回的最大行数（默认：100） |
+| `dataTableLimit` | number | 返回的最大行数。从画布添加的节点默认为 `100`；留空或为 `0` 时返回所有匹配行 |
 
 ## 操作
 
@@ -34,6 +34,8 @@
 | `update` | dataTableId, dataTableRowId, dataTableData | 更新行（合并数据） |
 | `remove` | dataTableId, dataTableRowId | 删除行 |
 | `upsert` | dataTableId, dataTableFilter, dataTableData | 若找到匹配则更新，否则插入 |
+
+`insert` 以及执行插入的 `upsert` 会为数据未包含的列填入表的列默认值，与 DataTable 标签页的行为一致。节点不会因缺少必填列、值类型不符或列未知而拒绝一行，因此，例如将模型输出写入数字列的 Workflow 会继续运行。唯一列会被强制执行，`update` 和 `upsert` 仅检查它们更改的值。
 
 ## 示例 - 查找行
 
@@ -95,7 +97,7 @@
 | `$contains` | 不区分大小写的子字符串匹配 |
 | `$in` | 值在给定数组中 |
 
-组合多个运算符的示例：`{"status": "active", "is_active": true, "age": {"$gte": 18}, "plan": {"$in": ["pro", "team"]}, "name": {"$contains": "jo"}}`。未知运算符将被忽略。`upsert` 过滤器仍使用精确匹配值来查找要更新的行。
+组合多个运算符的示例：`{"status": "active", "is_active": true, "age": {"$gte": 18}, "plan": {"$in": ["pro", "team"]}, "name": {"$contains": "jo"}}`。`null` 值匹配为 null 或缺失的单元格，`{"$ne": null}` 匹配包含值的单元格。在 Data Tables 网格中清除的单元格包含空字符串，`null` 不会与其匹配：请对它使用 `""`。在 `upsert` 过滤器中，`{"email": null}` 会找到 email 为 null 或缺失的行并更新它，而不是插入新行。未知运算符将被忽略。`upsert` 过滤器仍使用精确匹配值来查找要更新的行。 布尔列使用不带引号的 JSON 值 `true` 和 `false`。
 
 你还可以基于行元数据进行过滤——`id`、`table_id`、`created_at`、`updated_at`、`created_by`、`updated_by`——这些元数据作为真实列存储，而非存储在你的数据内部。对于日期，进行范围比较时请传入完整值（例如 `{"created_at": {"$gt": "2026-06-04"}}`），或使用 `$contains` 进行部分文本匹配（例如 `{"created_at": {"$contains": "2026-06-04"}}`）。如果你自己的某个列与元数据字段同名，则数据列优先。
 

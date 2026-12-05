@@ -15,7 +15,7 @@
 | Parametras | Tipas | Aprašymas |
 |------------|-------|-----------|
 | `credentialId` | UUID | `discord` kredencialas, kuriame yra incoming webhook URL |
-| `message` | išraiška | Išeinančios žinutės tekstas. Palaiko [išraiškas](../reference/expression-dsl.md). |
+| `message` | išraiška | Išeinančios žinutės tekstas. Palaiko [išraiškas](../reference/expression-dsl.md). Privaloma: tuščias pranešimas sukelia mazgo klaidą. |
 | `username` | išraiška | Pasirinktinė šios žinutės rodymo vardo perrašymas |
 | `avatarUrl` | išraiška | Pasirinktinė šios žinutės avataro URL perrašymas |
 

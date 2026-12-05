@@ -8,7 +8,7 @@
 |----------|----------|
 | Vhodi | 1 |
 | Izhodi | 2 (true, false) |
-| Izhod | Preusmeri vhod na izbrano vejo |
+| Izhod | `$nodeLabel.branch` (`"true"` ali `"false"`). Vhod se ne posreduje: polja prejšnjega vozlišča berite po njegovi oznaki, npr. `$userInput.body.text` |
 
 ## Parametri
 

@@ -24,7 +24,7 @@ Nodul **Heym Trigger** pornește un workflow atunci când Heym însuși publică
 | `heym.started` | Platforma Heym pornește | La nivel de instanță: fiecare abonat îl primește |
 | `workflow.created` | Un workflow este creat | Doar abonații proprietarului workflow-ului |
 | `workflow.updated` | Un workflow este salvat | Doar abonații proprietarului workflow-ului |
-| `workflow.deleted` | Un workflow este șters | Doar abonații proprietarului workflow-ului |
+| `workflow.deleted` | Un workflow este șters imediat sau când rulează ștergerea sa programată | Doar abonații proprietarului workflow-ului |
 
 Widgeturile din panoul de control sunt stocate intern ca workflow-uri, dar nu produc niciodată evenimente `workflow.*`.
 
@@ -82,7 +82,7 @@ Evenimentele sunt păstrate timp de **7 zile**, apoi sunt șterse.
 { "version": "1.4.2", "started_at": "2026-08-11T09:30:00+00:00" }
 ```
 
-`workflow.deleted` conține numele capturat chiar înainte de ștergere, deoarece rândul workflow-ului nu mai există în momentul în care citiți evenimentul.
+`workflow.deleted` conține numele capturat chiar înainte de ștergere, deoarece rândul workflow-ului nu mai există în momentul în care citiți evenimentul. Când ștergerea este programată, executată de curățarea nocturnă în loc de o persoană, `actor_user_id` este `null`; folosiți `owner_id` pentru a vedea al cui era workflow-ul.
 
 ## Exemplu de workflow
 

@@ -9,7 +9,7 @@
 | 输入 | 1 |
 | 输出 | 1 |
 | 凭证 | Google Sheets (OAuth2) |
-| 输出 | `$nodeLabel.values`、`$nodeLabel.updatedRange`、`$nodeLabel.sheets`、`$nodeLabel.success` |
+| 输出 | `$nodeLabel.rows`、`$nodeLabel.total`、`$nodeLabel.updatedRange`、`$nodeLabel.updatedRows`、`$nodeLabel.sheets`、`$nodeLabel.success` |
 
 ## 参数
 
@@ -23,12 +23,11 @@
 | `gsMaxRows` | expression | 用于 `readRange`：最大数据行数（0 = 全部）。 |
 | `gsHasHeader` | boolean | 用于 `readRange`：为 true 时将第 1 行视为列名。 |
 | `gsUpdateRow` | expression | 仅用于 `updateRange`：要更新的从 1 开始的工作表行号（列 A–Z）；若未设置，则使用 `gsStartRow`。不是 batchUpdate——而是单次 values API PUT。 |
-| `gsRange` | expression | A1 表示法范围（例如 `A1:D100`）。旧版示例；编辑器对读取/更新使用行字段。 |
 | `gsKeepHeader` | boolean | 仅用于 `clearRange`：为 true 时保留第 1 行，清除其下方的数据行（列 A–Z）。 |
 | `gsAppendPlacement` | `append` \| `prepend` | 仅用于 `appendRows`：**Bottom** 在最后一个有数据的行之后添加；**Top** 在第 1 行正下方插入新行（将数据下移）。 |
 | `gsValuesInputMode` | `raw` \| `selective` | 用于 `appendRows` / `updateRange`：**Raw** = 完整 JSON 数组；**Selective** = 单行工作表，仅列字段（无 A1 标签）。 |
 | `gsValuesSelectiveCols` | string | Selective 模式：列数（A–Z）。 |
-| `gsValues` | expression | 值的 JSON 二维数组（例如 `[["Name","Age"],["Alice",30]]`）。`appendRows`、`updateRange` 必填。 |
+| `gsValues` | expression | 值的 JSON 二维数组（例如 `[["Name","Age"],["Alice",30]]`）。`appendRows`、`updateRange` 必填。每个单元格会单独解析，因此包含引号或换行符的值（例如邮件正文）会按原样写入。 |
 
 ## 电子表格 ID
 
@@ -53,27 +52,28 @@ Token 会在后台自动刷新——无需手动管理 Token。
 
 | 操作 | 必填字段 | 描述 |
 |-----------|-----------------|-------------|
-| `readRange` | gsSpreadsheetId, gsSheetName, gsStartRow, gsMaxRows, gsHasHeader | 读取单元格值（A–Z）；旧版流程中可选 `gsRange` |
+| `readRange` | gsSpreadsheetId, gsSheetName, gsStartRow, gsMaxRows, gsHasHeader | 读取单元格值（A–Z） |
 | `appendRows` | gsSpreadsheetId, gsSheetName, gsValues | 在底部（`gsAppendPlacement` 为 append）或第 1 行下方（`prepend`）添加行 |
 | `updateRange` | gsSpreadsheetId, gsSheetName, gsUpdateRow, gsValues | 从 `gsUpdateRow` 开始覆盖行（A–Z）；多行 JSON 会写入连续的行 |
 | `clearRange` | gsSpreadsheetId, gsSheetName | 清除该标签页中列 A–Z 的所有值；可选 `gsKeepHeader` 保留第一行 |
-| `getSheetInfo` | gsSpreadsheetId | 获取电子表格标题和工作表标签列表 |
+| `getSheetInfo` | gsSpreadsheetId | 获取工作表标签列表 |
 
 ## 输出参考
 
 | 操作 | 输出字段 | 类型 | 描述 |
 |-----------|-------------|------|-------------|
-| `readRange` | `.rows` | array | 行对象：列键（表头名称或 A、B、……）加上 **`rowIndex`**（从 1 开始的工作表行号） |
+| `readRange` | `.rows` | array | 行对象：列键（表头名称或 A、B、……）加上 **`rowIndex`**（从 1 开始的工作表行号）。有表头行时，每个标题持有其列的单元格（重复的标题持有最后一个同名标题的列，空白标题成为键 `""`），然后在 `rowIndex` 之后，是没有被任何标题占用的单元格（每个空白标题列，同时也保留 `""`；带有重复标题的较早列；超出表头行末尾的列），以列字母为键，若该键已被占用则为 `C_2` |
 | `readRange` | `.total` | number | 返回的数据行数 |
 | `appendRows` | `.updatedRange` | string | 写入的范围 |
-| `appendRows` | `.updates` | number | 追加的行数 |
+| `appendRows` | `.updatedRows` | number | 追加的行数 |
+| `appendRows` | `.updatedCells` | number | 更新的单元格数（当 `gsAppendPlacement` 为 `prepend` 时） |
 | `updateRange` | `.updatedRange` | string | 写入的范围 |
 | `updateRange` | `.updatedCells` | number | 更新的单元格数 |
 | `clearRange` | `.clearedRange` | string | 被清除的范围 |
-| `getSheetInfo` | `.title` | string | 电子表格标题 |
-| `getSheetInfo` | `.sheets` | array | `{sheetId, title}` 对象列表 |
+| `getSheetInfo` | `.sheets` | array | 工作表标签对象列表：`{title, sheetId, index}`（通过 `.sheets[i].title` 访问标签的标题） |
 
-所有操作的输出中都包含 `success: true` 和 `operation: "<name>"`。
+所有操作的输出中都包含 `success: true`。
+
 ## 示例 – 读取一个范围
 
 ```json
@@ -85,7 +85,9 @@ Token 会在后台自动刷新——无需手动管理 Token。
     "gsOperation": "readRange",
     "gsSpreadsheetId": "1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms",
     "gsSheetName": "Sheet1",
-    "gsRange": "A1:D100"
+    "gsStartRow": "1",
+    "gsMaxRows": "100",
+    "gsHasHeader": true
   }
 }
 ```
@@ -108,8 +110,11 @@ Token 会在后台自动刷新——无需手动管理 Token。
 }
 ```
 
+访问输出：`$logEntry.updatedRange`（写入的范围）、`$logEntry.updatedRows`（追加的行数）。
+
 ## 相关内容
 
 - [节点类型](../reference/node-types.md) – 所有节点类型概览
 - [Credentials 选项卡](../tabs/credentials-tab.md) – 添加 Google Sheets OAuth2 凭据
 - [第三方集成](../reference/integrations.md#google-sheets-oauth2) – Google Sheets 凭据设置
+- [Google Sheets Trigger](./google-sheets-trigger-node.md)：当行发生变化时启动 workflow

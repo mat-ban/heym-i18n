@@ -113,6 +113,7 @@ Käytä muuttujia `$Availability.available_slots` tai `$Booking.meet_url` jatkos
 
 ## Aiheeseen Liittyvät
 
+- [Outlook Calendar](outlook-calendar-node.md) Outlookia ja Microsoft 365:tä varten
 - [Tunnistetiedot](../reference/credentials.md)
 - [Kolmannen osapuolen integraatiot](../reference/integrations.md)
 - [Tunnistetietojen jakaminen](../reference/credentials-sharing.md)

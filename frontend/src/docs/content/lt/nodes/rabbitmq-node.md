@@ -8,7 +8,7 @@
 |---------|-------|
 | Įvestys | 1 |
 | Išvestys | 1 |
-| Išvestis | `$nodeLabel.status`, `$nodeLabel.message_id`, `$nodeLabel.body` (priimti) |
+| Išvestis | `$nodeLabel.status`, `$nodeLabel.message_id` (siuntimas); `$nodeLabel.body`, `$nodeLabel.headers`, `$nodeLabel.message_id`, `$nodeLabel.routing_key`, `$nodeLabel.exchange`, `$nodeLabel.timestamp` (gavimas) |
 
 ## Parametrai
 
@@ -40,9 +40,31 @@ Paskelbia žinutę į eilę arba mainus.
 
 ### Priimti
 
-Trigger režimas: workflow prasideda, kai atvyksta žinutė. Nereikia atvykimo krašto, kai naudojamas kaip trigger.
+Trigerio režimas: workflow pradedamas, kai iš sukonfigūruotos eilės ateina pranešimas. Naudojant kaip trigerį, įeinanti briauna nereikalinga.
 
-**Išvestis:** `$nodeLabel.body` (žinutės payload), `$nodeLabel.message_id`, `$nodeLabel.queue`
+**Išvesties laukai:**
+- `$nodeLabel.body`: Pranešimo payload (apdorota JSON reikšmė arba originalus tekstas, jei JSON netinkamas)
+- `$nodeLabel.headers`: Pranešimo antraščių žodynas (reikšmės normalizuotos JSON suderinamumui)
+- `$nodeLabel.message_id`: Pranešimo ID kaip eilutė arba `null`
+- `$nodeLabel.routing_key`: Routing key kaip eilutė
+- `$nodeLabel.exchange`: Exchange pavadinimas kaip eilutė
+- `$nodeLabel.timestamp`: Pranešimo laiko žymė ISO 8601 eilutės formatu arba `null`
+
+#### Antraščių normalizavimas
+
+RabbitMQ antraštės normalizuojamos pristatant pranešimus, siekiant užtikrinti visišką JSON suderinamumą:
+- **datetime / date**: Konvertuojamos į ISO 8601 eilutes
+- **bytes / bytearray**: Dekoduojamos kaip UTF-8 tekstas, netinkamos baitų sekos pakeičiamos
+- **Decimal**: Konvertuojamos į eilutes, kad būtų išsaugotas tikslus skaitmeninis tikslumas be slankiojo kablelio apvalinimo
+- **Įdėti konteineriai**: Žodynai, masyvai ir sąrašai konvertuojami rekursyviai
+
+#### Pakartojimų ir dead-letter tvarkymas
+
+Kai pranešimai nukreipiami iš RabbitMQ dead-letter exchange (DLX), RabbitMQ prideda `x-death` masyvą prie antraščių. Tolesni mazgai (pavyzdžiui, Condition mazgas) gali tikrinti pakartojimų skaičių arba maršrutizavimo metaduomenis naudodami išraiškas (kur `trigger` yra priimančiojo mazgo etiketė):
+
+```javascript
+$trigger.headers["x-death"][0].count > 3
+```
 
 ## Pavyzdys – Siųsti
 
@@ -55,6 +77,20 @@ Trigger režimas: workflow prasideda, kai atvyksta žinutė. Nereikia atvykimo k
     "rabbitmqOperation": "send",
     "rabbitmqQueueName": "tasks",
     "rabbitmqMessageBody": "$userInput.body"
+  }
+}
+```
+
+## Pavyzdys – Gavimas
+
+```json
+{
+  "type": "rabbitmq",
+  "data": {
+    "label": "incomingTask",
+    "credentialId": "rabbitmq-credential-uuid",
+    "rabbitmqOperation": "receive",
+    "rabbitmqQueueName": "tasks"
   }
 }
 ```

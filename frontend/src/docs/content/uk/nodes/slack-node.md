@@ -15,7 +15,8 @@
 | Параметр | Тип | Опис |
 |-----------|------|-------------|
 | `credentialId` | UUID | Облікові дані Slack (webhook URL) з [Облікових даних](../tabs/credentials-tab.md) |
-| `message` | expression | Текст повідомлення. Підтримує [вирази](../reference/expression-dsl.md). |
+| `message` | expression | Текст повідомлення. Підтримує [вирази](../reference/expression-dsl.md). З обліковими даними Webhook порожнє повідомлення спричиняє збій вузла, як і в операціях Bot, які потребують повідомлення. |
+| `slackAllowedUsers` | expression | Хто може відповісти на затвердження, кнопки чи форму: ідентифікатори користувачів або електронні адреси (розділені комами, вираз або список). Порожнє дозволяє відповісти будь-кому в каналі; вираз, що не відповідає нікому, спричиняє збій кроку. |
 
 ## Налаштування
 
@@ -38,7 +39,7 @@
 
 Використовуйте разом з [Error Handler](./error-handler-node.md) для сповіщень про збої:
 ```json
-"message": "Error in $errorHandler.errorNode: $errorHandler.error"
+"message": "Error in $errorHandler.error.node_label: $errorHandler.error.message"
 ```
 
 ## Безпека вихідного трафіку

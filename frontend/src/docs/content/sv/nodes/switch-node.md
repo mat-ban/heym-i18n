@@ -8,7 +8,7 @@ Noden **Switch** dirigerar körning till olika vägar baserat på matchning av e
 |----------|-------|
 | Inmatningar | 1 |
 | Utmatningar | n (en per fall + standard) |
-| Utmatning | Skickar vidare inmatning till den matchade grenen |
+| Utmatning | `$nodeLabel.branch` (`case-0`, `case-1`, … eller `default`) och `$nodeLabel.value`. Indata skickas inte vidare: läs ett tidigare nodes fält via dess label |
 
 ## Parametrar
 
@@ -20,8 +20,8 @@ Noden **Switch** dirigerar körning till olika vägar baserat på matchning av e
 
 ## Kantreferenser
 
-- Varje fall tilldelas en källreferens (index 0, 1, 2, …)
-- Standardreferens för värden som inte matchar
+- Varje fall tilldelas en källreferens uppkallad efter sitt index: `case-0`, `case-1`, `case-2`, …
+- `default` för värden som inte matchar
 
 ## Exempel
 
@@ -36,7 +36,7 @@ Noden **Switch** dirigerar körning till olika vägar baserat på matchning av e
 }
 ```
 
-Anslut kanter med `sourceHandle` satt till fallindexet (0, 1, 2) eller standardreferensen för värden som inte matchar.
+Anslut kanter med `sourceHandle` satt till `case-0`, `case-1`, `case-2`, … för fallen i ordning, eller `default` för värden som inte matchar.
 
 ## Relaterat
 

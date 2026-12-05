@@ -9,7 +9,7 @@
 | Inputs | 1 |
 | Outputs | 1 |
 | Legitimationsoplysninger | BigQuery (OAuth2) |
-| Output | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.errors` |
+| Output | `$nodeLabel.rows`, `$nodeLabel.totalRows`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.success` |
 
 ## Parametre
 
@@ -53,10 +53,15 @@ Tokens opdateres automatisk i baggrunden – ingen manuel tokenhåndtering er n�
 | Operation | Output-felt | Type | Beskrivelse |
 |-----------|-------------|------|-------------|
 | `query` | `.rows` | array | Array af rækkeobjekter (kolonnenavn → værdi) |
-| `query` | `.total` | number | Antal returnerede rækker |
-| `query` | `.schema` | array | Tabelskema-felter |
+| `query` | `.totalRows` | number | Antal rækker i hele forespørgselsresultatet. Det kan være større end `.rows`, når `bqMaxResults` begrænser de returnerede rækker. Brug `.rows.length()` for antallet af returnerede rækker. |
+| `query` | `.schema` | array | Tabellens schemafelter (`name`, `type`) |
 | `insertRows` | `.insertedCount` | number | Antal rækker, der er indsat succesfuldt |
-| `insertRows` | `.errors` | array | Indsætningsfejl pr. række (tom ved fuld succes) |
+
+Alle operationer returnerer `success: true` ved succes.
+
+### Fejlhåndtering
+
+BigQuery-indsettingsfejl (såsom `insertErrors`, der returneres af streaming-API'et) får nodekørslen til at mislykkes i stedet for at returnere et fejlarray i outputtet. Når en node mislykkes, modtager downstream-noder, der er forbundet via nodens fejlhandle, fejlmeddelelsen i `$nodeLabel.error`.
 
 ## Eksempel – Udfør en Forespørgsel
 
@@ -74,7 +79,7 @@ Tokens opdateres automatisk i baggrunden – ingen manuel tokenhåndtering er n�
 }
 ```
 
-Adgang til output: `$getUsers.rows` (array af rækkeobjekter), `$getUsers.rows[0].email`, `$getUsers.total`.
+Adgang til output: `$getUsers.rows` (array af rækkeobjekter), `$getUsers.rows[0].email`, `$getUsers.totalRows` (samlet antal forespørgselsrækker), `$getUsers.rows.length()` (antal returnerede rækker).
 
 ## Eksempel – Indsæt en Række
 
@@ -97,6 +102,8 @@ Adgang til output: `$getUsers.rows` (array af rækkeobjekter), `$getUsers.rows[0
   }
 }
 ```
+
+Adgang til output: `$logEvent.insertedCount` (antal indsatte rækker), `$logEvent.success`.
 
 ## Relateret
 

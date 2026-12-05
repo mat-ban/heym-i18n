@@ -101,7 +101,7 @@
 - **Μορφή**: `AgentSkill` = `{ id, name, content, files?, timeoutSeconds? }`
 - **Περιεχόμενο**: Προστίθεται στην αρχή της system instruction (ενωμένο με `---`)
 - **Εργαλεία Python**: Για κάθε δεξιότητα με αρχεία `.py`, προστίθεται ένα εργαλείο `skill_{skill_name}`
-- **Εκτέλεση**: Το `skill_python_executor.py` εκτελεί scripts με `uv run python` σε προσωρινό κατάλογο· τα args ως JSON στο stdin, το αποτέλεσμα ως JSON στο stdout
+- **Εκτέλεση**: Το `skill_python_executor.py` εκτελεί το skill στο sandbox. Το εργαλείο δέχεται `script` (ένα από τα δικά του αρχεία `.py` του skill· προεπιλογή `main.py`, `run.py` ή το πρώτο), `args` (argv, ποτέ μέσω shell· το `{output_dir}` είναι ο φάκελος του οποίου τα αρχεία φτάνουν στο Drive) και `input` (stdin). Μια κλήση μόνο με `input` διατηρεί την παλιά μορφή: την είσοδο, ή τα args ως JSON, στο stdin. Το αποτέλεσμα είναι το stdout του script, που διαβάζεται ως JSON όταν είναι JSON
 
 Οι Δεξιότητες μπορούν να προστεθούν με απόθεση ενός αρχείου `.zip` ή `.md` στην περιοχή Δεξιοτήτων στη διαμόρφωση του [Agent Node](../nodes/agent-node.md).
 

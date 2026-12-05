@@ -8,7 +8,7 @@ A **RabbitMQ** csomópont üzeneteket küld vagy fogad RabbitMQ queue-kból és 
 |----------|-------|
 | Bemenetek | 1 |
 | Kimenetek | 1 |
-| Kimenet | `$nodeLabel.status`, `$nodeLabel.message_id`, `$nodeLabel.body` (fogadás) |
+| Kimenet | `$nodeLabel.status`, `$nodeLabel.message_id` (küldés); `$nodeLabel.body`, `$nodeLabel.headers`, `$nodeLabel.message_id`, `$nodeLabel.routing_key`, `$nodeLabel.exchange`, `$nodeLabel.timestamp` (fogadás) |
 
 ## Paraméterek
 
@@ -40,9 +40,31 @@ A **RabbitMQ** csomópont üzeneteket küld vagy fogad RabbitMQ queue-kból és 
 
 ### Fogadás
 
-Trigger mód: a workflow akkor indul, amikor egy üzenet megérkezik. Triggerként használva nincs szükség bejövő élre.
+Trigger mód: a workflow akkor indul, amikor üzenet érkezik a beállított sorból. Ha triggerként használja, nincs szükség bejövő élre.
 
-**Kimenet:** `$nodeLabel.body` (üzenet payload), `$nodeLabel.message_id`, `$nodeLabel.queue`
+**Kimeneti mezők:**
+- `$nodeLabel.body`: Az üzenet payloadja (feldolgozott JSON-érték, vagy az eredeti szöveg, ha a JSON érvénytelen)
+- `$nodeLabel.headers`: Az üzenet fejléceinek szótára (a JSON-kompatibilitás érdekében normalizált értékek)
+- `$nodeLabel.message_id`: Az üzenet azonosítója sztringként vagy `null`
+- `$nodeLabel.routing_key`: A routing key sztringként
+- `$nodeLabel.exchange`: Az exchange neve sztringként
+- `$nodeLabel.timestamp`: Az üzenet időbélyege ISO 8601 sztringként vagy `null`
+
+#### Fejlécek normalizálása
+
+A RabbitMQ fejlécek az üzenetkézbesítés során normalizálódnak a teljes JSON-kompatibilitás biztosítása érdekében:
+- **datetime / date**: ISO 8601 sztringgé alakítva
+- **bytes / bytearray**: UTF-8 szövegként dekódolva, az érvénytelen bájtsorozatok lecserélésével
+- **Decimal**: Sztringgé alakítva, hogy megőrizze a pontos numerikus precizitást lebegőpontos kerekítés nélkül
+- **Beágyazott tárolók**: A szótárak, tömbök és listák rekurzívan átalakulnak
+
+#### Újrapróbálkozások és dead-letter kezelése
+
+Amikor az üzenetek RabbitMQ dead-letter exchange-ből (DLX) érkeznek, a RabbitMQ egy `x-death` tömböt csatol a fejlécekhez. A következő csomópontok (például egy Condition csomópont) kifejezésekkel vizsgálhatják az újrapróbálkozások számát vagy a routing metaadatokat (ahol a `trigger` a fogadó csomópont címkéje):
+
+```javascript
+$trigger.headers["x-death"][0].count > 3
+```
 
 ## Példa – Küldés
 
@@ -55,6 +77,20 @@ Trigger mód: a workflow akkor indul, amikor egy üzenet megérkezik. Triggerké
     "rabbitmqOperation": "send",
     "rabbitmqQueueName": "tasks",
     "rabbitmqMessageBody": "$userInput.body"
+  }
+}
+```
+
+## Példa – Fogadás
+
+```json
+{
+  "type": "rabbitmq",
+  "data": {
+    "label": "incomingTask",
+    "credentialId": "rabbitmq-credential-uuid",
+    "rabbitmqOperation": "receive",
+    "rabbitmqQueueName": "tasks"
   }
 }
 ```

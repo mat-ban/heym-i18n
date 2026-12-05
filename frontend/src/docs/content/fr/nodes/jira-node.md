@@ -1,6 +1,6 @@
 # Nœud Jira
 
-Le nœud **Jira** connecte les workflows à l'API REST Jira pour l'automatisation des projets, tickets, commentaires, pièces jointes, utilisateurs, notifications et transitions. L'opération par défaut est **Search Issues**.
+Le nœud **Jira** connecte les workflows à l'API REST Jira pour l'automatisation des projets, tickets, commentaires, pièces jointes, utilisateurs, notifications et transitions. Un nouveau nœud Jira démarre sur **Search Issues** ; un nœud sans opération échoue avec « Jira node requires an operation ».
 
 ## Aperçu
 
@@ -83,7 +83,7 @@ Les champs texte compatibles avec les expressions prennent en charge les [expres
 | Champ | Utilisé par | Remarques |
 | --- | --- | --- |
 | `credentialId` | Toutes les opérations | UUID de l'identifiant Jira détenu |
-| `jiraOperation` | Toutes les opérations | Valeur par défaut : `searchIssues` |
+| `jiraOperation` | Toutes les opérations | Obligatoire. L'éditeur définit `searchIssues` sur un nouveau nœud |
 | `jiraProjectKey` | Create Issue | Clé de projet telle que `ENG` |
 | `jiraIssueKey` | Opérations sur les tickets, commentaires, pièces jointes, notifications et transitions | Clé de ticket telle que `ENG-123` ou ID numérique du ticket |
 | `jiraIssueType` | Create Issue | Valeur par défaut : `Task` |

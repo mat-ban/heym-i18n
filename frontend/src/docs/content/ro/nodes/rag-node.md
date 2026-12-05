@@ -30,18 +30,20 @@ care țintește. Consultați [Custom Embeddings](../reference/integrations.md#cu
 | `vectorStoreId` | UUID | Depozit vectorial din fila [Vectorstores](../tabs/vectorstores-tab.md) |
 | `ragOperation` | `"insert"` \| `"upsert"` \| `"delete"` \| `"search"` | Tip operațiune (și `operation`) |
 | `documentContent` | expression | Textul documentului de stocat (insert, upsert) |
-| `documentMetadata` | JSON string | Metadate pentru documentele stocate (insert, upsert); valorile suportă expresii |
+| `documentMetadata` | JSON string | Metadate pentru documentele stocate (insert, upsert); valorile acceptă expresii, sau câmpul întreg poate fi o singură expresie precum `$start.meta`. Textul care nu este JSON valid, sau o valoare care nu este un obiect, face nodul să eșueze în loc să stocheze documentul fără metadate |
 | `documentIdField` | string | Câmpul din payload care conține id-ul unic (upsert, delete; implicit `doc_id`) |
 | `documentId` | expression | Valoarea id-ului unic (upsert, delete) |
 | `queryText` | expression | Interogarea de căutare (doar search) |
 | `searchLimit` | number | Număr maxim de rezultate (implicit: 5) |
-| `metadataFilters` | JSON string | Filtre pe metadate pentru căutare (valorile suportă expresii) |
+| `metadataFilters` | JSON string | Filtre de metadate pentru căutare (valorile acceptă expresii, sau câmpul întreg poate fi o singură expresie precum `$start.filter`). Textul care nu este JSON valid, sau o valoare care nu este un obiect, face nodul să eșueze în loc să caute fără filtru |
 | `hybridSearch` | boolean | Combină căutarea vectorială cu căutarea după cuvinte-cheie BM25 (doar search; implicit: dezactivat) |
 | `enableReranker` | boolean | Folosește Cohere pentru reranking-ul rezultatelor căutării |
 | `rerankerCredentialId` | UUID | Acreditare Cohere pentru reranking |
 | `rerankerTopN` | number | Numărul de rezultate de top de păstrat după reranking |
 
 ## Operațiuni
+
+Pe un depozit partajat cu dvs., **Search** necesită o partajare de citire. **Insert**, **Upsert** și **Delete** necesită o partajare de scriere; pe o partajare de citire nodul eșuează cu „Write access required for this operation”. Vezi [Vectorstores › Sharing](../tabs/vectorstores-tab.md#sharing).
 
 ### Insert
 
@@ -52,7 +54,7 @@ Adaugă documente în depozitul vectorial.
 | `documentContent` | da | Textul de embed-uit și stocat |
 | `documentMetadata` | nu | Obiect JSON, de ex. `{"source": "user", "category": "general"}` |
 
-**Ieșire:** `$nodeLabel.status`, `$nodeLabel.inserted_ids`
+**Ieșire:** `$nodeLabel.success`, `$nodeLabel.point_id` (id-ul punctului stocat)
 
 ### Expresii în metadate
 
@@ -71,6 +73,10 @@ singură expresie întreagă își păstrează tipul rezolvat — `{"count": "$s
 Același lucru se aplică pentru `upsert` și pentru `metadataFilters` din căutare: este parsat mai întâi, iar valorile
 sunt rezolvate după, după aceleași reguli. Astfel, un filtru scris ca `{"count": "$start.count"}`
 potrivește numărul pe care l-a stocat un insert, nu string-ul `"7"`.
+
+Câmpul întreg poate fi și o singură expresie, precum `$start.meta`, pentru a prelua obiectul din execuție. Este rezolvată o singură dată: un obiect, sau text care conține un obiect JSON, este folosit ca atare. Valorile sale provin deja din execuție, așa că un `$` din interior este păstrat ca text, iar numerele rămân numere.
+
+Gol, `{}` și `null` nu stochează metadate proprii (și caută fără filtru). Orice altceva care nu este un obiect JSON face nodul să eșueze: text care nu este JSON valid, un array sau o valoare, și o expresie care nu se rezolvă la un obiect. Stocarea documentului fără metadatele sale l-ar lăsa în afara oricărei căutări filtrate după acele metadate.
 
 ### Care workflow a stocat un document
 

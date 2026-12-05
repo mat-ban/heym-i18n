@@ -1,6 +1,6 @@
 # Jira-node
 
-De **Jira**-node verbindt workflows met de Jira REST API voor automatisering van projecten, issues, opmerkingen, bijlagen, gebruikers, meldingen en transities. De standaardbewerking is **Issues zoeken**.
+De **Jira**-node verbindt workflows met de Jira REST API voor automatisering van projecten, issues, opmerkingen, bijlagen, gebruikers, meldingen en transities. Een nieuwe Jira-node start op **Issues zoeken**; een node zonder bewerking mislukt met "Jira node requires an operation".
 
 ## Overzicht
 
@@ -86,7 +86,7 @@ Tekstvelden die expressies ondersteunen, accepteren [expressies](../reference/ex
 | Veld | Gebruikt door | Opmerkingen |
 | --- | --- | --- |
 | `credentialId` | Alle bewerkingen | UUID van de eigen Jira-referentie |
-| `jiraOperation` | Alle bewerkingen | Standaardwaarde is `searchIssues` |
+| `jiraOperation` | Alle bewerkingen | Vereist. De editor stelt `searchIssues` in op een nieuwe node |
 | `jiraProjectKey` | Create Issue | Projectsleutel zoals `ENG` |
 | `jiraIssueKey` | Issue-, commentaar-, bijlage-, notificatie- en transitiebewerkingen | Issuesleutel zoals `ENG-123` of numerieke issue-ID |
 | `jiraIssueType` | Create Issue | Standaardwaarde is `Task` |

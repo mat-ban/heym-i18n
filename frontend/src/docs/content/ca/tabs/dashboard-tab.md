@@ -30,8 +30,7 @@ Un giny és un sol gràfic a la graella. Tipus de gràfic compatibles:
 - **Entity relationships (DB)** (taules, camps, claus PK/FK i connexions)
 - **Indicador de barres** (un indicador horitzontal per fila amb un gradient de vermell→verd i un valor, per exemple espai de disc lliure)
 - **Text** (un missatge en markdown, per exemple una nota d'estat com "Última execució a les 19:47"; admet [caselles de selecció interactives](../nodes/chart-output-node.md#interactive-task-lists) quan el markdown és estàtic, i [llistes numerades explícites](../nodes/chart-output-node.md#numbered-lists) per a numeració personalitzada o descendent)
-- **HTML** (your own HTML, CSS and JavaScript, filled in like the [HTML output mapper](../nodes/html-output-mapper-node.md) node. It runs in a sandboxed frame without network access or your Heym session; see [HTML widgets](#html-widgets))
-
+- **HTML** (el vostre propi HTML, CSS i JavaScript en un marc amb sandbox. Utilitzeu la [sortida Action](../nodes/chart-output-node.md#action-output) per enviar un clic de botó i dades JSON al workflow i actualitzar la targeta amb el resultat.)
 - **HITL** (les vostres revisions humanes pendents. La capçalera mostra `1/n pending`. El nom del Workflow obre aquesta execució al canvas. **Aprova**, **Sol·licita canvis** i **Rebutja** la resolen. La icona d'historial al costat del títol del giny obre aquesta execució al diàleg d'historial d'aquesta pàgina. El giny no utilitza files d'origen, i cada persona veu la seva pròpia cua. Pot mostrar en el seu lloc les revisions d'un sol Workflow, per a tothom que pugui obrir aquest Workflow; vegeu [Widgets HITL](#widgets-hitl))
 
 A més dels gràfics, un giny **Run a workflow** executa un dels vostres Workflows des del tauler de control: sobre un fitxer deixat anar, amb els seus camps d'entrada o amb un botó Run; vegeu [Ginys d'execució](#run-widgets).
@@ -77,6 +76,7 @@ Al tauler de control de detall, cada Workflow de giny llegeix el valor com a `$p
 - **Format del registre.** El registre prové de la URL, de manera que el tauler de control de detall decideix què accepta. A la seva configuració, **Detail page records** és un dels següents: IDs (lletres, dígits, `-`, `_` i `.`, fins a 128 caràcters; el valor per defecte), nombres, UUIDs o adreces de correu electrònic. Qualsevol altre valor es rebutja abans que s'executi cap giny, i els ginys mostren "This page does not accept that record".
 - **Continua sent l'execució del propietari.** Els ginys també s'executen com a propietari del tauler de control en una pàgina de detall. Els creadors només haurien de passar `$page.record` on un node l'escapi, mai directament al text d'una consulta.
 - **Memòria cau.** Cada giny emmagatzema a la memòria cau el seu gràfic per registre, durant el mateix temps de vida (TTL) que el giny, i conserva els 50 registres utilitzats més recentment.
+- **Llistes de verificació.** Marcar una casella d'un widget de text en una pàgina de detall es desa només per a aquell registre; els altres registres i el tauler sense registre conserven la seva (vegeu [Llistes de tasques interactives](../nodes/chart-output-node.md#interactive-task-lists)).
 
 ## Ginys d'execució
 

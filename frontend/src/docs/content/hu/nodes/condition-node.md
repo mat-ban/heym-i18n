@@ -8,7 +8,7 @@ A **Condition** csomópont egy if/else kifejezés alapján ágaztatja el a workf
 |----------|-------|
 | Bemenetek | 1 |
 | Kimenetek | 2 (true, false) |
-| Kimenet | A bemenetet a kiválasztott ágba továbbítja |
+| Kimenet | `$nodeLabel.branch` (`"true"` vagy `"false"`). A bemenet nem kerül továbbadásra: egy korábbi csomópont mezőit a címkéje alapján olvashatja ki, például `$userInput.body.text` |
 
 ## Paraméterek
 

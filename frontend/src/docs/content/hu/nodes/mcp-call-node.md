@@ -32,6 +32,7 @@ A csomópont egyetlen MCP szerverhez csatlakozik. Válasszon transportot, és t�
 | `transport` | `sse` vagy `streamable_http` |
 | `url` | Az MCP szerver teljes URL-je (pl. `https://mcp.example.com/sse`). Támogatja a DSL kifejezéseket. |
 | `headers` | HTTP fejlécek JSON objektuma (pl. `{"Authorization": "Bearer ..."}`) |
+| OAuth Login | A **Fetch tools** melletti **OAuth Login** bejelentkezteti Önt, ha az URL konkrét `http` vagy `https`-cím. A hitelesítési adat neve `{MCP name} - login`. A kifejezést tartalmazó URL-t bejelentkezés előtt valós címre kell feloldani. |
 | `timeoutSeconds` | Kapcsolatonkénti időtúllépés másodpercben (alapértelmezett: 30) |
 
 ### stdio

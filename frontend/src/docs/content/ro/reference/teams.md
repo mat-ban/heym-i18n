@@ -55,7 +55,7 @@ Partajări de echipă per resursă:
 - `GET/POST/DELETE /api/workflows/{id}/team-shares` – body-ul POST acceptă `permission` (`read` sau `write`, implicit `write`); postarea din nou a unei echipe existente îi actualizează permisiunea
 - `GET/POST/DELETE /api/credentials/{id}/team-shares`
 - `GET/POST/DELETE /api/global-variables/{id}/team-shares`
-- `GET/POST/DELETE /api/vector-stores/{id}/team-shares`
+- `GET/POST/DELETE /api/vector-stores/{id}/team-shares` – corpul POST acceptă `permission` (`read` sau `write`, implicit `read`); trimiterea din nou a unei echipe existente îi actualizează permisiunea
 - `PATCH /api/files/{id}/team-sharing`
 
 ## Resurse conexe

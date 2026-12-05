@@ -13,6 +13,8 @@ Algussõlmed (ilma sissetulevate servadeta), mis algatavad käivituse:
 | [Telegram Trigger](../nodes/telegram-trigger-node.md) | Käivitub, kui Telegram saadab boti webhooki uuenduse sõlmepõhisele webhooki URL-ile. |
 | [Discord Trigger](../nodes/discord-trigger-node.md) | Käivitub, kui Discord saadab Interactions API webhooki sõlmepõhisele endpointile. |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | Küsib IMAP-postkasti ja käivitub iga vastuvõetud uue e-kirja kohta. With **Download attachments to Drive** on, it downloads each attachment to Heym Drive and outputs `attachments` and `file_ids`. |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md) | Küsib Gmail API kaudu Gmaili postkasti, vahekaarti või silti ja käivitub iga uue e-kirja kohta üks kord. |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md) | Küsib Microsoft Graphi kaudu Outlooki või Microsoft 365 postkasti, fookusega postkasti või kausta ja käivitub iga uue või märgistatud e-kirja kohta üks kord. |
 | [Heym Trigger](../nodes/heym-trigger-node.md) | Käivitub, kui Heym avaldab platvormi sündmuse. Ühes saatmisaknas saabuvad sündmused koos massiivina. |
 | [WebSocket Trigger](../nodes/websocket-trigger-node.md) | Avab väljamineva kliendiühenduse välise socketiga ja käivitub valitud socketi sündmuste korral. |
 | [File Upload Trigger](../nodes/file-upload-trigger-node.md) | Loob ühekordse üleslaadimise URL-i ja käivitub, kui kutsuja saadab suure multipart-faili. |
@@ -26,9 +28,11 @@ Algussõlmed (ilma sissetulevate servadeta), mis algatavad käivituse:
 | **Webhook/API** | `POST /api/workflows/{id}/execute` | `anonymous` / `jwt` / `header_auth` |
 | **MCP** | `POST /api/mcp/tools/call`, `/message`, `/sse` | `X-MCP-Key` päis või `Authorization: Bearer` (ainult päised) |
 | **Portal** | `POST /api/portal/{slug}/execute` | Portaali sessiooni token |
-| **Tahvel** | [Tahvel](../tabs/board-tab.md) kaardi liigutamine / järelkäivitus veergu, millel on workflow-ahel (`trigger_source="board"`) | JWT (tahvli omanik) |
+| **Tahvel** | [Tahvel](../tabs/board-tab.md) kaardi liigutamine / järelkäivitus veergu, millel on workflow-ahel (`trigger_source="board"`) | JWT (jookseb kasutajana, kes kaardi liigutas, käivitas või sellele vastas) |
 | **Cron** | Cron-ajastaja (käivitub iga 60 s, hindab cron-avaldisi) | Puudub |
 | **IMAP** | IMAP triggeri haldur (juhttöötaja, sõlmepõhine küsitlusintervall) | IMAP kasutajanimi/parool |
+| **Gmail** | Gmaili triggerite haldur (leader worker, küsitlusintervall noodipõhiselt) | Gmaili OAuth2 mandaat |
+| **Outlook** | Outlooki triggerite haldur (leader worker, küsitlusintervall noodipõhiselt) | Outlook Maili OAuth2 mandaat |
 | **WebSocket** | Väljamineva WebSocketi triggeri haldur (juhttöötaja, püsivad kliendiühendused) | Valikulised sõlmepõhised päised |
 | **File Upload** | `POST /api/file-intake/u/{token}` pärast pesa loomist | Ühekordne võimekuse token |
 | **RabbitMQ** | RabbitMQ tarbija (juhttöötaja) | Puudub |
@@ -60,7 +64,15 @@ Cron-ajastaja käivitub iga 60 sekundi järel, leiab aktiivsete `cron`-sõlmedeg
 
 ### IMAP
 
-IMAP triggeri haldur töötab juhttöötajas ja kontrollib aktiivseid `imapTrigger`-sõlmi nende konfigureeritud `pollIntervalMinutes` järgi. Iga sõlm salvestab IMAP-kursori (`UIDVALIDITY` + viimati nähtud UID). Sisend sisaldab `email`, `triggered_by: "imap"`, `trigger_node_id` ja `triggered_at`.
+IMAP triggeri haldur töötab juhttöötajas ja kontrollib aktiivseid `imapTrigger`-sõlmi nende konfigureeritud `pollIntervalMinutes` järgi. Iga sõlm salvestab IMAP-kursori (`UIDVALIDITY` + viimati nähtud UID). Sisend sisaldab `email`, `triggered_by: "imap"`, `trigger_node_id` ja `triggered_at`. Kursor salvestab ka selle, millisesse postkasti see kuulub; noodi suunamine teise postkasti loob uue baasjoone.
+
+### Gmail
+
+Gmaili triggerite haldur töötab leader workeris ja kontrollib aktiivseid `gmailTrigger`-noode nende seadistatud `pollIntervalMinutes` järgi. Iga nood salvestab andmebaasi kursori: Gmaili ajaloo id, milleni see on lugenud, ja konto, kuhu see kuulub. Iga e-kiri võetakse üle kursori liigutamisega enne selle käivitamise algust, nii et see jookseb kõigis workerites ja instantsides ainult üks kord. Sisend sisaldab `email` (Gmaili `id`, `threadId` ja `labelIds`), `triggered_by: "gmail"`, `trigger_node_id` ja `triggered_at`. Pärast käivitamise algust rakendatakse noodi tegevus pärast käivitamist (märgi loetuks, arhiveeri, liiguta prügikasti). Kui **Download attachments to Drive** on sees, toob trigger-nood käivitamise ajal e-kirja Gmaili id järgi uuesti, nii et need käivitused jäävad [põhiinstantsi](./cluster.md).
+
+### Outlook
+
+Outlooki triggerite haldur töötab leader workeris ja kontrollib aktiivseid `outlookTrigger`-noode nende seadistatud `pollIntervalMinutes` järgi. Microsoft Graphil puudub kogu postkasti ajaloo id, seega hoiab iga nood andmebaasis väikest hetktõmmist: vaikimisi vastuvõtuaeg, milleni see on lugenud, pluss viimase 10 minuti jooksul nähtud e-kirjad ja **Flagged email only** korral postkasti märgistatud e-kirjad. Iga e-kiri võetakse üle hetktõmmise uuendamisega enne selle käivitamise algust, nii et see jookseb kõigis workerites ja instantsides ainult üks kord; kui käivitamine ei saa alata, taastatakse hetktõmmis ja järgmine küsitlus proovib uuesti. Sisend sisaldab `email` (Outlooki `id`, `conversationId`, `folderId` ja `flagged`), `triggered_by: "outlook"`, `trigger_node_id` ja `triggered_at`. Pärast käivitamise algust rakendatakse noodi tegevus pärast käivitamist (märgi loetuks, liiguta arhiivi, liiguta kustutatud üksustesse). Kui **Download attachments to Drive** on sees, toob trigger-nood käivitamise ajal e-kirja Outlooki id järgi uuesti, nii et need käivitused jäävad [põhiinstantsi](./cluster.md).
 
 ### Heym platvormi sündmused
 
@@ -99,7 +111,7 @@ RabbitMQ tarbija käivitub, kui juhtiv töötaja (leader worker) lähtestatakse.
 | SSE streaming, Quick Drawer, Portal chat | Voog jääb avatuks ja saadab `queued` sündmusi |
 | Portal without streaming | Päring ootab tulemust |
 | MCP | `queued` tulemus, mida pärida `heym_execution_status` abil |
-| Cron, IMAP, Google Drive / Sheets, WebSocket, RabbitMQ, Slack, Discord, Telegram, Heym events, error workflows, Dashboard run widgets | Trigger ootab tulemust sama kaua, kui ootaks käivitus teises [eksemplaris](./cluster.md). Käivitus viiakse igal juhul läbi ja salvestatakse ajalukku |
+| Cron, IMAP, Gmail, Outlook, Google Drive / Sheets, WebSocket, RabbitMQ, Slack, Discord, Telegram, Heym events, error workflows, Dashboard run widgets | Trigger ootab tulemust sama kaua, kui ootaks käivitus teises [eksemplaris](./cluster.md). Käivitus viiakse igal juhul läbi ja salvestatakse ajalukku |
 
 Kui järjekord on täis, käivitus ei alga ja ajalugu salvestab selle kui `queue_full`. Redaktori testkäivitused, alam-workflow kõned (sõlm [Execute](../nodes/execute-node.md) ja agendi workflow tööriistad), [Evals](../tabs/evals-tab.md), vestluse loomise režiimi testkäivitused ja ülevaatuse jätkamised ei lähe kunagi järjekorda. [Board](../tabs/board-tab.md) kaardikäivitused, [File Upload](../nodes/file-upload-trigger-node.md) käivitused, tehisintellekti assistendi run-workflow tööriista käivitatud jooksud ja hoiatustest teavitamise workflow'd käivituvad samuti ilma pesa ootamata.
 
@@ -114,6 +126,8 @@ Käivituste ajalugu salvestab `trigger_source` iga sisendpunkti kohta:
 | `"Quick Drawer"` | Käivitatud redaktori kiirsahtli paneelilt, sealhulgas selle pukseerimisalalt üles laaditud failikäivitused |
 | `"cron"` | Cron-ajastaja |
 | `"imap"` | IMAP triggeri haldur |
+| `"gmail"` | Gmaili triggerite haldur |
+| `"outlook"` | Outlooki triggerite haldur |
 | `"websocket"` | Väljamineva WebSocketi triggeri haldur |
 | `"file_upload"` | Faili üleslaadimise triggeri üleslaadimise endpoint (HTTP, MCP või lõuendi kaudu loodud lingid) |
 | `"dashboard"` | Töölaua vidinate käivitused ja üleslaadimised failipukseerimisvidinast |
@@ -134,6 +148,8 @@ Käivituste ajalugu salvestab `trigger_source` iga sisendpunkti kohta:
 - **Telegram**: `update` + `message` + valikuline `callback_query` + puhastatud `headers` + `triggered_by: "telegram"` + `trigger_node_id` + `triggered_at`
 - **Discord**: `interaction` + `type` + `data` + puhastatud `headers` + `triggered_by: "Discord"` + `trigger_node_id` + `triggered_at`
 - **IMAP**: `email` + `triggered_by: "imap"` + `trigger_node_id` + `triggered_at`
+- **Gmail**: `email` (koos `id`, `threadId` ja `labelIds`) + `triggered_by: "gmail"` + `trigger_node_id` + `triggered_at`
+- **Outlook**: `email` (koos `id`, `conversationId`, `folderId` ja `flagged`) + `triggered_by: "outlook"` + `trigger_node_id` + `triggered_at`
 - **WebSocket**: `eventName` + `url` + `triggered_by: "websocket"` + `message` / `connection` / `close`
 - **Faili üleslaadimine**: `file` + `uploaded_at` + `triggered_by: "file_upload"`
 - **RabbitMQ**: `message_data` + `triggered_by: "rabbitmq"`
@@ -144,7 +160,7 @@ Käivituste ajalugu salvestab `trigger_source` iga sisendpunkti kohta:
 
 - [Webhookid](./webhooks.md) – Webhooki TTL, vahemälu, kiiruspiirang, autentimine
 - [Workflow struktuur](./workflow-structure.md) – Node'id ja servad
-- [Node'i tüübid](./node-types.md) – [Input](../nodes/input-node.md), [Cron](../nodes/cron-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Heym Trigger](../nodes/heym-trigger-node.md), [WebSocket Trigger](../nodes/websocket-trigger-node.md), [File Upload Trigger](../nodes/file-upload-trigger-node.md), [RabbitMQ](../nodes/rabbitmq-node.md)
+- [Node'i tüübid](./node-types.md) – [Input](../nodes/input-node.md), [Cron](../nodes/cron-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Gmail Trigger](../nodes/gmail-trigger-node.md), [Outlook Trigger](../nodes/outlook-trigger-node.md), [Heym Trigger](../nodes/heym-trigger-node.md), [WebSocket Trigger](../nodes/websocket-trigger-node.md), [File Upload Trigger](../nodes/file-upload-trigger-node.md), [RabbitMQ](../nodes/rabbitmq-node.md)
 - [Discord Trigger](../nodes/discord-trigger-node.md) – Discordi interaktsioonide webhook trigger
 - [Kiire algus](../getting-started/quick-start.md) – Loo workflow Input node'iga
 - [Portal](./portal.md) – Portaali trigger ja chat UI

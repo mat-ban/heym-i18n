@@ -20,7 +20,7 @@ HTTP/1.1 405 Method Not Allowed
 Allow: GET
 ```
 
-Một ngoại lệ: các request mang `?test_run=true` sẽ bỏ qua kiểm tra này. Đó là những gì nút **Run** của editor và bảng debug gửi đi, vì vậy một workflow được đặt thành `GET` vẫn có thể kiểm thử được từ bên trong sản phẩm.
+Một ngoại lệ: các lần chạy thử của chính trình chỉnh sửa sẽ bỏ qua kiểm tra này. Nút **Run** và bảng gỡ lỗi gửi `?test_run=true` từ một phiên đã đăng nhập có thể mở workflow, nên workflow được đặt thành `GET` vẫn có thể kiểm thử từ bên trong sản phẩm. Với bất kỳ bên gọi nào khác, `test_run=true` được kiểm tra như một lệnh gọi thông thường.
 
 ### Các method không có body
 
@@ -46,8 +46,10 @@ Request body được truyền dưới dạng `body` cho các node [Input](../no
 
 - **Raw JSON** – ví dụ: `{"userId": "123", "action": "create"}`
 - **Định dạng wrapped** – `{"inputs": {...}, "test_run": false}`
+- **Form-encoded** – `application/x-www-form-urlencoded`, như cách Twilio, lệnh slash của Slack và Mailgun gửi. Các trường đến dưới dạng một object (`$input.body.From`, `$input.body.Body`); một trường được gửi nhiều lần là một danh sách.
 
-Khi sử dụng định dạng wrapped, `inputs` được trích xuất và truyền dưới dạng `body`. `test_run` bỏ qua rate limiting và response caching. Bạn cũng có thể gửi `?test_run=true` dưới dạng query parameter khi post raw JSON.
+
+Khi dùng định dạng bọc, `inputs` được trích xuất và truyền dưới dạng `body`. `test_run` đánh dấu lần chạy thử của chính trình chỉnh sửa, bỏ qua giới hạn tốc độ và bộ nhớ đệm phản hồi, đồng thời dùng đầu ra nút đã ghim. Nó chỉ được tính từ một phiên đã đăng nhập có thể mở workflow; với bất kỳ bên gọi nào khác, yêu cầu chạy như một lệnh gọi sản xuất thông thường. Bạn cũng có thể gửi `?test_run=true` dưới dạng tham số truy vấn khi đăng JSON thô.
 
 ## Các chế độ Request Body
 
@@ -90,7 +92,7 @@ Cấu hình `cache_ttl_seconds` theo từng workflow. Khi được đặt và l�
 | `cache_ttl_seconds` = 0 hoặc null | Tắt caching |
 | `cache_ttl_seconds` > 0 | Phản hồi được cache trong số giây này |
 
-Các request `test_run` bỏ qua cache (không đọc, không ghi).
+Các lần chạy thử của chính trình chỉnh sửa bỏ qua bộ nhớ đệm (không đọc, không ghi). `test_run=true` từ bất kỳ bên gọi nào khác sẽ đọc và ghi bộ nhớ đệm như một lệnh gọi thông thường.
 
 Khi response caching được bật trong hộp thoại cURL, **Clear cache** sẽ xóa ngay các phản hồi đã cache của workflow hiện tại.
 
@@ -107,13 +109,13 @@ Cấu hình theo từng workflow: `rate_limit_requests` và `rate_limit_window_s
 | `rate_limit_requests` | Số request tối đa được phép trong window |
 | `rate_limit_window_seconds` | Thời lượng window tính bằng giây |
 
-Các request `test_run` bỏ qua rate limiting.
+Các lần chạy thử của chính trình chỉnh sửa bỏ qua giới hạn tốc độ. `test_run=true` được gửi mà không có phiên đã đăng nhập có thể mở workflow sẽ bị giới hạn tốc độ như mọi lệnh gọi khác.
 
 <a id="concurrency-limit-and-queued-runs"></a>
 
 ## Giới hạn đồng thời và các lượt chạy xếp hàng
 
-Một workflow có thể giới hạn số lượng lượt chạy sản xuất được thực thi cùng lúc. Bật **Giới hạn đồng thời** trong bảng **Properties** ở cấp workflow và đặt **Lượt chạy đồng thời tối đa**. Chủ sở hữu và cộng tác viên có quyền chỉnh sửa có thể thay đổi mục này. Giới hạn này tắt theo mặc định.
+Một workflow có thể giới hạn số lượng lượt chạy sản xuất được thực thi cùng lúc. Bật **Giới hạn đồng thời** trong bảng **Properties** ở cấp workflow và đặt **Lượt chạy đồng thời tối đa**. Chỉ chủ sở hữu workflow mới có thể thay đổi mục này; cộng tác viên chỉ thấy ở chế độ chỉ đọc. Giới hạn này tắt theo mặc định.
 
 Khi đạt đến giới hạn, các lượt chạy mới sẽ đợi trong hàng đợi FIFO (vào trước, ra trước). Cơ chế này bao gồm mọi điểm vào sản xuất: endpoint này, [endpoint streaming](./sse-streaming.md), [Portal](./portal.md), [Quick Drawer](./quick-drawer.md), [MCP](../tabs/mcp-tab.md) và mọi [trigger](./triggers.md). Các lượt chạy thử nghiệm của chính trình chỉnh sửa luôn bắt đầu ngay lập tức và không chiếm vị trí slot. Việc gửi `test_run=true` mà không có phiên đăng nhập có thể mở workflow sẽ không bỏ qua hàng đợi.
 
@@ -143,11 +145,13 @@ Một cuộc gọi bắt đầu ngay lập tức sẽ hoạt động chính xác
 | `queue.size` | Các lượt chạy hiện đang chờ |
 | `queue.running` | Các lượt chạy hiện đang chiếm slot |
 | `queue.limit` | Giới hạn đồng thời của workflow |
-| `status_token` | Chỉ áp dụng cho workflow ẩn danh. Được trả về một lần trong phản hồi này |
+| `status_token` | Workflow ẩn danh và workflow có [lịch sử chạy được mã hóa](./run-history-encryption.md). Được trả về một lần, trong phản hồi này |
 
 ### Status URL
 
 `GET /api/workflows/{workflow_id}/executions/{execution_id}/status` trả về trạng thái của lượt chạy. Hãy gọi endpoint này bằng cùng thông tin xác thực đã khởi chạy lượt chạy: phiên hoặc JWT, [token thực thi](./execution-tokens.md) hoặc tiêu đề tùy chỉnh của workflow. Workflow ẩn danh không có thông tin xác thực để kiểm tra, vì vậy hãy gửi `status_token` từ phản hồi 202 trong tiêu đề `X-Heym-Run-Token`. Token không bao giờ được đọc từ chuỗi truy vấn. Token sai hoặc bị thiếu sẽ nhận mã `404`, tương tự như một lượt thực thi không xác định.
+
+Với workflow có [lịch sử chạy được mã hóa](./run-history-encryption.md), đầu ra chỉ được trả về khi yêu cầu cũng mang `status_token` của lần chạy trong `X-Heym-Run-Token`, bất kể credential được dùng. Nếu không có, phần thân chứa trạng thái, `encrypted: true` và `outputs: null`.
 
 ```json
 {

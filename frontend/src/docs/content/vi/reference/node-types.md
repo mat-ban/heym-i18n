@@ -12,6 +12,8 @@ Heym cung cấp nhiều loại node khác nhau để xây dựng workflow. Sử 
 | [Slack Trigger](../nodes/slack-trigger-node.md) | Trigger khi Slack gửi webhook Events API | 1 |
 | [Discord Trigger](../nodes/discord-trigger-node.md) | Trigger khi Discord gửi webhook tương tác ứng dụng | 1 |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | Trigger khi có email mới đến hộp thư IMAP | 1 |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md) | Khởi động khi một email mới đến hộp thư, thẻ hoặc nhãn Gmail; có thể đánh dấu đã đọc, lưu trữ hoặc chuyển nó vào Thùng rác | 1 |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md) | Khởi động khi một email mới hoặc được gắn cờ đến hộp thư Outlook hoặc Microsoft 365, Hộp thư đến Ưu tiên hoặc một thư mục; có thể đánh dấu đã đọc, lưu trữ hoặc chuyển nó vào Mục đã xóa | 1 |
 | [Heym Trigger](../nodes/heym-trigger-node.md) | Trigger khi Heym phát hành sự kiện nền tảng (mảng theo lô) | 1 |
 | [WebSocket Trigger](../nodes/websocket-trigger-node.md) | Trigger từ kết nối ra ngoài đến máy chủ WebSocket bên ngoài | 1 |
 | [File Upload Trigger](../nodes/file-upload-trigger-node.md) | Tạo liên kết tải lên dùng một lần và bắt đầu khi tệp lớn được tải lên | 1 |
@@ -50,7 +52,7 @@ Xem [Triggers](./triggers.md) để biết tất cả các điểm nhập.
 | [Code](../nodes/code-node.md) | Chạy Python trong sandbox dùng một lần, cách ly mạng với requirements.txt riêng | 1 | 1 |
 | [Variable](../nodes/variable-node.md) | Đặt hoặc lấy một biến (cục bộ trong workflow hoặc [toàn cục](./global-variables.md)) | 1 | 1 |
 | [Execute](../nodes/execute-node.md) | Gọi một workflow khác | 1 | 1 |
-| [Heym](../nodes/heym-node.md) | Đọc các workflow Heym và lịch sử thực thi | 1 | 1 |
+| [Heym](../nodes/heym-node.md) | Đọc workflow Heym, lịch sử chạy và bảng kanban hoặc gửi tin nhắn đến Heym Chat | 1 | 1 (2 với Send Chat Message) |
 
 ## Các Node Tích hợp
 
@@ -62,6 +64,8 @@ Xem [Triggers](./triggers.md) để biết tất cả các điểm nhập.
 | [Slack](../nodes/slack-node.md) | Gửi tin nhắn Slack | 1 | 1 |
 | [Discord](../nodes/discord-node.md) | Gửi tin nhắn webhook Discord | 1 | 1 |
 | [Send Email](../nodes/send-email-node.md) | Gửi email qua SMTP | 1 | 1 |
+| [Gmail Send](../nodes/gmail-send-node.md) | Gửi email từ tài khoản Gmail, tùy chọn với tư cách một trong các địa chỉ Send mail as của tài khoản | 1 | 1 |
+| [Outlook Send](../nodes/outlook-send-node.md) | Gửi email từ hộp thư Outlook hoặc Microsoft 365, tùy chọn với tư cách bí danh hoặc hộp thư dùng chung | 1 | 1 |
 | [Redis](../nodes/redis-node.md) | Các thao tác Redis (set, get, hasKey, deleteKey) | 1 | 1 |
 | [Grist](../nodes/grist-node.md) | Đọc/ghi bảng tính Grist | 1 | 1 |
 | [GitHub](../nodes/github-node.md) | Quản lý repository, người dùng, issue, pull request, review, release, workflow Actions và tệp thông qua GitHub REST API | 1 | 1 |
@@ -70,6 +74,7 @@ Xem [Triggers](./triggers.md) để biết tất cả các điểm nhập.
 | [Google Sheets](../nodes/google-sheets-node.md) | Đọc/ghi Google Sheets qua OAuth2 | 1 | 1 |
 | [Google Drive](../nodes/google-drive-node.md) | Liệt kê, tải xuống, cập nhật và xóa tệp Google Drive qua OAuth2 | 1 | 1 |
 | [Google Meet](../nodes/google-meet-node.md) | Đọc tính khả dụng và tạo, cập nhật hoặc xóa lời mời Meet | 1 | 1 |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Đọc tình trạng sẵn có của Outlook hoặc Microsoft 365 và tạo, cập nhật hoặc xóa lời mời có liên kết Teams | 1 | 1 |
 | [BigQuery](../nodes/bigquery-node.md) | Chạy truy vấn SQL và chèn hàng trong BigQuery | 1 | 1 |
 | [Supabase](../nodes/supabase-node.md) | Truy vấn và thay đổi bảng Supabase thông qua PostgREST | 1 | 1 |
 | [ClickHouse](../nodes/clickhouse-node.md) | Chạy SQL, CRUD và các thao tác đếm trên ClickHouse | 1 | 1 |

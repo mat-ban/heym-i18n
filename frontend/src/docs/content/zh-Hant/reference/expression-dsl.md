@@ -216,6 +216,7 @@ item.value
 - `join(separator, list)` - 串接列表
 - `replace(text, old, new)` - 取代文字
 - `regexReplace(text, pattern, replacement)` - 以 regex 模式取代
+- `hash(text)` - 文字的 MD5 雜湊
 - `base64Encode(text)` - 將 UTF-8 文字編碼為標準 Base64
 - `base64Decode(text)` - 將標準 Base64 解碼為 UTF-8 文字
 - `toJson(text)` - 將 JSON 字串解析為物件、陣列或值
@@ -231,7 +232,7 @@ item.value
 - `.contains(text)` - 檢查是否包含子字串
 - `.startswith(prefix)` / `.endswith(suffix)` - 檢查前綴/後綴
 - `.indexOf(text)` - 尋找位置（找不到時回傳 -1）
-- `.replace(old, new)` - 取代第一個出現處
+- `.replace(old, new)` - 取代所有出現處（與 `.replaceAll` 相同）
 - `.replaceAll(old, new)` - 取代所有出現處
 - `.regexReplace(pattern, replacement)` - 以 regex 模式取代
 - `.hash()` - 字串的 MD5 雜湊

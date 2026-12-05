@@ -44,7 +44,7 @@ Um eine vergangene Version wiederherzustellen:
 3. Bestätige die Aktion
 4. Der aktuelle Workflow wird durch die ausgewählte Version ersetzt; die Seite wird neu geladen
 
-Das Zurückkehren erstellt einen neuen „aktuellen" Zustand – du kannst bei Bedarf erneut zurückkehren.
+Das Zurückkehren ist eine Speicherung: Der ersetzte Zustand bleibt als neueste Version erhalten, sodass du dorthin zurückkehren kannst, um die Rückkehr rückgängig zu machen. Trigger werden wie bei jeder Speicherung neu synchronisiert.
 
 ## Verlauf löschen
 

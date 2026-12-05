@@ -32,6 +32,7 @@ Düğüm tek bir MCP sunucusuna bağlanır. Bir transport seçin ve ilgili alanl
 | `transport` | `sse` veya `streamable_http` |
 | `url` | MCP sunucusunun tam URL'si (örn. `https://mcp.example.com/sse`). DSL ifadelerini destekler. |
 | `headers` | HTTP başlıklarının JSON nesnesi (örn. `{"Authorization": "Bearer ..."}`) |
+| OAuth Login | **Fetch tools** yanındaki **OAuth Login**, URL somut bir `http` veya `https` adresi olduğunda oturum açar. Kimlik bilgisi `{MCP name} - login` olarak adlandırılır. Bir ifade URL'si, oturum açmadan önce gerçek bir adrese çözümlenmelidir. |
 | `timeoutSeconds` | Bağlantı başına saniye cinsinden zaman aşımı (varsayılan: 30) |
 
 ### stdio

@@ -8,7 +8,7 @@
 |----------|-------|
 | Είσοδοι | 1 |
 | Έξοδοι | 1 |
-| Έξοδος | `$nodeLabel.body` (HTML ή εξαγόμενο περιεχόμενο) |
+| Έξοδος | `$nodeLabel.html`, `$nodeLabel.url`, `$nodeLabel.status` και `$nodeLabel.extracted` στη λειτουργία `extract` |
 
 ## Παράμετροι
 
@@ -18,8 +18,8 @@
 | `crawlerUrl` | expression | URL προς scraping (υποστηρίζει expressions) |
 | `crawlerWaitSeconds` | number | Δευτερόλεπτα αναμονής πριν το scraping (προεπιλογή: 0) |
 | `crawlerMaxTimeout` | number | Μέγιστο timeout σε ms (προεπιλογή: 60000) |
-| `crawlerMode` | string | `"basic"` ή άλλες λειτουργίες |
-| `crawlerSelectors` | array | CSS selectors για εξαγωγή. Κάθε ένα: `{ selector, attribute? }` |
+| `crawlerMode` | string | `"basic"` επιστρέφει το HTML της σελίδας; `"extract"` εκτελεί επίσης το `crawlerSelectors` (προεπιλογή: `"basic"`) |
+| `crawlerSelectors` | array | Μόνο στη λειτουργία `extract`. Καθένα: `{ name, selector, attributes? }`; ένα selector χωρίς `name` παραλείπεται |
 
 ## Παράδειγμα
 
@@ -31,13 +31,16 @@
     "credentialId": "flaresolverr-credential-uuid",
     "crawlerUrl": "$userInput.body.url",
     "crawlerWaitSeconds": 2,
+    "crawlerMode": "extract",
     "crawlerSelectors": [
-      { "selector": "h1" },
-      { "selector": ".content", "attribute": "innerHTML" }
+      { "name": "title", "selector": "h1" },
+      { "name": "links", "selector": "a.post-link", "attributes": ["href"] }
     ]
   }
 }
 ```
+
+Το `$scrapePage.extracted.title` είναι μια λίστα με ένα αντικείμενο `{"text": ...}` για κάθε στοιχείο που ταιριάζει, και κάθε στοιχείο του `$scrapePage.extracted.links` φέρει επίσης το `href` του. Το `$scrapePage.html` περιέχει το HTML της σελίδας και στις δύο λειτουργίες.
 
 ## Ασφάλεια εξερχόμενης κίνησης
 

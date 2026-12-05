@@ -47,11 +47,27 @@
 }
 ```
 
-使用 cURL 语法，通过 `-H` 设置请求头，通过 `-d` 设置 POST 请求体等。表达式可用于 curl 字符串中的任意位置，包括 URL、请求头或整行请求头。[Header 凭证](../reference/credentials.md)会解析为 `key: value`，因此 `-H "$credentials.MyApiKey"` 会发送完整的请求头：
+使用 cURL 语法，通过 `-H` 设置请求头，通过 `-d` 设置 POST 请求体等。与 curl 一样，`-XDELETE` 会被读取为 `-X DELETE`，短选项可以组合：`-fsSL` 会跟随重定向，`-sXPOST` 等同于 `-s -X POST`。带 `-L` 跟随到其他协议、主机或端口的重定向只携带命令的 `Accept`、`Content-Type` 和 `User-Agent`；来自 `-H`、`-b`、`-u` 或凭据的请求头会保留在第一个源。重定向回第一个源会保留所有请求头，包括同一主机上从 http 升级到 https 以及访问其他源后返回的重定向，并会随 `-b` cookie 一起发送服务器在运行期间设置的 cookie。`--location-trusted` 会跟随重定向并将命令的请求头发送到每个主机，与 curl 的行为一致；仅对你可以信任这些凭据的主机使用。307 或 308 重定向会将相同的方法和请求体发送到新位置，包括其他源；301、302 和 303 会将 POST 改为不带请求体的 GET。表达式可用于 curl 字符串中的任意位置，包括 URL、请求头或整行请求头。[Header 凭证](../reference/credentials.md)会解析为 `key: value`，因此 `-H "$credentials.MyApiKey"` 会发送完整的请求头：
 
 ```
 curl -X GET "https://api.example.com/search?q=$query.body.text.urlEncode()" -H "$credentials.MyApiKey"
 ```
+
+`-u user:password`（如 Stripe、Twilio 和 Mailgun 为其 API 所记录的那样）发送 HTTP Basic 认证；显式的 `-H "Authorization: ..."` 优先级更高，输出会将 Basic 请求头显示为 `Basic **`。`--json '{...}'` 会发送 JSON 请求体，并将 `Content-Type` 和 `Accept` 设置为 `application/json`，除非命令自行设置。JSON 请求体（`application/json` 或任何 `application/*+json` 类型）会以 JSON 安全的方式呈现表达式，因此包含引号或换行符的值仍为有效 JSON。对于 `+json` 类型，引号外本身即为 JSON 的文本值会原样传入，因此 `-d '$json'` 仍可传递现成的 JSON 文档：
+
+```
+curl https://api.stripe.com/v1/customers -u "$credentials.Stripe:"
+curl https://api.example.com/users --json '{"name": "$input.body.name"}'
+```
+
+重复的 `-d` 选项会像 curl 那样以 `&` 连接，因此 `-d name=$input.body.name -d email=$input.body.email` 会发送两个字段。`--data-urlencode "name=value"` 会在其表达式填充后对第一个 `=` 之后的部分进行百分号编码，因此值中的 `+`、`&` 或 `#` 会保留在该值中。`-G` 会将数据作为 GET 的 URL 查询字符串发送，而不是作为请求体，正如 Stripe 为其列表端点所记录的那样；显式的 `-X` 仍会设置方法。`-A`、`-b 'name=value'` 和 `-e` 会设置 `User-Agent`、`Cookie` 和 `Referer`，而用 `-H` 给出的同名请求头优先：
+
+```
+curl -G https://api.stripe.com/v1/customers -u "$credentials.Stripe:" -d limit=3
+curl -G "https://quickbooks.api.intuit.com/v3/company/$input.body.realm/query" --data-urlencode "query=SELECT * FROM Customer WHERE PrimaryEmailAddr = '$input.body.email'"
+```
+
+`-I`（`--head`）会发送 `HEAD` 请求，除非 `-X` 设置了方法；与 curl 一样，它会拒绝 `-d`、`--data` 或 `--json`（使用 `-G` 时数据会进入查询字符串）。`-x`（`--proxy`、`--proxy1.0`）不使用：节点直接连接到 URL。
 
 表达式内部的引号和空格属于表达式本身，而非 cURL 命令，因此接受字符串参数的方法可以内联使用：
 

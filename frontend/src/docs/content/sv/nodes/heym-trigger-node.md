@@ -24,7 +24,7 @@ Noden **Heym Trigger** startar en workflow när Heym självt publicerar en platt
 | `heym.started` | Heym-plattformen startar | Instansövergripande: samtliga prenumeranter tar emot den |
 | `workflow.created` | En workflow skapas | Endast workflowens ägares prenumeranter |
 | `workflow.updated` | En workflow sparas | Endast workflowens ägares prenumeranter |
-| `workflow.deleted` | En workflow raderas | Endast workflowens ägares prenumeranter |
+| `workflow.deleted` | En workflow raderas direkt eller när dess schemalagda radering körs | Endast workflowens ägares prenumeranter |
 
 Instrumentpanelswidgetar lagras internt som workflows, men de producerar aldrig `workflow.*`-händelser.
 
@@ -82,7 +82,7 @@ Händelser sparas i **7 dagar** och raderas därefter.
 { "version": "1.4.2", "started_at": "2026-08-11T09:30:00+00:00" }
 ```
 
-`workflow.deleted` innehåller det namn som fångades precis före raderingen, eftersom workflow-raden är borta när händelsen läses.
+`workflow.deleted` innehåller det namn som fångades precis före raderingen, eftersom workflow-raden är borta när händelsen läses. När raderingen är schemalagd och utförs av nattlig rensning i stället för av en person är `actor_user_id` `null`; använd `owner_id` för att se vems workflow det var.
 
 ## Exempel på workflow
 

@@ -30,8 +30,7 @@ Widget to pojedynczy wykres na siatce. Obsługiwane typy wykresów:
 - **Entity relationships (DB)** (tabele, pola, klucze PK/FK i połączenia)
 - **Bar gauge** (jeden poziomy wskaźnik w każdym wierszu z gradientem od czerwonego do zielonego i wartością, np. wolne miejsce na dysku)
 - **Text** (komunikat w formacie markdown, np. notatka o statusie w rodzaju „Ostatnie wykonanie o 19:47"; obsługuje [interaktywne pola wyboru](../nodes/chart-output-node.md#interactive-task-lists), gdy markdown jest statyczny, oraz [jawne listy numerowane](../nodes/chart-output-node.md#numbered-lists) dla niestandardowej lub malejącej numeracji)
-- **HTML** (your own HTML, CSS and JavaScript, filled in like the [HTML output mapper](../nodes/html-output-mapper-node.md) node. It runs in a sandboxed frame without network access or your Heym session; see [HTML widgets](#html-widgets))
-
+- **HTML** (własny HTML, CSS i JavaScript w piaskownicy. Użyj [wyjścia Action](../nodes/chart-output-node.md#action-output), aby wysłać kliknięcie przycisku i dane JSON do workflow i zaktualizować kartę wynikiem.)
 - **HITL** (oczekujące przeglądy wykonywane przez człowieka. Nagłówek wyświetla `1/n pending`. Nazwa workflow otwiera dane wykonanie na canvasie. Przyciski **Approve**, **Request changes** i **Reject** rozstrzygają przegląd. Ikona historii obok tytułu widgetu otwiera to wykonanie w oknie historii na tej stronie. Widget nie korzysta z wierszy źródłowych, a każda osoba widzi własną kolejkę. Może zamiast tego pokazywać weryfikacje pojedynczego Workflow dla każdego, kto ma do niego dostęp; zobacz [Widgety HITL](#widgety-hitl))
 
 Oprócz wykresów widget **Run a workflow** uruchamia jeden z Twoich workflow bezpośrednio z dashboardu: dla upuszczonego pliku, z polami wejściowymi lub za pomocą przycisku Run; zobacz [Widgety uruchamiania](#run-widgets).
@@ -77,6 +76,7 @@ Na dashboardzie szczegółów każdy workflow widgetu odczytuje tę wartość ja
 - **Format rekordu.** Rekord pochodzi z adresu URL, dlatego dashboard szczegółów decyduje, jakie wartości akceptuje. W jego ustawieniach opcja **Detail page records** przyjmuje jedną z wartości: identyfikatory ID (litery, cyfry, `-`, `_` oraz `.`, do 128 znaków; wartość domyślna), liczby, identyfikatory UUID lub adresy e-mail. Każda inna wartość jest odrzucana przed uruchomieniem widgetu, a widgety wyświetlają komunikat „This page does not accept that record".
 - **Nadal uruchamiane jako właściciel.** Na stronie szczegółów widgety również uruchamiają się z uprawnieniami właściciela dashboardu. Twórcy powinni przekazywać `$page.record` wyłącznie tam, gdzie węzeł odpowiednio go escapuje, nigdy bezpośrednio do tekstu zapytania.
 - **Buforowanie.** Każdy widget buforuje swój wykres dla każdego rekordu osobno, przez taki sam czas życia (TTL) jak sam widget, i przechowuje 50 ostatnio używanych rekordów.
+- **Listy kontrolne.** Zaznaczenie pola w widżecie tekstowym na stronie szczegółów jest zapisywane tylko dla tego rekordu; inne rekordy i pulpit bez rekordu zachowują własne (zobacz [Interaktywne listy zadań](../nodes/chart-output-node.md#interactive-task-lists)).
 
 ## Widgety uruchamiania
 

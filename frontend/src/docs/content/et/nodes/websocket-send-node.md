@@ -21,7 +21,7 @@
 
 ## Sõnumi serialiseerimise reeglid
 
-- Kui `websocketMessage` laheneb **stringiks**, saadab Heym tekstiraami.
+- Kui `websocketMessage` laheneb **stringiks**, saadab Heym tekstiraami. Nõutav: tühi sõnum põhjustab sõlme nurjumise.
 - Kui see laheneb **objektiks**, **massiiviks**, **numbriks**, **tõeväärtuseks** või `null`-iks, serialiseerib Heym selle JSON-tekstina.
 - Kui see laheneb **baitideks**, saadab Heym binaarraami.
 - Täielikud avaldised nagu `$input` säilitavad enne serialiseerimist oma loomulikud tüübid.

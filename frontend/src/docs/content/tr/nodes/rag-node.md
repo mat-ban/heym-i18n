@@ -27,18 +27,20 @@ Her iki arka uca da bir *RAG: Custom Embeddings* credential üzerinden erişileb
 | `vectorStoreId` | UUID | [Vectorstores](../tabs/vectorstores-tab.md) sekmesinden vector store |
 | `ragOperation` | `"insert"` \| `"upsert"` \| `"delete"` \| `"search"` | İşlem türü (ayrıca `operation`) |
 | `documentContent` | expression | Saklanacak belge metni (insert, upsert) |
-| `documentMetadata` | JSON string | Saklanan belgeler için metadata (insert, upsert); değerler expression destekler |
+| `documentMetadata` | JSON string | Saklanan belgeler için meta veriler (insert, upsert); değerler ifadeleri destekler veya alanın tamamı `$start.meta` gibi tek bir ifade olabilir. Geçerli JSON olmayan metin veya nesne olmayan bir değer, belgeyi meta veriler olmadan saklamak yerine düğümün başarısız olmasına neden olur |
 | `documentIdField` | string | Benzersiz id'yi tutan payload alanı (upsert, delete; varsayılan `doc_id`) |
 | `documentId` | expression | Benzersiz id'nin değeri (upsert, delete) |
 | `queryText` | expression | Arama sorgusu (yalnızca search) |
 | `searchLimit` | number | Maksimum sonuç sayısı (varsayılan: 5) |
-| `metadataFilters` | JSON string | Arama için metadata filtreleri (değerler expression destekler) |
+| `metadataFilters` | JSON string | Arama için meta veri filtreleri (değerler ifadeleri destekler veya alanın tamamı `$start.filter` gibi tek bir ifade olabilir). Geçerli JSON olmayan metin veya nesne olmayan bir değer, filtre olmadan aramak yerine düğümün başarısız olmasına neden olur |
 | `hybridSearch` | boolean | Vektör aramasını BM25 anahtar kelime aramasıyla birleştir (yalnızca search; varsayılan: kapalı) |
 | `enableReranker` | boolean | Arama sonuçlarını yeniden sıralamak için Cohere kullan |
 | `rerankerCredentialId` | UUID | Yeniden sıralama için Cohere credential |
 | `rerankerTopN` | number | Yeniden sıralama sonrası tutulacak en iyi sonuç sayısı |
 
 ## İşlemler
+
+Sizinle paylaşılan bir depoda **Search** bir okuma paylaşımı gerektirir. **Insert**, **Upsert** ve **Delete** bir yazma paylaşımı gerektirir; okuma paylaşımında düğüm „Write access required for this operation“ ile başarısız olur. Bkz. [Vectorstores › Sharing](../tabs/vectorstores-tab.md#sharing).
 
 ### Insert
 
@@ -49,7 +51,7 @@ Vector store'a belge ekler.
 | `documentContent` | evet | Embed edilip saklanacak metin |
 | `documentMetadata` | hayır | JSON nesnesi, örn. `{"source": "user", "category": "general"}` |
 
-**Çıkış:** `$nodeLabel.status`, `$nodeLabel.inserted_ids`
+**Çıkış:** `$nodeLabel.success`, `$nodeLabel.point_id` (saklanan nokta kimliği)
 
 ### Metadata expression'ları
 
@@ -62,6 +64,10 @@ Metadata değerleri expression kabul eder; böylece bir belge, çalıştırmadan
 Expression'lar, JSON içine metin olarak yerleştirilerek değil, JSON ayrıştırıldıktan sonra çözümlenir; bu nedenle tırnak veya satır sonu içeren bir değer nesneyi parçalayamaz. Tek başına bir expression olan bir değer, çözümlenmiş türünü korur — `{"count": "$start.count"}` bir sayı saklar, `"7"` değil — bu önemlidir çünkü arama `metadataFilters` tam tür üzerinde eşleşir. `"page $start.count"` gibi karışık metin bir string'e çözümlenir ve iç içe nesneler ile diziler de dolaşılır.
 
 Aynı durum `upsert` ve arama `metadataFilters` için de geçerlidir: önce ayrıştırılır, ardından değerleri aynı kurallarla çözümlenir. Yani `{"count": "$start.count"}` olarak yazılan bir filtre, `"7"` string'i yerine insert'in sakladığı sayıyla eşleşir.
+
+Alanın tamamı ayrıca `$start.meta` gibi tek bir ifade olabilir ve nesneyi çalıştırmadan alır. Bir kez çözümlenir: bir nesne veya JSON nesnesi içeren metin olduğu gibi kullanılır. Değerleri zaten çalıştırmadan gelir, bu nedenle içlerindeki `$` metin olarak korunur ve sayılar sayı olarak kalır.
+
+Boş, `{}` ve `null` kendi meta verilerinizi saklamaz (ve filtre olmadan arar). JSON nesnesi olmayan diğer her şey düğümün başarısız olmasına neden olur: geçerli JSON olmayan metin, bir dizi veya değer ve nesneye çözümlenmeyen bir ifade. Belgeyi meta verileri olmadan saklamak, onu bu meta verilere göre filtrelenen her aramadan dışarıda bırakırdı.
 
 ### Bir belgeyi hangi workflow'un sakladığı
 

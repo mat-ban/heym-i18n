@@ -80,7 +80,7 @@ Selain ilmoittaa polun, joten `page.view`-rivi näyttää, mihin käyttäjä ilm
 
 ### Workflowt
 
-`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_clear` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
+`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_unlock` · `workflow.live_run_unlock` · `workflow.history_clear` · `workflow.history_delete` · `workflow.run_history_encryption` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
 
 `workflow.run` kirjataan, kun suoritus käynnistetään API:n kautta: editorin Suorita-painike, execute-päätepiste istunnon, API-avaimen tai webhookin avulla, chat-portaali ja MCP-työkalut. Se tallentaa kuka sen käynnisti, miten ja miten se päättyi:
 
@@ -92,10 +92,16 @@ Selain ilmoittaa polun, joten `page.view`-rivi näyttää, mihin käyttäjä ilm
 
 Aikataulun, trigger-solmun, jonon tai tapahtuman käynnistämät suoritukset eivät muodosta auditrivejä. Ne suoritetaan instanssissa, joka otti ne vastaan, ja ne tallennetaan Suoritushistoriaan trigger-lähteensä ja suorittaneen instanssin kera.
 
+`workflow.history_delete` kirjoitetaan, kun joku poistaa yhden suorituksen historiasta. Se sisältää `execution_id` ja workflow-suoritukselle `encrypted`; yhteistyökumppani, joka yrittää, saa `outcome=denied` ja `reason=not_owner`. Oman chat-suorituksen poisto kirjoitetaan `run_type=chat`.
+
 `workflow.history_view` kirjataan, kun joku avaa työnkulun suoritushistorian. Pieni kysely, joka näyttää työnkulun viimeisimmän suorituksen kankaalla tai luettelossa, ei muodosta tarkastuslokia.
 
 
 `workflow.history_view` kirjaa `owned=false`, kun yhteistyökumppani lukee jonkun muun suoritushistorian. `workflow.delete` kirjaa `outcome=denied` syyllä `reason=not_owner`, kun yhteistyökumppani yrittää poistaa.
+
+`workflow.history_unlock` kirjoitetaan aina, kun joku avaa [salatun suorituksen](./run-history-encryption.md) lukituksen, kuka tahansa: omistaja, yhteistyökumppani tai instanssin ylläpitäjä. Se sisältää `execution_id`, `owned`, `permission` (`write` tai `read`) ja `admin`. Käyttäjä, jolla ei ole pääsyä workflow'hun, saa `outcome=denied`, ja suoritus, jota ei enää voi purkaa, saa `outcome=failure` ja `reason=undecryptable`. `workflow.live_run_unlock` kirjoitetaan, kun joku vahvistaa katsevansa yhä käynnissä olevaa salattua suoritusta canvasilla, samoilla kentillä. `workflow.run_history_encryption` kirjoitetaan, kun omistaja kytkee salauksen päälle tai pois, `enabled` ja `previous` -kentillä; yhteistyökumppani, joka yrittää, saa `outcome=denied` ja `reason=not_owner`.
+
+[winston.audit] audit action=workflow.history_unlock outcome=success actor_id=8f2c1b04-3d5a-4f21-9c7e-1a2b3c4d5e6f actor_email=alex@example.com target=workflow:3a91d7e2-55c8-4b19-b0a1-9e8d7c6b5a43 target_name="Payroll intake" execution_id=c1d2e3f4-0a1b-4c2d-8e3f-5a6b7c8d9e0f owned=false permission=read admin=false
 
 ### Tunnistetiedot
 
@@ -107,7 +113,7 @@ Aikataulun, trigger-solmun, jonon tai tapahtuman käynnistämät suoritukset eiv
 | Resurssi | Toiminnot |
 |----------|---------|
 | Muuttujat | `variable.create` · `update` · `delete` · `bulk_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
-| Vektorivarastot | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
+| Vektorivarastot | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_update` · `share_remove` · `team_share_add` · `team_share_update` · `team_share_remove` |
 | Hälytykset | `alert.create` · `update` · `delete` · `event_acknowledge` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` · `disable_on_access_revoke` |
 | Datataulukot | `data_table.create` · `update` · `delete` · `clone` · `row_create` · `row_update` · `row_delete` · `rows_clear` · `rows_bulk_create` · `import_csv` · `export_csv` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
 | Dashboardit | `dashboard.create` · `update` · `delete` · `widget_create` · `widget_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |

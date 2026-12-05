@@ -8,14 +8,14 @@ Node **Error Handler** bắt các lỗi từ bất kỳ node nào trong workflow
 |----------|-------|
 | Đầu vào | 0 (kích hoạt khi có lỗi) |
 | Đầu ra | 1 |
-| Output | `$nodeLabel.error`, `$nodeLabel.errorNode`, `$nodeLabel.errorNodeType`, `$nodeLabel.timestamp` |
+| Output | `$nodeLabel.error.message`, `$nodeLabel.error.node_label`, `$nodeLabel.error.node_type`, `$nodeLabel.error.node_id`, và `$nodeLabel.message` khi `message` được đặt |
 
 ## Tham số
 
 | Tham số | Kiểu | Mô tả |
 |-----------|------|-------------|
 | `label` | string | Định danh node (camelCase) |
-| `message` | expression | Tùy chọn. Mặc định: `$error.message` |
+| `message` | expression | Tùy chọn. Mặc định (được điền sẵn trên canvas): `$error.message`. Văn bản của nó được thêm vào output dưới dạng `message`. Bên trong nó, `$error.message`, `$error.node_label`, `$error.node_type` và `$error.node_id` mô tả lỗi |
 
 ## Ngữ cảnh lỗi
 
@@ -23,10 +23,10 @@ Khi error handler chạy, các trường sau sẽ khả dụng:
 
 | Trường | Mô tả |
 |-------|-------------|
-| `$errorHandler.error` | Chuỗi thông báo lỗi |
-| `$errorHandler.errorNode` | Label của node bị lỗi |
-| `$errorHandler.errorNodeType` | Loại của node bị lỗi |
-| `$errorHandler.timestamp` | Thời điểm lỗi xảy ra |
+| `$errorHandler.error.message` | Chuỗi thông báo lỗi |
+| `$errorHandler.error.node_label` | Label của node bị lỗi |
+| `$errorHandler.error.node_type` | Loại của node bị lỗi |
+| `$errorHandler.error.node_id` | ID của node bị lỗi |
 
 ## Trường hợp sử dụng
 
@@ -49,12 +49,12 @@ Chỉ được có một Error Handler cho mỗi workflow.
 
 Kết nối tới Output để trả về phản hồi lỗi tùy chỉnh:
 ```json
-{"message": "Error: $errorHandler.error at $errorHandler.errorNode"}
+{"message": "Error: $errorHandler.error.message at $errorHandler.error.node_label"}
 ```
 
 Hoặc kết nối tới Slack để gửi thông báo:
 ```json
-{"message": "Workflow failed: $errorHandler.error in $errorHandler.errorNode"}
+{"message": "Workflow failed: $errorHandler.error.message in $errorHandler.error.node_label"}
 ```
 
 ## Liên quan

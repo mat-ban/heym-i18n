@@ -33,6 +33,12 @@ Uzol **Execute** volá iný workflow (pod-workflow) a odovzdáva mu vstup. Použ
 }
 ```
 
+## Spracovanie chýb
+
+Keď spustený sub-workflow zlyhá, uzol Execute zlyhá s chybovou správou sub-workflow a označí volajúce spustenie ako neúspešné (`status: "error"`). Ak chcete spracovať zlyhania sub-workflow bez toho, aby zlyhal nadradený workflow, zapnite **On Error** (`onErrorEnabled`) v nastaveniach uzla, aby sa vykonávanie presmerovalo na chybovú vetvu.
+
+> **Poznámka k opakovaniu:** keď je na uzle Execute zapnuté **Retry on failure**, každý pokus znova spustí celý sub-workflow od začiatku. Všetky kroky s vedľajšími účinkami (napríklad vytváranie riadkov tabuľky, zápis súborov alebo odosielanie externých oznámení) vykonané pred zlyhaním sub-workflow sa pri každom pokuse vykonajú znova.
+
 ## Bez čakania
 
 Ak je `executeDoNotWait: true`, uzol odošle pod-workflow do vlákna na pozadí a okamžite vráti:

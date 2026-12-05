@@ -8,13 +8,24 @@ A **Slack Trigger** csomópont egy nulla bemenettel rendelkező belépési pont,
 |----------|-------|
 | Bemenetek | 0 |
 | Kimenetek | 1 |
-| Kimenet | `$nodeLabel.event`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id` |
+| Kimenet | `$nodeLabel.event`, `$nodeLabel.headers` |
 
 ## Paraméterek
 
 | Paraméter | Típus | Leírás |
 |-----------|------|-------------|
-| `credentialId` | UUID | `slack_trigger` hitelesítési adat, amely tartalmazza a signing secretet |
+| `credentialId` | UUID | `slack_trigger` hitelesítő adat, vagy `slack_bot` hitelesítő adat signing secret-tel |
+| `slackEventScope` | string | Mi indít el egy futást: `all` (alapértelmezett, minden esemény), `messages` (egy személy üzenete egy csatornában vagy DM-ben), `directMessages` (DM-ek a botnak), `mentions` (a botot megemlítik), `channel` (üzenetek egy csatornában) |
+| `slackEventChannel` | string | Csatorna-ID a `channel` hatókörhöz, pl. `C0123ABCD` |
+| `slackEventFilesOnly` | boolean | **Csak fájlt tartalmazó üzenetek**: egy futás csak akkor indul, ha az üzenet fájlokat tartalmaz. A trigger után tegyen egy [Slack](./slack-node.md) csomópontot **Download files** beállítással, hogy elmentse őket a Heym Drive-ba. |
+
+## Egy Slack-alkalmazás, sok workflow
+
+Egy Slack-alkalmazásnak egyetlen Event Subscriptions Request URL-je van. Használja a hitelesítő adat esemény-URL-jét, `<Heym URL>/api/slack/events/<credential id>`, amely a csomópont panelén és a Slack Bot hitelesítő adat párbeszédablakában látható. Minden Slack Trigger, amely ezt a hitelesítő adatot használja, fogadja az alkalmazás eseményeit, és mindegyik csak a saját hatókörében indul: az egyik workflow DM-ekre válaszolhat, míg a másik a `#support` csatornát figyeli. A csomópont saját webhook URL-je továbbra is működik, ha csak annak az egy workflow-nak kell fogadnia az alkalmazást.
+
+## Közvetlen üzenetek
+
+A DM-eken való induláshoz az alkalmazásnak szüksége van az `im:history` hatókörre, a `message.im` bot-eseményre és a bekapcsolt **Messages Tab** beállításra az „Allow users to send Slash commands and messages from the messages tab” opcióval. A Slack Bot hitelesítő adatból származó manifest mindhármat beállítja. A DM `$nodeLabel.event.channel_type` értékkel `im`-ként érkezik, és a `$nodeLabel.event.channel` címre küldött válasz ugyanabban a DM-ben válaszol.
 
 ## Beállítási útmutató
 
@@ -56,9 +67,8 @@ Miután a csomópont aktiválódott, a downstream csomópontok a következőkhö
 | `$nodeLabel.event.user` | Az eseményt kiváltó Slack felhasználó azonosítója |
 | `$nodeLabel.event.channel` | Csatorna azonosítója |
 | `$nodeLabel.event.ts` | Esemény időbélyege |
+| `$nodeLabel.event.files` | Az üzenettel megosztott fájlok, ha vannak |
 | `$nodeLabel.headers` | A Slacktől érkező tisztított HTTP fejlécek |
-| `$nodeLabel.triggered_by` | A trigger forrásának címkéje (`"Slack"`) |
-| `$nodeLabel.trigger_node_id` | A Slack eseményt fogadó vászon csomópont azonosítója |
 
 ## Példa workflow
 
@@ -84,5 +94,3 @@ slackTrigger → llm → slack
 - A Heym azonnal `200 OK` választ ad, és a workflow-t a háttérben futtatja — ez kielégíti a Slack 3 másodperces válaszidő követelményét
 - A webhook URL a csomópont azonosítójából származik, és soha nem változik, még a workflow átnevezése után sem
 - Workflow-nként csak egy `slackTrigger` csomópontra van szükség; a különböző eseménytípusok irányításához használjon **Switch** vagy **Condition** csomópontokat downstream
-
-When messages contain file attachments, attachment metadata is provided in the trigger payload for downstream nodes to download or analyze.

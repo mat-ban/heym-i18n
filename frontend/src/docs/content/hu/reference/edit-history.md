@@ -44,7 +44,7 @@ Egy korábbi verzió visszaállításához:
 3. Erősítse meg a műveletet
 4. Az aktuális workflow helyére a kiválasztott verzió lép; az oldal újratöltődik
 
-A visszaállítás egy új „aktuális” állapotot hoz létre – szükség esetén ismét visszaállíthat.
+A visszaállítás egy mentés: a lecserélt állapot a legújabb verzióként marad meg, így visszaállíthat rá a visszaállítás visszavonásához. A triggerek minden mentésnél újraszinkronizálódnak.
 
 ## Előzmények törlése
 

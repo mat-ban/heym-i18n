@@ -65,11 +65,15 @@ Dôvodom, prečo je blok vyhradený vlastníkovi, je autentifikácia: `Anonymous
 
 **On error, run workflow** (`error_workflow_id`) v paneli **Properties** na úrovni workflowu je vyhradený vlastníkovi z rovnakého dôvodu: [error workflow](./features.md#error-workflow) sa spúšťa s prihlasovacími údajmi a globálnymi premennými zlyhaného spustenia, ktoré pri spusteniach vyvolaných triggerom a anonymných spusteniach patria vlastníkovi. Spolupracovníci vidia nastavenie iba na čítanie a pridanie, nahradenie alebo vymazanie zo strany ne-vlastníka je zamietnuté s `403`.
 
+Ostatné nastavenia behov v tomto paneli sú tiež len pre vlastníka, pretože formujú každý produkčný beh a analytiku vlastníka: **Time saved per run** (`minutes_saved_per_run`), **Workflow timeout** (`workflow_timeout_seconds`), **Concurrency limit** (`concurrency_limit`, `concurrency_max_queue`, `concurrency_max_wait_seconds`), **Encrypt run history** a **Auto-recover runs** (`auto_recover_runs`). Spolupracovníci ich vidia len na čítanie a API odmietne zmenu vykonanú niekým iným ako vlastníkom s `403`, bez ohľadu na to, ktorý klient ju odošle. Požiadavka, ktorá zopakuje uložené hodnoty, sa napriek tomu uloží.
+
 Úprava plátna, názvu a popisu nie je ovplyvnená.
 
 ### Spúšťacie tokeny
 
 Spolupracovník môže vytvoriť spúšťací token pre workflow, ktorý je s ním zdieľaný. Spustenie sa pripisuje **tomu, kto token vytvoril**, takže používa prihlasovacie údaje a globálne premenné tohto používateľa, nie vlastníka. Iba skutočne anonymné volanie — `auth_type: anonymous` bez volajúceho — sa spúšťa v kontexte vlastníka.
+
+[Uzol Heym](../nodes/heym-node.md#access-scope) sa riadi rovnakým pravidlom. Keď spolupracovník spustí workflow, číta workflow a históriu behov, ku ktorým má tento spolupracovník prístup. Beh Cronu alebo iný spustený beh nemá volajúceho, takže číta s dosahom vlastníka, a spolupracovník s **Write** môže takýto trigger pridať. Zdieľajte **Read** s ľuďmi, ktorí by nemali dosiahnuť na to, na čo dosiahnete vy.
 
 ## Naplánované na vymazanie
 

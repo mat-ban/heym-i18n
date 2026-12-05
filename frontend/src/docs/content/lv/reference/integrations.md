@@ -29,6 +29,9 @@ Daži integrācijas mezgli **neprasa** akreditācijas datus. [WebSocket Trigger]
 | **Google Sheets** | [Google Sheets mezgls](../nodes/google-sheets-node.md) | `client_id`, `client_secret` + OAuth2 piekrišana |
 | **Google Drive** | [Google Drive mezgls](../nodes/google-drive-node.md) | `client_id`, `client_secret` + OAuth2 piekrišana (pilna Drive piekļuve) |
 | **Google Meet** | [Google Meet node](../nodes/google-meet-node.md) | `client_id`, `client_secret` + OAuth2 consent |
+| **Gmail** | [Gmail Trigger](../nodes/gmail-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md) | `client_id`, `client_secret` + Google OAuth piekrišana (`gmail.modify`) |
+| **Outlook Mail** | [Outlook Trigger](../nodes/outlook-trigger-node.md), [Outlook Send](../nodes/outlook-send-node.md) | `client_id`, `client_secret`, `tenant` + Microsoft OAuth piekrišana (`Mail.ReadWrite`, `Mail.Send`, `User.Read`, `offline_access`) |
+| **Outlook Calendar** | [Outlook Calendar mezgls](../nodes/outlook-calendar-node.md) | `client_id`, `client_secret`, `tenant` + Microsoft OAuth piekrišana (`Calendars.ReadWrite`, `User.Read`, `offline_access`) |
 | **BigQuery** | [BigQuery mezgls](../nodes/bigquery-node.md) | `client_id`, `client_secret` + OAuth2 piekrišana |
 | **Supabase** | [Supabase mezgls](../nodes/supabase-node.md) | `supabase_url`, `supabase_key`, opcional `supabase_schema` |
 | **ClickHouse** | [ClickHouse mezgls](../nodes/clickhouse-node.md) | `host`, `port`, `username`, `password`, `database`, `secure` |
@@ -594,8 +597,8 @@ SMTP akreditācijas dati glabā e-pasta servera savienojuma detaļas izejošā p
 
 | Pakalpojumu sniedzējs | Host | Ports | Piezīmes |
 |-----------------------|------|-------|---------|
-| Gmail | `smtp.gmail.com` | `587` | Nepieciešama [Lietotnes parole](https://support.google.com/accounts/answer/185833) (2FA ir jāieslēdz) |
-| Outlook / Office 365 | `smtp.office365.com` | `587` | Izmantojiet savus Microsoft konta akreditācijas datus |
+| Gmail | `smtp.gmail.com` | `587` | Nepieciešama [Lietotnes parole](https://support.google.com/accounts/answer/185833) (2FA ir jāieslēdz). [Gmail Send](../nodes/gmail-send-node.md) tā nav nepieciešama |
+| Outlook / Office 365 | `smtp.office365.com` | `587` | Izmantojiet savus Microsoft konta akreditācijas datus. [Outlook Send](../nodes/outlook-send-node.md) tā vietā piesakās ar OAuth |
 | Mailgun | `smtp.mailgun.org` | `587` | Izmantojiet Mailgun SMTP akreditācijas datus no jūsu domēna iestatījumiem |
 | SendGrid | `smtp.sendgrid.net` | `587` | Izmantojiet `apikey` kā lietotājvārdu un API atslēgu kā paroli |
 | Pielāgots / Pašhostēts | jūsu domēns | `587` / `465` | Postfix, Exim utt. |
@@ -880,6 +883,103 @@ Maršrutē katru pieprasījumu uz vienu no Jūsu esošajiem modeļu akreditācij
 ### Piezīmes
 
 Iespēju nosaukumi ir tie, starp kuriem lēmumu modelis izvēlas, tāpēc tiem jābūt atšķirīgiem. Iespēja nevar norādīt uz citu modeļu maršrutētāju.
+
+## Gmail (OAuth2)
+
+Gmail akreditācijas dati savieno [Gmail Trigger](../nodes/gmail-trigger-node.md) un [Gmail Send](../nodes/gmail-send-node.md) ar Gmail API, izmantojot to pašu "Piedāvājiet savu lietotni" modeli kā citi Google akreditācijas dati.
+
+### Iestatīšana
+
+1. Atveriet [Google Cloud Console](https://console.cloud.google.com) un iespējojiet **Gmail API**.
+2. Izveidojiet **Tīmekļa lietojumprogrammas** OAuth klientu un reģistrējiet `https://your-heym-domain/api/credentials/gmail/oauth/callback` kā autorizētu novirzīšanas URI.
+3. Heym Dashboard → **Credentials** → **New** → ierakstiet **Gmail (OAuth2)**, ievadiet nosaukumu, Klienta ID un Klienta slepeno atslēgu, pēc tam noklikšķiniet uz **Connect** un piesakieties ar Gmail kontu, ko vēlaties pārraudzīt.
+
+### Piezīmes
+
+- Joma ir `https://www.googleapis.com/auth/gmail.modify`: lasīt un sūtīt e-pastus, mainīt etiķetes, pārvietot uz Atkritni. Tā nevar neatgriezeniski dzēst e-pastus.
+- Pēc savienošanas akreditācijas dati rāda pievienoto adresi. Tokeni tiek šifrēti un automātiski atjaunināti.
+- Savienošana neizdodas ar kļūdu "enable the Gmail API", kad OAuth klienta projektā ir izslēgts Gmail API.
+- Gmail kontam priekšroku dodiet šiem akreditācijas datiem, nevis IMAP vai SMTP ar lietotnes paroli: tiem nav nepieciešama lietotnes parole, tie dod triggeram iesūtnes cilnes, etiķetes, aizstājvārdus un darbības pēc izpildes sākuma, un sūta caur Gmail Send.
+
+### Izmanto
+
+- [Gmail Trigger node](../nodes/gmail-trigger-node.md)
+- [Gmail Send node](../nodes/gmail-send-node.md)
+- [HTTP node](../nodes/http-node.md) caur `$credentials.<name>`, kas atrisina svaigu piekļuves tokenu Gmail API izsaukumiem, ko mezgli neveic
+
+## Outlook Mail (OAuth2)
+
+Outlook Mail akreditācijas dati savieno [Outlook Trigger](../nodes/outlook-trigger-node.md) un [Outlook Send](../nodes/outlook-send-node.md) ar Microsoft Graph (vai, ja organizācijai ir sava Exchange Server, ar Exchange Web Services), izmantojot savu lietojumprogrammas reģistrāciju — to pašu "Piedāvājiet savu lietotni" modeli kā Google akreditācijas dati. Tie darbojas Outlook.com, Hotmail un Live kontiem un Microsoft 365 darba vai skolas pastkastēm.
+
+### Iestatīšana
+
+1. Atveriet [Microsoft Entra administrēšanas centru](https://entra.microsoft.com) → **Lietojumprogrammu reģistrācijas → Jauna reģistrācija**. Izvēlieties atbalstītos kontu tipus, kas atbilst tiem, kuri pievienosies.
+2. Pievienojiet **Tīmekļa** novirzīšanas URI `https://your-heym-domain/api/credentials/outlook/oauth/callback`.
+3. Sadaļā **API atļaujas** pievienojiet Microsoft Graph deleģētās atļaujas `Mail.ReadWrite`, `Mail.Send`, `User.Read` un `offline_access`. Piešķiriet administratora piekrišanu, kad Jūsu organizācija to pieprasa.
+4. Sadaļā **Sertifikāti un noslēpumi** izveidojiet klienta noslēpumu un nokopējiet tā **Vērtību**.
+5. Heym Dashboard → **Credentials** → **New** → ierakstiet **Outlook Mail (OAuth2)**, ievadiet nosaukumu, Lietojumprogrammas (klienta) ID, klienta noslēpumu un nomnieku, pēc tam noklikšķiniet uz **Connect** un piesakieties ar pastkasti, ko vēlaties pārraudzīt.
+
+### Piezīmes
+
+- **Nomnieks** pēc noklusējuma ir `common` (darba, skolas un personīgie konti). Izmantojiet `organizations`, `consumers` vai savas organizācijas nomnieka ID vai domēnu, lai sašaurinātu, kas var pievienoties.
+- `Mail.ReadWrite` ļauj Heym lasīt e-pastus, atzīmēt tos kā lasītus un pārvietot starp mapēm. `Mail.Send` ļauj Outlook Send sūtīt kā kontam. Heym nekad neatgriezeniski nedzēš e-pastus.
+- Akreditācijas dati, kas savienoti pirms Outlook Send, satur tikai `Mail.ReadWrite`. To triggeri joprojām darbojas; lai sūtītu, pievienojiet lietojumprogrammai `Mail.Send` un vēlreiz noklikšķiniet uz **Connect** akreditācijas datos.
+- Pēc savienošanas akreditācijas dati rāda pievienoto adresi. Tokeni tiek šifrēti un automātiski atjaunināti; Microsoft rotē atsvaidzināšanas tokenus, un Heym saglabā jaunāko.
+- Savienošana neizdodas ar kļūdu "Allow Heym to read and organize your Outlook mail", kad `Mail.ReadWrite` netika piešķirts. Organizācijām, kas bloķē lietotāju piekrišanu, vispirms ir nepieciešams administrators, kas piešķir piekrišanu lietojumprogrammai.
+- Microsoft 365 gadījumā priekšroku dodiet šiem akreditācijas datiem, nevis IMAP un SMTP: Exchange Online vairs nepieņem paroles IMAP un pakāpeniski atsakās no tām arī SMTP.
+
+### Exchange Server (on-premises)
+
+Organizācijas, kas Microsoft 365 vietā uztur savu Exchange Server (2013 vai jaunāku), piesakās bez lietojumprogrammas reģistrācijas. Akreditācijas datos izvēlieties **Pieteikties → Exchange Server (on-premises)** un ievadiet:
+
+- **Email Address**: pastkaste, no kuras Heym lasa un sūta.
+- **User Name** (neobligāts): atstājot tukšu, Heym piesakās ar e-pasta adresi, kā to dara Outlook tīmeklī. Ievadiet `CONTOSO\jane` tikai tad, ja organizācija piesakās ar domēna lietotājvārdu.
+- **Password**: lietotāja Windows parole, tā pati, ko izmanto Outlook.
+- **Server** (neobligāts): Outlook tīmekļa host, bez `/owa`, piemēram, `mail.contoso.com`. Atstājot tukšu, Heym nolasa domēna `_autodiscover._tcp` SRV ierakstu.
+
+Noklikšķiniet uz **Test Connection**, lai pieteiktos un atvērtu iesūtni pirms saglabāšanas. Heym savienojas ar `https://<server>/EWS/Exchange.asmx` (Exchange Web Services) ar NTLM vai Basic, kad serveris piedāvā tikai to, izmantojot HTTPS ar verificētu sertifikātu. Servera adresei tiek piemērota tā pati privātā tīkla pārbaude kā HTTP mezglam.
+
+- Parole tiek glabāta šifrēta un nekad vairs netiek rādīta. Rediģējot akreditācijas datus, tā tiek saglabāta, ja lietotājvārds un serveris paliek nemainīgi; mainot jebkuru no tiem, tā tiek pieprasīta no jauna.
+- Kad Exchange atsakās no paroles, Outlook Trigger pārtrauc aptauju, līdz akreditācijas dati tiek atjaunināti, tāpēc mainīta parole nekad nebloķē domēna kontu.
+- Exchange Server nav Fokusētās iesūtnes, tāpēc triggera pastkastes **Fokusētie** un **Citi** netiek piedāvātas. **Pārvietot uz Arhīvu** izmanto pastkastes mapi Arhīvs, kas atrodama pēc nosaukuma.
+- `$credentials.<name>` nav vērtības Exchange Server pieteikšanās gadījumā; nav tokena, ko nodot.
+- Microsoft 365 pastkastes izmanto Microsoft konta opciju: Microsoft izslēdz Exchange Web Services Exchange Online.
+
+### Izmanto
+
+- [Outlook Trigger node](../nodes/outlook-trigger-node.md)
+- [Outlook Send node](../nodes/outlook-send-node.md)
+- [HTTP node](../nodes/http-node.md) caur `$credentials.<name>`, kas atrisina svaigu piekļuves tokenu Microsoft Graph pasta izsaukumiem, ko mezgli neveic
+
+## Outlook Calendar (OAuth2)
+
+Outlook Calendar akreditācijas dati savieno [Outlook Calendar node](../nodes/outlook-calendar-node.md) ar Microsoft Graph, izmantojot savu lietojumprogrammas reģistrāciju, vai ar pašu Exchange Server. Tie darbojas Outlook.com, Hotmail un Live kontiem un Microsoft 365 darba vai skolas kalendāriem. Tie ir atsevišķi akreditācijas dati no Outlook Mail, bet tā pati lietojumprogrammas reģistrācija var apkalpot abus.
+
+### Iestatīšana
+
+1. Atveriet [Microsoft Entra administrēšanas centru](https://entra.microsoft.com) → **Lietojumprogrammu reģistrācijas** un atlasiet savu Outlook Mail lietojumprogrammu vai izveidojiet jaunu reģistrāciju.
+2. Pievienojiet **Tīmekļa** novirzīšanas URI `https://your-heym-domain/api/credentials/outlook-calendar/oauth/callback`.
+3. Sadaļā **API atļaujas** pievienojiet Microsoft Graph deleģētās atļaujas `Calendars.ReadWrite`, `User.Read` un `offline_access`. Piešķiriet administratora piekrišanu, kad Jūsu organizācija to pieprasa.
+4. Sadaļā **Sertifikāti un noslēpumi** izveidojiet klienta noslēpumu un nokopējiet tā **Vērtību**.
+5. Heym Dashboard → **Credentials** → **New** → ierakstiet **Outlook Calendar (OAuth2)**, ievadiet nosaukumu, Lietojumprogrammas (klienta) ID, klienta noslēpumu un nomnieku, pēc tam noklikšķiniet uz **Connect** un piesakieties ar kalendāra kontu.
+
+### Piezīmes
+
+- **Nomnieks** pēc noklusējuma ir `common` (darba, skolas un personīgie konti). Izmantojiet `organizations`, `consumers` vai savas organizācijas nomnieka ID vai domēnu, lai sašaurinātu, kas var pievienoties.
+- `Calendars.ReadWrite` ļauj Heym lasīt Jūsu kalendārus, lasīt to cilvēku brīvos/aizņemtos laikus, kuriem Jūsu organizācija koplieto kalendāru, un izveidot, atjaunināt vai dzēst notikumus Jūsu pašu kalendāros. Tā nesasniedz pastkasti vai citu cilvēku kalendārus rakstīšanai.
+- Teams saitei ir nepieciešams darba vai skolas konts; personīgie konti veido notikumus bez tās.
+- Savienošana neizdodas ar kļūdu "Allow Heym to read and edit your Outlook calendar", kad `Calendars.ReadWrite` netika piešķirts.
+- Pēc savienošanas akreditācijas dati rāda pievienoto adresi. Tokeni tiek šifrēti un automātiski atjaunināti; Microsoft rotē atsvaidzināšanas tokenus, un Heym saglabā jaunāko.
+
+### Exchange Server (on-premises)
+
+Izvēlieties **Pieteikties → Exchange Server (on-premises)** un ievadiet pastkastes e-pasta adresi, Windows paroli un, ja vēlaties, lietotājvārdu un serveri, tāpat kā [Outlook Mail](#exchange-server-on-premises). **Test Connection** atver kalendāru. Darbojas katra darbība: brīvais laiks nāk no kalendāra, kolēģa brīvie/aizņemtie laiki no Exchange pieejamības, un ielūgumus un atcelšanas sūta Exchange. Exchange Server nav Teams sapulču, tāpēc notikumi tiek izveidoti bez saites un `teams_status` ir `unavailable`, kad **Pievienot Teams sapulci** ir ieslēgts.
+
+### Izmanto
+
+- [Outlook Calendar node](../nodes/outlook-calendar-node.md)
+- [HTTP node](../nodes/http-node.md) caur `$credentials.<name>`, kas atrisina svaigu piekļuves tokenu Microsoft Graph kalendāra izsaukumiem, ko mezgls neveic
+
 ## Google Meet
 
 Read availability and create, update or delete calendar meetings with Google Meet conferences through OAuth2. Tokens refresh automatically. See the [Google Meet node](../nodes/google-meet-node.md) for full configuration and calendar permission requirements.

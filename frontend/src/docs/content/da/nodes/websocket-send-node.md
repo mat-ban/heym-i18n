@@ -21,7 +21,7 @@
 
 ## Besked-serialiseringsregler
 
-- Hvis `websocketMessage` resulterer i en **streng**, sender Heym en tekstframe.
+- Hvis `websocketMessage` resulterer i en **streng**, sender Heym en tekstframe. Påkrævet: en tom besked får noden til at fejle.
 - Hvis det resulterer i et **objekt**, **array**, **tal**, **boolean** eller `null`, serialiseres det som JSON-tekst.
 - Hvis det resulterer i **bytes**, sender Heym en binær frame.
 - Fuldstændige udtryk som `$input` bevarer native typer før serialisering.

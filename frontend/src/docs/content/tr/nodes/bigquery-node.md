@@ -9,7 +9,7 @@
 | Girişler | 1 |
 | Çıkışlar | 1 |
 | Credential | BigQuery (OAuth2) |
-| Çıkış | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.errors` |
+| Çıkış | `$nodeLabel.rows`, `$nodeLabel.totalRows`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.success` |
 
 ## Parametreler
 
@@ -53,10 +53,15 @@ Token'lar arka planda otomatik olarak yenilenir — manuel token yönetimi gerek
 | İşlem | Çıkış alanı | Tür | Açıklama |
 |-----------|-------------|------|-------------|
 | `query` | `.rows` | array | Satır nesnelerinden oluşan dizi (sütun adı → değer) |
-| `query` | `.total` | number | Döndürülen satır sayısı |
-| `query` | `.schema` | array | Tablo şeması alanları |
+| `query` | `.totalRows` | number | Tüm sorgu sonucunun satır sayısı. `bqMaxResults` döndürülen satırları sınırladığında bu sayı `.rows` değerinden büyük olabilir. Döndürülen satır sayısı için `.rows.length()` kullanın. |
+| `query` | `.schema` | array | Tablo şeması alanları (`name`, `type`) |
 | `insertRows` | `.insertedCount` | number | Başarıyla eklenen satır sayısı |
-| `insertRows` | `.errors` | array | Satır başına ekleme hataları (tam başarı durumunda boş) |
+
+Tüm işlemler başarı durumunda `success: true` döndürür.
+
+### Hata İşleme
+
+BigQuery ekleme hataları (streaming API tarafından döndürülen `insertErrors` gibi) çıktıda bir hata dizisi döndürmek yerine düğüm yürütmesinin başarısız olmasına neden olur. Bir düğüm başarısız olduğunda, düğümün error handle'ı üzerinden bağlanan downstream düğümler hata mesajını `$nodeLabel.error` içinde alır.
 
 ## Örnek – Sorgu Çalıştırma
 
@@ -74,7 +79,7 @@ Token'lar arka planda otomatik olarak yenilenir — manuel token yönetimi gerek
 }
 ```
 
-Çıkışa erişim: `$getUsers.rows` (satır nesnelerinden oluşan dizi), `$getUsers.rows[0].email`, `$getUsers.total`.
+Çıkışa erişim: `$getUsers.rows` (satır nesneleri dizisi), `$getUsers.rows[0].email`, `$getUsers.totalRows` (toplam sorgu satır sayısı), `$getUsers.rows.length()` (döndürülen satır sayısı).
 
 ## Örnek – Satır Ekleme
 
@@ -97,6 +102,8 @@ Token'lar arka planda otomatik olarak yenilenir — manuel token yönetimi gerek
   }
 }
 ```
+
+Çıkışa erişim: `$logEvent.insertedCount` (eklenen satır sayısı), `$logEvent.success`.
 
 ## İlgili
 

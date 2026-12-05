@@ -4,6 +4,7 @@ import { i18n } from "@/i18n";
 
 import {
   getHistoryStatusBadgeClass,
+  getHistoryTriggerSourceBadgeClass,
   HISTORY_STATUS_OPTIONS,
   localizeHistoryStatusOptions,
 } from "./executionHistoryStatus";
@@ -39,6 +40,18 @@ describe("getHistoryStatusBadgeClass", () => {
   it("returns null for statuses without a badge", () => {
     expect(getHistoryStatusBadgeClass("success")).toBeNull();
     expect(getHistoryStatusBadgeClass("unknown")).toBeNull();
+  });
+});
+
+describe("getHistoryTriggerSourceBadgeClass", () => {
+  it("highlights RERUN trigger sources in orange", () => {
+    expect(getHistoryTriggerSourceBadgeClass("RERUN")).toContain("orange");
+    expect(getHistoryTriggerSourceBadgeClass("rerun")).toContain("orange");
+  });
+
+  it("keeps other trigger sources in violet", () => {
+    expect(getHistoryTriggerSourceBadgeClass("Canvas")).toContain("violet");
+    expect(getHistoryTriggerSourceBadgeClass("Webhook")).toContain("violet");
   });
 });
 

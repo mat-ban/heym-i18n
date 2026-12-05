@@ -44,7 +44,7 @@ Varasema versiooni taastamiseks:
 3. Kinnitage toiming
 4. Praegune workflow asendatakse valitud versiooniga; leht laaditakse uuesti
 
-Taastamine loob uue "praeguse" oleku—vajadusel saate uuesti taastada.
+Taastamine on salvestus: asendatud olek säilitatakse uusima versioonina, nii et saate selle juurde tagasi minna taastamise tühistamiseks. Triggerid sünkroonitakse uuesti nagu iga salvestuse puhul.
 
 ## Ajaloo tühjendamine
 

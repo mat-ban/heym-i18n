@@ -99,7 +99,7 @@ Heym, bir [RAG / Vector Store Node](../nodes/rag-node.md) ve yönetilen bir [Vec
 - Vektör arka ucunuzu seçin: **Qdrant** (harici sunucu) veya **Postgres (pgvector)**; ikincisi vektörleri Heym'in kendi veritabanında saklar ve çalıştırılacak ekstra bir servis gerektirmez
 - Belgeleri doğrudan bir workflow node'undan bir vector store'a ekleyin
 - Semantik arama yapın ve sonuçları bir LLM veya Agent node'una besleyin
-- Sonuçlara `$ragNode.results.map("item.payload.content").join("\n\n")` gibi ifadelerle başvurun
+- Sonuçlara `$ragNode.results.map("item.text").join("\n\n")` gibi ifadelerle başvurun
 
 Heym'de RAG, embeddings ve retrieval üzerinde tam kontrole sahip iki node'dur.
 
@@ -158,7 +158,7 @@ Bkz. [Parallel Execution](../reference/parallel-execution.md).
 - **Sütun workflow zincirleri** – Bir kartı bir sütuna taşımak o sütunun workflow zincirini tetikler; bir **Agentic Kanban Model** (credential'ınız + model) kart içeriğini workflow input'larına eşler ve çıktıları tekrar okunabilir metne dönüştürür
 - **Kart ekleri** – Bir karta dosya bırakın; her run'dan önce belgeler metne çıkarılır ve görseller vision yetenekli modellere iletilir
 - **Canlı run canvas'ı** – Bir kart içindeki aktif run'ı açın ve gerçek workflow canvas'ında düğüm düğüm yürütülüşünü izleyin
-- **Ekip paylaşımı** – Board'ları okuma/yazma izinleriyle kullanıcılar veya ekiplerle paylaşın; paylaşılan board'lardaki zincirler sahibin credential'larıyla çalışır, böylece iş birlikçilerin kendi credential'larına hiç ihtiyacı olmaz
+- **Ekip paylaşımı** – Board'ları okuma/yazma izinleriyle kullanıcılar veya ekiplerle paylaşın; bir zincir, onu başlatan kullanıcı olarak kendi credential'ları ve global değişkenleriyle çalışır; tıpkı editörde olduğu gibi
 - **Hata görünürlüğü** – Başarısız kartlar bir hata geçmişi göstergesi ortaya çıkarır ve takip run'ları yorumları beklemek için durabilir
 
 Board, platformun yerel bir yüzeyidir: kartlar, workflow'lar, credential'lar ve canlı run'ların tümü tek bir yerde bulunur.

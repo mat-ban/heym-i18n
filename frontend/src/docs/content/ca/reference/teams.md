@@ -55,7 +55,7 @@ Comparticions d'equip per recurs:
 - `GET/POST/DELETE /api/workflows/{id}/team-shares` – el cos del POST accepta `permission` (`read` o `write`, per defecte `write`); tornar a publicar un equip existent n'actualitza el permís
 - `GET/POST/DELETE /api/credentials/{id}/team-shares`
 - `GET/POST/DELETE /api/global-variables/{id}/team-shares`
-- `GET/POST/DELETE /api/vector-stores/{id}/team-shares`
+- `GET/POST/DELETE /api/vector-stores/{id}/team-shares` – el cos POST accepta `permission` (`read` o `write`, per defecte `read`); tornar a publicar un equip existent n'actualitza el permís
 - `PATCH /api/files/{id}/team-sharing`
 
 ## Relacionat

@@ -215,6 +215,7 @@ Hozzon létre objektumokat/szótárakat kapcsos zárójel szintaxissal, tetszől
 - `join(separator, list)` - Lista összefűzése
 - `replace(text, old, new)` - Szöveg cseréje
 - `regexReplace(text, pattern, replacement)` - Cserélje regex mintával
+- `hash(text)` - A szöveg MD5 hash-e
 - `base64Encode(text)` - UTF-8 szöveg kódolása szabványos Base64-ként
 - `base64Decode(text)` - Szabványos Base64 dekódolása UTF-8 szöveggé
 - `toJson(text)` - JSON string elemzése objektummá, tömbbé vagy értékké
@@ -230,7 +231,7 @@ Hozzon létre objektumokat/szótárakat kapcsos zárójel szintaxissal, tetszől
 - `.contains(text)` - Részstring tartalmának ellenőrzése
 - `.startswith(prefix)` / `.endswith(suffix)` - Előtag/utótag ellenőrzése
 - `.indexOf(text)` - Pozíció keresése (-1-et ad vissza, ha nem található)
-- `.replace(old, new)` - Első előfordulás cseréje
+- `.replace(old, new)` - Minden előfordulás cseréje (ugyanaz, mint a `.replaceAll`)
 - `.replaceAll(old, new)` - Minden előfordulás cseréje
 - `.regexReplace(pattern, replacement)` - Cserélje regex mintával
 - `.hash()` - A string MD5 hash-e

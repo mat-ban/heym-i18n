@@ -25,29 +25,29 @@
     "r": "feature/i18n-german@2026-10-11"
   },
   "getting-started/why-heym": {
-    "h": "fa9d7489",
+    "h": "41d336e3",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "tabs/alerts-tab": {
-    "h": "d77a10dd",
+    "h": "7dac7019",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "tabs/analytics-tab": {
-    "h": "e15aa7c4",
+    "h": "20085862",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "tabs/board-tab": {
-    "h": "37be73d2",
+    "h": "c8c065b2",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "tabs/chat-tab": {
-    "h": "033d3110",
+    "h": "ec779f27",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "tabs/credentials-tab": {
     "h": "ce682f2d",
@@ -55,14 +55,14 @@
     "r": "feature/i18n-german@2026-10-11"
   },
   "tabs/dashboard-tab": {
-    "h": "a7f23827",
+    "h": "4ad384f2",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "tabs/datatable-tab": {
-    "h": "34e6df03",
+    "h": "8a75a567",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "tabs/drive-tab": {
     "h": "ff48bf00",
@@ -85,9 +85,9 @@
     "r": "feature/i18n-german@2026-10-11"
   },
   "tabs/mcp-tab": {
-    "h": "387fb587",
+    "h": "6770a289",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "tabs/scheduled-tab": {
     "h": "b80cb594",
@@ -110,9 +110,9 @@
     "r": "feature/i18n-german@2026-10-11"
   },
   "tabs/vectorstores-tab": {
-    "h": "088616a9",
+    "h": "03694ff5",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "tabs/workflows-tab": {
     "h": "70c2925a",
@@ -120,9 +120,9 @@
     "r": "feature/i18n-german@2026-10-11"
   },
   "nodes/agent-node": {
-    "h": "61c28a71",
+    "h": "a313b949",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "nodes/amazon-s3-node": {
     "h": "776ebfd5",
@@ -130,19 +130,19 @@
     "r": "feature/i18n-german@2026-10-11"
   },
   "nodes/bigquery-node": {
-    "h": "0a9e2499",
+    "h": "3f2a90c2",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "nodes/chart-output-node": {
-    "h": "74763244",
+    "h": "7b07db1a",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "nodes/clickhouse-node": {
-    "h": "d41885fb",
+    "h": "2f6e9740",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "nodes/code-node": {
     "h": "4eeac04d",
@@ -155,9 +155,9 @@
     "r": "feature/i18n-german@2026-10-11"
   },
   "nodes/condition-node": {
-    "h": "c42b4b0d",
+    "h": "bdcdeae1",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "nodes/console-log-node": {
     "h": "3fea81fa",
@@ -165,14 +165,14 @@
     "r": "feature/i18n-german@2026-10-11"
   },
   "nodes/converter-node": {
-    "h": "711a943a",
+    "h": "bf672898",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "nodes/crawler-node": {
-    "h": "0a5eba15",
+    "h": "a4105f37",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "nodes/cron-node": {
     "h": "cac7c178",
@@ -180,9 +180,9 @@
     "r": "feature/i18n-german@2026-10-11"
   },
   "nodes/datatable-node": {
-    "h": "8ca918bd",
+    "h": "fd3ac60e",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "nodes/decision-node": {
     "h": "6a1b849b",
@@ -195,14 +195,14 @@
     "r": "feature/i18n-german@2026-10-11"
   },
   "nodes/discord-node": {
-    "h": "2254ddc3",
+    "h": "ac4d537b",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "nodes/discord-trigger-node": {
-    "h": "fc937f3d",
+    "h": "08f6afdb",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "nodes/drive-node": {
     "h": "14fd20d9",
@@ -215,14 +215,14 @@
     "r": "feature/i18n-german@2026-10-11"
   },
   "nodes/error-handler-node": {
-    "h": "57586274",
+    "h": "72865efb",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "nodes/execute-node": {
-    "h": "654e99eb",
+    "h": "ce9a065a",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "nodes/file-upload-trigger-node": {
     "h": "24380a6d",
@@ -240,24 +240,24 @@
     "r": "feature/i18n-german@2026-10-11"
   },
   "nodes/google-sheets-node": {
-    "h": "cf869422",
+    "h": "bd544406",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "nodes/grist-node": {
-    "h": "11453032",
+    "h": "e52c7b60",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "nodes/heym-node": {
-    "h": "d284811e",
+    "h": "65b781aa",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "nodes/heym-trigger-node": {
-    "h": "2ac3f674",
+    "h": "a693849d",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "nodes/html-output-mapper-node": {
     "h": "59eccb7b",
@@ -265,14 +265,14 @@
     "r": "feature/i18n-german@2026-10-11"
   },
   "nodes/http-node": {
-    "h": "2d9379eb",
+    "h": "5f1b5135",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "nodes/imap-trigger-node": {
-    "h": "18b36489",
+    "h": "767cdd78",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "nodes/input-node": {
     "h": "d3c37a29",
@@ -280,9 +280,9 @@
     "r": "feature/i18n-german@2026-10-11"
   },
   "nodes/jira-node": {
-    "h": "b0e1521f",
+    "h": "db544aad",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "nodes/json-output-mapper-node": {
     "h": "83935fb4",
@@ -305,14 +305,14 @@
     "r": "feature/i18n-german@2026-10-11"
   },
   "nodes/mcp-call-node": {
-    "h": "b08ad097",
+    "h": "a5e3adf2",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "nodes/merge-node": {
-    "h": "6a59d590",
+    "h": "73cae2f6",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "nodes/notion-node": {
     "h": "191bc0fc",
@@ -320,9 +320,9 @@
     "r": "feature/i18n-german@2026-10-11"
   },
   "nodes/opencode-go-node": {
-    "h": "2e504ded",
+    "h": "6d8600f4",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "nodes/output-node": {
     "h": "25a3ffc9",
@@ -345,14 +345,14 @@
     "r": "feature/i18n-german@2026-10-11"
   },
   "nodes/rabbitmq-node": {
-    "h": "3d555f42",
+    "h": "b57291b6",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "nodes/rag-node": {
-    "h": "2fbee62b",
+    "h": "8c5fd8b9",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "nodes/redis-node": {
     "h": "522c2e57",
@@ -360,9 +360,9 @@
     "r": "feature/i18n-german@2026-10-11"
   },
   "nodes/send-email-node": {
-    "h": "d2fd059d",
+    "h": "e6ba1306",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "nodes/sentry-node": {
     "h": "9e0f1082",
@@ -375,14 +375,14 @@
     "r": "feature/i18n-german@2026-10-11"
   },
   "nodes/slack-node": {
-    "h": "4b7f35c5",
+    "h": "897ef32a",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "nodes/slack-trigger-node": {
-    "h": "f1e4a7ad",
+    "h": "6781dcc4",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "nodes/sticky-note-node": {
     "h": "229d605d",
@@ -395,19 +395,19 @@
     "r": "feature/i18n-german@2026-10-11"
   },
   "nodes/switch-node": {
-    "h": "2a93373b",
+    "h": "8586da89",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "nodes/telegram-node": {
-    "h": "260e5516",
+    "h": "67b10401",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "nodes/telegram-trigger-node": {
-    "h": "b172e86a",
+    "h": "267c621d",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "nodes/throw-error-node": {
     "h": "03b95bdb",
@@ -425,9 +425,9 @@
     "r": "feature/i18n-german@2026-10-11"
   },
   "nodes/websocket-send-node": {
-    "h": "6c290130",
+    "h": "476c797c",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "nodes/websocket-trigger-node": {
     "h": "ce68a74b",
@@ -435,14 +435,14 @@
     "r": "feature/i18n-german@2026-10-11"
   },
   "reference/agent-architecture": {
-    "h": "279705eb",
+    "h": "10eb32cd",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "reference/agent-persistent-memory": {
-    "h": "e67797ef",
+    "h": "5ead912b",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "reference/ai-assistant": {
     "h": "bfd02da5",
@@ -450,14 +450,14 @@
     "r": "feature/i18n-german@2026-10-11"
   },
   "reference/audit": {
-    "h": "eb5040f7",
+    "h": "4ff5ce75",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "reference/canvas-features": {
-    "h": "0eff3a64",
+    "h": "b214e9fb",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "reference/chat-voice": {
     "h": "1fdbfb31",
@@ -470,9 +470,9 @@
     "r": "feature/i18n-german@2026-10-11"
   },
   "reference/cluster": {
-    "h": "c901f97c",
+    "h": "37169607",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "reference/contextual-showcase": {
     "h": "95fd7e78",
@@ -480,14 +480,14 @@
     "r": "feature/i18n-german@2026-10-11"
   },
   "reference/credentials-sharing": {
-    "h": "7615c04a",
+    "h": "69994118",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "reference/credentials": {
-    "h": "530f27ac",
+    "h": "2fca9ec0",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "reference/download-import": {
     "h": "bf19ee14",
@@ -500,9 +500,9 @@
     "r": "feature/i18n-german@2026-10-11"
   },
   "reference/edit-history": {
-    "h": "0b016cb0",
+    "h": "1df2987e",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "reference/enterprise": {
     "h": "8319c52c",
@@ -510,9 +510,9 @@
     "r": "feature/i18n-german@2026-10-11"
   },
   "reference/execution-history": {
-    "h": "dbdb1e13",
+    "h": "2b595ecb",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "reference/execution-tokens": {
     "h": "caafc4c9",
@@ -520,9 +520,9 @@
     "r": "feature/i18n-german@2026-10-11"
   },
   "reference/expression-dsl": {
-    "h": "2e395b9d",
+    "h": "5351240b",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "reference/expression-evaluation-dialog": {
     "h": "10e54227",
@@ -530,9 +530,9 @@
     "r": "feature/i18n-german@2026-10-11"
   },
   "reference/features": {
-    "h": "91a0ecf4",
+    "h": "34742b96",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "reference/file-generation": {
     "h": "90504ef3",
@@ -550,8 +550,9 @@
     "r": "feature/i18n-german@2026-10-11"
   },
   "reference/heym-work": {
-    "h": "8602912a",
-    "s": "reviewed"
+    "h": "e5cef6d1",
+    "s": "reviewed",
+    "r": "release-v0.0.176@2026-11-15"
   },
   "reference/human-in-the-loop": {
     "h": "8040d6f3",
@@ -559,9 +560,9 @@
     "r": "feature/i18n-german@2026-10-11"
   },
   "reference/integrations": {
-    "h": "ec7b8fed",
+    "h": "89e80e42",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "reference/keyboard-shortcuts": {
     "h": "633a4a77",
@@ -569,9 +570,9 @@
     "r": "feature/i18n-german@2026-10-11"
   },
   "reference/node-types": {
-    "h": "9a917fe9",
+    "h": "33222932",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "reference/opentelemetry": {
     "h": "1e3975ef",
@@ -599,14 +600,14 @@
     "r": "feature/i18n-german@2026-10-11"
   },
   "reference/security": {
-    "h": "53b0bf3c",
+    "h": "cd8b8213",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "reference/sse-streaming": {
-    "h": "bbf5cd80",
+    "h": "1071bbf8",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "reference/sso": {
     "h": "d7201fe8",
@@ -614,14 +615,14 @@
     "r": "feature/i18n-german@2026-10-11"
   },
   "reference/teams": {
-    "h": "ec4fdb2c",
+    "h": "4f4ebc4f",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "reference/triggers": {
-    "h": "1b109b5c",
+    "h": "7457c8fe",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "reference/user-settings": {
     "h": "d240310d",
@@ -629,19 +630,19 @@
     "r": "feature/i18n-german@2026-10-11"
   },
   "reference/webhooks": {
-    "h": "5a5b1b60",
+    "h": "5cff3246",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "reference/workflow-analysis": {
-    "h": "31f08c96",
+    "h": "5c9cbda2",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "reference/workflow-organization": {
-    "h": "9cd08753",
+    "h": "af99dedb",
     "s": "reviewed",
-    "r": "feature/i18n-german@2026-10-11"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "reference/workflow-structure": {
     "h": "adaa01aa",
@@ -654,9 +655,9 @@
     "r": "upstream@0.0.132"
   },
   "nodes/google-sheets-trigger-node": {
-    "h": "405b7eb7",
+    "h": "2d1d145b",
     "s": "reviewed",
-    "r": "upstream@0.0.132"
+    "r": "release-v0.0.176@2026-11-15"
   },
   "reference/canvas-collaboration": {
     "h": "34f5ca32",
@@ -666,5 +667,40 @@
   "reference/a2a": {
     "h": "ebad7d69",
     "s": "reviewed"
+  },
+  "nodes/gmail-send-node": {
+    "h": "8f319c85",
+    "s": "reviewed",
+    "r": "release-v0.0.176@2026-11-15"
+  },
+  "nodes/gmail-trigger-node": {
+    "h": "a039ed59",
+    "s": "reviewed",
+    "r": "release-v0.0.176@2026-11-15"
+  },
+  "nodes/outlook-send-node": {
+    "h": "1793fe40",
+    "s": "reviewed",
+    "r": "release-v0.0.176@2026-11-15"
+  },
+  "nodes/outlook-trigger-node": {
+    "h": "36684569",
+    "s": "reviewed",
+    "r": "release-v0.0.176@2026-11-15"
+  },
+  "nodes/outlook-calendar-node": {
+    "h": "6efceb32",
+    "s": "reviewed",
+    "r": "release-v0.0.176@2026-11-15"
+  },
+  "reference/run-history-encryption": {
+    "h": "a6f26f94",
+    "s": "reviewed",
+    "r": "release-v0.0.176@2026-11-15"
+  },
+  "nodes/google-meet-node": {
+    "h": "5e9a7d6c",
+    "s": "reviewed",
+    "r": "release-v0.0.176@2026-11-15"
   }
 }

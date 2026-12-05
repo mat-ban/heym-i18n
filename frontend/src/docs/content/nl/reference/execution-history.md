@@ -13,6 +13,13 @@ Elke uitvoering slaat het volgende op:
 | **Knooppuntresultaten** | Outputs per knooppunt, status en uitvoeringstijd |
 | **Status** | `success`, `error`, `pending`, `skipped` of `failed` (zie [Crash Recovery](#crash-recovery)) |
 | **trigger_source** | Hoe de run is getriggerd (zie [Triggers](./triggers.md)) |
+| **Gestart door** | De ingelogde gebruiker die de uitvoering heeft gestart, weergegeven als avatar en naam in de uitvoeringslijst (zie [Wie een uitvoering heeft gestart](#who-started-a-run)) |
+
+## Wie een uitvoering heeft gestart
+
+Beide geschiedenisdialogen tonen de **avatar en naam** van de gebruiker (zijn Gravatar of zijn initiaal) naast de triggertag van een uitvoering die door een ingelogde gebruiker is gestart: vanuit de editor, via de API met een sessie, API-sleutel of [uitvoeringstoken](./execution-tokens.md), vanuit [MCP](../tabs/mcp-tab.md)-tools, vanuit een [Board](../tabs/board-tab.md)-kaart of vanuit Chat. Uitvoeringen die zijn gestart door een trigger zonder gebruiker (een schema, een webhook zonder sessie, Slack, Telegram en andere berichtgevingstriggers) tonen alleen hun tag. Chat- en assistentuitvoeringen in Alle geschiedenis tonen je eigen naam.
+
+Er wordt niets teruggevuld: uitvoeringen die zijn vastgelegd voordat dit werd toegevoegd, tonen geen naam. Het verwijderen van een gebruiker verwijdert de naam uit zijn uitvoeringen en behoudt de uitvoeringen.
 
 ## Geschiedenis openen
 
@@ -48,6 +55,14 @@ Klik op de knop **History** (klokpictogram) om het dialoogvenster te openen.
 ### Deep link naar uitvoering
 
 Het openen van een workflow op `/workflows/{workflowId}/{executionId}` brengt die uitvoering automatisch op het canvas — hetzelfde als het selecteren van de run en het kiezen van **Bring to Canvas**. Hierdoor kan een specifieke eerdere run deelbaar worden gemaakt als URL. Als de uitvoering niet kan worden gevonden (verkeerd of verwijderd id), valt de editor terug op het laden van de gewone workflow.
+
+### Opnieuw uitvoeren-balk op het canvas
+
+Na **Bring to Canvas** (of het openen van een deep link naar een uitvoering) verschijnt onderaan in het midden van het canvas een sluitbare actiebalk met twee snelle acties:
+
+- **Opnieuw uitvoeren** (oranje) – Voert de workflow opnieuw uit met de invoer van de meegebrachte geschiedenisuitvoering.
+- **Opnieuw uitvoeren met gegevens** – Voert de workflow uit met de vastgelegde knooppuntuitvoer van de meegebrachte uitvoering, **alleen voor die uitvoering tijdelijk vastgezet** (zonder de opgeslagen pins op de workflow te wijzigen of items aan de Bewerkingsgeschiedenis toe te voegen). Knooppunten die je na het meebrengen van de uitvoering hebt bewerkt, worden opnieuw uitgevoerd, zodat je wijzigingen tegen vastgezette upstream-gegevens worden getest.
+  - Wanneer de meegebrachte uitvoering mislukte knooppunten bevat (`error`), opent een klik op **Opnieuw uitvoeren met gegevens** een menu waarin je **Mislukte knooppunten opnieuw uitvoeren** (geslaagde uitvoer vastzetten en mislukte knooppunten opnieuw uitvoeren) of **Mislukte knooppunten niet opnieuw uitvoeren** (alle vastgelegde uitvoer vastzetten) kunt kiezen.
 
 ### Gebruiksscenario's
 
@@ -154,6 +169,20 @@ Dit is vooral nuttig voor portaalruns en langdurige workflows die uren of dagen 
 
 Gebruik **Copy** naast Inputs of Outputs om de JSON naar het klembord te kopiëren.
 
+## Versleutelde uitvoeringen
+
+Wanneer een workflow **Encrypt run history** aan heeft, tonen de uitvoeringen een slotpictogram en openen ze als **Versleutelde uitvoering** zonder invoer, uitvoer of knooppuntresultaten. Klik op **Ontgrendelen** en bevestig om de uitvoering op de server te ontsleutelen; het ontgrendelen wordt naar het auditlog geschreven. Een vergrendelde uitvoering kan niet naar het canvas worden gebracht, en **Open live** bij een lopende uitvoering vraagt dezelfde bevestiging. Zie [Versleuteling van uitvoeringsgeschiedenis](./run-history-encryption.md).
+
+## Een uitvoering verwijderen
+
+Beweeg over een uitvoering in een van beide lijsten en klik op het prullenbakpictogram dat verschijnt om alleen die uitvoering te verwijderen. Eerst wordt om bevestiging gevraagd en verwijderen kan niet ongedaan worden gemaakt.
+
+- Alleen de workflow-eigenaar kan een workflowuitvoering verwijderen, net als bij **Clear history**. Uitvoeringen van een workflow die met jou is gedeeld, tonen geen prullenbakpictogram.
+- In Alle geschiedenis kun je ook je eigen chat- en assistentuitvoeringen verwijderen.
+- Een [versleutelde uitvoering](./run-history-encryption.md) kan worden verwijderd zonder deze te ontgrendelen.
+- Subworkflow-uitvoeringen van die uitvoering zijn items in de geschiedenis van hun eigen workflows en blijven behouden.
+- Elke verwijdering wordt naar het [auditlog](./audit.md) geschreven als `workflow.history_delete`, en een geweigerde poging als `outcome=denied`.
+
 ## Geschiedenis Wissen
 
 - **Per workflow**: Klik in de geschiedenisdialoog van de Editor op **Clear history** om runs voor de huidige workflow te verwijderen.
@@ -173,6 +202,7 @@ De canvas- en dashboardgeschiedenisdialogen houden hun uitvoeringsbesturingselem
 
 - [Triggers](./triggers.md) – Hoe workflows worden gestart; geschiedenis registreert `trigger_source` (inclusief `board` voor uitvoeringen gestart door [Board](../tabs/board-tab.md)-kaartverplaatsingen en follow-ups)
 - [Human-in-the-Loop](./human-in-the-loop.md) – URL's voor lopende beoordelingen en hervattingsgedrag
+- [Versleuteling van uitvoeringsgeschiedenis](./run-history-encryption.md): versleutel de uitvoeringen van een workflow en ontgrendel ze met een auditspoor
 - [Bewerkingsgeschiedenis](./edit-history.md) – Versiebeheer voor workflowopslag (terugdraaien, diff)
 - [Snelstart](../getting-started/quick-start.md) – Bouw en voer uw eerste workflow uit
 - [Workflows-tabblad](../tabs/workflows-tab.md) – Workflows maken en beheren

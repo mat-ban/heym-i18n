@@ -15,7 +15,8 @@
 | 参数 | 类型 | 描述 |
 |-----------|------|-------------|
 | `credentialId` | UUID | 来自 [Credentials](../tabs/credentials-tab.md) 的 Slack 凭证（webhook URL） |
-| `message` | expression | 消息文本。支持 [expressions](../reference/expression-dsl.md)。 |
+| `message` | expression | 消息文本。支持 [expressions](../reference/expression-dsl.md)。 使用 Webhook 凭据时，空消息会导致节点失败，与需要消息的 Bot 操作一样。 |
+| `slackAllowedUsers` | expression | 谁可以回答审批、按钮或表单：用户 ID 或邮箱（逗号分隔、表达式或列表）。留空则允许频道中的任何人回答；表达式未解析到任何人会导致该步骤失败。 |
 
 ## 设置
 
@@ -38,7 +39,7 @@
 
 与 [Error Handler](./error-handler-node.md) 配合使用以发送失败通知：
 ```json
-"message": "Error in $errorHandler.errorNode: $errorHandler.error"
+"message": "Error in $errorHandler.error.node_label: $errorHandler.error.message"
 ```
 
 ## 出口安全

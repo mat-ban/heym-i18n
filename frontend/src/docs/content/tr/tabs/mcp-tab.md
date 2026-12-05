@@ -36,6 +36,7 @@ Her workflow bir MCP aracı olarak sunulabilir:
 
 Workflow kartları, açıklamayı ve giriş alanı adlarının bir önizlemesini gösterir; böylece etkinleştirmeden önce her aracın ne beklediğini görebilirsiniz.
 
+Bir workflow'un araç adı, adının küçük harfli hâlidir; boşluklar ve kısa çizgiler alt çizgiye dönüşür, diğer noktalama işaretleri kaldırılır: "Invoice sync" adı `invoice_sync` olur. İki açık workflow aynı adla sonuçlandığında her biri yine de kendi aracını alır: biri düz adı korur, diğerleri `_2`, `_3` vb. alır. Kendi workflow'larınız sizinle paylaşılanların önüne geçer (adlandırılmış bir sunucuda sunucu sahibinin workflow'ları) ve her grup içinde en eski önce gelir. Daha önde sıralanan bir workflow yine de düz adı alabilir: o ada yeniden adlandırılmış daha eski bir kendi workflow'unuz veya düz ad başka bir paylaşılan workflow'dayken daha eski bir paylaşılan workflow. Adı Heym'in kendi araçlarından biri olan `heym_chat` veya `heym_execution_status` hâline gelen bir workflow `_2` ile başlar. İstemciler adlarıyla çağırdığında açık workflow'lara farklı adlar verin.
 
 ### Kuyruğa Alınan Çalıştırmalar ve heym_execution_status
 
@@ -50,7 +51,7 @@ Workflow kartları, açıklamayı ve giriş alanı adlarının bir önizlemesini
 }
 ```
 
-İstemci, bu `execution_id` ile `heym_execution_status` aracını sorgular. [Durum URL'si](../reference/webhooks.md#status-url) ile aynı gövdeyi döndürür: geçerli konumla `queued`, `running`, ardından çıktılarla `success` veya `error`. Yalnızca aynı sunucunun sunduğu workflow çalıştırmalarını bulur. Araç, yalnızca en az bir workflow'un eşzamanlılık sınırı olduğu sürece varsayılan sunucuda ve adlandırılmış her sunucuda listelenir. Sıra dolduğunda çağrı "Concurrency queue is full" hatası döndürür.
+İstemci, bu `execution_id` ile `heym_execution_status` aracını sorgular. [Durum URL'si](../reference/webhooks.md#status-url) ile aynı gövdeyi döndürür: geçerli konumla `queued`, `running`, ardından çıktılarla `success` veya `error`. [Şifrelenmiş çalıştırma geçmişi](../reference/run-history-encryption.md) olan bir workflow'da kuyruk sonucu ayrıca bir `run_token` taşır; çıktıları almak için bunu `heym_execution_status` aracına `run_token` olarak iletin; aksi hâlde çıktılar `encrypted: true` ile birlikte `null` olarak döner. Yalnızca aynı sunucunun sunduğu workflow çalıştırmalarını bulur. Araç, yalnızca en az bir workflow'un eşzamanlılık sınırı olduğu sürece varsayılan sunucuda ve adlandırılmış her sunucuda listelenir. Sıra dolduğunda çağrı "Concurrency queue is full" hatası döndürür.
 ## Heym Ajanı
 
 **Heym Capabilities** bölümü, Chat sekmesi motorunu `heym_chat` adlı tek bir MCP aracına dönüştürür. Bunu varsayılan sunucuda, herhangi bir adlandırılmış sunucuda veya her ikisinde etkinleştirin — her yüzey kendi açma/kapama anahtarını ve model seçimini korur.
@@ -63,12 +64,14 @@ Etkinleştirildiğinde, `heym_chat` workflow araçlarınızın yanında `tools/l
 - Workflow'ların nerede başarısız olduğunu ve neden yavaş olduğunu açıklar: en çok çalışan, en çok başarısız olan ve en yavaş workflow'lar ile son 1, 3 veya 6 saat, 24 saat, 7 veya 30 gün ya da tüm zamanlar boyunca en çok zaman, hata ve çağrı alan düğüm türleri
 - Tek bir workflow'un çalıştırma geçmişini bildirin: kaç kez çalıştığı, durum sayıları, ne zaman çalıştığı ve istendiğinde tek bir çalıştırmanın girişleri, çıktıları ve düğüm başına hataları
 - Şu anda nelerin çalıştığını bildirin: kaç yürütmenin etkin olduğu, workflow adları, her birinin ne kadar süredir çalıştığı, her birinin şu anda hangi düğümde olduğu ve canlı çalıştırmaya bir bağlantı
-- [Board sekmesinde](./board-tab.md) board'ları listeleyin, kartlar oluşturun ve kart ayrıntılarını okuyun
+- Board'ları, sütunları ve kart ayrıntılarını doğrudan board araçlarıyla okuyun ve istendiğinde kart oluşturun. Bkz. [Board sekmesi](./board-tab.md).
 - Dashboard'larınızı (Heym Work sayfaları) ve widget'larını listeler, bir workflow'un hangi dashboard'da olduğunu bulur, yeni bir widget ekleyip workflow'unu oluşturur, mevcut bir workflow'u widget olarak yerleştirir, widget'ları yeniden adlandırır veya siler ya da düzeni toparlar (bkz. [Dashboard › Chat ve MCP Üzerinden](./dashboard-tab.md#from-chat-and-mcp))
 - Veri tablolarını ve satırlarını inceler, tablolar oluşturur, sütunlar ekler veya kaldırır, satırlar ekler, günceller veya siler ve tabloları workflow'lara bağlar
+- Bilgi tabanlarınızı ([vector stores](./vectorstores-tab.md)) ve her birindeki belgeleri listeleyin; soruları içeriklerinden kaynak belgelerle yanıtlayın: bir bilgi tabanının adı veya açıklaması bir soruya uyduğunda `heym_chat`, bir workflow çalıştırmadan önce orada arama yapar
 - Prompt ve ajan değerlendirme paketlerini ([Eval suites](./evals-tab.md#from-chat-and-mcp)) oluşturur, düzenler ve çalıştırır; buna bir ajanın temel çizgisi de dahildir: raporlanan, çalıştırmalardan oluşturulan veya sayılarla belirtilen. Sonuç, kaydedilen her paketin Evals bağlantısını listeler.
 - Heym'in kendi sayfasında kimlik bilgilerinizi oluşturun veya güncelleyin (bkz. [Kimlik Bilgileri](#kimlik-bilgileri))
 - Ekipleri ve global değişkenleri okuyun ve dokümantasyonda arama yapın
+- [Heym Work](../reference/heym-work.md) bağlıyken ondan sizin adınıza yanıt verin: dünyanızın köşeleri ve veri tabloları, kaç flow'unuz olduğu ve son nasıl çalıştıkları, skill'leriniz sayılar ve ayrıntılarla, Discover aramaları ve sonuçları, yeni bir Discover araması başlatma ve Heym Work belgelerinde arama yapma (bkz. [Chat › Heym Work Hakkında Soru Sorma](./chat-tab.md#heym-work-hakkında-soru-sorma))
 - Bekleyen human-in-the-loop incelemelerini onaylayın, düzenleyin veya reddedin
 
 Chat sekmesine sonradan eklenen yetenekler otomatik olarak `heym_chat` üzerinden kullanılabilir hale gelir — senkronize tutulacak yetenek başına bir açma/kapama anahtarı yoktur.
@@ -101,6 +104,19 @@ Bir kimlik bilgisi eklemek veya sahip olduğunuz bir kimlik bilgisini güncellem
 
 Sayfa yalnızca isteği başlatan Heym hesabı için açılır, bu nedenle yönlendirilen bir bağlantı başkası için işe yaramaz. Bir form 24 saat açık kalır ve sayfadan reddedebilirsiniz. Kaydettikten veya reddettikten sonra Chat sekmesi görüşmesindeki adım sonucu gösterir.
 
+
+### Agent belleği
+
+`heym_chat` aracından bir agent'a bilgi eklemesini isteyin, örneğin: "Bu ürün bilgilerini destek agent'ının belleğine ekle: …". Metin, agent'ın kendi kimlik bilgisi ve modeliyle o agent'ın [kalıcı bellek grafiğine](../reference/agent-persistent-memory.md) eklenir; tıpkı graf düzenleyicideki **AI insert** gibi, ekleme başına en fazla 24.000 karakter. Agent'ın kalıcı belleği kapalıysa aynı adım onu normal bir kaydetme olarak açar ve workflow'un Edit History'sinde saklanır.
+
+Mesajınız bilgiyi zaten içeriyorsa hemen eklenir. İçermiyorsa, örneğin "Destek agent'ının belleğini aç, birkaç bilgi eklemek istiyorum", Heym neyin ekleneceğini sorar:
+
+| İstemci | Ne olur |
+|--------|--------------|
+| MCP form elicitation destekler | İstemci, workflow'u, agent'ı ve belleğin açılıp açılmayacağını belirten serbest metin alanı gösterir. Çağrı en fazla beş dakika bekler; yazdığınız metin eklenir. Reddetmek veya boş bırakmak hiçbir şeyi değiştirmez. |
+| Diğer her şey | Sonuç, soruyu taşır. Metinle ve aynı `conversation_id` ile yanıtlayın; asistan metni ekler. |
+
+Ekleme, workflow'a yazma erişimi gerektirir ve agent'ın bir kimlik bilgisi ile modele ihtiyacı vardır.
 
 ### Kimlik bilgisi ve model
 

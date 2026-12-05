@@ -8,7 +8,7 @@
 |----------|-------|
 | 入力 | 0 |
 | 出力 | 1 |
-| 出力内容 | `$nodeLabel.interaction`、`$nodeLabel.type`、`$nodeLabel.data`、`$nodeLabel.headers`、`$nodeLabel.triggered_by`、`$nodeLabel.trigger_node_id`、`$nodeLabel.triggered_at` |
+| 出力内容 | `$nodeLabel.interaction`、`$nodeLabel.type`、`$nodeLabel.data`、`$nodeLabel.headers`、`$nodeLabel.triggered_at` |
 
 ## パラメータ
 
@@ -54,8 +54,6 @@
 | `$nodeLabel.data.name` | 該当する場合のスラッシュコマンド名 |
 | `$nodeLabel.data.options` | スラッシュコマンドのオプション配列 |
 | `$nodeLabel.headers` | サニタイズ済みの Webhook ヘッダー |
-| `$nodeLabel.triggered_by` | トリガー元のラベル（`"Discord"`） |
-| `$nodeLabel.trigger_node_id` | Discord インタラクションを受信したキャンバスノード ID |
 | `$nodeLabel.triggered_at` | このワークフロー実行の ISO タイムスタンプ |
 
 ## ワークフロー例

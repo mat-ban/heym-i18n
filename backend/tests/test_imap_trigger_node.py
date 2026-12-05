@@ -231,6 +231,36 @@ class TestDownloadAttachments(unittest.TestCase):
         self.assertEqual(len(harness.rows()), 2)
         self.assertEqual(len(output["file_ids"]), 2)
 
+    def test_an_attachment_name_with_a_slash_is_saved_under_a_safe_name(self) -> None:
+        invoice = ("Rechnung 2024/0815.pdf", "application/pdf", b"%PDF-inv")
+        terms = ("AGB.pdf", "application/pdf", b"%PDF-terms")
+        harness = _Harness(self, {"4182": _raw_email([invoice, terms])})
+
+        out = imap_trigger_node.execute(
+            _ctx({"imapDownloadAttachments": True}, {"email": _email()})
+        )
+
+        self.assertEqual(len(out["file_ids"]), 2)
+        self.assertEqual(
+            sorted(p.name for p in harness.stored_files()),
+            ["AGB.pdf", "Rechnung 2024_0815.pdf"],
+        )
+
+    def test_names_storage_refuses_are_saved_as_attachment(self) -> None:
+        odd = [(name, "application/pdf", b"%PDF") for name in (".", "..", "C:report.pdf")]
+        terms = ("AGB.pdf", "application/pdf", b"%PDF-terms")
+        harness = _Harness(self, {"4182": _raw_email([*odd, terms])})
+
+        out = imap_trigger_node.execute(
+            _ctx({"imapDownloadAttachments": True}, {"email": _email()})
+        )
+
+        self.assertEqual(len(out["file_ids"]), 4)
+        self.assertEqual(
+            sorted(p.name for p in harness.stored_files()),
+            ["AGB.pdf", "attachment", "attachment", "attachment"],
+        )
+
     def test_at_most_ten_attachments_are_saved(self) -> None:
         files = [(f"page-{index:02d}.pdf", "application/pdf", b"%PDF") for index in range(12)]
         harness = _Harness(self, {"4182": _raw_email(files)})
@@ -416,6 +446,42 @@ class TestPollerPayload(unittest.TestCase):
                     walk(item)
 
         walk(email)
+
+    def test_baseline_poll_on_empty_mailbox_returns_zero_cursor_and_no_emails(self) -> None:
+        _Harness(self, {})
+        cursor, emails = fetch_imap_messages(CONFIG, None)
+        self.assertEqual(cursor, ImapCursor(uidvalidity="42", last_uid=0))
+        self.assertEqual(emails, [])
+
+    def test_baseline_poll_on_mailbox_with_messages_returns_latest_uid_and_no_emails(self) -> None:
+        _Harness(self, {"1": _raw_email([]), "2": _raw_email([])})
+        cursor, emails = fetch_imap_messages(CONFIG, None)
+        self.assertEqual(cursor, ImapCursor(uidvalidity="42", last_uid=2))
+        self.assertEqual(emails, [])
+
+    def test_poll_with_zero_cursor_fetches_new_emails(self) -> None:
+        _Harness(self, {"1": _raw_email([]), "2": _raw_email([])})
+        cursor, emails = fetch_imap_messages(CONFIG, ImapCursor(uidvalidity="42", last_uid=0))
+        self.assertEqual(cursor, ImapCursor(uidvalidity="42", last_uid=2))
+        self.assertEqual([e["uid"] for e in emails], ["1", "2"])
+
+    def test_poll_on_emptied_mailbox_retains_last_uid_and_returns_no_emails(self) -> None:
+        _Harness(self, {})
+        cursor, emails = fetch_imap_messages(CONFIG, ImapCursor(uidvalidity="42", last_uid=5))
+        self.assertEqual(cursor, ImapCursor(uidvalidity="42", last_uid=5))
+        self.assertEqual(emails, [])
+
+    def test_poll_when_older_uids_remain_does_not_move_cursor_backwards(self) -> None:
+        _Harness(self, {"2": _raw_email([]), "3": _raw_email([])})
+        cursor, emails = fetch_imap_messages(CONFIG, ImapCursor(uidvalidity="42", last_uid=5))
+        self.assertEqual(cursor, ImapCursor(uidvalidity="42", last_uid=5))
+        self.assertEqual(emails, [])
+
+    def test_uidvalidity_change_resets_cursor_to_latest_uid_and_returns_no_emails(self) -> None:
+        _Harness(self, {"1": _raw_email([]), "2": _raw_email([])})
+        cursor, emails = fetch_imap_messages(CONFIG, ImapCursor(uidvalidity="99", last_uid=50))
+        self.assertEqual(cursor, ImapCursor(uidvalidity="42", last_uid=2))
+        self.assertEqual(emails, [])
 
 
 if __name__ == "__main__":

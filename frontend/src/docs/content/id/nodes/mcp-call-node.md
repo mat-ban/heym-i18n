@@ -32,6 +32,7 @@ Node terhubung ke satu MCP server. Pilih transport dan isi kolom yang sesuai.
 | `transport` | `sse` atau `streamable_http` |
 | `url` | URL lengkap MCP server (misalnya `https://mcp.example.com/sse`). Mendukung ekspresi DSL. |
 | `headers` | Objek JSON berisi HTTP header (misalnya `{"Authorization": "Bearer ..."}`) |
+| OAuth Login | **OAuth Login** di samping **Fetch tools** memasukkan Anda saat URL berupa alamat `http` atau `https` konkret. Kredensialnya bernama `{MCP name} - login`. URL ekspresi harus diresolusikan ke alamat nyata sebelum login. |
 | `timeoutSeconds` | Timeout per koneksi dalam detik (default: 30) |
 
 ### stdio

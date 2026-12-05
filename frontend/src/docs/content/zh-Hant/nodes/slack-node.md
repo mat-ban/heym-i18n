@@ -15,7 +15,8 @@
 | 參數 | 類型 | 說明 |
 |-----------|------|-------------|
 | `credentialId` | UUID | 來自[認證](../tabs/credentials-tab.md)的 Slack 認證（webhook URL） |
-| `message` | expression | 訊息文字。支援[表達式](../reference/expression-dsl.md)。 |
+| `message` | expression | 訊息文字。支援[表達式](../reference/expression-dsl.md)。 使用 Webhook 認證時，空白訊息會導致節點失敗，與需要訊息的 Bot 操作相同。 |
+| `slackAllowedUsers` | expression | 誰可以回答核准、按鈕或表單：使用者 ID 或電子郵件（以逗號分隔、運算式或清單）。留空則允許頻道中的任何人回答；運算式未解析到任何人會導致該步驟失敗。 |
 
 ## 設定
 
@@ -38,7 +39,7 @@
 
 搭配[錯誤處理器](./error-handler-node.md)以傳送失敗通知：
 ```json
-"message": "Error in $errorHandler.errorNode: $errorHandler.error"
+"message": "Error in $errorHandler.error.node_label: $errorHandler.error.message"
 ```
 
 ## 出口安全

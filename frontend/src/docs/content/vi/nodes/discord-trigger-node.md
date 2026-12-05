@@ -8,7 +8,7 @@ Node **Discord Trigger** là một điểm vào không có đầu vào (zero-inp
 |----------|-------|
 | Đầu vào | 0 |
 | Đầu ra | 1 |
-| Đầu ra | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Đầu ra | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Tham số
 
@@ -54,8 +54,6 @@ Sau khi node kích hoạt, các node phía sau có thể truy cập:
 | `$nodeLabel.data.name` | Tên slash command, khi có |
 | `$nodeLabel.data.options` | Mảng các tùy chọn của slash command |
 | `$nodeLabel.headers` | Các header webhook đã được làm sạch |
-| `$nodeLabel.triggered_by` | Nhãn nguồn kích hoạt (`"Discord"`) |
-| `$nodeLabel.trigger_node_id` | ID node trên canvas đã nhận Discord interaction |
 | `$nodeLabel.triggered_at` | Dấu thời gian ISO cho lần thực thi workflow này |
 
 ## Workflow ví dụ

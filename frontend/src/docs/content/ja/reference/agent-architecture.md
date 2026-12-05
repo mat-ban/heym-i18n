@@ -102,7 +102,7 @@ SkillsはAgentのシステムコンテキストを拡張し、Pythonツールを
 - **Shape**: `AgentSkill` = `{ id, name, content, files?, timeoutSeconds? }`
 - **Content**: システム指示の先頭に追加されます（`---` で結合）
 - **Python tools**: `.py` ファイルを含む各Skillに対して、`skill_{skill_name}` ツールが追加されます
-- **Execution**: `skill_python_executor.py` が一時ディレクトリ内で `uv run python` によりスクリプトを実行します。引数はJSONとしてstdinに、結果はJSONとしてstdoutに渡されます
+- **Execution**: `skill_python_executor.py` が sandbox 内で skill を実行します。ツールは `script`（skill 自身の `.py` ファイルのいずれか。デフォルトは `main.py`、`run.py` または最初のファイル）、`args`（argv。シェルを経由しません。`{output_dir}` はファイルが Drive に届くフォルダー）、`input`（stdin）を受け取ります。`input` のみの呼び出しは従来の形式を維持します。入力、または引数を JSON として stdin に渡します。結果はスクリプトの stdout で、JSON の場合は JSON として読み取られます
 
 Skillsは、[Agent Node](../nodes/agent-node.md) 設定のSkillsエリアに `.zip` または `.md` ファイルをドロップすることで追加できます。
 

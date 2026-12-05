@@ -21,7 +21,7 @@
 | `fallbackCredentialId` | UUID (opcionalno) | Rezervna vjerodajnica kada primarna ne uspije |
 | `fallbackModel` | string (opcionalno) | Rezervni model kada primarni ne uspije |
 
-Dodajte vjerodajnice u kartici [Vjerodajnice](../tabs/credentials-tab.md). Popis modela učitava se iz odabrane vjerodajnice. Ako primarna vjerodajnica ili model vrate pogrešku, čvor automatski ponovno pokušava s rezervnom vjerodajnicom i modelom prije nego što ne uspije.
+Dodajte vjerodajnice u kartici [Vjerodajnice](../tabs/credentials-tab.md). Popis modela učitava se iz odabrane vjerodajnice. Ako primarna vjerodajnica ili model vrate pogrešku, čvor automatski ponovno pokušava s rezervnom vjerodajnicom i modelom prije nego što ne uspije. Kada se pogreška pojavi nakon što je agent već pozvao alate, rezervni model nastavlja od te točke s istim razgovorom, pa se ti alati ne pokreću ponovno. Rezervni model koji koristi drugi format API-ja (na primjer Chat Completions i Responses API) počinje ispočetka od prompta.
 
 ### Promptovi
 
@@ -115,9 +115,6 @@ Odaberite workflowe u odjeljku Sub-Workflows u konfiguraciji agenta. Agent će i
 ## Alati canvas nodeova
 
 Možete povezati podržani workflow node s agentovom ručkom **tools** kako bi agent mogao pozvati taj node tijekom izvršavanja. Time se postojeće canvas radnje i transformacije pretvaraju u alate koji se mogu pozvati bez pisanja Pythona.
-
-
-> **Sandbox.** Python tools run as untrusted code in a hardened, isolated sandbox by default (a Docker container, or a restricted pod on Kubernetes) (no network, no Docker socket, read-only filesystem, non-root). Imports are limited to an allowlist of safe standard-library modules. See [Security → Python Tool Sandbox](../reference/security.md#python-tool-sandbox) for configuration (`HEYM_PYTHON_TOOL_SANDBOX`).
 
 
 Koristite alate canvas nodeova kada želite da agent odluči kada će pokrenuti konfigurirani node, a pritom zadržavate vjerodajnice, statična polja i postavke specifične za workflow u sučelju nodea.
@@ -257,6 +254,7 @@ Primjer — Slack MCP:
 |-------|-------------|
 | `url` | URL SSE endpointa. Podržava izraze (npr. `$userInput.serverUrl`). |
 | `headers` | JSON objekt za autentifikaciju/prilagođena zaglavlja. Vrijednosti podržavaju izraze. |
+| OAuth Login | Za konkretan `http` ili `https` URL, **OAuth Login** pokraj **Fetch tools** prijavljuje vas. Heym pohranjuje token kao vjerodajnicu nazvanu `{agent name} - {MCP name}`. Workflow čuva samo id vjerodajnice. |
 
 **Streamable HTTP** (udaljeni poslužitelj):
 
@@ -264,6 +262,7 @@ Primjer — Slack MCP:
 |-------|-------------|
 | `url` | URL MCP endpointa (npr. `https://example.com/mcp`). Podržava izraze. |
 | `headers` | JSON objekt za autentifikaciju/prilagođena zaglavlja. Vrijednosti podržavaju izraze. |
+| OAuth Login | Isti gumb **OAuth Login** kao kod SSE-a. Spremljena vjerodajnica može se podijeliti s drugim korisnikom ili timom. |
 
 ## Skills
 
@@ -280,6 +279,8 @@ Skills su upute iz SKILL.md datoteke te neobavezne Python datoteke i priloženi 
 Skills se mogu dodati ispuštanjem `.zip` ili `.md` datoteke na područje Skills.
 Nakon što raširite karticu skilla, ispustite bilo koju datoteku na taj skill kako biste priložili ili zamijenili priloženu datoteku, uključujući binarne resurse poput PDF-ova i slika.
 Upotrijebite gumb za preuzimanje na kartici skilla kako biste taj skill izvezli kao `.zip` arhivu za sigurnosnu kopiju ili ponovnu upotrebu u drugom workflowu.
+
+Skill s Python datotekama daje agentu jedan alat, `skill_<name>`. Agent ga poziva s `script` (bilo koja `.py` datoteka Skilla, prema njezinoj putanji), `args` (argumenti naredbenog retka, kao zasebni nizovi) i `input` (standardni ulaz skripte). Bez `script` alat pokreće `main.py` ili `run.py`, inače prvu Python datoteku. Sandbox nema shell, Node.js, npm ni LibreOffice, pa se Skill napisan za shell (`python scripts/fill.py form.pdf out/`) izvršava kroz alat: agent predaje tu skriptu i te argumente. Datoteke koje skripta zapiše u mapu koju navodi varijabla okoline `_OUTPUT_DIR`, ili u `{output_dir}` korišten u `args`, spremaju se na Drive, kao u [File Generation](../reference/file-generation.md). Pozivi Skilla unutar jednog izvršavanja agenta dijele radni prostor: datoteka koju je zapisao raniji poziv ostaje u `{output_dir}` za kasnije pozive, pa Skill može izraditi dokument i zatim ga provjeriti ili pretvoriti, a ponovno se spremaju samo nove ili promijenjene datoteke. Radni prostor uklanja se kada čvor agenta završi. Skripta koja završi s kodom različitim od nule prijavljuje se agentu kao pogreška, uz kraj njezina stderr izlaza.
 
 Omogućite **Drive files** na skillu samo kada njegov Python kod treba čitati datoteke iz Heym Drivea. Omogućeni skills tijekom izvršavanja dobivaju generirani pomoćnik `heym_drive.py` i mogu pozvati `list_drive_files`, `get_drive_file`, `get_drive_file_path`, `read_drive_file`, `read_drive_text` ili `read_drive_base64` s ID-om Drive datoteke ili točnim nazivom datoteke. Pretraživanje prema nazivu datoteke koristi najnovije dostupno podudaranje. Onemogućeni skills ne dobivaju pomoćnika.
 
@@ -407,6 +408,8 @@ Kompresija je automatska i uvijek aktivna za Agent čvorove. **Ne** primjenjuje 
 - [Brzi početak](../getting-started/quick-start.md) – Osnovni workflow s LLM-om i izrazima
 - [Kartica Vjerodajnice](../tabs/credentials-tab.md) – Dodajte API ključeve za agenta
 - [Kartica MCP](../tabs/mcp-tab.md) – Konfigurirajte MCP za alate workflowa
-## File analysis
+## Analiza datoteka
 
-File analysis turns on by itself. When the agent's input or its resolved message carries a file of the run (a PDF, spreadsheet, CSV, DOCX, JSON or text file uploaded through the workflow's File Upload trigger or written by one of its nodes), the agent opens it in an isolated Python sandbox with no network. It gets `list_files`, `inspect_file` and `run_python` tools to explore large files without loading entire documents into context. See [File Analysis](../reference/file-analysis.md).
+Analiza datoteka uključuje se sama. Kada ulaz agenta ili njegova razriješena poruka sadrži datoteku izvršavanja (PDF, proračunsku tablicu, CSV, DOCX, JSON ili tekstualnu datoteku prenesenu putem File upload triggera workflowa ili zapisanu od strane jednog od njegovih čvorova), agent je otvara u izoliranom Python sandboxu bez mreže. Za te datoteke u tom izvršavanju dobiva `list_files`, `inspect_file` i `run_python`: prvo pregleda datoteku, a zatim čita samo ono što zadatak treba, umjesto da primi cijelu datoteku. Datoteke koje zapiše u `heym_files.out_dir()` spremaju se u Drive i navode u agentovim `_generated_files`.
+
+Pošaljite datoteku u poruci, primjerice `Summarize the risks in $Upload.file.id`. Agent otvara samo datoteke koje je donio njegov ulaz; ostale datoteke u Driveu ostaju mu zatvorene, bez obzira na to koji id poruka sadrži. Pogledajte [Analiza datoteka](../reference/file-analysis.md) za alate, ograničenja i sigurnosni model.

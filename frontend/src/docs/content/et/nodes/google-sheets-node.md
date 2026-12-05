@@ -4,16 +4,16 @@
 
 ## Ülevaade
 
-| Property | Value |
+| Omadus | Väärtus |
 |----------|-------|
-| Inputs | 1 |
-| Outputs | 1 |
-| Credential | Google Sheets (OAuth2) |
-| Output | `$nodeLabel.values`, `$nodeLabel.updatedRange`, `$nodeLabel.sheets`, `$nodeLabel.success` |
+| Sisendid | 1 |
+| Väljundid | 1 |
+| Mandaat | Google Sheets (OAuth2) |
+| Väljund | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.updatedRange`, `$nodeLabel.updatedRows`, `$nodeLabel.sheets`, `$nodeLabel.success` |
 
 ## Parameetrid
 
-| Parameter | Type | Description |
+| Parameeter | Tüüp | Kirjeldus |
 |-----------|------|-------------|
 | `credentialId` | UUID | Google Sheetsi mandaat jaotisest [Mandaadid](../tabs/credentials-tab.md) |
 | `gsOperation` | string | Toiming: `readRange`, `appendRows`, `updateRange`, `clearRange`, `getSheetInfo` |
@@ -23,12 +23,11 @@
 | `gsMaxRows` | expression | Toimingu `readRange` puhul: maksimaalne andmeridade arv (0 = kõik). |
 | `gsHasHeader` | boolean | Toimingu `readRange` puhul: kui true, käsitletakse rida 1 veerunimedena. |
 | `gsUpdateRow` | expression | Ainult toimingu `updateRange` puhul: 1-põhine arvutustabeli rea number, mida uuendada (veerud A–Z); kui pole seatud, kasutatakse `gsStartRow`. Ei ole batchUpdate — üks values API PUT. |
-| `gsRange` | expression | A1-notatsiooni vahemik (nt `A1:D100`). Pärandnäited; redaktor kasutab read-/uuendustoimingute jaoks reavälju. |
 | `gsKeepHeader` | boolean | Ainult toimingu `clearRange` puhul: kui true, säilitatakse rida 1 ja tühjendatakse andmeread selle all (veerud A–Z). |
 | `gsAppendPlacement` | `append` \| `prepend` | Ainult toimingu `appendRows` puhul: **Bottom** lisab viimase andmerea järele; **Top** lisab uued read vahetult rea 1 alla (nihutab andmeid allapoole). |
 | `gsValuesInputMode` | `raw` \| `selective` | Toimingute `appendRows` / `updateRange` puhul: **Raw** = täielik JSON-massiiv; **Selective** = üks arvutustabeli rida, ainult veeruväljad (ilma A1-siltideta). |
 | `gsValuesSelectiveCols` | string | Selective-režiim: veergude arv (A–Z). |
-| `gsValues` | expression | Väärtuste JSON 2D-massiiv (nt `[["Name","Age"],["Alice",30]]`). Nõutav toimingute `appendRows`, `updateRange` puhul. |
+| `gsValues` | expression | Väärtuste JSON 2D-massiiv (nt `[["Name","Age"],["Alice",30]]`). Nõutav toimingute `appendRows`, `updateRange` puhul. Iga lahter lahendatakse eraldi, seega jutumärke või reavahetusi sisaldav väärtus, näiteks e-kirja põhitekst, kirjutatakse nii, nagu see on. |
 
 ## Arvutustabeli ID
 
@@ -38,7 +37,7 @@ Väli `gsSpreadsheetId` aktsepteerib kas **paljast ID-d** (pikk tähtnumbriline 
 
 Google Sheets kasutab **OAuth2 "Bring Your Own App"** mudelit. Esitate oma Google Cloud OAuth2 mandaadid.
 
-**Backendi konfiguratsioon:** Seadke Heymi backendi keskkonnamuutuja **`FRONTEND_URL`** rakenduse avalikuks URL-iks (aadress, mille kasutajad brauseris sisestavad), nt `https://your-heym-domain`. OAuth-i ümbersuunamise URI on alati `{FRONTEND_URL}/api/credentials/google-sheets/oauth/callback` — see tuletatakse ainult sellest seadest, mitte päringu päistest.
+**Backendi konfiguratsioon:** Seadke Heymi backendis **`FRONTEND_URL`** rakenduse avalikuks URL-iks (aadress, mille kasutajad brauseris sisestavad), nt `https://your-heym-domain`. OAuth-i ümbersuunamise URI on alati `{FRONTEND_URL}/api/credentials/google-sheets/oauth/callback` — see tuletatakse ainult sellest seadest, mitte päringu päistest.
 
 1. Minge [Google Cloud Console](https://console.cloud.google.com) → **APIs & Services** → **Enable APIs** → lubage **Google Sheets API**.
 2. Minge **Credentials** → **Create Credentials** → **OAuth client ID** → valige **Web application**.
@@ -51,29 +50,30 @@ Tokenid uuendatakse taustal automaatselt — käsitsi tokenite haldamine pole va
 
 ## Toimingud
 
-| Operation | Required Fields | Description |
+| Toiming | Nõutavad väljad | Kirjeldus |
 |-----------|-----------------|-------------|
-| `readRange` | gsSpreadsheetId, gsSheetName, gsStartRow, gsMaxRows, gsHasHeader | Laeb lahtri väärtused (A–Z); valikuline `gsRange` pärandvoogudes |
-| `appendRows` | gsSpreadsheetId, gsSheetName, gsValues | Lisab read lõppu (`gsAppendPlacement` append) või rea 1 alla (`prepend`) |
-| `updateRange` | gsSpreadsheetId, gsSheetName, gsUpdateRow, gsValues | Kirjutab üle rea/read alates `gsUpdateRow` (A–Z); mitmerealised JSON-kirjed kirjutavad järjestikused read |
-| `clearRange` | gsSpreadsheetId, gsSheetName | Tühjendab kõik väärtused veergudes A–Z tab'i jaoks; valikuline `gsKeepHeader` säilitab esimese rea |
-| `getSheetInfo` | gsSpreadsheetId | Tagastab arvutustabeli pealkirja ja lehe tab'ide loendi |
+| `readRange` | gsSpreadsheetId, gsSheetName, gsStartRow, gsMaxRows, gsHasHeader | Lugege lahtrite väärtused (A–Z) |
+| `appendRows` | gsSpreadsheetId, gsSheetName, gsValues | Lisage read lõppu (`gsAppendPlacement` append) või rea 1 alla (`prepend`) |
+| `updateRange` | gsSpreadsheetId, gsSheetName, gsUpdateRow, gsValues | Kirjutage rida/read üle alates `gsUpdateRow`-st (A–Z); mitmerealised JSON-kirjed kirjutavad järjestikused read |
+| `clearRange` | gsSpreadsheetId, gsSheetName | Tühjendage kõik väärtused veergudes A–Z sellel tab'il; valikuline `gsKeepHeader` säilitab esimese rea |
+| `getSheetInfo` | gsSpreadsheetId | Hankige lehe tab'ide loend |
 
 ## Väljundi viide
 
-| Operation | Output field | Type | Description |
+| Toiming | Väljundi väli | Tüüp | Kirjeldus |
 |-----------|-------------|------|-------------|
-| `readRange` | `.rows` | array | Reaobjektid: veeruvõtmed (päise nimed või A, B, …) pluss **`rowIndex`** (1-põhine arvutustabeli rida) |
+| `readRange` | `.rows` | array | Reaobjektid: veeruvõtmed (päise nimed või A, B, …) pluss **`rowIndex`** (1-põhine arvutustabeli rida). Päiserea korral hõlmab iga pealkiri oma veeru lahtrit (korduv pealkiri viimast sellist veergu, tühjad pealkirjad võtit `""`), ja pärast `rowIndex`-it lahtrid, mida ükski pealkiri ei hõlma (iga tühja pealkirjaga veerg, mis hoiab samuti võtit `""`; varasem veerg korduva pealkirjaga; veerg, mis jääb päiserea lõpust kaugemale) võtmega veeru täht või `C_2`, kui see võti on juba kasutusel |
 | `readRange` | `.total` | number | Tagastatud andmeridade arv |
 | `appendRows` | `.updatedRange` | string | Kirjutatud vahemik |
-| `appendRows` | `.updates` | number | Lisatud ridade arv |
+| `appendRows` | `.updatedRows` | number | Lisatud ridade arv |
+| `appendRows` | `.updatedCells` | number | Uuendatud lahtrite arv (kui `gsAppendPlacement` on `prepend`) |
 | `updateRange` | `.updatedRange` | string | Kirjutatud vahemik |
 | `updateRange` | `.updatedCells` | number | Uuendatud lahtrite arv |
 | `clearRange` | `.clearedRange` | string | Tühjendatud vahemik |
-| `getSheetInfo` | `.title` | string | Arvutustabeli pealkiri |
-| `getSheetInfo` | `.sheets` | array | Objektide `{sheetId, title}` loend |
+| `getSheetInfo` | `.sheets` | array | Lehe tab'ide objektide loend: `{title, sheetId, index}` (tab'i pealkirjale pääseb juurde `.sheets[i].title` kaudu) |
 
-Kõik toimingud sisaldavad väljundis `success: true` ja `operation: "<name>"`.
+Kõik toimingud sisaldavad väljundis `success: true`.
+
 ## Näide – Vahemiku lugemine
 
 ```json
@@ -85,7 +85,9 @@ Kõik toimingud sisaldavad väljundis `success: true` ja `operation: "<name>"`.
     "gsOperation": "readRange",
     "gsSpreadsheetId": "1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms",
     "gsSheetName": "Sheet1",
-    "gsRange": "A1:D100"
+    "gsStartRow": "1",
+    "gsMaxRows": "100",
+    "gsHasHeader": true
   }
 }
 ```
@@ -108,8 +110,11 @@ Väljundi kasutamine: `$readReport.rows[0]` (esimene andmeridade objekt), `$read
 }
 ```
 
+Väljundi kasutamine: `$logEntry.updatedRange` (kirjutatud vahemik), `$logEntry.updatedRows` (lisatud ridade arv).
+
 ## Seotud
 
-- [Node Types](../reference/node-types.md) – Ülevaade kõigist node-tüüpidest
-- [Credentials Tab](../tabs/credentials-tab.md) – Google Sheets OAuth2 mandaadi lisamine
-- [Third-Party Integrations](../reference/integrations.md#google-sheets-oauth2) – Google Sheetsi mandaadi seadistamine
+- [Node'i tüübid](../reference/node-types.md) – Ülevaade kõigist node'i tüüpidest
+- [Mandaatide vahekaart](../tabs/credentials-tab.md) – Google Sheets OAuth2 mandaadi lisamine
+- [Kolmandate osapoolte integratsioonid](../reference/integrations.md#google-sheets-oauth2) – Google Sheetsi mandaadi seadistamine
+- [Google Sheets Trigger](./google-sheets-trigger-node.md): käivitage workflow, kui rida muutub

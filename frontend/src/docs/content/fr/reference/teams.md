@@ -55,7 +55,7 @@ Partages de team par ressource :
 - `GET/POST/DELETE /api/workflows/{id}/team-shares` – le body du POST accepte `permission` (`read` ou `write`, par défaut `write`) ; publier à nouveau une team existante met à jour sa permission
 - `GET/POST/DELETE /api/credentials/{id}/team-shares`
 - `GET/POST/DELETE /api/global-variables/{id}/team-shares`
-- `GET/POST/DELETE /api/vector-stores/{id}/team-shares`
+- `GET/POST/DELETE /api/vector-stores/{id}/team-shares` – le corps POST accepte `permission` (`read` ou `write`, par défaut `read`) ; envoyer à nouveau une équipe existante met à jour sa permission
 - `PATCH /api/files/{id}/team-sharing`
 
 ## Voir aussi

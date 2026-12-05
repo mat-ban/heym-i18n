@@ -13,6 +13,13 @@ Jede Ausführung speichert:
 | **Knotenergebnisse** | Ausgaben pro Knoten, Status und Ausführungszeit |
 | **Status** | `success`, `error`, `pending`, `skipped` oder `failed` (siehe [Absturzwiederherstellung](#crash-recovery)) |
 | **trigger_source** | Wie der Lauf ausgelöst wurde (siehe [Trigger](./triggers.md)) |
+| **Gestartet von** | Der angemeldete Benutzer, der den Lauf gestartet hat, wird in der Lauf-Liste als Avatar und Name angezeigt (siehe [Wer einen Lauf gestartet hat](#who-started-a-run)) |
+
+## Wer einen Lauf gestartet hat
+
+Beide Verlaufsdialoge zeigen den **Avatar und Namen** des Benutzers (sein Gravatar oder seinen Anfangsbuchstaben) neben dem Trigger-Tag eines Laufs, den ein angemeldeter Benutzer gestartet hat: im Editor, über die API mit einer Sitzung, einem API-Schlüssel oder einem [Ausführungs-Token](./execution-tokens.md), über [MCP](../tabs/mcp-tab.md)-Tools, über eine [Board](../tabs/board-tab.md)-Karte oder aus dem Chat. Läufe, die durch einen Trigger ohne Benutzer gestartet wurden (ein Zeitplan, ein Webhook ohne Sitzung, Slack, Telegram und andere Messaging-Trigger), zeigen nur ihren Tag. Chat- und Assistenten-Läufe im Gesamten Verlauf zeigen deinen eigenen Namen.
+
+Es wird nichts nachträglich befüllt: Läufe, die vor dem Hinzufügen dieses Feldes aufgezeichnet wurden, zeigen keinen Namen. Das Löschen eines Benutzers entfernt den Namen aus seinen Läufen und behält die Läufe.
 
 ## Zugriff auf den Verlauf
 
@@ -48,6 +55,14 @@ Klicke auf die Schaltfläche **Verlauf** (Uhr-Symbol), um den Dialog zu öffnen.
 ### Ausführungs-Deep-Link
 
 Das Öffnen eines Workflows unter `/workflows/{workflowId}/{executionId}` bringt diese Ausführung automatisch auf den Canvas – genau wie das Auswählen des Laufs und **Auf Canvas übertragen**. Dadurch kann ein bestimmter vergangener Lauf als URL geteilt werden. Wenn die Ausführung nicht gefunden werden kann (falsche oder gelöschte ID), fällt der Editor auf das Laden des einfachen Workflows zurück.
+
+### Canvas-Leiste zum erneuten Ausführen
+
+Nach **Auf Canvas übertragen** (oder dem Öffnen eines Ausführungs-Deep-Links) erscheint unten in der Mitte des Canvas eine ausblendbare Aktionsleiste mit zwei Schnellaktionen:
+
+- **Erneut ausführen** (orange) – Führt den Workflow mit den Eingaben aus dem übertragenen Verlaufslauf erneut aus.
+- **Mit Daten erneut ausführen** – Führt den Workflow mit den aufgezeichneten Knotenausgaben des übertragenen Laufs aus, die **nur für diesen Lauf ephemer gepinnt** werden (ohne die gespeicherten Pins am Workflow zu ändern oder Einträge im Bearbeitungsverlauf hinzuzufügen). Knoten, die du nach dem Übertragen des Laufs bearbeitet hast, werden frisch ausgeführt, sodass deine Änderungen gegen gepinnte vorgelagerte Daten getestet werden.
+  - Wenn der übertragene Lauf fehlgeschlagene Knoten enthält (`error`), öffnet ein Klick auf **Mit Daten erneut ausführen** ein Menü, in dem du **Fehlgeschlagene Knoten erneut ausführen** (erfolgreiche Ausgaben pinnen und fehlgeschlagene Knoten erneut ausführen) oder **Fehlgeschlagene Knoten nicht erneut ausführen** (alle aufgezeichneten Ausgaben pinnen) wählen kannst.
 
 ### Anwendungsfälle
 
@@ -153,6 +168,20 @@ Dies ist besonders nützlich für Portal-Läufe und langlebige Workflows, die St
 
 Verwende **Copy** neben Inputs oder Outputs, um das JSON in die Zwischenablage zu kopieren.
 
+## Verschlüsselte Läufe
+
+Wenn für einen Workflow **Encrypt run history** aktiviert ist, zeigen seine Läufe ein Schloss-Symbol und öffnen sich als **Verschlüsselter Lauf** ohne Eingaben, Ausgaben oder Knotenergebnisse. Klicke auf **Entsperren** und bestätige, um den Lauf auf dem Server zu entschlüsseln; die Entsperrung wird im Audit-Log protokolliert. Ein gesperrter Lauf kann nicht auf den Canvas übertragen werden, und **Live öffnen** bei einem laufenden Lauf verlangt dieselbe Bestätigung. Siehe [Verschlüsselung des Lauf-Verlaufs](./run-history-encryption.md).
+
+## Einen Lauf löschen
+
+Fahre in einer der Listen über einen Lauf und klicke auf das Papierkorb-Symbol, das erscheint, um nur diesen Lauf zu löschen. Eine Bestätigung fragt zuerst nach, und das Löschen kann nicht rückgängig gemacht werden.
+
+- Nur der Workflow-Eigentümer kann einen Workflow-Lauf löschen, wie bei **Clear history**. Läufe eines mit dir geteilten Workflows zeigen kein Papierkorb-Symbol.
+- Im Gesamten Verlauf kannst du auch deine eigenen Chat- und Assistenten-Läufe löschen.
+- Ein [verschlüsselter Lauf](./run-history-encryption.md) kann gelöscht werden, ohne ihn zu entsperren.
+- Unter-Workflow-Läufe dieses Laufs sind Einträge in den Verläufen ihrer eigenen Workflows und bleiben erhalten.
+- Jede Löschung wird im [Audit-Log](./audit.md) als `workflow.history_delete` protokolliert, ein abgelehnter Versuch als `outcome=denied`.
+
 ## Clear History
 
 - **Pro Workflow**: Klicke im Verlaufsdialog des Editors auf **Clear history**, um Läufe für den aktuellen Workflow zu entfernen.
@@ -172,6 +201,7 @@ Die Verlaufsdialoge von Canvas und Dashboard behalten ihre Lauf-Steuerelemente i
 
 - [Triggers](./triggers.md) – Wie Workflows gestartet werden; der Verlauf zeichnet `trigger_source` auf (einschließlich `board` für Läufe, die durch [Board](../tabs/board-tab.md)-Kartenverschiebungen und Follow-ups gestartet wurden)
 - [Human-in-the-Loop](./human-in-the-loop.md) – Pending-Review-URLs und Resume-Verhalten
+- [Verschlüsselung des Lauf-Verlaufs](./run-history-encryption.md): Läufe eines Workflows verschlüsseln und mit Audit-Trail entsperren
 - [Bearbeitungsverlauf](./edit-history.md) – Versionskontrolle für Workflow-Speicherungen (Revert, Diff)
 - [Schnellstart](../getting-started/quick-start.md) – Erstelle und führe deinen ersten Workflow aus
 - [Reiter Workflows](../tabs/workflows-tab.md) – Workflows erstellen und verwalten

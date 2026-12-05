@@ -30,8 +30,7 @@ Widget je jeden graf v mriežke. Podporované typy grafov:
 - **Entity relationships (DB)** (tabuľky, polia, kľúče PK/FK a prepojenia)
 - **Bar gauge** (jeden horizontálny gauge na riadok s prechodom červená→zelená a hodnotou, napr. voľné miesto na disku)
 - **Text** (markdown správa, napr. stavová poznámka ako „Posledné spustenie o 19:47"; podporuje [interaktívne zaškrtávacie políčka](../nodes/chart-output-node.md#interactive-task-lists), keď je markdown statický, a [explicitné číslované zoznamy](../nodes/chart-output-node.md#numbered-lists) pre vlastné alebo zostupné číslovanie)
-- **HTML** (your own HTML, CSS and JavaScript, filled in like the [HTML output mapper](../nodes/html-output-mapper-node.md) node. It runs in a sandboxed frame without network access or your Heym session; see [HTML widgets](#html-widgets))
-
+- **HTML** (vlastné HTML, CSS a JavaScript v sandboxovanom rámci. Pomocou [výstupu Action](../nodes/chart-output-node.md#action-output) odošlete kliknutie na tlačidlo a údaje JSON do workflow a aktualizujte kartu výsledkom.)
 - **HITL** (Vaše čakajúce ľudské revízie. Hlavička zobrazuje `1/n pending`. Názov workflowu otvorí toto spustenie na plátne. **Approve**, **Request changes** a **Reject** ho vyriešia. Ikona histórie vedľa názvu widgetu otvorí toto spustenie v dialógu histórie na tejto stránke. Widget nepoužíva riadky z upstreamu a každá osoba vidí svoj vlastný front. Namiesto toho môže zobrazovať kontroly jedného Workflow, a to pre každého, kto môže tento Workflow otvoriť; pozrite [Widgety HITL](#widgety-hitl))
 
 Okrem grafov spúšťa widget **Run a workflow** jeden z vašich workflowov priamo z dashboardu: so súborom presunutým myšou, s jeho vstupnými poľami alebo pomocou tlačidla Run; pozri [Spúšťacie widgety](#run-widgets).
@@ -77,6 +76,7 @@ Na detailnom dashboarde číta každý workflow widgetu túto hodnotu ako `$page
 - **Formát záznamu.** Záznam pochádza z URL, takže detailný dashboard rozhoduje o tom, čo prijme. V jeho nastaveniach je **Detail page records** jednou z možností: ID (písmená, číslice, `-`, `_` a `.`, až do 128 znakov; predvolené), čísla, UUID alebo e-mailové adresy. Akákoľvek iná hodnota je odmietnutá ešte pred spustením widgetu a widgety zobrazia „This page does not accept that record".
 - **Stále beží pod vlastníkom.** Aj na detailnej stránke bežia widgety pod účtom vlastníka dashboardu. Tvorcovia by mali odovzdávať `$page.record` iba tam, kde ho uzol escapuje, nikdy priamo do textu dopytu.
 - **Vyrovnávacia pamäť.** Každý widget ukladá svoj graf do vyrovnávacej pamäte pre každý záznam zvlášť, s rovnakou dobou platnosti (TTL) ako samotný widget, a uchováva 50 naposledy použitých záznamov.
+- **Kontrolné zoznamy.** Zaškrtnutie políčka v textovom widgete na stránke podrobností sa uloží len pre tento záznam; ostatné záznamy a dashboard bez záznamu si zachovajú svoje (pozri [Interaktívne zoznamy úloh](../nodes/chart-output-node.md#interactive-task-lists)).
 
 ## Spúšťacie widgety
 

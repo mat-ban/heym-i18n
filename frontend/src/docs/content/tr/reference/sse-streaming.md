@@ -89,7 +89,7 @@ data: {"type":"execution_complete","status":"success","outputs":{"LLM":{"text":"
 - `anonymous`, `jwt` ve `header_auth` workflow'ları normal webhook endpoint'i ile aynı şekilde davranır
 - `cache_ttl_seconds` yapılandırıldığında yanıt önbellekleme hâlâ geçerlidir
 - `rate_limit_requests` ve `rate_limit_window_seconds` yapılandırıldığında workflow hız sınırları hâlâ geçerlidir
-- `test_run`, `/execute` için olduğu gibi hem önbelleği hem de hız sınırlamayı atlar
+- editörün kendi test çalıştırmaları, `/execute` için olduğu gibi hem önbelleği hem de hız sınırlamayı atlar; başka herhangi bir çağırandan gelen `test_run=true` normal bir çağrı olarak çalışır
 
 ## İlgili Konular
 

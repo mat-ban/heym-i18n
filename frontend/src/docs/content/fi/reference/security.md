@@ -40,6 +40,10 @@ Kun `REDIS_URL` on määritetty, kyselyrajat ovat voimassa kaikissa palvelinpros
 
 Kaikki API-avaimet, webhook-URLit ja kantajatunnukset, jotka tallennetaan [Tunnistetiedot](../tabs/credentials-tab.md) -välilehdelle, salataan AES-256 (Fernet) -algoritmilla ennen tietokantaan tallennusta. Salausavain johdetaan ympäristömuuttujasta `ENCRYPTION_KEY`. Skriptit `run.sh` ja `deploy.sh` luovat automaattisesti vahvan arvon, jos se on tyhjä; sovellus kieltäytyy käynnistymästä, jos `ENCRYPTION_KEY` on tyhjä tai jätetty tunnettuun paikkamerkin arvoon.
 
+## Suoritushistorian salaus
+
+Workflow'n omistaja voi ottaa käyttöön **Encrypt run history** -asetuksen, jolloin uusien suoritusten syötteet, tulosteet ja solmutulokset tallennetaan AES-256-GCM:llä omistajakohtaisella avaimella. Avaimen salaisuus kääritään `ENCRYPTION_KEY`-avaimella, se ei koskaan poistu palvelimelta ja se salataan uudelleen [avainten kierrolla](#rotating-the-key). Salatun suorituksen tarkasteleminen edellyttää nimenomaista, auditoitua avausta. Katso [Run History Encryption](./run-history-encryption.md).
+
 ## MCP API -avain
 
 MCP API -avainta käytetään ulkoisten MCP-asiakkaiden tunnistamiseen, kun ne yhdistävät päätepisteeseen `/api/mcp/sse`. Kun SSE-yhteys muodostetaan, lyhytikäinen (1 tunnin voimassaolo) istuntotunnus luodaan ja upotetaan viestin päätepisteen URLiin todellisen API-avaimen sijaan, mikä estää avaimen näkymisen palvelinlokeissa. Katso [MCP-välilehti](../tabs/mcp-tab.md) asennusohjeita varten.
@@ -116,6 +120,7 @@ Hiekkalaatikon rajat ovat vakioita eivätkä ympäristömuuttujia – 512 MB mui
 - [Koodisolmu](../nodes/code-node.md) – Eristetty Python-suoritus ympäristöineen
 - [Agenttisolmu](../nodes/agent-node.md) – Mukautetut Python-työkalut, jotka suoritetaan eristetyssä ympäristössä
 - [Suoritustokenit](./execution-tokens.md) – Rajatut JWT:t workflowien kutsumiseen ulkoisista järjestelmistä
+- [Run History Encryption](./run-history-encryption.md): Salattu suoritushistoria ja auditoitu avaus
 - [Suojaukset](./guardrails.md) – Estä vaarallinen sisältö LLM- ja Agenttisolmuissa
 - [Asetukset](./user-settings.md) – Vaihda salasanasi
 - [Tunnistetiedot-välilehti](../tabs/credentials-tab.md) – Hallinnoi API-avaimia

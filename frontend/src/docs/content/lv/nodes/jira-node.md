@@ -1,6 +1,6 @@
 # Jira mezgls
 
-**Jira** mezgls savieno workflow ar Jira REST API, lai automatizētu projektu, issue, komentāru, pielikumu, lietotāju, paziņojumu un pāreju darbības. Noklusējuma operācija ir **Search Issues**.
+**Jira** mezgls savieno workflow ar Jira REST API, lai automatizētu projektu, issue, komentāru, pielikumu, lietotāju, paziņojumu un pāreju darbības. Jauns Jira mezgls sākas ar **Search Issues**; mezgls bez operācijas beidzas ar kļūdu "Jira node requires an operation".
 
 ## Pārskats
 
@@ -84,7 +84,7 @@ Teksta lauki, kas atbalsta izteiksmes, pieņem [izteiksmes](../reference/express
 | Lauks | Izmanto | Piezīmes |
 | --- | --- | --- |
 | `credentialId` | Visas operācijas | Piederīgo Jira akreditācijas datu UUID |
-| `jiraOperation` | Visas operācijas | Pēc noklusējuma `searchIssues` |
+| `jiraOperation` | Visas operācijas | Obligāti. Redaktors jaunā mezglā iestata `searchIssues` |
 | `jiraProjectKey` | Create Issue | Projekta atslēga, piemēram, `ENG` |
 | `jiraIssueKey` | Uzdevuma, komentāru, pielikumu, paziņojumu un pāreju operācijas | Uzdevuma atslēga, piemēram, `ENG-123`, vai ciparu uzdevuma ID |
 | `jiraIssueType` | Create Issue | Pēc noklusējuma `Task` |

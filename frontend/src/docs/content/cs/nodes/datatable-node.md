@@ -18,9 +18,9 @@ Uzel **DataTable** čte, zapisuje a spravuje data v tabulkách Heym DataTables. 
 | `dataTableOperation` | string | Operace: `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove`, `upsert` |
 | `dataTableRowId` | expression | UUID řádku (pro getById, update, remove) |
 | `dataTableData` | JSON string | Hodnoty sloupců: `{"column_name": "value"}` |
-| `dataTableFilter` | JSON string | Filtr (find/upsert/count). `find` a `count` podporují operátory `{"age": {"$gt": 18}}`; `upsert` používá přesnou shodu `{"column_name": "value"}` |
+| `dataTableFilter` | JSON string | Filtr (find/upsert/count). `find` a `count` podporují operátory `{"age": {"$gt": 18}}`; `upsert` používá přesnou shodu `{"column_name": "value"}`. Logické sloupce používají hodnoty JSON bez uvozovek `true` a `false`. |
 | `dataTableSort` | string | Sloupec pro řazení, prefix `-` pro sestupné řazení |
-| `dataTableLimit` | number | Maximální počet vrácených řádků (výchozí: 100) |
+| `dataTableLimit` | number | Maximální počet vrácených řádků. Uzel přidaný z plátna začíná na `100`; prázdná hodnota nebo `0` vrátí všechny odpovídající řádky |
 
 ## Operace
 
@@ -34,6 +34,8 @@ Uzel **DataTable** čte, zapisuje a spravuje data v tabulkách Heym DataTables. 
 | `update` | dataTableId, dataTableRowId, dataTableData | Aktualizuje řádek (sloučí data) |
 | `remove` | dataTableId, dataTableRowId | Smaže řádek |
 | `upsert` | dataTableId, dataTableFilter, dataTableData | Aktualizuje při nalezení shody, jinak vloží |
+
+`insert` a `upsert`, když vkládá, doplňují výchozí hodnoty sloupců tabulky pro sloupce, které data vynechávají, stejně jako karta DataTable. Uzel neodmítne řádek kvůli chybějícímu povinnému sloupci, hodnotě jiného typu ani neznámému sloupci, takže workflow, který zapisuje například výstup modelu do číselného sloupce, běží dál. Unikátní sloupce se vynucují a `update` a `upsert` kontrolují pouze hodnoty, které mění.
 
 ## Příklad – nalezení řádků
 
@@ -95,7 +97,7 @@ Ve filtru `find` nebo `count` prostá hodnota znamená rovnost; objektová hodno
 | `$contains` | Podřetězec bez rozlišení velikosti písmen |
 | `$in` | Hodnota je v daném poli |
 
-Příklad kombinující několik operátorů: `{"status": "active", "is_active": true, "age": {"$gte": 18}, "plan": {"$in": ["pro", "team"]}, "name": {"$contains": "jo"}}`. Neznámé operátory jsou ignorovány. Filtry `upsert` stále používají hodnoty s přesnou shodou pro nalezení řádku k aktualizaci.
+Příklad kombinující několik operátorů: `{"status": "active", "is_active": true, "age": {"$gte": 18}, "plan": {"$in": ["pro", "team"]}, "name": {"$contains": "jo"}}`. Hodnota `null` odpovídá buňkám, které jsou null nebo chybí, a `{"$ne": null}` odpovídá buňkám, které obsahují hodnotu. Buňka vymazaná v mřížce Data Tables obsahuje prázdný řetězec, kterému `null` neodpovídá: použijte pro ni `""`. Ve filtru `upsert` `{"email": null}` najde řádek, jehož e-mail je null nebo chybí, a aktualizuje jej, místo aby vložil nový řádek. Neznámé operátory jsou ignorovány. Filtry `upsert` stále používají hodnoty s přesnou shodou pro nalezení řádku k aktualizaci. Logické sloupce používají hodnoty JSON bez uvozovek `true` a `false`.
 
 Můžete také filtrovat podle metadat řádku — `id`, `table_id`, `created_at`, `updated_at`, `created_by`, `updated_by` — která jsou uložena jako skutečné sloupce, nikoli uvnitř vašich dat. Pro data předávejte plnou hodnotu pro porovnání rozsahu (např. `{"created_at": {"$gt": "2026-06-04"}}`) nebo použijte `$contains` pro částečnou textovou shodu (např. `{"created_at": {"$contains": "2026-06-04"}}`). Pokud se některý z vašich vlastních sloupců jmenuje stejně jako pole metadat, má datový sloupec přednost.
 

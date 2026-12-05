@@ -29,6 +29,9 @@ Mõned integratsioonisõlmed **ei** vaja mandaate. [WebSocket Trigger](../nodes/
 | **Google Sheets** | [Google Sheets node](../nodes/google-sheets-node.md) | `client_id`, `client_secret` + OAuth2 nõusolek |
 | **Google Drive** | [Google Drive node](../nodes/google-drive-node.md) | `client_id`, `client_secret` + OAuth2 nõusolek (täielik Drive'i ulatus) |
 | **Google Meet** | [Google Meet node](../nodes/google-meet-node.md) | `client_id`, `client_secret` + OAuth2 consent |
+| **Gmail** | [Gmail Trigger](../nodes/gmail-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md) | `client_id`, `client_secret` + Google OAuthi nõusolek (`gmail.modify`) |
+| **Outlook Mail** | [Outlook Trigger](../nodes/outlook-trigger-node.md), [Outlook Send](../nodes/outlook-send-node.md) | `client_id`, `client_secret`, `tenant` + Microsoft OAuthi nõusolek (`Mail.ReadWrite`, `Mail.Send`, `User.Read`, `offline_access`) |
+| **Outlook Calendar** | [Outlook Calendar node](../nodes/outlook-calendar-node.md) | `client_id`, `client_secret`, `tenant` + Microsoft OAuthi nõusolek (`Calendars.ReadWrite`, `User.Read`, `offline_access`) |
 | **BigQuery** | [BigQuery node](../nodes/bigquery-node.md) | `client_id`, `client_secret` + OAuth2 nõusolek |
 | **Supabase** | [Supabase node](../nodes/supabase-node.md) | `supabase_url`, `supabase_key`, valikuline `supabase_schema` |
 | **ClickHouse** | [ClickHouse node](../nodes/clickhouse-node.md) | `host`, `port`, `username`, `password`, `database`, `secure` |
@@ -624,8 +627,8 @@ SMTP-mandaat salvestab e-posti serveri ühenduse üksikasjad väljuvate kirjade 
 
 | Teenusepakkuja | Host | Port | Märkused |
 |----------|------|------|-------|
-| Gmail | `smtp.gmail.com` | `587` | Nõuab [rakenduse parooli](https://support.google.com/accounts/answer/185833) (2FA peab olema lubatud) |
-| Outlook / Office 365 | `smtp.office365.com` | `587` | Kasutage oma Microsofti konto mandaate |
+| Gmail | `smtp.gmail.com` | `587` | Nõuab [rakenduse parooli](https://support.google.com/accounts/answer/185833) (2FA peab olema lubatud). [Gmail Send](../nodes/gmail-send-node.md) ei vaja seda |
+| Outlook / Office 365 | `smtp.office365.com` | `587` | Kasutage oma Microsofti konto mandaate. [Outlook Send](../nodes/outlook-send-node.md) logib selle asemel sisse OAuthiga |
 | Mailgun | `smtp.mailgun.org` | `587` | Kasutage Mailguni SMTP mandaate oma domeeni seadetest |
 | SendGrid | `smtp.sendgrid.net` | `587` | Kasutage kasutajanimeks `apikey` ja parooliks API võtit |
 | Kohandatud / isemajutatud | teie domeen | `587` / `465` | Postfix, Exim jne |
@@ -913,6 +916,103 @@ otsustusmudelit. See hoiab viiteid, mitte kunagi oma võtit.
 
 Valikute nimed on need, mille vahel otsustusmudel valib, seega peavad need olema eristatavad. Üks
 valik ei saa osutada teisele mudeli marsruuterile.
+
+## Gmail (OAuth2)
+
+Gmaili mandaat ühendab [Gmail Triggeri](../nodes/gmail-trigger-node.md) ja [Gmail Sendi](../nodes/gmail-send-node.md) Gmaili API-ga, kasutades sama "Bring Your Own App" mudelit nagu teised Google'i mandaadid.
+
+### Seadistamine
+
+1. Lubage jaotises [Google Cloud Console](https://console.cloud.google.com) **Gmail API**.
+2. Looge **Web application** tüüpi OAuth klient ja registreerige `https://your-heym-domain/api/credentials/gmail/oauth/callback` autoriseeritud ümbersuunamise URI-na.
+3. Heymi juhtpaneelil → **Mandaadid** → **Uus** → tüüp **Gmail (OAuth2)**, sisestage nimi, Client ID ja Client Secret, seejärel klõpsake **Connect** ja logige sisse Gmaili kontoga, mida soovite jälgida.
+
+### Märkused
+
+- Skoop on `https://www.googleapis.com/auth/gmail.modify`: kirjade lugemine ja saatmine, siltide muutmine, prügikasti liigutamine. See ei saa kirju jäädavalt kustutada.
+- Pärast ühendamist kuvab mandaat ühendatud aadressi. Tokenid krüpteeritakse ja värskendatakse automaatselt.
+- Ühendamine ebaõnnestub teatega "enable the Gmail API", kui OAuthi kliendi projektis on Gmaili API välja lülitatud.
+- Gmaili konto puhul eelistage seda mandaati IMAP-ile või SMTP-le rakenduse parooliga: see ei vaja rakenduse parooli, annab triggerile vahekaardid, sildid, aliased ja pärast käivitust tehtavad toimingud ning saadab Gmail Sendi kaudu.
+
+### Kasutavad
+
+- [Gmail Trigger node](../nodes/gmail-trigger-node.md)
+- [Gmail Send node](../nodes/gmail-send-node.md)
+- [HTTP node](../nodes/http-node.md) `$credentials.<name>` kaudu, mis lahendub värskeks juurdepääsutokeniks Gmaili API kutsete jaoks, mida node'id ise ei tee
+
+## Outlook Mail (OAuth2)
+
+Outlook Maili mandaat ühendab [Outlook Triggeri](../nodes/outlook-trigger-node.md) ja [Outlook Sendi](../nodes/outlook-send-node.md) Microsoft Graphiga (või organisatsiooni enda Exchange Serveri puhul Exchange Web Servicesiga) Teie enda rakenduse registreerimisega, kasutades sama "Bring Your Own App" mudelit nagu Google'i mandaadid. See töötab Outlook.com, Hotmaili ja Live'i kontodega ning Microsoft 365 töö- või koolipostkastidega.
+
+### Seadistamine
+
+1. [Microsoft Entra halduskeskuses](https://entra.microsoft.com) valige **App registrations → New registration**. Valige toetatud kontotüübid vastavalt sellele, kes ühenduse loob.
+2. Lisage **Web** tüüpi ümbersuunamise URI `https://your-heym-domain/api/credentials/outlook/oauth/callback`.
+3. Jaotises **API permissions** lisage Microsoft Graphi delegeeritud õigused `Mail.ReadWrite`, `Mail.Send`, `User.Read` ja `offline_access`. Kui organisatsioon seda nõuab, andke administraatori nõusolek.
+4. Jaotises **Certificates & secrets** looge kliendi saladus ja kopeerige selle **Value**.
+5. Heymi juhtpaneelil → **Mandaadid** → **Uus** → tüüp **Outlook Mail (OAuth2)**, sisestage nimi, rakenduse (kliendi) ID, kliendi saladus ja tenant, seejärel klõpsake **Connect** ja logige sisse postkastiga, mida soovite jälgida.
+
+### Märkused
+
+- **Tenant** on vaikimisi `common` (töö-, kooli- ja isiklikud kontod). Kasutage `organizations`, `consumers` või oma organisatsiooni tenandi ID-d või domeeni, et piirata, kes saab ühenduse luua.
+- `Mail.ReadWrite` lubab Heymil kirju lugeda, märkida loetuks ja kaustade vahel liigutada. `Mail.Send` lubab Outlook Sendil konto nimel saata. Heym ei kustuta kirju kunagi jäädavalt.
+- Enne Outlook Sendi ühendatud mandaadil on ainult `Mail.ReadWrite`. Selle triggerid töötavad edasi; saatmiseks lisage rakendusele `Mail.Send` ja klõpsake mandaadil uuesti **Connect**.
+- Pärast ühendamist kuvab mandaat ühendatud aadressi. Tokenid krüpteeritakse ja värskendatakse automaatselt; Microsoft pöörab värskendustokenid ja Heym hoiab uusimat.
+- Ühendamine ebaõnnestub teatega "Allow Heym to read and organize your Outlook mail", kui `Mail.ReadWrite` ei olnud antud. Organisatsioonid, mis blokeerivad kasutaja nõusoleku, vajavad enne administraatori nõusolekut rakendusele.
+- Microsoft 365 puhul eelistage seda mandaati IMAP-ile ja SMTP-le: Exchange Online ei võta IMAP-i kaudu enam paroole vastu ja loobub nendest ka SMTP puhul.
+
+### Exchange Server (on-premises)
+
+Organisatsioonid, kes käitavad Microsoft 365 asemel oma Exchange Serverit (2013 või uuem), logivad sisse ilma rakenduse registreerimiseta. Valige mandaadis **Sign in with → Exchange Server (on-premises)** ja sisestage:
+
+- **Email Address**: postkast, millest Heym loeb ja saadab.
+- **User Name** (valikuline): tühjaks jäetuna logib Heym sisse e-posti aadressiga, nagu Outlook veebis teeb. Sisestage `CONTOSO\jane` ainult siis, kui organisatsioon logib sisse domeeni kasutajanimega.
+- **Password**: kasutaja Windowsi parool, sama, mida kasutatakse Outlookis.
+- **Server** (valikuline): Outlook veebi host ilma `/owa` teeta, näiteks `mail.contoso.com`. Tühjaks jäetuna loeb Heym domeeni `_autodiscover._tcp` SRV-kirje.
+
+Klõpsake **Test Connection**, et enne salvestamist sisse logida ja sisendkaust avada. Heym ühendub aadressiga `https://<server>/EWS/Exchange.asmx` (Exchange Web Services) NTLM-iga või Basicuga, kui server pakub ainult seda, üle HTTPS-i valideeritud sertifikaadiga. Serveri aadress läbib sama privaatvõrgu kontrolli nagu HTTP node.
+
+- Parool salvestatakse krüpteeritult ja seda ei näidata enam uuesti. Mandaadi muutmisel säilitatakse see, kui kasutajanimi ja server jäävad samaks; kummagi muutmine küsib seda uuesti.
+- Kui Exchange keeldub paroolist, lõpetab Outlook Trigger küsitlemise, kuni mandaat on värskendatud, nii et muudetud parool ei lukusta kunagi domeeni kontot.
+- Exchange Serveril puudub Focused Inbox, seega triggeri **Focused** ja **Other** postkaste ei pakuta. **Move to Archive** kasutab postkasti Archive kausta, mis leitakse nime järgi.
+- `$credentials.<name>` väärtusel pole Exchange Serveri sisselogimise jaoks väärtust; väljastada pole ühtegi tokenit.
+- Microsoft 365 postkastid kasutavad Microsofti konto valikut: Microsoft lülitab Exchange Onlines välja Exchange Web Servicesi.
+
+### Kasutavad
+
+- [Outlook Trigger node](../nodes/outlook-trigger-node.md)
+- [Outlook Send node](../nodes/outlook-send-node.md)
+- [HTTP node](../nodes/http-node.md) `$credentials.<name>` kaudu, mis lahendub värskeks juurdepääsutokeniks Microsoft Graphi e-posti kutsete jaoks, mida node'id ise ei tee
+
+## Outlook Calendar (OAuth2)
+
+Outlook Calendar'i mandaat ühendab [Outlook Calendar node'i](../nodes/outlook-calendar-node.md) Microsoft Graphiga Teie enda rakenduse registreerimisega või kohapealse Exchange Serveriga. See töötab Outlook.com, Hotmaili ja Live'i kontodega ning Microsoft 365 töö- või koolikalendritega. See on Outlook Mailist eraldi mandaat, kuid sama rakenduse registreerimine võib teenindada mõlemat.
+
+### Seadistamine
+
+1. Avage [Microsoft Entra halduskeskuses](https://entra.microsoft.com) **App registrations** ja valige oma Outlook Maili rakendus või looge uus registreerimine.
+2. Lisage **Web** tüüpi ümbersuunamise URI `https://your-heym-domain/api/credentials/outlook-calendar/oauth/callback`.
+3. Jaotises **API permissions** lisage Microsoft Graphi delegeeritud õigused `Calendars.ReadWrite`, `User.Read` ja `offline_access`. Kui organisatsioon seda nõuab, andke administraatori nõusolek.
+4. Jaotises **Certificates & secrets** looge kliendi saladus ja kopeerige selle **Value**.
+5. Heymi juhtpaneelil → **Mandaadid** → **Uus** → tüüp **Outlook Calendar (OAuth2)**, sisestage nimi, rakenduse (kliendi) ID, kliendi saladus ja tenant, seejärel klõpsake **Connect** ja logige sisse kalendri kontoga.
+
+### Märkused
+
+- **Tenant** on vaikimisi `common` (töö-, kooli- ja isiklikud kontod). Kasutage `organizations`, `consumers` või oma organisatsiooni tenandi ID-d või domeeni, et piirata, kes saab ühenduse luua.
+- `Calendars.ReadWrite` lubab Heymil Teie kalendreid lugeda, lugeda nende inimeste vaba/hõivatud infot, kellega organisatsioon seda jagab, ning luua, muuta või kustutada sündmusi Teie enda kalendrites. See ei ulatu postkasti ega teiste inimeste kalendritesse kirjutamiseks.
+- Teamsi lingid nõuavad töö- või koolikontot; isiklikud kontod loovad sündmused ilma lingita.
+- Ühendamine ebaõnnestub teatega "Allow Heym to read and edit your Outlook calendar", kui `Calendars.ReadWrite` ei olnud antud.
+- Pärast ühendamist kuvab mandaat ühendatud aadressi. Tokenid krüpteeritakse ja värskendatakse automaatselt; Microsoft pöörab värskendustokenid ja Heym hoiab uusimat.
+
+### Exchange Server (on-premises)
+
+Valige **Sign in with → Exchange Server (on-premises)** ja sisestage postkasti e-posti aadress, Windowsi parool ning valikuliselt kasutajanimi ja server, nagu jaotises [Outlook Mail](#exchange-server-on-premises). **Test Connection** avab kalendri. Kõik toimingud töötavad: vaba aeg tuleb kalendrist, kolleegi vaba/hõivatud info Exchange'i kättesaadavusest ning kutsed ja tühistamised saadab Exchange. Exchange Serveril puuduvad Teamsi koosolekud, seega luuakse sündmused ilma lingita ja `teams_status` on `unavailable`, kui **Add Teams meeting** on sisse lülitatud.
+
+### Kasutavad
+
+- [Outlook Calendar node](../nodes/outlook-calendar-node.md)
+- [HTTP node](../nodes/http-node.md) `$credentials.<name>` kaudu, mis lahendub värskeks juurdepääsutokeniks Microsoft Graphi kalendrikutsete jaoks, mida node ise ei tee
+
 ## Google Meet
 
 Read availability and create, update or delete calendar meetings with Google Meet conferences through OAuth2. Tokens refresh automatically. See the [Google Meet node](../nodes/google-meet-node.md) for full configuration and calendar permission requirements.

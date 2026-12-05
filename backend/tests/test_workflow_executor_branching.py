@@ -424,6 +424,223 @@ class WorkflowExecutorBranchingTests(unittest.TestCase):
         self.assertEqual(results["searchResult"]["status"], "success")
         self.assertEqual(result.outputs, {"searchResult": {"result": "hello"}})
 
+    def _condition_beside_a_parallel_branch(self, x: int) -> tuple[str, dict, dict]:
+        nodes = [
+            {"id": "in", "type": "textInput", "data": {"label": "userInput"}},
+            {
+                "id": "p",
+                "type": "set",
+                "data": {"label": "p", "mappings": [{"key": "v", "value": "parallel"}]},
+            },
+            {
+                "id": "c",
+                "type": "condition",
+                "data": {"label": "cond", "condition": "$userInput.body.x > 1"},
+            },
+            {
+                "id": "a",
+                "type": "set",
+                "data": {"label": "a", "mappings": [{"key": "v", "value": "branch"}]},
+            },
+            {"id": "only", "type": "set", "data": {"label": "onlyTrue", "mappings": []}},
+            {"id": "m", "type": "merge", "data": {"label": "merged", "inputCount": 2}},
+            {"id": "o", "type": "output", "data": {"label": "result", "message": "done"}},
+        ]
+        edges = [
+            {"id": "e1", "source": "in", "target": "p"},
+            {"id": "e2", "source": "in", "target": "c"},
+            {"id": "e3", "source": "c", "target": "a", "sourceHandle": "true"},
+            {"id": "e4", "source": "a", "target": "only"},
+            {"id": "e5", "source": "p", "target": "m", "targetHandle": "input-0"},
+            {"id": "e6", "source": "a", "target": "m", "targetHandle": "input-1"},
+            {"id": "e7", "source": "m", "target": "o"},
+        ]
+        result = WorkflowExecutor(nodes=nodes, edges=edges).execute(
+            workflow_id=uuid.uuid4(), initial_inputs={"body": {"x": x}}
+        )
+        status = {row["node_id"]: row["status"] for row in result.node_results}
+        return result.status, status, result.outputs
+
+    def test_condition_keeps_a_merge_that_a_parallel_branch_also_feeds(self) -> None:
+        run_status, status, outputs = self._condition_beside_a_parallel_branch(0)
+
+        self.assertEqual(run_status, "success")
+        # Only the false-skipped branch is skipped; the Merge and the Output run.
+        self.assertEqual(status["a"], "skipped")
+        self.assertEqual(status["only"], "skipped")
+        self.assertEqual((status["m"], status["o"]), ("success", "success"))
+        self.assertEqual(outputs, {"result": {"result": "done"}})
+
+    def test_condition_on_the_feeding_branch_runs_everything(self) -> None:
+        run_status, status, _outputs = self._condition_beside_a_parallel_branch(5)
+
+        self.assertEqual(run_status, "success")
+        self.assertEqual(
+            {node: status[node] for node in ("a", "only", "m", "o")},
+            {"a": "success", "only": "success", "m": "success", "o": "success"},
+        )
+
+    @staticmethod
+    def _statuses(nodes: list[dict], edges: list[dict], x: int = 0) -> dict[str, list[str]]:
+        result = WorkflowExecutor(nodes=nodes, edges=edges).execute(
+            workflow_id=uuid.uuid4(), initial_inputs={"body": {"x": x}}
+        )
+        statuses: dict[str, list[str]] = {}
+        for row in result.node_results:
+            statuses.setdefault(row["node_id"], []).append(row["status"])
+        return statuses
+
+    @staticmethod
+    def _set_node(node_id: str, value: str = "x") -> dict:
+        return {
+            "id": node_id,
+            "type": "set",
+            "data": {"label": node_id, "mappings": [{"key": "v", "value": value}]},
+        }
+
+    @staticmethod
+    def _condition_node(node_id: str, expression: str = "$userInput.body.x > 1") -> dict:
+        return {
+            "id": node_id,
+            "type": "condition",
+            "data": {"label": node_id, "condition": expression},
+        }
+
+    def test_condition_skips_an_agent_whose_tool_is_its_other_input(self) -> None:
+        nodes = [
+            {"id": "in", "type": "textInput", "data": {"label": "userInput"}},
+            self._condition_node("c"),
+            {
+                "id": "ag",
+                "type": "agent",
+                "data": {"label": "ag", "userMessage": "hi", "credentialId": str(uuid.uuid4())},
+            },
+            self._set_node("t"),
+        ]
+        edges = [
+            {"id": "e1", "source": "in", "target": "c"},
+            {"id": "e2", "source": "c", "target": "ag", "sourceHandle": "true"},
+            {"id": "e3", "source": "t", "target": "ag", "targetHandle": "tool-input"},
+        ]
+
+        self.assertEqual(self._statuses(nodes, edges)["ag"], ["skipped"])
+
+    def test_condition_skips_a_branch_node_the_trigger_also_feeds(self) -> None:
+        nodes = [
+            {"id": "in", "type": "textInput", "data": {"label": "userInput"}},
+            self._condition_node("c"),
+            self._set_node("n"),
+        ]
+        edges = [
+            {"id": "e1", "source": "in", "target": "c"},
+            {"id": "e2", "source": "c", "target": "n", "sourceHandle": "true"},
+            {"id": "e3", "source": "in", "target": "n"},
+        ]
+
+        self.assertEqual(self._statuses(nodes, edges)["n"], ["skipped"])
+
+    def _nested_conditions_into_merge(self, second: str) -> dict[str, list[str]]:
+        nodes = [
+            {"id": "in", "type": "textInput", "data": {"label": "userInput"}},
+            self._condition_node("c1"),
+            self._condition_node("c2", second),
+            self._set_node("a1"),
+            self._set_node("a2"),
+            {"id": "m", "type": "merge", "data": {"label": "m", "inputCount": 2}},
+            {"id": "o", "type": "output", "data": {"label": "o", "message": "done"}},
+        ]
+        edges = [
+            {"id": "e1", "source": "in", "target": "c1"},
+            {"id": "e2", "source": "in", "target": "c2"},
+            {"id": "e3", "source": "c1", "target": "a1", "sourceHandle": "true"},
+            {"id": "e4", "source": "c2", "target": "a2", "sourceHandle": "true"},
+            {"id": "e5", "source": "a1", "target": "m", "targetHandle": "input-0"},
+            {"id": "e6", "source": "a2", "target": "m", "targetHandle": "input-1"},
+            {"id": "e7", "source": "m", "target": "o"},
+        ]
+        return self._statuses(nodes, edges)
+
+    def test_merge_skipped_when_every_input_was_skipped_by_another_condition(self) -> None:
+        statuses = self._nested_conditions_into_merge("$userInput.body.x > 1")
+
+        self.assertEqual((statuses["m"], statuses["o"]), (["skipped"], ["skipped"]))
+
+    def test_merge_runs_when_another_condition_keeps_one_input(self) -> None:
+        statuses = self._nested_conditions_into_merge("$userInput.body.x < 1")
+
+        self.assertEqual((statuses["a1"], statuses["a2"]), (["skipped"], ["success"]))
+        self.assertEqual((statuses["m"], statuses["o"]), (["success"], ["success"]))
+
+    def test_loop_done_node_fed_by_a_parallel_branch_keeps_the_loop_rule(self) -> None:
+        nodes = [
+            {"id": "in", "type": "textInput", "data": {"label": "userInput"}},
+            {
+                "id": "lp",
+                "type": "loop",
+                "data": {"label": "lp", "arrayExpression": "$array('a').add('b')"},
+            },
+            self._set_node("body", "$lp.item"),
+            self._set_node("p"),
+            self._set_node("d", "$lp.branch"),
+        ]
+        edges = [
+            {"id": "e1", "source": "in", "target": "lp"},
+            {"id": "e2", "source": "lp", "target": "body", "sourceHandle": "loop"},
+            {"id": "e3", "source": "body", "target": "lp", "targetHandle": "loop"},
+            {"id": "e4", "source": "lp", "target": "d", "sourceHandle": "done"},
+            {"id": "e5", "source": "in", "target": "p"},
+            {"id": "e6", "source": "p", "target": "d"},
+        ]
+
+        # The Loop node keeps its own rule: Merge/Output preservation applies to Condition
+        # and Switch only, so this graph behaves as it did before.
+        self.assertEqual(self._statuses(nodes, edges)["d"], ["skipped"])
+
+    def _skipped_after_condition_and_error_branch(self, order: list[str]) -> set[str]:
+        """A Condition skips one Merge input, a failed HTTP node's error routing the other."""
+        nodes = [
+            {"id": "in", "type": "textInput", "data": {"label": "userInput"}},
+            self._condition_node("c"),
+            self._set_node("a"),
+            {"id": "h", "type": "http", "data": {"label": "h", "curl": "curl https://x.test"}},
+            self._set_node("b"),
+            self._set_node("e"),
+            {"id": "m", "type": "merge", "data": {"label": "m", "inputCount": 2}},
+            {"id": "o", "type": "output", "data": {"label": "o", "message": "done"}},
+        ]
+        edges = [
+            {"id": "1", "source": "in", "target": "c"},
+            {"id": "2", "source": "c", "target": "a", "sourceHandle": "true"},
+            {"id": "3", "source": "a", "target": "m", "targetHandle": "input-0"},
+            {"id": "4", "source": "in", "target": "h"},
+            {"id": "5", "source": "h", "target": "b", "sourceHandle": "output"},
+            {"id": "6", "source": "h", "target": "e", "sourceHandle": "error"},
+            {"id": "7", "source": "b", "target": "m", "targetHandle": "input-1"},
+            {"id": "8", "source": "m", "target": "o"},
+        ]
+        executor = WorkflowExecutor(nodes=nodes, edges=edges)
+        # The two routing calls the executor makes, in a fixed order instead of thread order.
+        for step in order:
+            if step == "condition":
+                executor.skip_branch_targets_preserving_shared_downstream(
+                    "c",
+                    active_targets=executor.get_downstream_nodes("c", "false"),
+                    inactive_targets=executor.get_downstream_nodes("c", "true"),
+                )
+            else:
+                executor._handle_error_branch_routing("h")
+        return set(executor.skipped_nodes)
+
+    def test_merge_skipped_when_the_condition_decides_before_the_error_branch(self) -> None:
+        skipped = self._skipped_after_condition_and_error_branch(["condition", "error"])
+
+        self.assertEqual(skipped, {"a", "b", "m", "o"})
+
+    def test_merge_skipped_when_the_error_branch_decides_before_the_condition(self) -> None:
+        skipped = self._skipped_after_condition_and_error_branch(["error", "condition"])
+
+        self.assertEqual(skipped, {"a", "b", "m", "o"})
+
     def test_http_success_skips_error_handle_branch(self) -> None:
         nodes = [
             {
@@ -925,3 +1142,1158 @@ class NestedLoopTests(unittest.TestCase):
         ]
 
         self.assertEqual(collected, [1, 2, 3, 4, 5, 6])
+
+
+class LoopErrorHandleRoutingTests(unittest.TestCase):
+    """Inside a Loop, each item takes only the success or the error handle of its node."""
+
+    def test_each_item_takes_one_handle(self) -> None:
+        def edge(source: str, target: str, sh: str | None = None, th: str | None = None) -> dict:
+            row = {"id": f"{source}-{target}-{sh}-{th}", "source": source, "target": target}
+            if sh:
+                row["sourceHandle"] = sh
+            if th:
+                row["targetHandle"] = th
+            return row
+
+        nodes = [
+            {"id": "in", "type": "textInput", "data": {"label": "userInput"}},
+            {
+                "id": "lp",
+                "type": "loop",
+                "data": {"label": "items", "arrayExpression": "$userInput.body.urls"},
+            },
+            {
+                "id": "h",
+                "type": "http",
+                "data": {
+                    "label": "fetch",
+                    "curl": "curl -X GET $items.item",
+                    "onErrorEnabled": True,
+                },
+            },
+            {
+                "id": "ok",
+                "type": "set",
+                "data": {
+                    "label": "saveResult",
+                    "mappings": [{"key": "url", "value": "$items.item"}],
+                },
+            },
+            {
+                "id": "bad",
+                "type": "set",
+                "data": {
+                    "label": "logFailure",
+                    "mappings": [{"key": "url", "value": "$items.item"}],
+                },
+            },
+            {"id": "o", "type": "output", "data": {"label": "out", "message": "done"}},
+        ]
+        edges = [
+            edge("in", "lp"),
+            edge("lp", "h", "loop"),
+            edge("h", "ok"),
+            edge("h", "bad", "error"),
+            edge("ok", "lp", None, "loop"),
+            edge("bad", "lp", None, "loop"),
+            edge("lp", "o", "done"),
+        ]
+        urls = ["https://example.test/a", "https://down.test/b", "https://example.test/c"]
+
+        def respond(method: str, url: str, **_: object) -> httpx.Response:
+            if "down.test" in str(url):
+                raise httpx.ConnectError("Connection refused")
+            return httpx.Response(200, json={"ok": True}, request=httpx.Request(method, url))
+
+        with (
+            patch("app.services.ssrf_guard.guard_http_url"),
+            patch("app.services.ssrf_guard.get_guarded_http_client") as mock_get_client,
+        ):
+            mock_get_client.return_value.request.side_effect = respond
+            result = WorkflowExecutor(nodes=nodes, edges=edges).execute(
+                workflow_id=uuid.uuid4(),
+                initial_inputs={"headers": {}, "query": {}, "body": {"urls": urls}},
+            )
+
+        def ran(label: str) -> list[str]:
+            return [
+                row["output"]["url"]
+                for row in result.node_results
+                if row["node_label"] == label and row["status"] == "success"
+            ]
+
+        self.assertEqual(ran("saveResult"), [urls[0], urls[2]])
+        self.assertEqual(ran("logFailure"), [urls[1]])
+
+    def test_continue_on_error_direct_error_handle_both_edge_orders(self) -> None:
+        """Issue #984 Scenario 1: HTTP error directly loops back, HTTP success goes through Set."""
+
+        def make_edge(
+            source: str, target: str, sh: str | None = None, th: str | None = None
+        ) -> dict:
+            row = {"id": f"{source}-{target}-{sh}-{th}", "source": source, "target": target}
+            if sh:
+                row["sourceHandle"] = sh
+            if th:
+                row["targetHandle"] = th
+            return row
+
+        nodes = [
+            {"id": "in", "type": "textInput", "data": {"label": "userInput"}},
+            {
+                "id": "lp",
+                "type": "loop",
+                "data": {"label": "items", "arrayExpression": "$userInput.body.urls"},
+            },
+            {
+                "id": "h",
+                "type": "http",
+                "data": {
+                    "label": "fetch",
+                    "curl": "curl -X GET $items.item",
+                    "onErrorEnabled": True,
+                },
+            },
+            {
+                "id": "ok",
+                "type": "set",
+                "data": {
+                    "label": "saveResult",
+                    "mappings": [{"key": "url", "value": "$items.item"}],
+                },
+            },
+            {"id": "o", "type": "output", "data": {"label": "out", "message": "$items.results"}},
+        ]
+        urls = ["https://example.com", "https://does-not-exist.invalid", "https://example.org"]
+
+        for reverse_edges in (False, True):
+            with self.subTest(reverse_edges=reverse_edges):
+                edges = [
+                    make_edge("in", "lp"),
+                    make_edge("lp", "h", "loop"),
+                    make_edge("h", "ok"),
+                    make_edge("h", "lp", "error", "loop"),
+                    make_edge("ok", "lp", None, "loop"),
+                    make_edge("lp", "o", "done"),
+                ]
+                if reverse_edges:
+                    edges = list(reversed(edges))
+
+                attempts: list[str] = []
+
+                def respond(method: str, url: str, **_: object) -> httpx.Response:
+                    attempts.append(str(url))
+                    if "does-not-exist.invalid" in str(url):
+                        raise httpx.ConnectError("Connection refused")
+                    return httpx.Response(
+                        200, json={"ok": True}, request=httpx.Request(method, url)
+                    )
+
+                with (
+                    patch("app.services.ssrf_guard.guard_http_url"),
+                    patch("app.services.ssrf_guard.get_guarded_http_client") as mock_get_client,
+                ):
+                    mock_get_client.return_value.request.side_effect = respond
+                    result = WorkflowExecutor(nodes=nodes, edges=edges).execute(
+                        workflow_id=uuid.uuid4(),
+                        initial_inputs={"headers": {}, "query": {}, "body": {"urls": urls}},
+                    )
+
+                self.assertEqual(result.status, "success")
+                self.assertEqual(attempts, urls)
+
+                save_ran = [
+                    row["output"]["url"]
+                    for row in result.node_results
+                    if row["node_label"] == "saveResult" and row["status"] == "success"
+                ]
+                self.assertEqual(save_ran, [urls[0], urls[2]])
+
+                loop_done = next(
+                    row["output"]
+                    for row in result.node_results
+                    if row["node_label"] == "items" and row["output"].get("branch") == "done"
+                )
+                self.assertEqual(loop_done["total"], 3)
+                self.assertEqual(len(loop_done["results"]), 3)
+                self.assertEqual(loop_done["results"][0]["url"], urls[0])
+                self.assertTrue(loop_done["results"][1].get("_errorBranch"))
+                self.assertEqual(loop_done["results"][2]["url"], urls[2])
+
+    def test_continue_on_error_direct_success_handle_both_edge_orders(self) -> None:
+        """Issue #984 Scenario 2 (mirrored): HTTP success directly loops back, HTTP error goes through Set."""
+
+        def make_edge(
+            source: str, target: str, sh: str | None = None, th: str | None = None
+        ) -> dict:
+            row = {"id": f"{source}-{target}-{sh}-{th}", "source": source, "target": target}
+            if sh:
+                row["sourceHandle"] = sh
+            if th:
+                row["targetHandle"] = th
+            return row
+
+        nodes = [
+            {"id": "in", "type": "textInput", "data": {"label": "userInput"}},
+            {
+                "id": "lp",
+                "type": "loop",
+                "data": {"label": "items", "arrayExpression": "$userInput.body.urls"},
+            },
+            {
+                "id": "h",
+                "type": "http",
+                "data": {
+                    "label": "fetch",
+                    "curl": "curl -X GET $items.item",
+                    "onErrorEnabled": True,
+                },
+            },
+            {
+                "id": "bad",
+                "type": "set",
+                "data": {
+                    "label": "logFailure",
+                    "mappings": [{"key": "url", "value": "$items.item"}],
+                },
+            },
+            {"id": "o", "type": "output", "data": {"label": "out", "message": "$items.results"}},
+        ]
+        urls = ["https://example.com", "https://does-not-exist.invalid", "https://example.org"]
+
+        for reverse_edges in (False, True):
+            with self.subTest(reverse_edges=reverse_edges):
+                edges = [
+                    make_edge("in", "lp"),
+                    make_edge("lp", "h", "loop"),
+                    make_edge("h", "lp", None, "loop"),
+                    make_edge("h", "bad", "error"),
+                    make_edge("bad", "lp", None, "loop"),
+                    make_edge("lp", "o", "done"),
+                ]
+                if reverse_edges:
+                    edges = list(reversed(edges))
+
+                attempts: list[str] = []
+
+                def respond(method: str, url: str, **_: object) -> httpx.Response:
+                    attempts.append(str(url))
+                    if "does-not-exist.invalid" in str(url):
+                        raise httpx.ConnectError("Connection refused")
+                    return httpx.Response(
+                        200, json={"ok": True}, request=httpx.Request(method, url)
+                    )
+
+                with (
+                    patch("app.services.ssrf_guard.guard_http_url"),
+                    patch("app.services.ssrf_guard.get_guarded_http_client") as mock_get_client,
+                ):
+                    mock_get_client.return_value.request.side_effect = respond
+                    result = WorkflowExecutor(nodes=nodes, edges=edges).execute(
+                        workflow_id=uuid.uuid4(),
+                        initial_inputs={"headers": {}, "query": {}, "body": {"urls": urls}},
+                    )
+
+                self.assertEqual(result.status, "success")
+                self.assertEqual(attempts, urls)
+
+                fail_ran = [
+                    row["output"]["url"]
+                    for row in result.node_results
+                    if row["node_label"] == "logFailure" and row["status"] == "success"
+                ]
+                self.assertEqual(fail_ran, [urls[1]])
+
+                loop_done = next(
+                    row["output"]
+                    for row in result.node_results
+                    if row["node_label"] == "items" and row["output"].get("branch") == "done"
+                )
+                self.assertEqual(loop_done["total"], 3)
+                self.assertEqual(len(loop_done["results"]), 3)
+                self.assertEqual(loop_done["results"][0]["status"], 200)
+                self.assertEqual(loop_done["results"][1]["url"], urls[1])
+                self.assertEqual(loop_done["results"][2]["status"], 200)
+
+    def test_condition_direct_loop_branch_both_edge_orders(self) -> None:
+        """Issue #984 Condition: True directly loops back, False runs Set then loops back."""
+
+        def make_edge(
+            source: str, target: str, sh: str | None = None, th: str | None = None
+        ) -> dict:
+            row = {"id": f"{source}-{target}-{sh}-{th}", "source": source, "target": target}
+            if sh:
+                row["sourceHandle"] = sh
+            if th:
+                row["targetHandle"] = th
+            return row
+
+        nodes = [
+            {"id": "in", "type": "textInput", "data": {"label": "userInput"}},
+            {
+                "id": "lp",
+                "type": "loop",
+                "data": {"label": "items", "arrayExpression": "$userInput.body.numbers"},
+            },
+            {
+                "id": "cond",
+                "type": "condition",
+                "data": {
+                    "label": "isEven",
+                    "condition": "$items.item % 2 == 0",
+                },
+            },
+            {
+                "id": "odd",
+                "type": "set",
+                "data": {
+                    "label": "handleOdd",
+                    "mappings": [{"key": "val", "value": "$items.item"}],
+                },
+            },
+            {"id": "o", "type": "output", "data": {"label": "out", "message": "$items.results"}},
+        ]
+        numbers = [2, 3, 4]
+
+        for reverse_edges in (False, True):
+            with self.subTest(reverse_edges=reverse_edges):
+                edges = [
+                    make_edge("in", "lp"),
+                    make_edge("lp", "cond", "loop"),
+                    make_edge("cond", "lp", "true", "loop"),
+                    make_edge("cond", "odd", "false"),
+                    make_edge("odd", "lp", None, "loop"),
+                    make_edge("lp", "o", "done"),
+                ]
+                if reverse_edges:
+                    edges = list(reversed(edges))
+
+                result = WorkflowExecutor(nodes=nodes, edges=edges).execute(
+                    workflow_id=uuid.uuid4(),
+                    initial_inputs={"headers": {}, "query": {}, "body": {"numbers": numbers}},
+                )
+
+                self.assertEqual(result.status, "success")
+                odd_ran = [
+                    row["output"]["val"]
+                    for row in result.node_results
+                    if row["node_label"] == "handleOdd" and row["status"] == "success"
+                ]
+                self.assertEqual(odd_ran, [3])
+
+                cond_branches = [
+                    row["output"]["branch"]
+                    for row in result.node_results
+                    if row["node_label"] == "isEven" and row["status"] == "success"
+                ]
+                self.assertEqual(cond_branches, ["true", "false", "true"])
+
+                loop_done = next(
+                    row["output"]
+                    for row in result.node_results
+                    if row["node_label"] == "items" and row["output"].get("branch") == "done"
+                )
+                self.assertEqual(loop_done["total"], 3)
+                self.assertEqual(len(loop_done["results"]), 3)
+                self.assertEqual(loop_done["results"][0], {"branch": "true"})
+                self.assertEqual(loop_done["results"][1], {"val": 3})
+                self.assertEqual(loop_done["results"][2], {"branch": "true"})
+
+    def test_switch_direct_loop_branch_both_edge_orders(self) -> None:
+        """Issue #984 Switch: one case directly loops back, default runs Set then loops back."""
+
+        def make_edge(
+            source: str, target: str, sh: str | None = None, th: str | None = None
+        ) -> dict:
+            row = {"id": f"{source}-{target}-{sh}-{th}", "source": source, "target": target}
+            if sh:
+                row["sourceHandle"] = sh
+            if th:
+                row["targetHandle"] = th
+            return row
+
+        nodes = [
+            {"id": "in", "type": "textInput", "data": {"label": "userInput"}},
+            {
+                "id": "lp",
+                "type": "loop",
+                "data": {"label": "items", "arrayExpression": "$userInput.body.letters"},
+            },
+            {
+                "id": "sw",
+                "type": "switch",
+                "data": {
+                    "label": "checkLetter",
+                    "expression": "$items.item",
+                    "cases": ["a"],
+                    "defaultRouting": True,
+                },
+            },
+            {
+                "id": "dflt",
+                "type": "set",
+                "data": {
+                    "label": "handleDefault",
+                    "mappings": [{"key": "val", "value": "$items.item"}],
+                },
+            },
+            {"id": "o", "type": "output", "data": {"label": "out", "message": "$items.results"}},
+        ]
+        letters = ["a", "b", "c"]
+
+        for reverse_edges in (False, True):
+            with self.subTest(reverse_edges=reverse_edges):
+                edges = [
+                    make_edge("in", "lp"),
+                    make_edge("lp", "sw", "loop"),
+                    make_edge("sw", "lp", "case-0", "loop"),
+                    make_edge("sw", "dflt", "default"),
+                    make_edge("dflt", "lp", None, "loop"),
+                    make_edge("lp", "o", "done"),
+                ]
+                if reverse_edges:
+                    edges = list(reversed(edges))
+
+                result = WorkflowExecutor(nodes=nodes, edges=edges).execute(
+                    workflow_id=uuid.uuid4(),
+                    initial_inputs={"headers": {}, "query": {}, "body": {"letters": letters}},
+                )
+
+                self.assertEqual(result.status, "success")
+                dflt_ran = [
+                    row["output"]["val"]
+                    for row in result.node_results
+                    if row["node_label"] == "handleDefault" and row["status"] == "success"
+                ]
+                self.assertEqual(dflt_ran, ["b", "c"])
+
+                sw_branches = [
+                    row["output"]["branch"]
+                    for row in result.node_results
+                    if row["node_label"] == "checkLetter" and row["status"] == "success"
+                ]
+                self.assertEqual(sw_branches, ["case-0", "default", "default"])
+
+                loop_done = next(
+                    row["output"]
+                    for row in result.node_results
+                    if row["node_label"] == "items" and row["output"].get("branch") == "done"
+                )
+                self.assertEqual(loop_done["total"], 3)
+                self.assertEqual(len(loop_done["results"]), 3)
+                self.assertEqual(loop_done["results"][0], {"branch": "case-0", "value": "a"})
+                self.assertEqual(loop_done["results"][1], {"val": "b"})
+                self.assertEqual(loop_done["results"][2], {"val": "c"})
+
+    def test_direct_loop_branch_streaming(self) -> None:
+        """Issue #984: verify streaming execution handles direct loop-back edges correctly for both edge orders."""
+        from app.services.workflow_executor import execute_workflow_streaming
+
+        def make_edge(
+            source: str, target: str, sh: str | None = None, th: str | None = None
+        ) -> dict:
+            row = {"id": f"{source}-{target}-{sh}-{th}", "source": source, "target": target}
+            if sh:
+                row["sourceHandle"] = sh
+            if th:
+                row["targetHandle"] = th
+            return row
+
+        nodes = [
+            {"id": "in", "type": "textInput", "data": {"label": "userInput"}},
+            {
+                "id": "lp",
+                "type": "loop",
+                "data": {"label": "items", "arrayExpression": "$userInput.body.numbers"},
+            },
+            {
+                "id": "cond",
+                "type": "condition",
+                "data": {
+                    "label": "isEven",
+                    "condition": "$items.item % 2 == 0",
+                },
+            },
+            {
+                "id": "odd",
+                "type": "set",
+                "data": {
+                    "label": "handleOdd",
+                    "mappings": [{"key": "val", "value": "$items.item"}],
+                },
+            },
+            {"id": "o", "type": "output", "data": {"label": "out", "message": "$items.results"}},
+        ]
+        numbers = [2, 3, 4]
+
+        for reverse_edges in (False, True):
+            with self.subTest(reverse_edges=reverse_edges):
+                edges = [
+                    make_edge("in", "lp"),
+                    make_edge("lp", "cond", "loop"),
+                    make_edge("cond", "lp", "true", "loop"),
+                    make_edge("cond", "odd", "false"),
+                    make_edge("odd", "lp", None, "loop"),
+                    make_edge("lp", "o", "done"),
+                ]
+                if reverse_edges:
+                    edges = list(reversed(edges))
+
+                events = list(
+                    execute_workflow_streaming(
+                        workflow_id=uuid.uuid4(),
+                        nodes=nodes,
+                        edges=edges,
+                        inputs={"headers": {}, "query": {}, "body": {"numbers": numbers}},
+                    )
+                )
+
+                odd_completed = [
+                    (event.get("output") or {}).get("val")
+                    for event in events
+                    if event.get("type") == "node_complete"
+                    and event.get("node_label") == "handleOdd"
+                    and event.get("status") == "success"
+                ]
+                self.assertEqual(odd_completed, [3])
+
+                loop_completed = [
+                    event.get("output")
+                    for event in events
+                    if event.get("type") == "node_complete"
+                    and event.get("node_label") == "items"
+                    and (event.get("output") or {}).get("branch") == "done"
+                ]
+                self.assertEqual(len(loop_completed), 1)
+                self.assertEqual(loop_completed[0]["total"], 3)
+                self.assertEqual(len(loop_completed[0]["results"]), 3)
+
+    def test_continue_on_error_direct_branch_streaming(self) -> None:
+        """Issue #984: streaming execution handles continue-on-error direct loop-back in both edge orders."""
+        from app.services.workflow_executor import execute_workflow_streaming
+
+        def make_edge(
+            source: str, target: str, sh: str | None = None, th: str | None = None
+        ) -> dict:
+            row = {"id": f"{source}-{target}-{sh}-{th}", "source": source, "target": target}
+            if sh:
+                row["sourceHandle"] = sh
+            if th:
+                row["targetHandle"] = th
+            return row
+
+        nodes = [
+            {"id": "in", "type": "textInput", "data": {"label": "userInput"}},
+            {
+                "id": "lp",
+                "type": "loop",
+                "data": {"label": "items", "arrayExpression": "$userInput.body.urls"},
+            },
+            {
+                "id": "h",
+                "type": "http",
+                "data": {
+                    "label": "fetch",
+                    "curl": "curl -X GET $items.item",
+                    "onErrorEnabled": True,
+                },
+            },
+            {
+                "id": "ok",
+                "type": "set",
+                "data": {
+                    "label": "saveResult",
+                    "mappings": [{"key": "url", "value": "$items.item"}],
+                },
+            },
+            {"id": "o", "type": "output", "data": {"label": "out", "message": "$items.results"}},
+        ]
+        urls = ["https://example.com", "https://does-not-exist.invalid", "https://example.org"]
+
+        for reverse_edges in (False, True):
+            with self.subTest(reverse_edges=reverse_edges):
+                edges = [
+                    make_edge("in", "lp"),
+                    make_edge("lp", "h", "loop"),
+                    make_edge("h", "ok"),
+                    make_edge("h", "lp", "error", "loop"),
+                    make_edge("ok", "lp", None, "loop"),
+                    make_edge("lp", "o", "done"),
+                ]
+                if reverse_edges:
+                    edges = list(reversed(edges))
+
+                attempts: list[str] = []
+
+                def respond(method: str, url: str, **_: object) -> httpx.Response:
+                    attempts.append(str(url))
+                    if "does-not-exist.invalid" in str(url):
+                        raise httpx.ConnectError("Connection refused")
+                    return httpx.Response(
+                        200, json={"ok": True}, request=httpx.Request(method, url)
+                    )
+
+                with (
+                    patch("app.services.ssrf_guard.guard_http_url"),
+                    patch("app.services.ssrf_guard.get_guarded_http_client") as mock_get_client,
+                ):
+                    mock_get_client.return_value.request.side_effect = respond
+                    events = list(
+                        execute_workflow_streaming(
+                            workflow_id=uuid.uuid4(),
+                            nodes=nodes,
+                            edges=edges,
+                            inputs={"headers": {}, "query": {}, "body": {"urls": urls}},
+                        )
+                    )
+
+                self.assertEqual(attempts, urls)
+                save_completed = [
+                    (event.get("output") or {}).get("url")
+                    for event in events
+                    if event.get("type") == "node_complete"
+                    and event.get("node_label") == "saveResult"
+                    and event.get("status") == "success"
+                ]
+                self.assertEqual(save_completed, [urls[0], urls[2]])
+
+                loop_completed = [
+                    event.get("output")
+                    for event in events
+                    if event.get("type") == "node_complete"
+                    and event.get("node_label") == "items"
+                    and (event.get("output") or {}).get("branch") == "done"
+                ]
+                self.assertEqual(len(loop_completed), 1)
+                self.assertEqual(loop_completed[0]["total"], 3)
+                self.assertEqual(len(loop_completed[0]["results"]), 3)
+
+    def test_background_continuation_direct_loop_branch_both_edge_orders(self) -> None:
+        """Issue #984: background continuation (allowDownstream: True) with direct loop branch."""
+
+        def make_edge(
+            source: str, target: str, sh: str | None = None, th: str | None = None
+        ) -> dict:
+            row = {"id": f"{source}-{target}-{sh}-{th}", "source": source, "target": target}
+            if sh:
+                row["sourceHandle"] = sh
+            if th:
+                row["targetHandle"] = th
+            return row
+
+        nodes = [
+            {"id": "in", "type": "textInput", "data": {"label": "userInput"}},
+            {
+                "id": "earlyOut",
+                "type": "output",
+                "data": {
+                    "label": "earlyOutput",
+                    "message": "started",
+                    "allowDownstream": True,
+                },
+            },
+            {
+                "id": "lp",
+                "type": "loop",
+                "data": {"label": "items", "arrayExpression": "$userInput.body.numbers"},
+            },
+            {
+                "id": "cond",
+                "type": "condition",
+                "data": {"label": "isEven", "condition": "$items.item % 2 == 0"},
+            },
+            {
+                "id": "odd",
+                "type": "set",
+                "data": {
+                    "label": "handleOdd",
+                    "mappings": [{"key": "val", "value": "$items.item"}],
+                },
+            },
+            {
+                "id": "o",
+                "type": "output",
+                "data": {"label": "finalOut", "message": "$items.results"},
+            },
+        ]
+        numbers = [2, 3, 4]
+
+        for reverse_edges in (False, True):
+            with self.subTest(reverse_edges=reverse_edges):
+                edges = [
+                    make_edge("in", "earlyOut"),
+                    make_edge("earlyOut", "lp"),
+                    make_edge("lp", "cond", "loop"),
+                    make_edge("cond", "lp", "true", "loop"),
+                    make_edge("cond", "odd", "false"),
+                    make_edge("odd", "lp", None, "loop"),
+                    make_edge("lp", "o", "done"),
+                ]
+                if reverse_edges:
+                    edges = list(reversed(edges))
+
+                executor = WorkflowExecutor(nodes=nodes, edges=edges)
+                result = executor.execute(
+                    workflow_id=uuid.uuid4(),
+                    initial_inputs={"headers": {}, "query": {}, "body": {"numbers": numbers}},
+                )
+
+                self.assertEqual(result.status, "success")
+                self.assertIn("earlyOutput", result.outputs)
+                self.assertTrue(result.allow_downstream_pending)
+                result.join_allow_downstream()
+
+                odd_ran = [
+                    r.output["val"]
+                    for r in result._allow_downstream_node_results
+                    if r.node_label == "handleOdd" and r.status == "success"
+                ]
+                self.assertEqual(odd_ran, [3])
+
+                loop_done = next(
+                    r.output
+                    for r in result._allow_downstream_node_results
+                    if r.node_label == "items" and r.output.get("branch") == "done"
+                )
+                self.assertEqual(loop_done["total"], 3)
+                self.assertEqual(len(loop_done["results"]), 3)
+                self.assertEqual(loop_done["results"][0], {"branch": "true"})
+                self.assertEqual(loop_done["results"][1], {"val": 3})
+                self.assertEqual(loop_done["results"][2], {"branch": "true"})
+
+    def test_background_continuation_continue_on_error_both_edge_orders(self) -> None:
+        """Issue #984: background continuation (allowDownstream: True) with continue-on-error direct loop branch."""
+
+        def make_edge(
+            source: str, target: str, sh: str | None = None, th: str | None = None
+        ) -> dict:
+            row = {"id": f"{source}-{target}-{sh}-{th}", "source": source, "target": target}
+            if sh:
+                row["sourceHandle"] = sh
+            if th:
+                row["targetHandle"] = th
+            return row
+
+        nodes = [
+            {"id": "in", "type": "textInput", "data": {"label": "userInput"}},
+            {
+                "id": "earlyOut",
+                "type": "output",
+                "data": {
+                    "label": "earlyOutput",
+                    "message": "started",
+                    "allowDownstream": True,
+                },
+            },
+            {
+                "id": "lp",
+                "type": "loop",
+                "data": {"label": "items", "arrayExpression": "$userInput.body.urls"},
+            },
+            {
+                "id": "h",
+                "type": "http",
+                "data": {
+                    "label": "fetch",
+                    "curl": "curl -X GET $items.item",
+                    "onErrorEnabled": True,
+                },
+            },
+            {
+                "id": "ok",
+                "type": "set",
+                "data": {
+                    "label": "saveResult",
+                    "mappings": [{"key": "url", "value": "$items.item"}],
+                },
+            },
+            {
+                "id": "o",
+                "type": "output",
+                "data": {"label": "finalOut", "message": "$items.results"},
+            },
+        ]
+        urls = ["https://example.com", "https://does-not-exist.invalid", "https://example.org"]
+
+        for reverse_edges in (False, True):
+            with self.subTest(reverse_edges=reverse_edges):
+                edges = [
+                    make_edge("in", "earlyOut"),
+                    make_edge("earlyOut", "lp"),
+                    make_edge("lp", "h", "loop"),
+                    make_edge("h", "ok"),
+                    make_edge("h", "lp", "error", "loop"),
+                    make_edge("ok", "lp", None, "loop"),
+                    make_edge("lp", "o", "done"),
+                ]
+                if reverse_edges:
+                    edges = list(reversed(edges))
+
+                attempts: list[str] = []
+
+                def respond(method: str, url: str, **_: object) -> httpx.Response:
+                    attempts.append(str(url))
+                    if "does-not-exist.invalid" in str(url):
+                        raise httpx.ConnectError("Connection refused")
+                    return httpx.Response(
+                        200, json={"ok": True}, request=httpx.Request(method, url)
+                    )
+
+                with (
+                    patch("app.services.ssrf_guard.guard_http_url"),
+                    patch("app.services.ssrf_guard.get_guarded_http_client") as mock_get_client,
+                ):
+                    mock_get_client.return_value.request.side_effect = respond
+                    executor = WorkflowExecutor(nodes=nodes, edges=edges)
+                    result = executor.execute(
+                        workflow_id=uuid.uuid4(),
+                        initial_inputs={"headers": {}, "query": {}, "body": {"urls": urls}},
+                    )
+                    self.assertEqual(result.status, "success")
+                    self.assertIn("earlyOutput", result.outputs)
+                    self.assertTrue(result.allow_downstream_pending)
+                    result.join_allow_downstream()
+
+                self.assertEqual(attempts, urls)
+                save_ran = [
+                    r.output["url"]
+                    for r in result._allow_downstream_node_results
+                    if r.node_label == "saveResult" and r.status == "success"
+                ]
+                self.assertEqual(save_ran, [urls[0], urls[2]])
+
+                loop_done = next(
+                    r.output
+                    for r in result._allow_downstream_node_results
+                    if r.node_label == "items" and r.output.get("branch") == "done"
+                )
+                self.assertEqual(loop_done["total"], 3)
+                self.assertEqual(len(loop_done["results"]), 3)
+
+    def test_resumed_background_continuation_direct_loop_branch_both_edge_orders(self) -> None:
+        """Issue #984: resumed execution background continuation (allowDownstream: True) with direct loop branch."""
+        from app.services.workflow_executor import resume_workflow_execution
+
+        def make_edge(
+            source: str, target: str, sh: str | None = None, th: str | None = None
+        ) -> dict:
+            row = {"id": f"{source}-{target}-{sh}-{th}", "source": source, "target": target}
+            if sh:
+                row["sourceHandle"] = sh
+            if th:
+                row["targetHandle"] = th
+            return row
+
+        nodes = [
+            {
+                "id": "ag",
+                "type": "agent",
+                "data": {"label": "agent"},
+            },
+            {
+                "id": "earlyOut",
+                "type": "output",
+                "data": {
+                    "label": "earlyOutput",
+                    "message": "resumed",
+                    "allowDownstream": True,
+                },
+            },
+            {
+                "id": "lp",
+                "type": "loop",
+                "data": {"label": "items", "arrayExpression": "$agent.numbers"},
+            },
+            {
+                "id": "cond",
+                "type": "condition",
+                "data": {"label": "isEven", "condition": "$items.item % 2 == 0"},
+            },
+            {
+                "id": "odd",
+                "type": "set",
+                "data": {
+                    "label": "handleOdd",
+                    "mappings": [{"key": "val", "value": "$items.item"}],
+                },
+            },
+            {
+                "id": "o",
+                "type": "output",
+                "data": {"label": "finalOut", "message": "$items.results"},
+            },
+        ]
+        numbers = [2, 3, 4]
+
+        for reverse_edges in (False, True):
+            with self.subTest(reverse_edges=reverse_edges):
+                edges = [
+                    make_edge("ag", "earlyOut"),
+                    make_edge("ag", "lp"),
+                    make_edge("earlyOut", "lp"),
+                    make_edge("lp", "cond", "loop"),
+                    make_edge("cond", "lp", "true", "loop"),
+                    make_edge("cond", "odd", "false"),
+                    make_edge("odd", "lp", None, "loop"),
+                    make_edge("lp", "o", "done"),
+                ]
+                if reverse_edges:
+                    edges = list(reversed(edges))
+
+                snapshot = {
+                    "workflow_id": str(uuid.uuid4()),
+                    "nodes": nodes,
+                    "edges": edges,
+                    "workflow_cache": {},
+                    "initial_inputs": {},
+                    "node_results": [
+                        {
+                            "node_id": "ag",
+                            "node_label": "agent",
+                            "node_type": "agent",
+                            "status": "pending",
+                            "output": {"summary": "paused"},
+                            "execution_time_ms": 100.0,
+                            "error": None,
+                            "metadata": {"sequence": 1},
+                        }
+                    ],
+                    "node_outputs": {},
+                    "node_execution_contexts": {},
+                    "label_to_output": {},
+                    "skipped_nodes": [],
+                    "inactive_nodes": [],
+                    "loop_states": {},
+                    "vars": {},
+                    "sub_workflow_executions": [],
+                    "completed_nodes": [],
+                    "pending_count": {
+                        "earlyOut": 1,
+                        "lp": 2,
+                        "cond": 1,
+                        "odd": 1,
+                        "o": 1,
+                    },
+                    "paused_node_id": "ag",
+                    "paused_node_label": "agent",
+                    "hitl_resume_mode": "inject_output",
+                }
+
+                result = resume_workflow_execution(
+                    snapshot=snapshot,
+                    resolved_output={"decision": "accepted", "numbers": numbers},
+                )
+
+                self.assertEqual(result.status, "success")
+                self.assertIn("earlyOutput", result.outputs)
+                self.assertTrue(result.allow_downstream_pending)
+                result.join_allow_downstream()
+
+                odd_ran = [
+                    r.output["val"]
+                    for r in result._allow_downstream_node_results
+                    if r.node_label == "handleOdd" and r.status == "success"
+                ]
+                self.assertEqual(odd_ran, [3])
+
+                loop_done = next(
+                    r.output
+                    for r in result._allow_downstream_node_results
+                    if r.node_label == "items" and r.output.get("branch") == "done"
+                )
+                self.assertEqual(loop_done["total"], 3)
+                self.assertEqual(len(loop_done["results"]), 3)
+                self.assertEqual(loop_done["results"][0], {"branch": "true"})
+                self.assertEqual(loop_done["results"][1], {"val": 3})
+                self.assertEqual(loop_done["results"][2], {"branch": "true"})
+
+
+class NonBranchingLoopSideNodeRoutingTests(unittest.TestCase):
+    """A non-branching node must reset a loop before scheduling its side nodes."""
+
+    @staticmethod
+    def _workflow(reverse_edges: bool) -> tuple[list[dict], list[dict]]:
+        nodes = [
+            {"id": "in", "type": "textInput", "data": {"label": "userInput"}},
+            {
+                "id": "lp",
+                "type": "loop",
+                "data": {
+                    "label": "items",
+                    "arrayExpression": "$userInput.body.numbers",
+                },
+            },
+            {
+                "id": "stepA",
+                "type": "set",
+                "data": {
+                    "label": "stepA",
+                    "mappings": [{"key": "val", "value": "$items.item"}],
+                },
+            },
+            {
+                "id": "sideB",
+                "type": "set",
+                "data": {
+                    "label": "sideB",
+                    "mappings": [{"key": "val", "value": "$stepA.val"}],
+                },
+            },
+            {
+                "id": "out",
+                "type": "output",
+                "data": {"label": "out", "message": "$items.results"},
+            },
+        ]
+
+        edges = [
+            {"id": "in-lp", "source": "in", "target": "lp"},
+            {
+                "id": "lp-stepA-loop",
+                "source": "lp",
+                "target": "stepA",
+                "sourceHandle": "loop",
+            },
+            {
+                "id": "stepA-lp-loop",
+                "source": "stepA",
+                "target": "lp",
+                "targetHandle": "loop",
+            },
+            {"id": "stepA-sideB", "source": "stepA", "target": "sideB"},
+            {
+                "id": "lp-out-done",
+                "source": "lp",
+                "target": "out",
+                "sourceHandle": "done",
+            },
+        ]
+        if reverse_edges:
+            edges.reverse()
+        return nodes, edges
+
+    def test_loop_body_side_node_runs_for_every_item_both_edge_orders(self) -> None:
+        numbers = [1, 2, 3, 4, 5]
+        for reverse_edges in (False, True):
+            with self.subTest(reverse_edges=reverse_edges):
+                nodes, edges = self._workflow(reverse_edges)
+                result = WorkflowExecutor(nodes=nodes, edges=edges).execute(
+                    workflow_id=uuid.uuid4(),
+                    initial_inputs={
+                        "headers": {},
+                        "query": {},
+                        "body": {"numbers": numbers},
+                    },
+                )
+
+                side_b_runs = [
+                    row["output"]["val"]
+                    for row in result.node_results
+                    if row["node_label"] == "sideB" and row["status"] == "success"
+                ]
+                self.assertEqual(side_b_runs, numbers)
+
+    def test_loop_body_side_node_streaming_both_edge_orders(self) -> None:
+        from app.services.workflow_executor import execute_workflow_streaming
+
+        numbers = [1, 2, 3, 4, 5]
+        for reverse_edges in (False, True):
+            with self.subTest(reverse_edges=reverse_edges):
+                nodes, edges = self._workflow(reverse_edges)
+                events = list(
+                    execute_workflow_streaming(
+                        workflow_id=uuid.uuid4(),
+                        nodes=nodes,
+                        edges=edges,
+                        inputs={
+                            "headers": {},
+                            "query": {},
+                            "body": {"numbers": numbers},
+                        },
+                    )
+                )
+                side_b_runs = [
+                    (event.get("output") or {}).get("val")
+                    for event in events
+                    if event.get("type") == "node_complete"
+                    and event.get("node_label") == "sideB"
+                    and event.get("status") == "success"
+                ]
+                self.assertEqual(side_b_runs, numbers)
+
+    def test_loop_body_side_node_with_execution_delay_both_edge_orders(self) -> None:
+        """A slower side node must finish before loop re-execution advances the iteration."""
+        import time
+        from unittest.mock import patch
+
+        numbers = [1, 2, 3, 4, 5]
+        for reverse_edges in (False, True):
+            with self.subTest(reverse_edges=reverse_edges):
+                nodes, edges = self._workflow(reverse_edges)
+                executor = WorkflowExecutor(nodes=nodes, edges=edges)
+                orig_exec = executor.execute_node_parallel
+
+                def slow_exec(node_id: str, *args, **kwargs):
+                    if node_id == "sideB":
+                        time.sleep(0.02)
+                    return orig_exec(node_id, *args, **kwargs)
+
+                with patch.object(executor, "execute_node_parallel", side_effect=slow_exec):
+                    result = executor.execute(
+                        workflow_id=uuid.uuid4(),
+                        initial_inputs={
+                            "headers": {},
+                            "query": {},
+                            "body": {"numbers": numbers},
+                        },
+                    )
+
+                side_b_runs = [
+                    row["output"]["val"]
+                    for row in result.node_results
+                    if row["node_label"] == "sideB" and row["status"] == "success"
+                ]
+                self.assertEqual(side_b_runs, numbers)
+
+    def test_loop_body_chained_side_nodes_both_edge_orders(self) -> None:
+        """Chained side nodes (stepA -> sideB -> sideC) must both complete for every item."""
+        numbers = [1, 2, 3]
+        for reverse_edges in (False, True):
+            with self.subTest(reverse_edges=reverse_edges):
+                nodes, edges = self._workflow(reverse_edges)
+                nodes.append(
+                    {
+                        "id": "sideC",
+                        "type": "set",
+                        "data": {
+                            "label": "sideC",
+                            "mappings": [{"key": "val", "value": "$sideB.val * 10"}],
+                        },
+                    }
+                )
+                edges.append({"id": "sideB-sideC", "source": "sideB", "target": "sideC"})
+                if reverse_edges:
+                    edges.reverse()
+
+                result = WorkflowExecutor(nodes=nodes, edges=edges).execute(
+                    workflow_id=uuid.uuid4(),
+                    initial_inputs={
+                        "headers": {},
+                        "query": {},
+                        "body": {"numbers": numbers},
+                    },
+                )
+
+                side_b_runs = [
+                    row["output"]["val"]
+                    for row in result.node_results
+                    if row["node_label"] == "sideB" and row["status"] == "success"
+                ]
+                side_c_runs = [
+                    row["output"]["val"]
+                    for row in result.node_results
+                    if row["node_label"] == "sideC" and row["status"] == "success"
+                ]
+                self.assertEqual(side_b_runs, numbers)
+                self.assertEqual(side_c_runs, [n * 10 for n in numbers])

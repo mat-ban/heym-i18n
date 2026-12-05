@@ -44,7 +44,7 @@ Za obnovitev prejšnje različice:
 3. Potrdite dejanje
 4. Trenutni workflow se nadomesti z izbrano različico; stran se ponovno naloži
 
-Vrnitev ustvari novo "trenutno" stanje—lahko se vrnete nazaj, če je potrebno.
+Vrnitev je shranjevanje: stanje, ki ga zamenja, se ohrani kot najnovejša različica, zato se lahko vrnete nanj in razveljavite vrnitev. Triggerji se ponovno sinhronizirajo kot pri vsakem shranjevanju.
 
 ## Počisti Zgodovino
 

@@ -1,6 +1,6 @@
 # Converter
 
-**Converter** mezgls pārveido datus un failus starp formātiem, neprasot koda rakstīšanu. Tas ir tehnoloģiski neitrāls, tāpēc laika gaitā var tikt pievienoti arvien jauni formāti. Tas pārveido CSV, JSON un XML datus abos virzienos, palaiž Tesseract OCR, lai izgūtu tekstu no attēliem un PDF failiem, un pārraksta saglabāto failu citā formātā.
+**Converter** mezgls pārveido datus un failus starp formātiem, neprasot koda rakstīšanu. Tas ir tehnoloģiski neitrāls, tāpēc laika gaitā var tikt pievienoti arvien jauni formāti. Tas pārveido CSV, JSON un XML datus abos virzienos, palaiž Tesseract OCR, lai izgūtu tekstu no attēliem un PDF failiem, un pārraksta saglabāto failu citā formātā. Tas arī pārraksta runu audio failos tekstā.
 
 ## Pārskats
 
@@ -8,15 +8,14 @@
 |----------|-------|
 | Ievades | 1 |
 | Izvades | 1 |
-| Izvade | `$nodeLabel.result` (parsēti dati `csvToJson` / `xmlToJson` gadījumā, teksts `jsonToCsv` / `jsonToXml` gadījumā, izgūts teksts `imageToText` / `pdfToText` gadījumā, jauna faila metadati `fileConvert` gadījumā) |
+| Izvade | `$nodeLabel.result` (parsēti dati `csvToJson` / `xmlToJson` gadījumā, teksts `jsonToCsv` / `jsonToXml` gadījumā, izgūts teksts `imageToText` / `pdfToText` gadījumā, jauna faila metadati `fileConvert` gadījumā, pārrakstītais teksts `audioToText` gadījumā) |
 
 ## Parametri
 
 | Parametrs | Tips | Apraksts |
 |-----------|------|-------------|
 | `label` | string | Mezglu identifikators (camelCase) |
-| `conversion` | string | `csvToJson` (CSV teksts → rindu objektu masīvs), `jsonToCsv` (objektu/rindu masīvs → CSV teksts), `xmlToJson` (XML teksts → objekts), `jsonToXml` (objekts → XML teksts), `imageToText` (attēla OCR), `pdfToText` (katras atlasītās PDF lapas OCR) vai `fileConvert` (saglabāta faila pārrakstīšana citā formātā) |
-| `audio` | Transcribe voice notes and recordings (mp3, wav, ogg, opus, flac) to text using Whisper on your instance | `text`, `segments`, `language` |
+| `conversion` | string | `csvToJson` (CSV teksts → rindu objektu masīvs), `jsonToCsv` (objektu/rindu masīvs → CSV teksts), `xmlToJson` (XML teksts → objekts), `jsonToXml` (objekts → XML teksts), `imageToText` (attēla OCR), `pdfToText` (katras atlasītās PDF lapas OCR), `audioToText` (runas pārrakstīšana no audio faila tekstā) vai `fileConvert` (saglabāta faila pārrakstīšana citā formātā) |
 | `source` | expression | Pārveidojamie dati. Atstājiet tukšu, lai izmantotu mezgla pirmo ievadi |
 | `delimiter` | string | Vienas rakstzīmes lauku atdalītājs (pēc noklusējuma `,`) |
 | `hasHeader` | boolean | Tikai `csvToJson` — uzskatīt pirmo rindu par galveni (pēc noklusējuma `true`) |
@@ -32,16 +31,19 @@
 | `ocrPsm` | string | Tikai OCR — Tesseract lapas segmentācijas režīms (pēc noklusējuma `3`) |
 | `ocrDpi` | number | Tikai `pdfToText` — lapas rasterizācijas DPI (pēc noklusējuma `300`) |
 | `ocrPageRange` | expression | Tikai `pdfToText` — `3` vai `2-5`. Tukšs nozīmē visas lapas |
+| `sttLanguage` | string | Tikai `audioToText`: `auto` (noklusējums), valodas kods, piemēram, `tr`, vai `custom` |
+| `sttLanguageCustom` | string | Tikai `audioToText`: valodas kods, ko izmanto, ja `sttLanguage` ir `custom`, piemēram, `yue` |
 
 ## Darbība
 
 - **`csvToJson`** parsē avota CSV tekstu. Ar `hasHeader: true` katra rinda kļūst par objektu, kura atslēgas ir galvenes vērtības; ar `hasHeader: false` katra rinda kļūst par šūnu vērtību masīvu. Pēdiņās iekļauti lauki, iegultie atdalītāji un iegultās jaunās rindas tiek apstrādātas saskaņā ar RFC 4180. Sākumā esošais UTF-8 BOM (bieži sastopams Excel eksportos) tiek noņemts, un dublējošie galveņu nosaukumi tiek padarīti unikāli, nepārrakstot īstu kolonnu (`a, a, a_2` → `a`, `a_3`, `a_2`). Iestatiet `delimiter` uz `\t`, lai parsētu ar tabulatoru atdalītas vērtības.
 - **`trimValues`** (pēc noklusējuma `true`) noņem apkārtējās atstarpes no galveņu nosaukumiem un šūnu vērtībām, **tostarp pēdiņās iekļautos laukos** (`" padded "` → `padded`). RFC 4180 uzskata pēdiņās iekļautās atstarpes par datiem, tāpēc iestatiet `trimValues: false`, lai tās saglabātu precīzi.
-- **`jsonToCsv`** veido CSV tekstu no objektu (vai masīvu) masīva. Kolonnu secība tiek ņemta no `converterColumns`, ja tā ir norādīta, pretējā gadījumā tā tiek secināta no pirmā objekta atslēgām. Vērtības, kas satur atdalītāju, pēdiņas vai jaunās rindas, tiek automātiski iekļautas pēdiņās.
+- **`jsonToCsv`** veido CSV tekstu no objektu (vai masīvu) masīva. Kolonnu secība tiek ņemta no `converterColumns`, ja tā ir norādīta, pretējā gadījumā tā tiek secināta no pirmā objekta atslēgām. Vērtības, kas satur atdalītāju, pēdiņas vai jaunās rindas, tiek automātiski iekļautas pēdiņās. Teksta avots, kas nav derīgs JSON, piemēram, NDJSON ar vienu objektu rindā, vai atsevišķa JSON vērtība, piemēram, `"text"` vai `123`, izraisa mezgla kļūmi tukšas CSV vietā. Sākuma UTF-8 BOM tiek ignorēts.
 - **`xmlToJson`** parsē XML objektā. Atribūti izmanto `@` prefiksus, un teksts, kas sajaukts ar atribūtiem, izmanto `#text`; atkārtoti blakus esošie elementi kļūst par masīviem. XML entītiju paplašināšana ir atspējota.
 - **`jsonToXml`** serializē objektu XML dokumentā. Objektam ir jābūt tieši vienai augšējā līmeņa atslēgai, kas kļūst par XML saknes elementu. Izmantojiet to pašu `@attribute` un `#text` konvenciju kā `xmlToJson`, lai kopā ar pakārtotajiem elementiem izveidotu atribūtus un tekstu.
 - **`imageToText`** palaiž Tesseract uz vienu attēlu (PNG, JPEG, TIFF, WebP, BMP).
 - **`pdfToText`** rasterizē katru atlasīto lapu ar `ocrDpi` un atpazīst to. Katra lapa tiek pakļauta OCR, tāpēc digitāls PDF ar pilnīgi labu teksta slāni joprojām tiek nolasīts no pikseļiem. Tas nodrošina, ka skenēti un digitāli dokumenti darbojas identiski, uz ātruma rēķina, tāpēc garos failos sašauriniet `ocrPageRange`.
+- **`audioToText`** pārraksta runu audio failā (mp3, wav, ogg, opus un flac; WhatsApp balss ziņas ir `.opus` faili). Atpazīšana notiek pašā Heym instancē ar Whisper modeli, tāpēc audio to nekad nepamet un nav nepieciešami akreditācijas dati. Viens daudzvalodu modelis aptver aptuveni simts valodu un nosaka, kurā runā. Ieraksti var būt līdz 30 minūtēm gari.
 - **`fileConvert`** pārraksta avota failu citā formātā un saglabā rezultātu kā **jaunu** Drive failu. Oriģināls nekad netiek modificēts. Dokumenti tiek apstrādāti ar pandoc, attēli ar Pillow, un JSON uz CSV ar Python csv rakstītāju. Attēls nevar kļūt par dokumentu, un dokuments nevar kļūt par attēlu; lai nolasītu tekstu no attēla, izmantojiet `imageToText`.
 
 ## Faila iegūšana
@@ -61,6 +63,16 @@ Valodas norādīšana joprojām ir precīzāka, ja tā ir zināma. Izmantojiet v
 
 Katrā Heym attēlā ir iekļauts `osd`, angļu, turku, vācu, franču, spāņu, itāļu, portugāļu, holandiešu, krievu, arābu, vienkāršotās ķīniešu, japāņu, korejiešu, kā arī Latin, Cyrillic, Arabic, HanS, Japanese un Hangul rakstības modeļi.
 
+## Runas pārrakstīšana
+
+`audioToText` nolasa ierakstu no Heym Drive un atgriež teikto. Tipiski avoti ir balss ziņa, kas saņemta ar [File upload trigger](./file-upload-trigger-node.md), zvanu ieraksts, kas iegūts ar [Drive](./drive-node.md) mezglu, vai fails, ko lejupielādējis [Slack](./slack-node.md) mezgls.
+
+Atstājiet `sttLanguage` vērtību `auto`, un modelis noteiks valodu pēc pirmajām runas sekundēm un paziņos to kā `$label.language`. Nosauciet valodu, ja to zināt: īsi klipi un ieraksti, kas sākas ar klusumu vai mūziku, ir vietas, kur atpazīšana visbiežāk kļūdās. Kodi ir divburtu kodi, ko izmanto Whisper, piemēram, `en`, `tr`, `de`, `es`, `fr`, `ar`, `zh` un `ja`.
+
+Pārraksts tiek atgriezts kā viena virkne `$label.result` un kā daļas ar laika zīmogiem `$label.segments`, kas nepieciešams subtitriem vai brīža citēšanai. Precizitāte ir atkarīga no ieraksta: skaidra runa tuvu mikrofonam tiek labi pārrakstīta, savukārt pārklājošās balsis, fona troksnis un vārdi vai produktu termini ir vietas, kur parādās kļūdas. Nododiet pārrakstu [LLM](./llm-node.md) vai [Agent](./agent-node.md) mezglam, kad vēlaties kopsavilkumu vai attīrītu versiju.
+
+Pārrakstīšana ir CPU darbs. Gaidiet, ka ieraksts uz dažiem kodoliem aizņems daļu no sava garuma, bet mazā instancē — ilgāk. Fails, kas garāks par 30 minūtēm, tiek noraidīts, tāpēc vispirms sadaliet garos ierakstus.
+
 ## Kodējums
 
 Atpazītais teksts ir UTF-8 un saglabā katru rakstzīmi, ko Tesseract ir radījis. `ocrNormalizeUnicode` (pēc noklusējuma ieslēgts) piemēro NFC normalizāciju, tāpēc burts, kas rakstīts kā `s` plus apvienojošā cedilla, kļūst par vienu `ş` — to ir vērts atstāt ieslēgtu, jo abas formas nav vienādas salīdzinājumos vai datubāzes vaicājumos.
@@ -78,6 +90,16 @@ Atpazītais teksts ir UTF-8 un saglabā katru rakstzīmi, ko Tesseract ir radīj
 | `$label.encoding` | Rakstzīmju kopa, uz kuru teksts tika normalizēts |
 | `$label.page_count` | Atpazīto lapu skaits |
 | `$label.pages` | Masīvs ar `{ page, text }` katras lapas apstrādei |
+| `$label.file` | Avota faila `{ id, filename, mime_type, size_bytes }` |
+
+`audioToText` pievieno:
+
+| Lauks | Apraksts |
+|-------|-------------|
+| `$label.result` | Pilns pārraksts |
+| `$label.language` | Atklātais valodas kods vai jūsu izvēlētais |
+| `$label.duration_seconds` | Ieraksta garums |
+| `$label.segments` | Masīvs `{ start, end, text }` ar laikiem sekundēs |
 | `$label.file` | Avota faila `{ id, filename, mime_type, size_bytes }` |
 
 `fileConvert` tā vietā atgriež jauno failu:
@@ -142,6 +164,22 @@ Skenēta rēķina nolasīšana, kas augšupielādēts, izmantojot faila augšupi
 
 Lejupstraumes [Agent](./agent-node.md) vai [LLM](./llm-node.md) mezgls pēc tam var izvilkt strukturētus laukus no `$readInvoice.result`.
 
+Ar faila augšupielādes trigger augšupielādētas balss ziņas pārrakstīšana:
+
+```json
+{
+  "type": "converter",
+  "data": {
+    "label": "transcribe",
+    "conversion": "audioToText",
+    "converterFileId": "$audio.file.id",
+    "sttLanguage": "auto"
+  }
+}
+```
+
+`$transcribe.result` satur pārrakstu, bet `$transcribe.language` — atklāto valodu, gatavu LLM mezglam, kas kopsavilks ziņu vai to novirzīs.
+
 Agenta markdown atskaites pārveidošana par PDF:
 
 ```json
@@ -160,7 +198,7 @@ Lejupstraumes mezgli nolasa `$convertDoc.download_url`, lai kopīgotu PDF, vai `
 
 ## Prasības
 
-OCR izsauc `tesseract` un poppler `pdftoppm`, un dokumentu konvertēšana izmanto pandoc. Visi trīs tiek piegādāti ar katru Heym palaišanas veidu, tostarp `run.sh`, docker-compose un atsevišķo laidiena attēlu, tāpēc nekas nav jākonfigurē. Lapu ierobežojumi, noildzes un maksimālais DPI ir fiksētas platformas vērtības, nevis iestatījumi.
+OCR caur shell izsauc `tesseract` un poppler `pdftoppm`, dokumentu konvertēšana izmanto pandoc, un runas pārrakstīšana palaiž Whisper modeli. Visi tie ir iekļauti katrā Heym palaišanas veidā, tostarp `run.sh`, docker-compose un vienotajā release image Docker vai Kubernetes vidē, tāpēc nekas nav jākonfigurē. Lapu ierobežojumi, taimauti, maksimālais DPI un maksimālais ieraksta garums ir fiksētas platformas vērtības, nevis iestatījumi.
 
 ## Saistītie
 
@@ -170,6 +208,3 @@ OCR izsauc `tesseract` un poppler `pdftoppm`, un dokumentu konvertēšana izmant
 - [Drive](./drive-node.md) – Saglabājiet, iegūstiet un kopīgojiet failus
 - [Node Types](../reference/node-types.md) – Visu mezglu tipu pārskats
 - [Expression DSL](../reference/expression-dsl.md) – Funkcijas un sintakse
-## Voice Transcription (Whisper)
-
-The Converter node transcribes spoken audio locally using an embedded Whisper model without sending voice data to external APIs. It outputs full `text` alongside timestamped `segments` (`start_seconds`, `end_seconds`, `text`) and detected `language`.

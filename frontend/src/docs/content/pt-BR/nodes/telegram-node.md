@@ -16,7 +16,7 @@ O nó **Telegram** envia uma mensagem por meio da Telegram Bot API. Utilize-o pa
 |-----------|------|-------------|
 | `credentialId` | UUID | Credencial `telegram` contendo o token do bot |
 | `chatId` | expressão | ID do chat, grupo ou canal de destino |
-| `message` | expressão | Texto da mensagem de saída. Suporta [expressões](../reference/expression-dsl.md). |
+| `message` | expressão | Texto da mensagem de saída. Suporta [expressões](../reference/expression-dsl.md). Obrigatório: uma mensagem vazia faz o nó falhar. |
 
 ## Configuração
 
@@ -44,7 +44,7 @@ O nó **Telegram** envia uma mensagem por meio da Telegram Bot API. Utilize-o pa
 
 | Expressão | Descrição |
 |------------|-------------|
-| `$nodeLabel.status` | `"sent"` em caso de sucesso |
+| `$nodeLabel.status` | Código de status HTTP da resposta do Telegram (`200` em caso de sucesso) |
 | `$nodeLabel.ok` | Sinalizador de sucesso da Telegram API |
 | `$nodeLabel.result` | Objeto de resultado bruto do `sendMessage` retornado pelo Telegram |
 | `$nodeLabel.result.message_id` | ID da mensagem no Telegram |

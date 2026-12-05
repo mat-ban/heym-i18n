@@ -6,6 +6,7 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm.attributes import flag_modified
 
 from app.api.deps import get_current_user
 from app.db.models import (
@@ -33,6 +34,7 @@ from app.services.global_variable_access import (
     get_global_variable_with_grant,
     team_shared_variable_clause,
 )
+from app.services.user_lookup import find_user_by_email
 
 router = APIRouter()
 
@@ -345,6 +347,9 @@ async def update_global_variable(
         coerced = _coerce_value(data.value, value_type)
         variable.value = _stored_value(coerced)
         variable.value_type = value_type
+        # 1 == True and 0 == False, so the new JSON dict compares equal to the
+        # loaded one and SQLAlchemy leaves `value` out of the UPDATE.
+        flag_modified(variable, "value")
 
     if data.value_type is not None and data.value is None:
         variable.value_type = data.value_type
@@ -482,8 +487,7 @@ async def create_global_variable_share(
             detail="Variable not found",
         )
 
-    user_result = await db.execute(select(User).where(User.email == share_data.email))
-    target_user = user_result.scalar_one_or_none()
+    target_user = await find_user_by_email(db, share_data.email)
 
     if target_user is None:
         raise HTTPException(

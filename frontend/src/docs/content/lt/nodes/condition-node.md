@@ -8,7 +8,7 @@
 |----------|-------|
 | Įvestys | 1 |
 | Išvestys | 2 (teigiamas, neigiamas) |
-| Išvestis | Perduoda įvestį pasirinktam šakos keliui |
+| Išvestis | `$nodeLabel.branch` (`"true"` arba `"false"`). Įvestis neperduodama: skaitykite ankstesnio mazgo laukus pagal jo žymę, pvz., `$userInput.body.text` |
 
 ## Parametrai
 

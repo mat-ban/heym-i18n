@@ -33,6 +33,12 @@
 }
 ```
 
+## Virheiden käsittely
+
+Kun suoritettu sub-workflow epäonnistuu, Execute-solmu epäonnistuu sub-workflow'n virheilmoituksella ja merkitsee kutsuvan ajon epäonnistuneeksi (`status: "error"`). Voit käsitellä sub-workflow'n virheet niin, ettei yläworkflow epäonnistu, ottamalla **On Error** (`onErrorEnabled`) käyttöön solmun asetuksissa, jolloin suoritus ohjataan virhehaaraan.
+
+> **Huomautus uusintayrityksistä:** kun **Retry on failure** on käytössä Execute-solmussa, jokainen yritys suorittaa koko sub-workflow'n uudelleen alusta. Sivuefektejä sisältävät vaiheet (kuten taulukkorivien luominen, tiedostojen kirjoittaminen tai ulkoisten ilmoitusten lähettäminen), jotka suoritettiin ennen sub-workflow'n epäonnistumista, suoritetaan uudelleen jokaisella yrityksellä.
+
 ## Älä odota
 
 Kun `executeDoNotWait: true`, solmu lähettää aliworkflown taustasäikeeseen ja palauttaa välittömästi:

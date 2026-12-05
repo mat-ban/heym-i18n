@@ -8,7 +8,7 @@ Uzol **Podmienka** vetví workflow na základe výrazu if/else. Smeruje na cestu
 |----------|-------|
 | Vstupy | 1 |
 | Výstupy | 2 (true, false) |
-| Výstup | Prechádza vstup do zvolenej vetvy |
+| Výstup | `$nodeLabel.branch` (`"true"` alebo `"false"`). Vstup sa neprechádza ďalej: čítajte polia predchádzajúceho uzla podľa jeho označenia, napr. `$userInput.body.text` |
 
 ## Parametre
 

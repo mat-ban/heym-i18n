@@ -21,7 +21,7 @@
 
 ## 메시지 직렬화 규칙
 
-- `websocketMessage`가 **string**으로 확인되면 Heym은 텍스트 프레임을 전송합니다.
+- `websocketMessage`가 **string**으로 확인되면 Heym은 텍스트 프레임을 전송합니다. 필수입니다. 빈 메시지는 노드를 실패하게 합니다.
 - **object**, **array**, **number**, **boolean** 또는 `null`로 확인되면 Heym은 이를 JSON 텍스트로 직렬화합니다.
 - **bytes**로 확인되면 Heym은 바이너리 프레임을 전송합니다.
 - `$input`과 같은 전체 표현식은 직렬화 전에 원시 타입을 보존합니다.
@@ -39,7 +39,7 @@
 
 ## 예제 Workflow
 
-**HTTP request → transform → publish over WebSocket**
+**HTTP 요청 → 변환 → WebSocket을 통해 게시**
 
 ```
 input → set → websocketSend → output

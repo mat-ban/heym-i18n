@@ -12,6 +12,8 @@ Heym propose une variété de types de nœuds pour construire des workflows. Uti
 | [Slack Trigger](../nodes/slack-trigger-node.md) | Déclenchement lorsque Slack envoie un webhook Events API | 1 |
 | [Discord Trigger](../nodes/discord-trigger-node.md) | Déclenchement lorsque Discord envoie un webhook d'interaction d'application | 1 |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | Déclenchement lorsqu'un nouvel e-mail arrive dans une boîte IMAP | 1 |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md) | Déclenchement lorsqu'un nouvel e-mail arrive dans une boîte aux lettres, un onglet ou un libellé Gmail ; peut le marquer comme lu, l'archiver ou le déplacer vers la Corbeille | 1 |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md) | Déclenchement lorsqu'un e-mail nouveau ou marqué d'un indicateur arrive dans une boîte aux lettres Outlook ou Microsoft 365, la boîte de réception ciblée ou un dossier ; peut le marquer comme lu, l'archiver ou le déplacer vers Éléments supprimés | 1 |
 | [Heym Trigger](../nodes/heym-trigger-node.md) | Déclenchement lorsque Heym publie un événement de plateforme (tableau groupé) | 1 |
 | [WebSocket Trigger](../nodes/websocket-trigger-node.md) | Déclenchement depuis une connexion sortante vers un serveur WebSocket externe | 1 |
 | [File Upload Trigger](../nodes/file-upload-trigger-node.md) | Génère un lien de téléversement à usage unique et démarre lorsqu'un fichier volumineux est téléversé | 1 |
@@ -50,7 +52,7 @@ Consultez la section [Triggers](./triggers.md) pour découvrir tous les points d
 | [Code](../nodes/code-node.md) | Exécute du Python dans un sandbox jetable et isolé du réseau avec son propre requirements.txt | 1 | 1 |
 | [Variable](../nodes/variable-node.md) | Définit ou récupère une variable (locale au workflow ou [globale](./global-variables.md)) | 1 | 1 |
 | [Execute](../nodes/execute-node.md) | Appelle un autre workflow | 1 | 1 |
-| [Heym](../nodes/heym-node.md) | Lit les workflows Heym et l'historique des exécutions | 1 | 1 |
+| [Heym](../nodes/heym-node.md) | Lit les workflows Heym, l'historique des exécutions et les tableaux kanban, ou envoie un message à Heym Chat | 1 | 1 (2 avec Send Chat Message) |
 
 ## Nœuds d'intégration
 
@@ -62,6 +64,8 @@ Consultez la section [Triggers](./triggers.md) pour découvrir tous les points d
 | [Slack](../nodes/slack-node.md) | Envoyer des messages Slack | 1 | 1 |
 | [Discord](../nodes/discord-node.md) | Envoyer des messages via un Webhook Discord | 1 | 1 |
 | [Send Email](../nodes/send-email-node.md) | Envoyer des e-mails via SMTP | 1 | 1 |
+| [Gmail Send](../nodes/gmail-send-node.md) | Envoyer des e-mails depuis un compte Gmail, éventuellement en tant que l'une de ses adresses Send mail as | 1 | 1 |
+| [Outlook Send](../nodes/outlook-send-node.md) | Envoyer des e-mails depuis une boîte aux lettres Outlook ou Microsoft 365, éventuellement en tant qu'alias ou boîte aux lettres partagée | 1 | 1 |
 | [Redis](../nodes/redis-node.md) | Opérations Redis (set, get, hasKey, deleteKey) | 1 | 1 |
 | [Grist](../nodes/grist-node.md) | Lire et écrire dans des feuilles de calcul Grist | 1 | 1 |
 | [GitHub](../nodes/github-node.md) | Gérer les dépôts, utilisateurs, tickets, pull requests, revues, releases, workflows Actions et fichiers via l'API REST GitHub | 1 | 1 |
@@ -70,6 +74,7 @@ Consultez la section [Triggers](./triggers.md) pour découvrir tous les points d
 | [Google Sheets](../nodes/google-sheets-node.md) | Lire et écrire dans Google Sheets via OAuth2 | 1 | 1 |
 | [Google Drive](../nodes/google-drive-node.md) | Lister, télécharger, mettre à jour et supprimer des fichiers Google Drive via OAuth2 | 1 | 1 |
 | [Google Meet](../nodes/google-meet-node.md) | Lire la disponibilité et créer, mettre à jour ou supprimer des invitations Meet | 1 | 1 |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Lire la disponibilité Outlook ou Microsoft 365 et créer, mettre à jour ou supprimer des invitations avec des liens Teams | 1 | 1 |
 | [BigQuery](../nodes/bigquery-node.md) | Exécuter des requêtes SQL et insérer des lignes dans BigQuery | 1 | 1 |
 | [Supabase](../nodes/supabase-node.md) | Interroger et modifier les tables Supabase via PostgREST | 1 | 1 |
 | [ClickHouse](../nodes/clickhouse-node.md) | Exécuter des opérations SQL, CRUD et de comptage sur ClickHouse | 1 | 1 |

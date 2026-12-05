@@ -20,7 +20,7 @@ HTTP/1.1 405 Method Not Allowed
 Allow: GET
 ```
 
-O excepție: cererile care conțin `?test_run=true` omit verificarea. Acesta este formatul trimis de butonul **Run** din editor și de panoul de depanare, astfel încât un workflow setat pe `GET` rămâne testabil din interiorul produsului.
+O excepție: rulările de test ale editorului însuși omit verificarea. Butonul **Run** și panoul de depanare trimit `?test_run=true` dintr-o sesiune autentificată care poate deschide workflow-ul, astfel încât un workflow setat pe `GET` rămâne testabil din interiorul produsului. Pentru orice alt apelant, `test_run=true` este verificat ca un apel normal.
 
 ### Metode fără corp de cerere
 
@@ -46,8 +46,10 @@ Corpul cererii este transmis ca `body` către nodurile [Input](../nodes/input-no
 
 - **JSON brut** – de ex. `{"userId": "123", "action": "create"}`
 - **Format împachetat** – `{"inputs": {...}, "test_run": false}`
+- **Form-encoded** – `application/x-www-form-urlencoded`, așa cum îl trimit Twilio, comenzile slash Slack și Mailgun. Câmpurile sosesc ca obiect (`$input.body.From`, `$input.body.Body`); un câmp trimis de mai multe ori este o listă.
 
-La utilizarea formatului împachetat, `inputs` este extras și transmis ca `body`. `test_run` ocolește limitarea ratei și cache-ul de răspunsuri. De asemenea, puteți trimite `?test_run=true` ca parametru de query atunci când postați JSON brut.
+
+Când folosiți formatul împachetat, `inputs` este extras și transmis ca `body`. `test_run` marchează rularea de test a editorului însuși, care omite limitarea ratei și memorarea în cache a răspunsurilor și folosește ieșirile fixate ale nodurilor. Contează doar dintr-o sesiune autentificată care poate deschide workflow-ul; pentru orice alt apelant, cererea rulează ca un apel de producție normal. Puteți trimite, de asemenea, `?test_run=true` ca parametru de interogare când postați JSON brut.
 
 ## Moduri de corp de cerere
 
@@ -90,7 +92,7 @@ Configurați `cache_ttl_seconds` per workflow. Când este setat și mai mare dec
 | `cache_ttl_seconds` = 0 sau null | Cache dezactivat |
 | `cache_ttl_seconds` > 0 | Răspunsurile sunt stocate în cache pentru acest număr de secunde |
 
-Cererile `test_run` ocolesc cache-ul (fără citire, fără scriere).
+Rulările de test ale editorului însuși ocolesc cache-ul (fără citire, fără scriere). Un `test_run=true` de la orice alt apelant îl citește și îl scrie ca un apel normal.
 
 Când cache-ul de răspunsuri este activat în dialogul cURL, **Clear cache** elimină imediat răspunsurile din cache ale workflow-ului curent.
 
@@ -107,12 +109,12 @@ Se configurează per workflow: `rate_limit_requests` și `rate_limit_window_seco
 | `rate_limit_requests` | Numărul maxim de cereri permise în fereastră |
 | `rate_limit_window_seconds` | Durata ferestrei în secunde |
 
-Cererile `test_run` ocolesc limitarea ratei.
+Rulările de test ale editorului însuși ocolesc limitarea ratei. Un `test_run=true` trimis fără o sesiune autentificată care poate deschide workflow-ul este supus limitării ratei ca orice alt apel.
 <a id="concurrency-limit-and-queued-runs"></a>
 
 ## Limita de concurență și rulările în coadă
 
-Un workflow poate limita numărul de execuții de producție care se desfășoară simultan. Activați **Limita de concurență** în panoul **Properties** la nivel de workflow și setați **Rulări simultane maxime**. Proprietarii și colaboratorii cu acces de editare pot modifica această valoare. Limita este dezactivată în mod implicit.
+Un workflow poate limita numărul de execuții de producție care se desfășoară simultan. Activați **Limita de concurență** în panoul **Properties** la nivel de workflow și setați **Rulări simultane maxime**. Doar proprietarul workflow-ului îl poate modifica; colaboratorii îl văd ca doar pentru citire. Limita este dezactivată în mod implicit.
 
 Când limita este atinsă, noile rulări așteaptă într-o coadă FIFO (primul intrat, primul ieșit). Aceasta acoperă fiecare punct de intrare în producție: acest endpoint, [endpointul de streaming](./sse-streaming.md), [Portal](./portal.md), [Quick Drawer](./quick-drawer.md), [MCP](../tabs/mcp-tab.md) și fiecare [trigger](./triggers.md). Rulările de test din editor pornesc întotdeauna imediat și nu ocupă un slot. Trimiterea parametrului `test_run=true` fără o sesiune autentificată care poate deschide workflow-ul nu ocolește coada.
 
@@ -142,11 +144,13 @@ Un apel care pornește imediat se comportă exact așa cum este descris în Form
 | `queue.size` | Rulări care așteaptă în acest moment |
 | `queue.running` | Rulări care ocupă un slot în acest moment |
 | `queue.limit` | Limita de concurență a workflow-ului |
-| `status_token` | Doar pentru workflow-uri anonime. Returnat o singură dată, în acest răspuns |
+| `status_token` | Workflow-uri anonime și workflow-uri cu [istoric de execuție criptat](./run-history-encryption.md). Returnat o dată, în acest răspuns |
 
 ### Status URL
 
 `GET /api/workflows/{workflow_id}/executions/{execution_id}/status` răspunde cu starea rulării. Apelați-l cu aceleași acreditări care au inițiat rularea: o sesiune sau JWT, un [token de execuție](./execution-tokens.md) sau antetul personalizat al workflow-ului. Un workflow anonim nu are acreditări de verificat, prin urmare trimiteți `status_token` din răspunsul 202 în antetul `X-Heym-Run-Token`. Tokenul nu este citit niciodată din query string. Un token greșit sau lipsă primește `404`, la fel ca o execuție necunoscută.
+
+Pentru un workflow cu [istoric de execuție criptat](./run-history-encryption.md), ieșirile sunt returnate numai când cererea conține și `status_token`-ul rulării în `X-Heym-Run-Token`, indiferent de credențiala utilizată. Fără el, corpul conține starea, `encrypted: true` și `outputs: null`.
 
 ```json
 {

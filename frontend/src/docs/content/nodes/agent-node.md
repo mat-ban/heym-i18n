@@ -21,7 +21,7 @@ The **AI Agent** node is an LLM node with tool calling. It can run Python tools,
 | `fallbackCredentialId` | UUID (optional) | Fallback credential when primary fails |
 | `fallbackModel` | string (optional) | Fallback model when primary fails |
 
-Add credentials in the [Credentials](../tabs/credentials-tab.md) tab. The model list is loaded from the selected credential. If the primary credential or model returns an error, the node automatically retries with the fallback credential and model before failing.
+Add credentials in the [Credentials](../tabs/credentials-tab.md) tab. The model list is loaded from the selected credential. If the primary credential or model returns an error, the node automatically retries with the fallback credential and model before failing. When the error comes after the agent has already called tools, the fallback model continues from that point with the same conversation, so those tools are not run again. A fallback that uses a different API format (for example Chat Completions and the Responses API) starts from the prompt instead.
 
 ### Prompts
 
@@ -256,6 +256,7 @@ Example — Slack MCP:
 |-------|-------------|
 | `url` | SSE endpoint URL. Supports expressions (e.g. `$userInput.serverUrl`). |
 | `headers` | JSON object for auth/custom headers. Values support expressions. |
+| OAuth Login | For a concrete `http` or `https` URL, **OAuth Login** next to **Fetch tools** signs you in. Heym stores the token as a credential named `{agent name} - {MCP name}`. The workflow keeps only the credential id. |
 
 **Streamable HTTP** (remote server):
 
@@ -263,6 +264,7 @@ Example — Slack MCP:
 |-------|-------------|
 | `url` | MCP endpoint URL (e.g. `https://example.com/mcp`). Supports expressions. |
 | `headers` | JSON object for auth/custom headers. Values support expressions. |
+| OAuth Login | Same **OAuth Login** button as SSE. The saved credential can be shared with another user or a team. |
 
 ## Skills
 
@@ -279,6 +281,8 @@ Skills are SKILL.md instructions plus optional Python files and bundled assets. 
 Skills can be added by dropping a `.zip` or `.md` file onto the Skills area.
 After expanding a skill card, drop any file onto that skill to attach or replace a bundled file, including binary assets such as PDFs and images.
 Use the download button on a skill card to export that skill as a `.zip` archive for backup or reuse in another workflow.
+
+A skill with Python files gives the agent one tool, `skill_<name>`. The agent calls it with `script` (any `.py` file of the skill, by its path), `args` (command-line arguments, as separate strings) and `input` (the script's standard input). Without `script` the tool runs `main.py` or `run.py`, else the first Python file. The sandbox has no shell, Node.js, npm or LibreOffice, so a skill written for a shell (`python scripts/fill.py form.pdf out/`) runs through the tool instead: the agent passes that script and those arguments. Files the script writes to the folder named by the `_OUTPUT_DIR` environment variable, or to `{output_dir}` used in `args`, are saved to Drive, as in [File Generation](../reference/file-generation.md). Calls of a skill in one agent run share a workspace: a file an earlier call wrote stays in `{output_dir}` for later calls, so a skill can make a document and then check or convert it, and only new or changed files are saved again. The workspace is removed when the agent node ends. A script that exits with a non-zero code is reported to the agent as an error, with the end of its stderr.
 
 Enable **Drive files** on a skill only when its Python code needs to read files from Heym Drive. Enabled skills receive a generated `heym_drive.py` helper at runtime and can call `list_drive_files`, `get_drive_file`, `get_drive_file_path`, `read_drive_file`, `read_drive_text`, or `read_drive_base64` with a Drive file id or exact filename. Filename lookup uses the newest accessible match. Disabled skills do not receive the helper.
 

@@ -113,6 +113,7 @@ Token 於儲存空間中加密保存並自動重新整理。此為獨立於 Goog
 
 ## 相關內容
 
+- [Outlook Calendar](outlook-calendar-node.md) 適用於 Outlook 與 Microsoft 365
 - [Credentials](../reference/credentials.md)
 - [第三方整合](../reference/integrations.md)
 - [憑證共用](../reference/credentials-sharing.md)

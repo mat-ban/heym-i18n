@@ -1,6 +1,6 @@
 # Converter
 
-Nodul **Converter** transformă date și fișiere între formate fără a scrie cod. Este neutru din punct de vedere tehnologic, astfel încât pot fi adăugate mai multe formate în timp. Acesta convertește date CSV, JSON și XML în ambele direcții, rulează Tesseract OCR pentru a extrage text din imagini și PDF-uri și rescrie un fișier stocat într-un alt format.
+Nodul **Converter** transformă date și fișiere între formate fără a scrie cod. Este neutru din punct de vedere tehnologic, astfel încât pot fi adăugate mai multe formate în timp. Acesta convertește date CSV, JSON și XML în ambele direcții, rulează Tesseract OCR pentru a extrage text din imagini și PDF-uri și rescrie un fișier stocat într-un alt format. De asemenea, transcrie vorbirea din fișierele audio în text.
 
 ## Prezentare generală
 
@@ -8,15 +8,14 @@ Nodul **Converter** transformă date și fișiere între formate fără a scrie 
 |----------|-------|
 | Intrări | 1 |
 | Ieșiri | 1 |
-| Ieșire | `$nodeLabel.result` (date analizate pentru `csvToJson` / `xmlToJson`, text pentru `jsonToCsv` / `jsonToXml`, text extras pentru `imageToText` / `pdfToText`, metadate ale noului fișier pentru `fileConvert`) |
+| Ieșire | `$nodeLabel.result` (date analizate pentru `csvToJson` / `xmlToJson`, text pentru `jsonToCsv` / `jsonToXml`, text extras pentru `imageToText` / `pdfToText`, metadate ale noului fișier pentru `fileConvert`, textul transcris pentru `audioToText`) |
 
 ## Parametri
 
 | Parametru | Tip | Descriere |
 |-----------|------|-------------|
 | `label` | string | Identificatorul nodului (camelCase) |
-| `conversion` | string | `csvToJson` (text CSV → matrice de obiecte rând), `jsonToCsv` (matrice de obiecte/rânduri → text CSV), `xmlToJson` (text XML → obiect), `jsonToXml` (obiect → text XML), `imageToText` (OCR pe o imagine), `pdfToText` (OCR pe fiecare pagină PDF selectată) sau `fileConvert` (rescrie un fișier stocat într-un alt format) |
-| `audio` | Transcribe voice notes and recordings (mp3, wav, ogg, opus, flac) to text using Whisper on your instance | `text`, `segments`, `language` |
+| `conversion` | string | `csvToJson` (text CSV → matrice de obiecte rând), `jsonToCsv` (matrice de obiecte/rânduri → text CSV), `xmlToJson` (text XML → obiect), `jsonToXml` (obiect → text XML), `imageToText` (OCR pe o imagine), `pdfToText` (OCR pe fiecare pagină PDF selectată), `audioToText` (transcrierea vorbirii dintr-un fișier audio în text) sau `fileConvert` (rescrie un fișier stocat într-un alt format) |
 | `source` | expression | Datele de convertit. Lăsați gol pentru a utiliza prima intrare a nodului |
 | `delimiter` | string | Separator de câmp cu un singur caracter (implicit `,`) |
 | `hasHeader` | boolean | Doar `csvToJson` — tratează primul rând ca antet (implicit `true`) |
@@ -32,16 +31,19 @@ Nodul **Converter** transformă date și fișiere între formate fără a scrie 
 | `ocrPsm` | string | Doar OCR — modul de segmentare a paginii Tesseract (implicit `3`) |
 | `ocrDpi` | number | Doar `pdfToText` — DPI pentru rasterizarea paginii (implicit `300`) |
 | `ocrPageRange` | expression | Doar `pdfToText` — `3` sau `2-5`. Gol înseamnă fiecare pagină |
+| `sttLanguage` | string | Doar `audioToText`: `auto` (implicit), un cod de limbă precum `tr`, sau `custom` |
+| `sttLanguageCustom` | string | Doar `audioToText`: codul de limbă folosit când `sttLanguage` este `custom`, de ex. `yue` |
 
 ## Comportament
 
 - **`csvToJson`** analizează textul CSV sursă. Cu `hasHeader: true`, fiecare rând devine un obiect cu cheile date de valorile antetului; cu `hasHeader: false`, fiecare rând devine o matrice de valori ale celulelor. Câmpurile între ghilimele, separatorii încorporați și liniile noi încorporate sunt gestionate conform RFC 4180. Un BOM UTF-8 la început (frecvent în exporturile Excel) este eliminat, iar numele de antet duplicate sunt făcute unice fără a suprascrie o coloană reală (`a, a, a_2` → `a`, `a_3`, `a_2`). Setați `delimiter` la `\t` pentru a analiza valori separate prin tabulatoare.
 - **`trimValues`** (implicit `true`) elimină spațiile albe din jurul numelor de antet și al valorilor celulelor, **inclusiv în interiorul câmpurilor între ghilimele** (`" padded "` → `padded`). RFC 4180 tratează spațiile albe dintre ghilimele ca date, așa că setați `trimValues: false` pentru a le păstra exact.
-- **`jsonToCsv`** construiește text CSV dintr-o matrice de obiecte (sau matrice). Ordinea coloanelor este preluată din `converterColumns` când este furnizată, altfel este dedusă din cheile primului obiect. Valorile care conțin separatorul, ghilimele sau linii noi sunt puse automat între ghilimele.
+- **`jsonToCsv`** construiește text CSV dintr-o matrice de obiecte (sau matrice). Ordinea coloanelor este preluată din `converterColumns` când este furnizată, altfel este dedusă din cheile primului obiect. Valorile care conțin separatorul, ghilimele sau linii noi sunt puse automat între ghilimele. O sursă text care nu este JSON valid, cum ar fi NDJSON cu un obiect pe linie, sau o singură valoare JSON precum `"text"` sau `123`, face nodul să eșueze în loc să producă un CSV gol. Un BOM UTF-8 inițial este ignorat.
 - **`xmlToJson`** analizează XML într-un obiect. Atributele folosesc prefixul `@`, iar textul amestecat cu atribute folosește `#text`; elementele surori repetate devin matrice. Expandarea entităților XML este dezactivată.
 - **`jsonToXml`** serializează un obiect într-un document XML. Obiectul trebuie să aibă exact o cheie de nivel superior, care devine elementul rădăcină XML. Utilizați aceeași convenție `@attribute` și `#text` ca la `xmlToJson` pentru a produce atribute și text alături de elementele copil.
 - **`imageToText`** rulează Tesseract pe o singură imagine (PNG, JPEG, TIFF, WebP, BMP).
 - **`pdfToText`** rasterizează fiecare pagină selectată la `ocrDpi` și o recunoaște. Fiecare pagină trece prin OCR, astfel încât un PDF digital cu un strat de text perfect funcțional este totuși recitit din pixeli. Aceasta menține comportamentul identic pentru documentele scanate și cele digitale, cu prețul vitezei, așa că restrângeți `ocrPageRange` pentru fișierele lungi.
+- **`audioToText`** transcrie vorbirea dintr-un fișier audio (mp3, wav, ogg, opus și flac; notele vocale WhatsApp sunt fișiere `.opus`). Recunoașterea rulează pe instanța Heym însăși cu un model Whisper, astfel încât audio nu o părăsește niciodată și nu este nevoie de nicio acreditare. Un model multilingv acoperă aproximativ o sută de limbi și detectează care este vorbită. Înregistrările pot dura până la 30 de minute.
 - **`fileConvert`** rescrie fișierul sursă într-un alt format și stochează rezultatul ca un fișier Drive **nou**. Originalul nu este niciodată modificat. Documentele trec prin pandoc, imaginile prin Pillow, iar JSON către CSV prin writer-ul csv din Python. O imagine nu poate deveni un document și un document nu poate deveni o imagine; pentru a extrage text dintr-o imagine utilizați `imageToText`.
 
 ## Aducerea fișierului în nod
@@ -61,6 +63,16 @@ Specificarea limbii este totuși mai precisă atunci când o cunoașteți. Utili
 
 Fiecare imagine Heym include `osd`, engleză, turcă, germană, franceză, spaniolă, italiană, portugheză, olandeză, rusă, arabă, chineză simplificată, japoneză, coreeană și modelele de script Latin, Cyrillic, Arabic, HanS, Japanese și Hangul.
 
+## Transcriere vocală
+
+`audioToText` citește o înregistrare din Heym Drive și returnează ce s-a spus. Sursele tipice sunt o notă vocală primită printr-un [File upload trigger](./file-upload-trigger-node.md), o înregistrare de apel obținută cu un nod [Drive](./drive-node.md) sau un fișier descărcat de un nod [Slack](./slack-node.md).
+
+Lăsați `sttLanguage` pe `auto` și modelul deduce limba din primele secunde de vorbire, apoi o raportează ca `$label.language`. Numiți limba când o cunoașteți: clipurile scurte și înregistrările care încep cu tăcere sau muzică sunt cele în care detectarea are cele mai multe șanse să greșească. Codurile sunt cele din două litere folosite de Whisper, precum `en`, `tr`, `de`, `es`, `fr`, `ar`, `zh` și `ja`.
+
+Transcrierea revine ca un singur șir în `$label.result` și ca părți cu marcaje temporale în `$label.segments`, ceea ce doriți pentru subtitrări sau pentru citarea momentului în care s-a spus ceva. Precizia depinde de înregistrare: vorbirea clară aproape de microfon se transcrie bine, în timp ce vocile suprapuse, zgomotul de fundal și numele sau termenii de produs sunt locurile în care apar greșeli. Transmiteți transcrierea unui nod [LLM](./llm-node.md) sau [Agent](./agent-node.md) când doriți un rezumat sau o versiune curățată.
+
+Transcrierea este muncă de CPU. Așteptați-vă ca o înregistrare să dureze o fracțiune din propria lungime pe câteva nuclee și mai mult pe o instanță mică. Un fișier de peste 30 de minute este respins, așa că împărțiți mai întâi înregistrările lungi.
+
 ## Codificare
 
 Textul recunoscut este UTF-8 și păstrează fiecare caracter produs de Tesseract. `ocrNormalizeUnicode` (activat implicit) aplică normalizarea NFC, astfel încât o literă scrisă ca `s` plus o sedilă combinată devine un singur `ş` — merită lăsat activat, deoarece cele două forme nu sunt egale în comparații sau interogări de baze de date.
@@ -78,6 +90,16 @@ Textul recunoscut este UTF-8 și păstrează fiecare caracter produs de Tesserac
 | `$label.encoding` | Setul de caractere la care a fost normalizat textul |
 | `$label.page_count` | Numărul de pagini recunoscute |
 | `$label.pages` | Array de `{ page, text }` pentru gestionare pe pagină |
+| `$label.file` | `{ id, filename, mime_type, size_bytes }` al fișierului sursă |
+
+`audioToText` adaugă:
+
+| Câmp | Descriere |
+|-------|-------------|
+| `$label.result` | Transcrierea completă |
+| `$label.language` | Codul de limbă detectat sau cel pe care l-ați ales |
+| `$label.duration_seconds` | Durata înregistrării |
+| `$label.segments` | Array de `{ start, end, text }` cu timpi în secunde |
 | `$label.file` | `{ id, filename, mime_type, size_bytes }` al fișierului sursă |
 
 `fileConvert` returnează noul fișier în schimb:
@@ -142,6 +164,22 @@ Citirea unei facturi scanate încărcate printr-un trigger de încărcare fișie
 
 Un nod [Agent](./agent-node.md) sau [LLM](./llm-node.md) din aval poate apoi extrage câmpuri structurate din `$readInvoice.result`.
 
+Transcrierea unei note vocale încărcate printr-un trigger de încărcare fișier:
+
+```json
+{
+  "type": "converter",
+  "data": {
+    "label": "transcribe",
+    "conversion": "audioToText",
+    "converterFileId": "$audio.file.id",
+    "sttLanguage": "auto"
+  }
+}
+```
+
+`$transcribe.result` conține transcrierea, iar `$transcribe.language` limba detectată, gata pentru un nod LLM care rezumă nota sau o direcționează.
+
 Transformarea unui raport markdown al unui agent într-un PDF:
 
 ```json
@@ -160,7 +198,7 @@ Nodurile din aval citesc `$convertDoc.download_url` pentru a partaja PDF-ul sau 
 
 ## Cerințe
 
-OCR apelează `tesseract` și `pdftoppm` din poppler, iar conversia documentelor folosește pandoc. Toate trei sunt incluse în fiecare modalitate de rulare a Heym, inclusiv `run.sh`, docker-compose și imaginea de release unică, deci nu este nimic de configurat. Limitele de pagini, timeout-urile și DPI-ul maxim sunt valori fixe ale platformei, nu setări.
+OCR apelează `tesseract` și `pdftoppm` din poppler prin shell, conversia documentelor folosește pandoc, iar transcrierea vocală rulează un model Whisper. Toate sunt incluse în fiecare mod de a rula Heym, inclusiv `run.sh`, docker-compose și imaginea de release unică pe Docker sau Kubernetes, deci nu este nimic de configurat. Limitele de pagini, timeout-urile, DPI maxim și durata maximă de înregistrare sunt valori fixe ale platformei, nu setări.
 
 ## Asociate
 
@@ -170,6 +208,3 @@ OCR apelează `tesseract` și `pdftoppm` din poppler, iar conversia documentelor
 - [Drive](./drive-node.md) – Stocați, preluați și partajați fișiere
 - [Node Types](../reference/node-types.md) – Prezentare generală a tuturor tipurilor de noduri
 - [Expression DSL](../reference/expression-dsl.md) – Funcții și sintaxă
-## Voice Transcription (Whisper)
-
-The Converter node transcribes spoken audio locally using an embedded Whisper model without sending voice data to external APIs. It outputs full `text` alongside timestamped `segments` (`start_seconds`, `end_seconds`, `text`) and detected `language`.

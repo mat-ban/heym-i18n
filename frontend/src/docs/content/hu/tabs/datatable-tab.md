@@ -20,11 +20,13 @@ Minden oszlop a következő tulajdonságokkal rendelkezik:
 |----------|-------------|
 | Name | Az oszlop megjelenített neve |
 | Type | `string`, `number`, `boolean`, `date` vagy `json` |
-| Required | Meg kell-e adni ezt az oszlopot az új sorokban |
+| Required | Meg kell-e lennie értéknek ebben az oszlopban az új sorokban. A `null` és az üres szöveg hiányzónak számít; a `0` és a `false` értékek |
 | Unique | Az értékeknek egyedinek kell-e lenniük a sorok között |
-| Default Value | Automatikusan kitöltődik, ha egy sor kihagyja ezt az oszlopot |
+| Default Value | Automatikusan kitöltődik, ha egy sor kihagyja ezt az oszlopot, vagy üresen hagy egy kötelező oszlopot |
 
 Oszlopokat a tábla részletes nézetének fejlécében adhat hozzá, szerkeszthet vagy távolíthat el.
+
+A szabályok sorok hozzáadásakor, CSV-importálásakor vagy tömeges létrehozásakor érvényesek. Egy sor szerkesztése csak a szerkesztés által módosított értékeket ellenőrzi, így egy már szabálysértő sor (például amelyet a szabály bekapcsolása előtt írtak) szerkeszthető marad. Egy oszlop **Unique** bekapcsolása vagy egy egyedi oszlop típusának módosítása elutasításra kerül, amíg két sor osztozik egy értéken benne, és az üzenet megnevez egy ilyen értéket. Az összehasonlítás a sorokéval azonos: `1` és `1.0` egy szám, az üres értékek és a logikai oszlopok pedig kimaradnak.
 
 ## Oszlopok generálása AI-val
 

@@ -8,7 +8,7 @@
 |----------|-------|
 | Syötteet | 0 |
 | Tulosteet | 1 |
-| Tuloste | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Tuloste | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Parametrit
 
@@ -54,8 +54,6 @@ Kun solmu on käynnistynyt, alemmat solmut voivat käyttää seuraavia kenttiä:
 | `$nodeLabel.data.name` | Slash-komennon nimi, kun sovellettavissa |
 | `$nodeLabel.data.options` | Slash-komennon vaihtoehtojen taulukko |
 | `$nodeLabel.headers` | Siivotut webhook-otsikot |
-| `$nodeLabel.triggered_by` | Käynnistyslähteen tunniste (`"Discord"`) |
-| `$nodeLabel.trigger_node_id` | Canvas-solmun ID, joka vastaanotti Discord-interaktion |
 | `$nodeLabel.triggered_at` | ISO-aikaleima tälle workflow-suoritukselle |
 
 ## Esimerkkiworkflow
@@ -67,7 +65,7 @@ discordTrigger → llm → output
 ```
 
 - **Discord Trigger** -solmun tunniste: `discordEvent`
-- **LLM** -käyttäjäviesti: `"Vastaa tähän Discord-komentoon: $discordEvent.data.name"`
+- **LLM** -käyttäjäviesti: `"Reply to this Discord command: $discordEvent.data.name"`
 - **Output** -viesti: `$llm.text`
 
 ## Turvallisuus

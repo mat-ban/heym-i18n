@@ -6,7 +6,9 @@ import logging
 import secrets
 import uuid
 from collections.abc import Awaitable, Callable
-from typing import Any
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Any, cast
 
 import aio_pika
 from aio_pika.abc import AbstractIncomingMessage
@@ -22,6 +24,8 @@ from app.api.workflows import (
 from app.db.models import Credential, ExecutionHistory, Workflow
 from app.db.session import async_session_maker
 from app.services.cluster.dispatch import dispatch_workflow, log_offloaded_run
+from app.services.cluster.run_history import record_failed_dispatch
+from app.services.credential_config import config_int
 from app.services.distributed_lock import lock_service
 from app.services.encryption import decrypt_config
 from app.services.global_variables_service import get_global_variables_context
@@ -30,8 +34,30 @@ from app.services.pending_execution import (
     needs_local_pending_persist,
     persist_pending_execution,
 )
+from app.services.workflow_executor import _to_json_compatible
 
 logger = logging.getLogger("rabbitmq_consumer")
+
+
+def _json_safe(value: Any) -> Any:
+    """AMQP header values as JSON: the run's inputs are stored in execution history.
+
+    The AMQP decoder turns timestamps into datetime (RabbitMQ's own ``x-death`` header
+    carries one per dead-lettering), and byte arrays and decimals into bytes and Decimal,
+    none of which JSON can hold.
+    """
+    if isinstance(value, dict):
+        return {str(key): _json_safe(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(item) for item in value]
+    if isinstance(value, (datetime, date)):
+        return value.isoformat()
+    if isinstance(value, (bytes, bytearray)):
+        return bytes(value).decode("utf-8", errors="replace")
+    if isinstance(value, Decimal):
+        return str(value)
+    return value
+
 
 # Keys only this process's consumer map, which never leaves the process; a new leader
 # starts its consumers from scratch, so revisions never need to match across processes.
@@ -279,7 +305,8 @@ class RabbitMQConsumerManager:
                 return
 
             host = config.get("rabbitmq_host", "localhost")
-            port = int(config.get("rabbitmq_port", 5672))
+            # The credential form's Port is optional ("default: 5672") and saves "" when cleared.
+            port = config_int(config, "rabbitmq_port", 5672)
             username = config.get("rabbitmq_username", "guest")
             password = config.get("rabbitmq_password", "guest")
             vhost = config.get("rabbitmq_vhost", "/")
@@ -399,6 +426,9 @@ class RabbitMQConsumerManager:
             message.message_id,
         )
 
+        execution_id: uuid.UUID | None = None
+        inputs: dict[str, Any] | None = None
+
         try:
             async with async_session_maker() as db:
                 workflow_result = await db.execute(
@@ -442,7 +472,7 @@ class RabbitMQConsumerManager:
 
             message_data: dict[str, Any] = {
                 "body": body,
-                "headers": dict(message.headers) if message.headers else {},
+                "headers": _json_safe(dict(message.headers)) if message.headers else {},
                 "message_id": message.message_id,
                 "routing_key": message.routing_key,
                 "exchange": message.exchange,
@@ -466,11 +496,16 @@ class RabbitMQConsumerManager:
                 credentials_context = await get_credentials_context(db, workflow.owner_id)
                 global_variables_context = await get_global_variables_context(db, workflow.owner_id)
 
-                inputs = {
-                    "triggered_by": "rabbitmq",
-                    "trigger_node_id": node_id,
-                    **message_data,
-                }
+                inputs = cast(
+                    dict[str, Any],
+                    _to_json_compatible(
+                        {
+                            "triggered_by": "rabbitmq",
+                            "trigger_node_id": node_id,
+                            **message_data,
+                        }
+                    ),
+                )
 
                 from app.services.execution_cancellation import (
                     clear_execution,
@@ -502,6 +537,7 @@ class RabbitMQConsumerManager:
                         cancel_event=cancel_event,
                         timeout_seconds=getattr(workflow, "workflow_timeout_seconds", None),
                         concurrency_limit=workflow.concurrency_limit,
+                        run_in_thread=True,
                     )
                 finally:
                     clear_execution(
@@ -615,6 +651,23 @@ class RabbitMQConsumerManager:
                 workflow_id,
                 e,
             )
+            if execution_id is not None:
+                try:
+                    await record_failed_dispatch(
+                        execution_id=execution_id,
+                        workflow_id=workflow_id,
+                        inputs=inputs or {},
+                        trigger_source="rabbitmq",
+                        message=str(e)
+                        or f"Failed to execute workflow {workflow_id} via RabbitMQ trigger",
+                    )
+                except Exception as record_exc:
+                    logger.exception(
+                        "Failed to record failed dispatch for execution %s (workflow %s): %s",
+                        execution_id,
+                        workflow_id,
+                        record_exc,
+                    )
             await message.nack(requeue=False)
 
 

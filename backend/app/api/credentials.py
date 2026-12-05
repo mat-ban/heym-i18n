@@ -55,13 +55,41 @@ from app.services.embedding import (
     embedding_config_from_credential,
 )
 from app.services.encryption import decrypt_config, encrypt_config, mask_api_key
+from app.services.exchange_server import connection as exchange_connection
 from app.services.k8s_credentials.store import CredentialUnavailableError
 from app.services.model_router import ModelRouterConfigError, parse_router_config
 from app.services.opencode_usage_service import fetch_opencode_usage
+from app.services.outlook_service import oauth_tenant
+from app.services.user_lookup import find_user_by_email
 from app.services.vector_store import VECTOR_STORE_BACKENDS
 from app.services.vector_store_pg import pgvector_dimension_message
 
 router = APIRouter()
+
+
+def _merge_exchange_config(existing_config: dict, incoming_config: dict) -> dict:
+    """An Exchange Server sign-in; a blank password keeps the stored one for the same login.
+
+    The stored password is never carried to another server or user name: an editor could
+    otherwise point it at a host of their choosing.
+    """
+    incoming = exchange_connection.ews_settings(incoming_config)
+    merged: dict = {
+        "auth_mode": exchange_connection.AUTH_MODE_EWS,
+        "ews_email": incoming.email,
+        "ews_username": str(incoming_config.get("ews_username") or "").strip(),
+        "ews_server": incoming.server,
+        "ews_password": incoming.password,
+    }
+    if not incoming.password and exchange_connection.is_ews(existing_config):
+        stored = exchange_connection.ews_settings(existing_config)
+        same_login = (
+            stored.username.lower() == incoming.username.lower()
+            and stored.server.lower() == incoming.server.lower()
+        )
+        if same_login:
+            merged["ews_password"] = stored.password
+    return merged
 
 
 def merge_credential_config_for_update(
@@ -102,6 +130,11 @@ def merge_credential_config_for_update(
         if incoming_key:
             merged_config["api_key"] = incoming_key
         return merged_config
+
+    if credential_type in (CredentialType.outlook, CredentialType.outlook_calendar) and (
+        exchange_connection.is_ews(incoming_config)
+    ):
+        return _merge_exchange_config(existing_config, incoming_config)
 
     if credential_type == CredentialType.notion:
         merged_config = dict(existing_config)
@@ -398,6 +431,9 @@ def _jira_auth_mode(config: dict) -> str:
 
 
 def get_masked_value(credential_type: CredentialType, config: dict) -> str | None:
+    if credential_type == CredentialType.agent_mcp_login:
+        # The word "connected" is the whole value. A token prefix would leak the secret.
+        return "connected" if str(config.get("access_token") or "").strip() else "Not connected"
     if credential_type == CredentialType.codex:
         access_token = str(config.get("access_token", "")).strip()
         return mask_api_key(access_token) if access_token else None
@@ -480,9 +516,22 @@ def get_masked_value(credential_type: CredentialType, config: dict) -> str | Non
             return "connected"
         client_id = config.get("client_id", "")
         return mask_api_key(client_id) if client_id else None
-    elif credential_type in (CredentialType.google_drive, CredentialType.google_meet):
+    elif credential_type in (
+        CredentialType.outlook,
+        CredentialType.outlook_calendar,
+    ) and exchange_connection.is_ews(config):
+        settings = exchange_connection.ews_settings(config)
+        return f"Exchange Server ({settings.email})" if settings.email else "Exchange Server"
+    elif credential_type in (
+        CredentialType.google_drive,
+        CredentialType.google_meet,
+        CredentialType.gmail,
+        CredentialType.outlook,
+        CredentialType.outlook_calendar,
+    ):
         if config.get("refresh_token", "").strip():
-            return "connected"
+            email_address = str(config.get("email_address", "")).strip()
+            return f"connected ({email_address})" if email_address else "connected"
         client_id = config.get("client_id", "")
         return mask_api_key(client_id) if client_id else None
     elif credential_type == CredentialType.supabase:
@@ -590,6 +639,22 @@ def refuse_secret_backed(credential: Credential) -> None:
         )
 
 
+_MCP_LOGIN_MANAGED = (
+    "This credential is created by OAuth Login and can't be edited. Delete it to sign out."
+)
+
+
+def reject_manual_mcp_login(credential_type: CredentialType) -> None:
+    """OAuth Login is the only writer. A blank editor save would wipe the tokens."""
+    if credential_type == CredentialType.agent_mcp_login:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=_MCP_LOGIN_MANAGED)
+
+
+def refuse_mcp_login_credential(credential: Credential) -> None:
+    """Reject a hand edit. Sharing uses the same path as every other credential."""
+    reject_manual_mcp_login(credential.type)
+
+
 def get_header_key(credential_type: CredentialType, config: dict) -> str | None:
     if credential_type == CredentialType.header:
         return config.get("header_key")
@@ -600,6 +665,11 @@ def get_public_credential_fields(
     credential_type: CredentialType, config: dict
 ) -> dict[str, str | None]:
     """Return non-secret credential fields that the UI may safely hydrate for editing."""
+    if credential_type == CredentialType.agent_mcp_login:
+        from urllib.parse import urlsplit
+
+        host = urlsplit(str(config.get("server_url") or "")).hostname or None
+        return {"server_host": host}
     if credential_type == CredentialType.slack_bot:
         from app.services.hitl_service import build_default_public_base_url
 
@@ -617,6 +687,29 @@ def get_public_credential_fields(
             "supabase_url": supabase_url,
             "supabase_schema": supabase_schema,
         }
+    if credential_type in (
+        CredentialType.outlook,
+        CredentialType.outlook_calendar,
+    ) and exchange_connection.is_ews(config):
+        settings = exchange_connection.ews_settings(config)
+        return {
+            "auth_mode": exchange_connection.AUTH_MODE_EWS,
+            "ews_email": settings.email or None,
+            "ews_username": str(config.get("ews_username") or "").strip() or None,
+            "ews_server": settings.server or None,
+            "can_send": "true",
+        }
+    if credential_type == CredentialType.outlook:
+        from app.services.outlook_service import has_send_scope
+
+        # Outlook Send warns before a run when the sign-in predates Mail.Send.
+        connected = bool(str(config.get("refresh_token") or "").strip())
+        return {
+            "tenant": str(config.get("tenant") or "").strip() or "common",
+            "can_send": "true" if connected and has_send_scope(config.get("scope")) else None,
+        }
+    if credential_type == CredentialType.outlook_calendar:
+        return {"tenant": str(config.get("tenant") or "").strip() or "common"}
     if credential_type == CredentialType.notion:
         auth_mode = str(config.get("auth_mode", "token")).strip() or "token"
         fields: dict[str, str | None] = {"auth_mode": auth_mode}
@@ -961,14 +1054,20 @@ async def list_available_credentials(
     seen = set()
     credentials = []
     for row in owned_rows:
+        if row.type == CredentialType.agent_mcp_login:
+            continue
         if row.name not in seen:
             seen.add(row.name)
             credentials.append(CredentialForIntellisense(name=row.name, type=row.type))
     for row in shared_rows:
+        if row.type == CredentialType.agent_mcp_login:
+            continue
         if row.name not in seen:
             seen.add(row.name)
             credentials.append(CredentialForIntellisense(name=row.name, type=row.type))
     for row in shared_team_rows:
+        if row.type == CredentialType.agent_mcp_login:
+            continue
         if row.name not in seen:
             seen.add(row.name)
             credentials.append(CredentialForIntellisense(name=row.name, type=row.type))
@@ -1284,6 +1383,7 @@ async def create_credential(
             detail="Credential with this name already exists",
         )
 
+    reject_manual_mcp_login(credential_data.type)
     validate_credential_config(
         credential_data.type,
         credential_data.config,
@@ -1327,6 +1427,29 @@ async def create_credential(
 
 
 DECISION_TEST_PROBE_STATE = "Heym decision credential connection test."
+
+
+async def _test_exchange_server(
+    credential_type: CredentialType, config: dict
+) -> CredentialTestResponse:
+    """Sign in to the Exchange Server and open the inbox (Mail) or calendar (Calendar)."""
+    from app.services.outlook_service import OutlookApiError
+
+    if not exchange_connection.is_ews(config):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Connection test is for Exchange Server sign-in; Microsoft accounts use Connect",
+        )
+    validate_credential_config(credential_type, config)
+    try:
+        message = await run_in_threadpool(
+            exchange_connection.check_connection,
+            config,
+            calendar=credential_type == CredentialType.outlook_calendar,
+        )
+    except OutlookApiError as exc:
+        return CredentialTestResponse(success=False, message=str(exc))
+    return CredentialTestResponse(success=True, message=message)
 
 
 async def _test_decision_endpoint(config: dict, model: str) -> CredentialTestResponse:
@@ -1400,6 +1523,8 @@ async def run_credential_connection_test(
         CredentialType.sentry,
         CredentialType.rag,
         CredentialType.decision,
+        CredentialType.outlook,
+        CredentialType.outlook_calendar,
     }:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -1466,12 +1591,21 @@ async def run_credential_connection_test(
             config = {**stored_config, **{k: v for k, v in config.items() if v not in (None, "")}}
         elif test_data.type == CredentialType.decision:
             config = {**stored_config, **{k: v for k, v in config.items() if v not in (None, "")}}
+        elif test_data.type in (CredentialType.outlook, CredentialType.outlook_calendar):
+            config = (
+                merge_credential_config_for_update(test_data.type, stored_config, config)
+                if config
+                else stored_config
+            )
         else:
             config = _merge_notion_test_config(config, stored_config)
 
     if test_data.type == CredentialType.decision:
         validate_credential_config(test_data.type, config)
         return await _test_decision_endpoint(config, str(config.get("model") or ""))
+
+    if test_data.type in (CredentialType.outlook, CredentialType.outlook_calendar):
+        return await _test_exchange_server(test_data.type, config)
 
     if test_data.type == CredentialType.rag:
         # Only the embedding half is exercised here. Validating the vector store
@@ -1820,6 +1954,7 @@ async def update_credential(
             detail="Credential not found",
         )
     refuse_secret_backed(credential)
+    refuse_mcp_login_credential(credential)
 
     if credential_data.name is not None:
         existing = await db.execute(
@@ -2455,10 +2590,15 @@ def validate_credential_config(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="BigQuery credential requires client_secret",
             )
-    elif credential_type in (CredentialType.google_drive, CredentialType.google_meet):
-        google_label = (
-            "Google Meet" if credential_type == CredentialType.google_meet else "Google Drive"
-        )
+    elif credential_type in (
+        CredentialType.google_drive,
+        CredentialType.google_meet,
+        CredentialType.gmail,
+    ):
+        google_label = {
+            CredentialType.google_meet: "Google Meet",
+            CredentialType.gmail: "Gmail",
+        }.get(credential_type, "Google Drive")
         if "client_id" not in config or not config["client_id"]:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -2469,6 +2609,27 @@ def validate_credential_config(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"{google_label} credential requires client_secret",
             )
+    elif credential_type in (
+        CredentialType.outlook,
+        CredentialType.outlook_calendar,
+    ) and exchange_connection.is_ews(config):
+        problem = exchange_connection.validation_problem(config)
+        if problem:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=problem)
+    elif credential_type in (CredentialType.outlook, CredentialType.outlook_calendar):
+        outlook_label = (
+            "Outlook Calendar" if credential_type == CredentialType.outlook_calendar else "Outlook"
+        )
+        for key in ("client_id", "client_secret"):
+            if not str(config.get(key) or "").strip():
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"{outlook_label} credential requires {key}",
+                )
+        try:
+            oauth_tenant(config)
+        except ValueError as exc:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     elif credential_type == CredentialType.supabase:
         if "supabase_url" not in config or not str(config["supabase_url"]).strip():
             raise HTTPException(
@@ -2626,8 +2787,7 @@ async def create_credential_share(
         )
     refuse_secret_backed(credential)
 
-    user_result = await db.execute(select(User).where(User.email == share_data.email))
-    target_user = user_result.scalar_one_or_none()
+    target_user = await find_user_by_email(db, share_data.email)
 
     if target_user is None:
         raise HTTPException(

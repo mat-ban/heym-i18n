@@ -22,17 +22,17 @@ Heym Work runs as its own container next to your Heym, with a separate license f
 
 | Part | Choices |
 |------|---------|
-| **What starts it** | On demand, on a schedule, on a Slack message, when a Google Sheets tab changes (rows added, changed or deleted), or when an email reaches an inbox. Sheet and email triggers check every 1, 5, 15 or 60 minutes. |
+| **What starts it** | On demand, on a schedule, on a Slack message, when a Google Sheets tab changes (rows added, changed or deleted), or when an email reaches a Gmail account, an Outlook or Microsoft 365 mailbox, or an IMAP inbox. A Gmail trigger can watch the inbox, one tab such as Primary, Important, Starred, Sent, all mail or a label, can react only to chosen addresses, and can mark the email read, archive it or move it to Trash once the run starts. An Outlook trigger can watch the inbox, Focused or Other, high importance, Sent Items, all mail or a folder, can react only to flagged email or to chosen addresses, and can mark the email read, move it to Archive or move it to Deleted Items once the run starts. The **Email inbox** connection lists Gmail accounts, Outlook mailboxes and IMAP inboxes together, and the one chosen decides which trigger the flow uses. Flows saved before Gmail keep their IMAP inbox. Sheet and email triggers check every 1, 5, 15 or 60 minutes. |
 | **AI draft** (optional) | A model and instructions turn what started the flow into text for the steps after it. A flow that does not start from a sheet or an email can first read recent Slack messages from a channel or a thread. |
-| **What happens next** | Actions in order, in any of the three tools, whatever started the flow. **Slack:** channel message, direct message, form, message with buttons, approval, thread reply, message update and final outcome. **Google Sheets:** add a row, or update the row that changed. **Email:** send an email. |
+| **What happens next** | Actions in order, in any of the three tools, whatever started the flow. **Slack:** channel message, direct message, form, message with buttons, approval, thread reply, message update and final outcome. **Google Sheets:** add a row, or update the row that changed. **Email:** send an email from a Gmail account, an Outlook or Microsoft 365 mailbox, or an SMTP server. The **Email sending** connection lists all three together, and the one chosen decides which node sends. |
 
 - **Answers continue the run.** An approval, buttons or a form pause the run until someone answers in Slack. An approval also waits in Activity, and a decision in either place takes the buttons off the Slack message. Later Slack steps stay in the first message's thread.
-- **One Connections card.** Each flow shows the Slack workspace, the Google Sheets account and the inboxes it reads from and sends with. They are Heym credentials: **Slack Bot** (a bot token, `xoxb-…`), **Google Sheets**, **IMAP** and **SMTP**, and a missing one can be added from the flow itself.
+- **One Connections card.** Each flow shows the Slack workspace, the Google Sheets account and the inboxes it reads from and sends with. They are Heym credentials: **Slack Bot** (a bot token, `xoxb-…`), **Google Sheets**, **Gmail**, **Outlook**, **IMAP** and **SMTP**, and a missing one can be added from the flow itself.
 - **One Slack app for every flow.** In the Slack app, set the Interactivity Request URL to `https://<your Heym>/api/slack/interactions/<credential id>` and the Event Subscriptions Request URL to `https://<your Heym>/api/slack/events/<credential id>`. Heym Work shows both for the chosen connection. Every flow on that credential shares them.
 - **Slack triggers choose what they hear:** messages in channels and DMs, direct messages to the bot, mentions of the bot, or messages in one channel. The bot's own posts never start a flow.
 - **Requirements.** Flows need Heym 0.0.131 or later.
 
-The steps a flow builds are the same nodes you can use on the canvas: [Slack](../nodes/slack-node.md), [Slack Trigger](../nodes/slack-trigger-node.md), [Google Sheets](../nodes/google-sheets-node.md), [Google Sheets Trigger](../nodes/google-sheets-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Send Email](../nodes/send-email-node.md) and [Cron](../nodes/cron-node.md).
+The steps a flow builds are the same nodes you can use on the canvas: [Slack](../nodes/slack-node.md), [Slack Trigger](../nodes/slack-trigger-node.md), [Google Sheets](../nodes/google-sheets-node.md), [Google Sheets Trigger](../nodes/google-sheets-trigger-node.md), [Gmail Trigger](../nodes/gmail-trigger-node.md), [Outlook Trigger](../nodes/outlook-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md), [Outlook Send](../nodes/outlook-send-node.md), [Send Email](../nodes/send-email-node.md) and [Cron](../nodes/cron-node.md).
 
 ## Connecting Heym Work
 
@@ -62,6 +62,16 @@ Home opens, ready for the team.
 ### Disabling the Connection
 
 Switch off **Enable Heym Work** to stop the connection. Heym Work then asks for Heym's key again. Heym keeps running every workflow, schedule and webhook either way.
+
+## Chat and MCP
+
+Heym's [Chat tab](../tabs/chat-tab.md#asking-about-heym-work), [`heym_chat` over MCP](../tabs/mcp-tab.md#heym-agent) and the [A2A agent](./a2a.md) can answer questions about Heym Work: the world, flows, skills, Discover and Heym Work's documentation. Heym Work's own Chat runs its turns in Heym and gets the same answers.
+
+- **Heym asks Heym Work.** For each chat turn, Heym asks Heym Work which tools the signed-in person may use, then relays each call. Heym Work decides what each role may see, as on its screens.
+- **Heym must reach Heym Work's address.** Heym calls the **Heym Work address** from Settings → Heym Work. When Heym cannot reach it, the chat says Heym Work is not answering and carries on without it.
+- **Each call carries a short-lived token.** Heym signs a token for the person, bound to the integration key, valid for five minutes (35 minutes for starting a Discover search), and sends it in a header. Heym does not store it, and it does not work without the integration key. Heym does not follow redirects with it.
+- **Heym Work's skills can read Drive.** A skill Heym Work sends with a Chat message, or puts on an agent with **Use in Workflow**, gets **Drive files** turned on, so its Python can read the person's Drive files, such as the ones attached in Heym Work's Chat. It reads only what that person can open.
+- **Every call is audited.** Heym writes a `work.assistant_call` line to its [audit log](./audit.md) for each call, and Heym Work records the call in its own log.
 
 ## Security Model
 

@@ -20,10 +20,10 @@
 | `gristTableId` | expression | Αναγνωριστικό πίνακα |
 | `gristRecordId` | expression | Αναγνωριστικό εγγραφής (λειτουργίες μεμονωμένης εγγραφής) |
 | `gristRecordData` | JSON string | Τιμές πεδίων για δημιουργία/ενημέρωση. Χρησιμοποιήστε **column IDs** (π.χ. `User_Name`), όχι ετικέτες. |
-| `gristRecordsData` | JSON string | Πίνακας εγγραφών για μαζικές λειτουργίες |
+| `gristRecordsData` | JSON string | Πίνακας εγγραφών για μαζικές λειτουργίες. Στο `updateRecords`, κάθε εγγραφή είναι `{"id": 1, "fields": {"Status": "Done"}}` ή η επίπεδη μορφή `{"id": 1, "Status": "Done"}`, όπου κάθε κλειδί εκτός από `id` είναι στήλη |
 | `gristFilter` | JSON string | Φίλτρο: `{"Column_ID": [values]}` |
 | `gristSort` | string | Ταξινόμηση: `Column_ID` ή `-Column_ID` (φθίνουσα) |
-| `gristLimit` | number | Μέγιστος αριθμός εγγραφών (προεπιλογή: 100) |
+| `gristLimit` | number | Μέγιστος αριθμός εγγραφών. Ένας κόμβος που προστίθεται από τον καμβά ξεκινά από `100`· κενό επιστρέφει κάθε εγγραφή |
 
 ## Column IDs vs Labels
 

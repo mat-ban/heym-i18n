@@ -20,10 +20,10 @@ Node **Grist** đọc, ghi và quản lý dữ liệu trong bảng tính Grist. 
 | `gristTableId` | expression | ID bảng |
 | `gristRecordId` | expression | ID bản ghi (thao tác một bản ghi) |
 | `gristRecordData` | JSON string | Giá trị trường cho create/update. Sử dụng **column ID** (ví dụ: `User_Name`), không dùng nhãn hiển thị. |
-| `gristRecordsData` | JSON string | Mảng các bản ghi cho thao tác hàng loạt |
+| `gristRecordsData` | JSON string | Mảng bản ghi cho thao tác hàng loạt. Với `updateRecords`, mỗi bản ghi là `{"id": 1, "fields": {"Status": "Done"}}` hoặc dạng phẳng `{"id": 1, "Status": "Done"}`, trong đó mọi khóa ngoại trừ `id` là một cột |
 | `gristFilter` | JSON string | Bộ lọc: `{"Column_ID": [values]}` |
 | `gristSort` | string | Sắp xếp: `Column_ID` hoặc `-Column_ID` (giảm dần) |
-| `gristLimit` | number | Số bản ghi tối đa (mặc định: 100) |
+| `gristLimit` | number | Số bản ghi tối đa. Node được thêm từ canvas bắt đầu ở `100`; để trống trả về mọi bản ghi |
 
 ## Column ID và Nhãn
 

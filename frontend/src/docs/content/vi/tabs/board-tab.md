@@ -38,8 +38,15 @@ Phần cài đặt board cũng cho phép chia sẻ board với **người dùng*
 - Chỉ **chủ sở hữu** nhìn thấy biểu tượng bánh răng và nút xóa, và chỉ chủ sở hữu mới có thể thay đổi
   cài đặt của board, Agentic Kanban Model hoặc các chia sẻ của nó.
 
-Các chain trên một board được chia sẻ luôn chạy với credential và Agentic Kanban
-Model của **chủ sở hữu**, vì vậy cộng tác viên không bao giờ cần credential riêng.
+### Thông tin xác thực nào một lần chạy sử dụng
+
+Một chain chạy với tư cách người dùng đã **bắt đầu** nó: người đã di chuyển thẻ, nhấn **Run** hoặc trả lời một thẻ đang chờ ở bước lập kế hoạch. Các workflow của nó sử dụng thông tin xác thực và biến toàn cục của người dùng đó, giống như một lần chạy do họ khởi động từ trình chỉnh sửa, bất kể ai sở hữu board hoặc ai đã thêm workflow vào cột. Các biến toàn cục do workflow ghi cũng được lưu cho người dùng đó.
+
+- Tự động chuyển tiếp giữ nguyên người dùng: một thẻ do một người di chuyển sẽ chạy chain của mọi cột sau đó với tư cách người đó.
+- Sau khi một [bài đánh giá hoặc câu hỏi Codex](#human-in-the-loop-and-codex-questions) được trả lời, phần còn lại của chain vẫn chạy với tư cách người dùng đã bắt đầu nó, không phải người đã trả lời.
+- Một workflow trong chain phải được **chia sẻ với** người dùng đã bắt đầu lần chạy (hoặc thuộc sở hữu của họ). Nếu không, bước đó không chạy: thẻ hiển thị “*Workflow* did not run: it is not shared with the user who started the run”, chuyển đỏ và các bước còn lại bị bỏ qua.
+- Một workflow đọc `$credentials.<name>` hoặc dùng thông tin xác thực được chọn trong một node chỉ hoạt động với những cộng tác viên được phép dùng thông tin xác thực đó: hãy chia sẻ thông tin đó với họ, hoặc mỗi cộng tác viên tự thêm thông tin xác thực cùng tên.
+- Agentic Kanban Model vẫn là cài đặt của board: việc ánh xạ thẻ và tóm tắt đầu ra sử dụng model của chủ sở hữu cho mọi người.
 
 ## Tệp đính kèm của card
 
@@ -163,6 +170,8 @@ Nếu lần chạy được tiếp tục thất bại, card chuyển sang màu �
 ## Card details
 
 Card details open in a wide dialog on desktop and fit the viewport on phones.
+
+Mở thẻ sẽ cập nhật địa chỉ thành `/b/<board-id>/cards/<card-id>`. Sao chép URL đó để quay lại thẻ hoặc chia sẻ với người có quyền truy cập board. Phân đoạn cuối là UUID mà [node Heym](../nodes/heym-node.md#board-reads) nhận trong **Get Board Card by ID**.
 Use **Preview** beside **Description** to view Markdown formatting, including unsaved
 edits. Choose **Edit** to return to the source text, then **Save description** to keep
 your changes. Label chips use brighter text in dark mode; hover over a shortened label

@@ -20,7 +20,7 @@ HTTP/1.1 405 Method Not Allowed
 Allow: GET
 ```
 
-Jeden wyjątek: żądania zawierające `?test_run=true` pomijają sprawdzenie. To właśnie wysyła przycisk **Run** w edytorze oraz panel debugowania, więc workflow ustawiony na `GET` pozostaje testowalny z poziomu produktu.
+Jeden wyjątek: własne uruchomienia testowe edytora pomijają sprawdzenie. Przycisk **Run** i panel debugowania wysyłają `?test_run=true` z zalogowanej sesji, która może otworzyć workflow, więc workflow ustawiony na `GET` pozostaje testowalny z poziomu produktu. W przypadku każdego innego wywołującego `test_run=true` jest sprawdzane jak zwykłe wywołanie.
 
 ### Metody bez treści żądania
 
@@ -46,8 +46,10 @@ Treść żądania jest przekazywana jako `body` do węzłów [Input](../nodes/in
 
 - **Surowy JSON** – np. `{"userId": "123", "action": "create"}`
 - **Format opakowany** – `{"inputs": {...}, "test_run": false}`
+- **Form-encoded** – `application/x-www-form-urlencoded`, tak jak wysyłają to Twilio, polecenia slash Slacka i Mailgun. Pola docierają jako obiekt (`$input.body.From`, `$input.body.Body`); pole wysłane więcej niż raz jest listą.
 
-W przypadku formatu opakowanego pole `inputs` jest wyodrębniane i przekazywane jako `body`. Pole `test_run` pomija ograniczanie szybkości i buforowanie odpowiedzi. Można również wysłać `?test_run=true` jako parametr zapytania podczas wysyłania surowego JSON.
+
+W przypadku formatu opakowanego pole `inputs` jest wyodrębniane i przekazywane jako `body`. `test_run` oznacza własne uruchomienie testowe edytora, które pomija ograniczanie szybkości i buforowanie odpowiedzi oraz używa przypiętych wyników węzłów. Liczy się tylko z zalogowanej sesji, która może otworzyć workflow; w przypadku każdego innego wywołującego żądanie działa jak zwykłe wywołanie produkcyjne. Można również wysłać `?test_run=true` jako parametr zapytania podczas publikowania surowego JSON.
 
 ## Tryby treści żądania
 
@@ -90,7 +92,7 @@ Należy skonfigurować `cache_ttl_seconds` dla każdego workflow. Gdy jest ustaw
 | `cache_ttl_seconds` = 0 lub null | Buforowanie wyłączone |
 | `cache_ttl_seconds` > 0 | Odpowiedzi buforowane przez tę liczbę sekund |
 
-Żądania `test_run` pomijają cache (bez odczytu i bez zapisu).
+Własne uruchomienia testowe edytora pomijają cache (bez odczytu i bez zapisu). `test_run=true` od każdego innego wywołującego odczytuje i zapisuje go jak zwykłe wywołanie.
 
 Gdy buforowanie odpowiedzi jest włączone w oknie dialogowym cURL, przycisk **Clear cache** natychmiast usuwa zbuforowane odpowiedzi bieżącego workflow.
 
@@ -107,12 +109,12 @@ Konfigurowane dla każdego workflow: `rate_limit_requests` oraz `rate_limit_wind
 | `rate_limit_requests` | Maksymalna liczba żądań dozwolonych w oknie |
 | `rate_limit_window_seconds` | Czas trwania okna w sekundach |
 
-Żądania `test_run` pomijają ograniczanie szybkości.
+Własne uruchomienia testowe edytora pomijają ograniczanie szybkości. `test_run=true` wysłane bez zalogowanej sesji, która może otworzyć workflow, podlega ograniczaniu szybkości jak każde inne wywołanie.
 <a id="concurrency-limit-and-queued-runs"></a>
 
 ## Limit współbieżności i uruchomienia w kolejce
 
-Workflow może ograniczać liczbę jednoczesnych uruchomień produkcyjnych. Włącz **Limit współbieżności** w panelu **Properties** na poziomie workflow i ustaw **Maks. liczba równoczesnych uruchomień**. Właściciele i współpracownicy z uprawnieniami do edycji mogą to zmieniać. Limit jest domyślnie wyłączony.
+Workflow może ograniczać liczbę jednoczesnych uruchomień produkcyjnych. Włącz **Limit współbieżności** w panelu **Properties** na poziomie workflow i ustaw **Maks. liczba równoczesnych uruchomień**. Tylko właściciel workflow może to zmieniać; współpracownicy widzą to w trybie tylko do odczytu. Limit jest domyślnie wyłączony.
 
 Po osiągnięciu limitu nowe uruchomienia czekają w kolejce FIFO (pierwsze weszło, pierwsze wyszło). Obejmuje to każdy punkt wejścia w środowisku produkcyjnym: ten endpoint, [endpoint strumieniowy](./sse-streaming.md), [Portal](./portal.md), [Quick Drawer](./quick-drawer.md), [MCP](../tabs/mcp-tab.md) oraz każdy [trigger](./triggers.md). Uruchomienia testowe z edytora zawsze startują natychmiast i nie zajmują slotu. Przesłanie `test_run=true` bez zalogowanej sesji z dostępem do otwarcia workflow nie omija kolejki.
 
@@ -142,11 +144,13 @@ Wywołanie uruchamiane od razu działa dokładnie tak, jak opisano w sekcji Form
 | `queue.size` | Uruchomienia aktualnie oczekujące |
 | `queue.running` | Uruchomienia zajmujące aktualnie slot |
 | `queue.limit` | Limit współbieżności danego workflow |
-| `status_token` | Tylko anonimowe workflow. Zwracane jednorazowo, w tej odpowiedzi |
+| `status_token` | Anonimowe workflow i workflow z [zaszyfrowaną historią uruchomień](./run-history-encryption.md). Zwracany raz, w tej odpowiedzi |
 
 ### Status URL
 
 Metoda `GET /api/workflows/{workflow_id}/executions/{execution_id}/status` zwraca stan uruchomienia. Należy ją wywoływać z tymi samymi poświadczeniami, które uruchomiły zadanie: sesją lub JWT, [tokenem wykonania](./execution-tokens.md) lub niestandardowym nagłówkiem workflow. Anonimowy workflow nie wymaga weryfikacji poświadczeń, dlatego należy przesłać `status_token` z odpowiedzi 202 w nagłówku `X-Heym-Run-Token`. Token nigdy nie jest odczytywany z query string. Błędny lub brakujący token zwraca błąd `404`, tak samo jak nieznane wykonanie.
+
+W przypadku workflow z [zaszyfrowaną historią uruchomień](./run-history-encryption.md) wyniki są zwracane tylko wtedy, gdy żądanie zawiera również `status_token` uruchomienia w `X-Heym-Run-Token`, niezależnie od używanych poświadczeń. Bez niego treść zawiera status, `encrypted: true` i `outputs: null`.
 
 ```json
 {

@@ -21,7 +21,7 @@
 
 ## Ziņojumu serializācijas noteikumi
 
-- Ja `websocketMessage` tiek atrisināts kā **string**, Heym nosūta teksta frame.
+- Ja `websocketMessage` tiek atrisināts kā **string**, Heym nosūta teksta frame. Obligāti: tukšs ziņojums izraisa mezgla kļūmi.
 - Ja tas tiek atrisināts kā **object**, **array**, **number**, **boolean** vai `null`, Heym to serializē kā JSON tekstu.
 - Ja tas tiek atrisināts kā **bytes**, Heym nosūta bināro frame.
 - Pilnas izteiksmes, piemēram, `$input`, saglabā native tipus pirms serializācijas.
@@ -39,7 +39,7 @@
 
 ## Workflow piemērs
 
-**HTTP request → transform → publish over WebSocket**
+**HTTP pieprasījums → pārveide → publicēšana WebSocket starpniecībā**
 
 ```
 input → set → websocketSend → output

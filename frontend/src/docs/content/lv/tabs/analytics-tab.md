@@ -15,11 +15,13 @@
 
 ## Laika intervāls
 
-- **1h**, **3h**, **6h** – Pēdējā stunda, 3 stundas vai 6 stundas. Analītika tiek glabāta pa stundām, tāpēc tās skaita loga sākuma stundu pilnībā: Pēdējā stunda plkst. 15:20 ietver laiku no 14:00 līdz šim brīdim
+- **1h**, **3h**, **6h** – Pēdējā stunda, 3 stundas vai 6 stundas
 - **24h** – Pēdējās 24 stundas
 - **7d** – Pēdējās 7 dienas
 - **30d** – Pēdējās 30 dienas
 - **Visi** – Visa pieejamā vēsture
+
+Analītika tiek glabāta pa stundām, tāpēc katrs logs pilnībā skaita stundu, kurā tas sākas: Pēdējā stunda plkst. 15:20 ietver laiku no 14:00 līdz šim brīdim, un 24h plkst. 15:20 ietver no iepriekšējās dienas 15:00 līdz šim brīdim.
 
 ## Workflow filtrs
 

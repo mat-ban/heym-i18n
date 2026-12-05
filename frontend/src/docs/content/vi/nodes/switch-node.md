@@ -8,7 +8,7 @@ Node **Switch** định tuyến việc thực thi đến các đường dẫn kh
 |----------|-------|
 | Đầu vào | 1 |
 | Đầu ra | n (một cho mỗi case + default) |
-| Đầu ra | Truyền tiếp đầu vào đến nhánh được khớp |
+| Đầu ra | `$nodeLabel.branch` (`case-0`, `case-1`, … hoặc `default`) và `$nodeLabel.value`. Đầu vào không được truyền tiếp: đọc các trường của node trước đó theo label của nó |
 
 ## Tham số
 
@@ -20,8 +20,8 @@ Node **Switch** định tuyến việc thực thi đến các đường dẫn kh
 
 ## Edge Handles
 
-- Mỗi case có một source handle (chỉ số 0, 1, 2, …)
-- Handle default dành cho các giá trị không khớp
+- Mỗi case có một source handle được đặt tên theo chỉ số của nó: `case-0`, `case-1`, `case-2`, …
+- `default` dành cho các giá trị không khớp
 
 ## Ví dụ
 
@@ -36,7 +36,7 @@ Node **Switch** định tuyến việc thực thi đến các đường dẫn kh
 }
 ```
 
-Kết nối các edge với `sourceHandle` được đặt thành chỉ số của case (0, 1, 2) hoặc handle default dành cho các giá trị không khớp.
+Kết nối các edge với `sourceHandle` được đặt thành `case-0`, `case-1`, `case-2`, … cho các case theo thứ tự, hoặc `default` cho các giá trị không khớp.
 
 ## Liên quan
 

@@ -166,6 +166,7 @@ async function removeColumn(): Promise<void> {
         <Input
           v-model="name"
           :placeholder="$t('board.columnName')"
+          maxlength="255"
         />
       </div>
       <div>

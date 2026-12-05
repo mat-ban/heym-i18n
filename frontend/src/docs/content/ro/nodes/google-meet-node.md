@@ -113,6 +113,7 @@ Utilizați `$Availability.available_slots` sau `$Booking.meet_url` în nodurile 
 
 ## Related
 
+- [Outlook Calendar](outlook-calendar-node.md) pentru Outlook și Microsoft 365
 - [Credentials](../reference/credentials.md)
 - [Integrări terțe](../reference/integrations.md)
 - [Partajarea Acreditărilor](../reference/credentials-sharing.md)

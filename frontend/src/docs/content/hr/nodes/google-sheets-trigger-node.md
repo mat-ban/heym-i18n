@@ -61,7 +61,7 @@ A workflow that writes to the sheet it watches causes its own `updated` events. 
 | `$nodeLabel.sheet_name` | Watched tab |
 | `$nodeLabel.triggered_at` | When the change was seen |
 
-For `deleted`, `row` holds only `rowIndex`, the row number it last had.
+`row` se ključa onako kako `readRange` Google Sheets čvora ključa redak: svaki naslov drži ćeliju svog stupca (ponovljeni naslov zadnji takav stupac, prazni naslovi ključ `""`), zatim, nakon `rowIndex`, ćelije koje nijedan naslov ne pokriva (svaki stupac s praznim naslovom, koji također zadržava `""`; raniji stupac s ponovljenim naslovom; stupac iza kraja retka zaglavlja) ključane slovom stupca, ili `C_2` kada je taj ključ zauzet. Za `deleted`, `row` sadrži samo `rowIndex`, broj retka koji je posljednji imao.
 
 ## What Heym Stores
 

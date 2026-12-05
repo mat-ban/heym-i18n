@@ -8,7 +8,7 @@
 |----------|-------|
 | Ievades | 1 |
 | Izvades | 2 (true, false) |
-| Izvade | Nodod ievadi tālāk uz izvēlēto zaru |
+| Izvade | `$nodeLabel.branch` (`"true"` vai `"false"`). Ievade netiek nodota tālāk: lasiet iepriekšējā mezgla laukus pēc tā label, piemēram, `$userInput.body.text` |
 
 ## Parametri
 

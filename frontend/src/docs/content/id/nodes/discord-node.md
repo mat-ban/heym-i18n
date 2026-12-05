@@ -15,7 +15,7 @@ Node **Discord** mengirim pesan ke channel Discord melalui Incoming Webhook. Gun
 | Parameter | Tipe | Deskripsi |
 |-----------|------|-------------|
 | `credentialId` | UUID | Kredensial `discord` yang berisi URL incoming webhook |
-| `message` | expression | Teks pesan keluar. Mendukung [expressions](../reference/expression-dsl.md). |
+| `message` | expression | Teks pesan keluar. Mendukung [expressions](../reference/expression-dsl.md). Wajib: pesan kosong membuat node gagal. |
 | `username` | expression | Nama tampilan opsional yang akan menggantikan nama untuk pesan ini |
 | `avatarUrl` | expression | URL avatar opsional yang akan menggantikan avatar untuk pesan ini |
 

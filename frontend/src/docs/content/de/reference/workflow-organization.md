@@ -65,11 +65,15 @@ Authentication ist der Grund, warum der Block nur für den Eigentümer bestimmt 
 
 **On error, run workflow** (`error_workflow_id`) im Workflow-weiten **Properties**-Panel ist aus demselben Grund nur für den Eigentümer bestimmt: Der [Fehler-Workflow](./features.md#error-workflow) läuft mit den Anmeldedaten und globalen Variablen der fehlgeschlagenen Ausführung, die bei getriggerten und anonymen Ausführungen dem Eigentümer gehören. Mitarbeiter sehen die Einstellung schreibgeschützt, und das Hinzufügen, Ersetzen oder Leeren als Nicht-Eigentümer wird mit `403` abgelehnt.
 
+Die übrigen Ausführungseinstellungen in diesem Panel sind ebenfalls nur für den Eigentümer bestimmt, da sie jede Produktionsausführung und die Analysen des Eigentümers prägen: **Time saved per run** (`minutes_saved_per_run`), **Workflow timeout** (`workflow_timeout_seconds`), **Concurrency limit** (`concurrency_limit`, `concurrency_max_queue`, `concurrency_max_wait_seconds`), **Encrypt run history** und **Auto-recover runs** (`auto_recover_runs`). Mitwirkende sehen sie schreibgeschützt, und die API weist Änderungen eines Nicht-Eigentümers mit `403` zurück, unabhängig davon, welcher Client sie sendet. Eine Anfrage, die die gespeicherten Werte wiederholt, wird dennoch gespeichert.
+
 Das Bearbeiten des Canvas, des Namens und der Beschreibung ist nicht betroffen.
 
 ### Ausführungs-Token
 
 Ein Mitarbeiter kann ein Ausführungs-Token für einen mit ihm geteilten Workflow erzeugen. Die Ausführung wird **demjenigen zugeschrieben, der das Token erzeugt hat**, sodass sie die Anmeldedaten und globalen Variablen dieses Benutzers verwendet, nicht die des Eigentümers. Nur ein wirklich anonymer Aufruf – `auth_type: anonymous` ohne Aufrufer – läuft im Kontext des Eigentümers.
+
+Der [Heym-Knoten](../nodes/heym-node.md#access-scope) folgt derselben Regel. Wenn ein Mitwirkender den Workflow ausführt, liest er die Workflows und den Ausführungsverlauf, die dieser Mitwirkende erreichen kann. Ein Cron- oder anderweitig ausgelöster Lauf hat keinen Aufrufer und liest daher mit der Reichweite des Eigentümers; ein Mitwirkender mit **Write**-Zugriff kann einen solchen Trigger hinzufügen. Teile **Read** mit Personen, die nicht erreichen sollen, was du erreichen kannst.
 
 ## Zur Löschung geplant
 

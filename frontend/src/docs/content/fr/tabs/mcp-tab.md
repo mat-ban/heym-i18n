@@ -36,6 +36,7 @@ Chaque workflow peut être exposé en tant qu'outil MCP :
 
 Les cartes de workflow affichent la description et un aperçu des noms de champs d'entrée, afin de visualiser ce que chaque outil attend avant de l'activer.
 
+Le nom d'outil d'un workflow est son nom en minuscules, les espaces et les traits d'union devenant des traits de soulignement et les autres signes de ponctuation étant supprimés : « Invoice sync » devient `invoice_sync`. Lorsque deux workflows exposés finissent avec le même nom, chacun obtient tout de même son propre outil : l'un conserve le nom simple, les autres reçoivent `_2`, `_3`, etc. Vos propres workflows passent avant ceux partagés avec vous (sur un serveur nommé, ceux du propriétaire du serveur), et au sein de chaque groupe le plus ancien passe en premier. Un workflow mieux classé peut néanmoins reprendre le nom simple : un plus ancien workflow à vous renommé avec ce nom, ou un plus ancien workflow partagé lorsque le nom simple était porté par un autre workflow partagé. Un workflow dont le nom devient l'un des outils propres à Heym, `heym_chat` ou `heym_execution_status`, commence à `_2`. Donnez des noms distincts aux workflows exposés lorsque les clients les appellent par leur nom.
 
 ### Exécutions en file d'attente et heym_execution_status
 
@@ -50,7 +51,7 @@ Un workflow avec une [limite de simultanéité](../reference/webhooks.md#concurr
 }
 ```
 
-Le client interroge l'outil `heym_execution_status` avec cet `execution_id`. Il renvoie le même corps que l'[URL de statut](../reference/webhooks.md#status-url) : `queued` avec la position actuelle, `running`, puis `success` ou `error` avec les sorties. Il ne trouve que les exécutions de workflows exposés par le même serveur. L'outil n'est répertorié sur le serveur par défaut et sur chaque serveur nommé que tant qu'au moins un de ses workflows possède une limite de simultanéité. Lorsque la file d'attente du workflow est pleine, l'appel renvoie une erreur « Concurrency queue is full ».
+Le client interroge l'outil `heym_execution_status` avec cet `execution_id`. Il renvoie le même corps que l'[URL de statut](../reference/webhooks.md#status-url) : `queued` avec la position actuelle, `running`, puis `success` ou `error` avec les sorties. Pour un workflow dont l'[historique d'exécution est chiffré](../reference/run-history-encryption.md), le résultat mis en file contient aussi un `run_token` ; transmettez-le à `heym_execution_status` en tant que `run_token` pour obtenir les sorties, qui reviennent sinon à `null` avec `encrypted: true`. Il ne trouve que les exécutions de workflows exposés par le même serveur. L'outil n'est répertorié sur le serveur par défaut et sur chaque serveur nommé que tant qu'au moins un de ses workflows possède une limite de simultanéité. Lorsque la file d'attente du workflow est pleine, l'appel renvoie une erreur « Concurrency queue is full ».
 ## Agent Heym
 
 La section **Heym Capabilities** transforme le moteur de l'onglet Chat en un unique outil MCP nommé `heym_chat`. Activez-le sur le serveur par défaut, sur n'importe quel serveur nommé, ou sur les deux — chaque surface conserve son propre interrupteur et sa propre sélection de modèle.
@@ -63,12 +64,14 @@ Lorsqu'il est activé, `heym_chat` apparaît dans `tools/list` aux côtés de vo
 - Expliquer où les workflows échouent et pourquoi ils sont lents : les workflows les plus exécutés, les plus défaillants et les plus lents, ainsi que les types de nœuds accumulant le plus de temps, d'erreurs et d'appels sur les dernières 1, 3 ou 6 heures, 24 heures, 7 ou 30 jours, ou depuis le début
 - Rapporter l'historique d'exécution d'un workflow : nombre d'exécutions, décompte par statut, dates d'exécution, et sur demande les entrées, sorties et erreurs par nœud d'une exécution donnée
 - Rapporter ce qui s'exécute en ce moment : nombre d'exécutions actives, leurs noms de workflow, leur durée d'exécution, le nœud sur lequel chacune se trouve actuellement, et un lien vers l'exécution en direct
-- Lister les tableaux, créer des cartes et lire le détail des cartes sur l'[onglet Board](./board-tab.md)
+- Lire les boards, les colonnes et les détails des cartes directement avec les outils de board, et créer des cartes sur demande. Voir [l'onglet Board](./board-tab.md).
 - Lister vos tableaux de bord (pages Heym Work) et leurs widgets, identifier le tableau de bord d'un workflow, ajouter un nouveau widget et construire son workflow, déposer un workflow existant en tant que widget, renommer ou supprimer un widget, ou réorganiser la disposition (voir [Dashboard › Depuis Chat et MCP](./dashboard-tab.md#from-chat-and-mcp))
 - Inspecter les tables de données et leurs lignes, créer des tables, ajouter ou supprimer des colonnes, insérer, mettre à jour ou supprimer des lignes, et lier des tables aux workflows
+- Lister vos bases de connaissances ([vector stores](./vectorstores-tab.md)) et les documents qu'elles contiennent, et répondre aux questions à partir de leur contenu avec les documents sources : lorsque le nom ou la description d'une base de connaissances correspond à une question, `heym_chat` l'interroge avant d'exécuter un workflow
 - Créer, modifier et exécuter des suites d'évaluation de prompts et d'agents ([Eval suites](./evals-tab.md#from-chat-and-mcp)), y compris la référence d'un agent : rapportée, construite à partir d'exécutions ou spécifiée sous forme numérique. Le résultat liste le lien Evals de chaque suite enregistrée.
 - Créer ou mettre à jour vos identifiants sur la page dédiée d'Heym (voir [Identifiants](#identifiants))
 - Lire les équipes et les variables globales, et rechercher dans la documentation
+- Lorsque [Heym Work](../reference/heym-work.md) est connecté, y répondre en votre nom : les coins de votre monde et leurs tables de données, le nombre de vos flows et leur dernier fonctionnement, vos skills avec leurs nombres et détails, les recherches Discover et leurs résultats, lancer une nouvelle recherche Discover et consulter la documentation de Heym Work (voir [Chat › Poser des questions sur Heym Work](./chat-tab.md#poser-des-questions-sur-heym-work))
 - Approuver, modifier ou refuser les revues human-in-the-loop en attente
 
 Les capacités ajoutées ultérieurement à l'onglet Chat deviennent automatiquement disponibles via `heym_chat` — aucun interrupteur par capacité à maintenir en synchronisation.
@@ -106,6 +109,19 @@ Pour ajouter un identifiant ou mettre à jour un identifiant dont vous êtes pro
 
 La page ne s'ouvre que pour le compte Heym à l'origine de la demande, un lien transféré est donc inutilisable par autrui. Un formulaire reste accessible 24 heures et vous pouvez le refuser directement sur la page. Dès que vous enregistrez ou refusez, l'étape dans la conversation de l'onglet Chat affiche le résultat.
 
+
+### Mémoire de l'agent
+
+Demandez à `heym_chat` d'ajouter des connaissances à un agent, par exemple : « Ajoute ces informations produit à la mémoire de l'agent de support : … ». Le texte est inséré dans le [graphe de mémoire persistante](../reference/agent-persistent-memory.md) de cet agent avec ses propres identifiants et son propre modèle, comme le fait **AI insert** dans l'éditeur de graphe, avec au plus 24 000 caractères par insertion. Lorsque la mémoire persistante de l'agent est désactivée, la même étape l'active comme une sauvegarde normale, conservée dans l'Edit History du workflow.
+
+Lorsque votre message contient déjà les connaissances, elles sont insérées immédiatement. Sinon, par exemple « Active la mémoire de l'agent de support, je veux ajouter quelques faits », Heym demande quoi insérer :
+
+| Client | Comportement |
+|--------|--------------|
+| Prend en charge l'elicitation de formulaire MCP | Le client affiche un champ libre indiquant le workflow, l'agent et si la mémoire est activée. L'appel attend jusqu'à cinq minutes ; tout ce que vous saisissez est inséré. Refuser ou laisser vide ne change rien. |
+| Tout le reste | Le résultat contient la question. Répondez avec le texte et le même `conversation_id`, et l'assistant l'insère. |
+
+L'insertion exige un accès en écriture au workflow, et l'agent a besoin d'un identifiant et d'un modèle.
 
 ### Identifiant et modèle
 

@@ -98,6 +98,7 @@ Heym enthält einen [RAG- / Vektorspeicher-Knoten](../nodes/rag-node.md) und ein
 - Fügen Sie Dokumente direkt über einen Workflow-Knoten in einen Vektorspeicher ein
 - Durchsuchen Sie Sammlungen mit semantischer Ähnlichkeitssuche und übergeben Sie relevante Abschnitte an LLMs
 - Erstellen und verwalten Sie Sammlungen visuell im Reiter Vektorspeicher
+- Referenzieren Sie Ergebnisse mit Ausdrücken wie `$ragNode.results.map("item.text").join("\n\n")`
 
 ### Browser-Automatisierung mit Playwright
 
@@ -148,6 +149,18 @@ Starten Sie Workflows über flexible Eingangskanäle:
 ### Lastverteilung & Cluster
 
 Betreiben Sie mehrere Heym-Instanzen gegen dieselbe PostgreSQL-Datenbank. Hintergrundläufe (Cron, Webhooks, MCP-Aufrufe) werden prozentual auf die Worker-Instanzen verteilt, während Dateioperationen und Editor-Zugriffe auf der Hauptinstanz verbleiben. Siehe [Lastverteilung](../reference/cluster.md).
+
+### Agentisches Kanban-Board
+
+Der [Board-Reiter](../tabs/board-tab.md) ist ein integriertes Kanban-Board, bei dem die Spalten selbst Workflows ausführen. Eine Karte ist ein persistenter Agenten-Job, der Kontext, Konversationsverlauf, Ausführungsstatus, Ausgaben und Workflow-Läufe mitführt.
+
+- **Workflow-Ketten pro Spalte** – Das Verschieben einer Karte in eine Spalte löst die Workflow-Kette dieser Spalte aus; ein **Agentic Kanban Model** (Ihre Anmeldedaten + Modell) ordnet den Karteninhalt den Workflow-Eingaben zu und verwandelt Ausgaben wieder in lesbaren Text
+- **Kartenanhänge** – Legen Sie Dateien auf einer Karte ab; Dokumente werden in Text extrahiert und Bilder vor jedem Lauf an visionfähige Modelle übergeben
+- **Live-Ausführungs-Canvas** – Öffnen Sie den aktiven Lauf innerhalb einer Karte und verfolgen Sie seine Ausführung Knoten für Knoten auf dem echten Workflow-Canvas
+- **Team-Freigabe** – Teilen Sie Boards mit Benutzern oder Teams mit Lese-/Schreibrechten; eine Kette läuft als der Benutzer, der sie gestartet hat, mit dessen eigenen Anmeldedaten und globalen Variablen, wie im Editor
+- **Fehlersichtbarkeit** – Fehlgeschlagene Karten zeigen einen Fehlerverlaufsindikator, und Folgeläufe können pausieren, um auf Kommentare zu warten
+
+Das Board ist eine native Oberfläche der Plattform: Karten, Workflows, Anmeldedaten und Live-Läufe befinden sich an einem Ort.
 
 ## Beobachten (Observe)
 
@@ -287,4 +300,4 @@ Viele Teams kommen von klassischen Automatisierungsplattformen zu Heym. Die folg
 - [Audit-Protokollierung](../reference/audit.md) – Revisionssichere Logs
 - [Portal](../reference/portal.md) – Chat-UIs veröffentlichen
 - [Parallele Ausführung](../reference/parallel-execution.md) – DAG-Parallelität
-- [Reiter MCP](../tabs/mcp-tab.md) – MCP-Server und -Clients konfigurieren\n
+- [Reiter MCP](../tabs/mcp-tab.md) – MCP-Server und -Clients konfigurieren

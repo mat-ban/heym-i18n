@@ -1,6 +1,6 @@
 # Sähköpostin lähetys
 
-**Send Email** -solmu lähettää sähköpostiviestejä SMTP-protokollan avulla. Käytä sitä ilmoituksiin, hälytyksiin ja transaktiosähköposteihin.
+**Send Email** -solmu lähettää sähköpostiviestejä SMTP-protokollan avulla. Käytä sitä ilmoituksiin, hälytyksiin ja transaktiosähköposteihin. Voit lähettää Gmail-tililtä tai Outlook- tai Microsoft 365 -postilaatikosta ilman SMTP-salasanaa käyttämällä [Gmail Send](./gmail-send-node.md)- tai [Outlook Send](./outlook-send-node.md) -solmua: niissä on samat kentät.
 
 ## Yleiskatsaus
 
@@ -30,8 +30,8 @@ Liitä tiedostoja [Drive](./drive-node.md) -palvelusta antamalla yksi tai useamp
 
 Lisää SMTP-tunnistetiedot palvelimen, portin, sähköpostiosoitteen ja salasanan kanssa. Näkyvä lähettäjä on tunnistetietojen valinnainen **From**-kenttä; tyhjä From lähettää viestin käyttäjätunnuksella. Yleisiä SMTP-palvelimia:
 
-- Gmail: `smtp.gmail.com`, portti 587 (sovellussalasana vaaditaan)
-- Outlook: `smtp.office365.com`, portti 587
+- Gmail: `smtp.gmail.com`, portti 587 (sovellussalasana vaaditaan). [Gmail Send](./gmail-send-node.md) ei tarvitse sellaista.
+- Outlook: `smtp.office365.com`, portti 587. [Outlook Send](./outlook-send-node.md) kirjautuu sen sijaan OAuthilla.
 
 ## Esimerkki
 
@@ -56,6 +56,8 @@ Yllä olevan `attachments` -arvo viittaa ylempänä olevaan [Drive](./drive-node
 ## Aiheeseen liittyvät
 
 - [Solmutyypit](../reference/node-types.md) – Yleiskatsaus kaikista solmutyypeistä
+- [Gmail Send](./gmail-send-node.md) – Lähetä Gmail-tililtä
+- [Outlook Send](./outlook-send-node.md) – Lähetä Outlook- tai Microsoft 365 -postilaatikosta
 - [Virheenkäsittelijä](./error-handler-node.md) – Sähköpostin lähetys virhetilanteessa
 - [Tunnistetiedot-välilehti](../tabs/credentials-tab.md) – SMTP-tunnistetietojen lisäys
 - [Kolmannen osapuolen integraatiot](../reference/integrations.md#smtp-email) – SMTP-palveluntarjoajien asennus (Gmail, Outlook, Mailgun, SendGrid)

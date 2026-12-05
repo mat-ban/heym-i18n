@@ -1,6 +1,6 @@
 # Jira
 
-O nó **Jira** conecta workflows à API REST do Jira para automação de projetos, issues, comentários, anexos, usuários, notificações e transições. A operação padrão é **Search Issues**.
+O nó **Jira** conecta workflows à API REST do Jira para automação de projetos, issues, comentários, anexos, usuários, notificações e transições. Um novo nó Jira começa em **Search Issues**; um nó sem operação falha com "Jira node requires an operation".
 
 ## Visão geral
 
@@ -86,7 +86,7 @@ Campos de texto compatíveis com expressões suportam [expressões](../reference
 | Campo | Utilizado por | Observações |
 | --- | --- | --- |
 | `credentialId` | Todas as operações | UUID da credencial Jira própria |
-| `jiraOperation` | Todas as operações | Padrão: `searchIssues` |
+| `jiraOperation` | Todas as operações | Obrigatório. O editor define `searchIssues` em um novo nó |
 | `jiraProjectKey` | Create Issue | Chave do projeto, como `ENG` |
 | `jiraIssueKey` | Operações de issue, comentário, anexo, notificação e transição | Chave da issue, como `ENG-123`, ou ID numérico da issue |
 | `jiraIssueType` | Create Issue | Padrão: `Task` |

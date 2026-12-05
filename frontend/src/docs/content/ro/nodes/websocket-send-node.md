@@ -21,7 +21,7 @@ Nodul **WebSocket Send** deschide o conexiune de client outbound către un serve
 
 ## Reguli de serializare a mesajelor
 
-- Dacă `websocketMessage` se rezolvă la un **string**, Heym trimite un cadru text.
+- Dacă `websocketMessage` se rezolvă la un **string**, Heym trimite un cadru text. Obligatoriu: un mesaj gol face nodul să eșueze.
 - Dacă se rezolvă la un **obiect**, **array**, **număr**, **boolean** sau `null`, Heym îl serializează ca text JSON.
 - Dacă se rezolvă la **bytes**, Heym trimite un cadru binar.
 - Expresiile complete precum `$input` păstrează tipurile native înainte de serializare.

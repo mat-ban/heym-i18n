@@ -65,11 +65,15 @@ Todennus on syy sille, miksi tämä lohko on vain omistajalle: `Anonymous` salli
 
 **Virhetilanteessa suorita workflow** (`error_workflow_id`) workflow-tason **Ominaisuudet**-paneelissa on vain omistajalle samasta syystä: [virheworkflow](./features.md#error-workflow) suoritetaan epäonnistuneen suorituksen tunnistetiedoilla ja globaaleilla muuttujilla, jotka ovat omistajan käytettävissä käynnistetyissä ja tunnistamattomissa suorituksissa. Yhteistyökumppanit näkevät asetuksen vain luku -tilassa, ja sen lisääminen, korvaaminen tai tyhjentäminen ei-omistajana hylätään virheellä `403`.
 
+Muut kyseisen paneelin suoritusasetukset ovat myös vain omistajalle, koska ne muovaavat jokaista tuotantoajoa ja omistajan analytiikkaa: **Time saved per run** (`minutes_saved_per_run`), **Workflow timeout** (`workflow_timeout_seconds`), **Concurrency limit** (`concurrency_limit`, `concurrency_max_queue`, `concurrency_max_wait_seconds`), **Encrypt run history** ja **Auto-recover runs** (`auto_recover_runs`). Yhteistyökumppanit näkevät ne vain luku -tilassa, ja API hylkää muun kuin omistajan muutoksen `403`-virheellä riippumatta siitä, mikä asiakas sen lähettää. Pyyntö, joka toistaa tallennetut arvot, tallennetaan silti.
+
 Canvasin, nimen ja kuvauksen muokkaaminen ei ole vaikutuksen alaisena.
 
 ### Suoritustokenit
 
 Yhteistyökumppani voi luoda suoritustokenin hänelle jaetulle workflowlle. Suoritus liitetään **tokenin luoneelle käyttäjälle**, joten se käyttää kyseisen käyttäjän tunnistetietoja ja globaaleja muuttujia, ei omistajan. Vain aidosti tunnistautumaton kutsu — `auth_type: anonymous` ilman kutsujaa — suoritetaan omistajan kontekstissa.
+
+[Heym-solmu](../nodes/heym-node.md#access-scope) noudattaa samaa sääntöä. Kun yhteistyökumppani suorittaa workflow'n, se lukee ne workflow't ja sen suoritushistorian, joihin kyseinen yhteistyökumppani pääsee. Cron- tai muu käynnistetty ajo ei sisällä kutsujaa, joten se lukee omistajan ulottuvuudella, ja **Write**-yhteistyökumppani voi lisätä tällaisen triggerin. Jaa **Read** ihmisille, joiden ei pitäisi päästä siihen, mihin sinä pääset.
 
 ## Poistoaikataulutettu
 

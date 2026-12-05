@@ -8,7 +8,7 @@ Uzol **Switch** smeruje vykonávanie na rôzne cesty na základe porovnania hodn
 |----------|-------|
 | Vstupy | 1 |
 | Výstupy | n (jeden pre každý prípad + predvolená vetva) |
-| Výstup | Prechádza vstup do zodpovedajúcej vetvy |
+| Výstup | `$nodeLabel.branch` (`case-0`, `case-1`, … alebo `default`) a `$nodeLabel.value`. Vstup sa neprechádza ďalej: čítajte polia predchádzajúceho uzla podľa jeho označenia |
 
 ## Parametre
 
@@ -20,8 +20,8 @@ Uzol **Switch** smeruje vykonávanie na rôzne cesty na základe porovnania hodn
 
 ## Edge Handles
 
-- Každý prípad získa zdrojový handle (index 0, 1, 2, …)
-- Predvolený handle pre nezhodujúce sa hodnoty
+- Každý prípad získa zdrojový handle pomenovaný podľa svojho indexu: `case-0`, `case-1`, `case-2`, …
+- `default` pre nezhodujúce sa hodnoty
 
 ## Príklad
 
@@ -36,7 +36,7 @@ Uzol **Switch** smeruje vykonávanie na rôzne cesty na základe porovnania hodn
 }
 ```
 
-Pripojte hrany s `sourceHandle` nastaveným na index prípadu (0, 1, 2) alebo na predvolený handle pre nezhodujúce sa hodnoty.
+Pripojte hrany s `sourceHandle` nastaveným na `case-0`, `case-1`, `case-2`, … pre prípady v poradí, alebo `default` pre nezhodujúce sa hodnoty.
 
 ## Súvisiace
 

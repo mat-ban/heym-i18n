@@ -15,11 +15,13 @@ L'onglet **Analytics** affiche les métriques d'exécution et les tendances de v
 
 ## Plage temporelle
 
-- **1h**, **3h**, **6h** – Dernière heure, 3 heures ou 6 heures. Les analyses sont conservées par heure, donc elles comptabilisent l'heure de début de la fenêtre dans son intégralité : Dernière heure à 15h20 couvre de 14h00 jusqu'à maintenant
+- **1h**, **3h**, **6h** – Dernière heure, 3 heures ou 6 heures
 - **24h** – Dernières 24 heures
 - **7d** – 7 derniers jours
 - **30d** – 30 derniers jours
 - **All** – Historique complet disponible
+
+Les analyses sont conservées par heure, donc chaque fenêtre comptabilise entièrement l'heure où elle commence : Dernière heure à 15h20 couvre de 14h00 jusqu'à maintenant, et 24h à 15h20 couvre de 15h00 la veille jusqu'à maintenant.
 
 ## Filtre de workflow
 

@@ -43,7 +43,7 @@ Her iki eylem de önce **workflow'u çalıştırır** (geçerli ve çalıştır�
 
 Oluşturulan rapor sırasıyla üç bölümü kapsar: **İyileştirme alanları** (workflow credential, kullanıcı girdisi, harici istekler veya veri ifşasıyla ilgili olduğunda bir **güvenlik** açısı dahil olmak üzere somut öneriler), workflow'un **Amacı** ve **Ne yaptığı** (node'lar arasında adım adım bir geçiş).
 
-**İyileştirme alanları** bölümü her zaman dört açık kontrolü çalıştırır:
+**İyileştirme alanları** bölümü her zaman altı açık kontrolü çalıştırır:
 
 1. **Hata kapsamı** — canvas'ta hiç [Error Handler](../nodes/error-handler-node.md) node'u yoksa ve bir hata workflow'u yapılandırılmamışsa, rapor bunu belirtir ve hata işleme eklenmesini önerir.
 2. **Kazanılan zaman** — çalıştırma başına tahmini kazanılan zaman ayarlanmamışsa, rapor [Analytics](../tabs/analytics-tab.md) **Time Saved** metriğinin dolabilmesi için bunun yapılandırılmasını önerir.
@@ -51,6 +51,7 @@ Oluşturulan rapor sırasıyla üç bölümü kapsar: **İyileştirme alanları*
 4. **Uyarılar** — workflow için hiç [alerts](../tabs/alerts-tab.md) yapılandırılmamışsa, rapor prod'a geçmeden önce uyarıların kurulmasını önerir.
 
 5. **Evals**: workflow bir agent paketine sahip olmayan bir [Agent](../nodes/agent-node.md) düğümü içerdiğinde rapor [Evals](../tabs/evals-tab.md#agent-suites) içinde bir **Agent Suite** (veya bir **Prompt Suite**) önerir; bir [LLM](../nodes/llm-node.md) düğümü içerdiğinde bu prompt'u modeller arasında test etmek için bir **Prompt Suite** önerir.
+6. **Run history encryption**: workflow kişisel verileri işliyor gibi görünüyorsa veya başka kişilerle paylaşılıyorsa ve [çalıştırma geçmişi şifrelemesi](./run-history-encryption.md) kapalıysa, rapor üretim çalıştırmalarının şifrelenmiş olarak saklanması ve yalnızca denetlenen bir kilit açma ile açılması için bunu açmayı önerir.
 
 ### Properties'ten Analyzer Çalıştırma
 

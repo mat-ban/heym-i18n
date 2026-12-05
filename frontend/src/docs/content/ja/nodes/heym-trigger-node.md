@@ -24,7 +24,7 @@
 | `heym.started` | Heym プラットフォームが起動したとき | インスタンス全体: すべての購読者が受信します |
 | `workflow.created` | Workflow が作成されたとき | Workflow 所有者の購読者のみ |
 | `workflow.updated` | Workflow が保存されたとき | Workflow 所有者の購読者のみ |
-| `workflow.deleted` | Workflow が削除されたとき | Workflow 所有者の購読者のみ |
+| `workflow.deleted` | Workflow は即時に、またはスケジュールされた削除の実行時に削除されます | Workflow 所有者の購読者のみ |
 
 ダッシュボードウィジェットは内部的に Workflow として保存されますが、`workflow.*` イベントを発行することはありません。
 
@@ -82,7 +82,7 @@ Heym は 5 秒ごとにイベントをディスパッチします。**1 回の�
 { "version": "1.4.2", "started_at": "2026-08-11T09:30:00+00:00" }
 ```
 
-`workflow.deleted` は、削除直前に取得された名前を保持します。イベントを読み取る時点では Workflow の行はすでに存在しないためです。
+`workflow.deleted` は、削除直前に取得された名前を保持します。イベントを読み取る時点では Workflow の行はすでに存在しないためです。 削除がスケジュールされたもので、人ではなく夜間クリーンアップによって実行される場合、`actor_user_id` は `null` です。誰の Workflow だったかは `owner_id` で確認できます。
 
 ## Workflow の例
 

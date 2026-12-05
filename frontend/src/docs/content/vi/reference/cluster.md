@@ -29,6 +29,11 @@ Vị trí thực thi được quyết định từ các node của workflow trư
 | Trigger File Upload | Tệp tải lên nằm trên đĩa của main |
 | Send Email | Các relay SMTP của doanh nghiệp thường chỉ cho phép một địa chỉ nguồn |
 | Node Plugin | Plugin được cài đặt trên đĩa của một instance |
+| Thao tác tệp Slack | Các tệp được tải xuống và gửi nằm trong Heym Drive |
+| IMAP Trigger bật **Download attachments to Drive** | Các tệp đính kèm được lưu vào Heym Drive trong quá trình chạy |
+| Gmail Trigger bật **Download attachments to Drive** | Các tệp đính kèm được lưu vào Heym Drive trong quá trình chạy |
+| Outlook Trigger bật **Download attachments to Drive** | Các tệp đính kèm được lưu vào Heym Drive trong quá trình chạy |
+| Gmail Send hoặc Outlook Send có đặt **Attachments** (hoặc để cho agent) | Các tệp đính kèm được đọc từ Heym Drive trên đĩa của main |
 
 **Mọi thứ khác đều được phân phối** — bao gồm node Code, Playwright và các công cụ Agent Python. Mọi instance chạy cùng một image với Docker socket riêng, vì vậy sandbox không phải là lý do để giữ một lượt chạy trên main, và đây là những node ngốn CPU nhiều nhất trong sản phẩm.
 

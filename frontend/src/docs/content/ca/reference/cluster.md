@@ -29,6 +29,11 @@ La ubicació es decideix a partir dels nodes del workflow abans que comenci l'ex
 | Trigger File Upload | La pujada aterra al disc de main |
 | Send Email | Els relés SMTP corporatius normalment permeten una sola adreça d'origen |
 | Nodes de connector | Un connector s'instal·la al disc d'una instància |
+| Operacions de fitxers de Slack | Els fitxers baixats i enviats resideixen a Heym Drive |
+| IMAP Trigger amb **Download attachments to Drive** activat | Els adjunts es desen a Heym Drive durant l'execució |
+| Gmail Trigger amb **Download attachments to Drive** activat | Els adjunts es desen a Heym Drive durant l'execució |
+| Outlook Trigger amb **Download attachments to Drive** activat | Els adjunts es desen a Heym Drive durant l'execució |
+| Gmail Send o Outlook Send amb **Attachments** establert (o deixat a un agent) | Els adjunts es llegeixen de Heym Drive al disc de main |
 
 **Tota la resta es distribueix** — incloent-hi el node Code, Playwright i les eines Python de l'Agent. Cada instància executa la mateixa imatge amb el seu propi socket de Docker, de manera que un sandbox no és motiu per mantenir una execució a main, i aquests són els nodes més àvids de CPU del producte.
 

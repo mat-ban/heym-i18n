@@ -29,6 +29,11 @@ Paigutus otsustatakse workflow' node'ide põhjal enne käivituse algust. Käivit
 | File Upload trigger | Üleslaaditud fail maandub main'i kettale |
 | Send Email | Ettevõtte SMTP-relay'd lubavad tavaliselt ühe lähteaadressi |
 | Plugin node'id | Plugin on paigaldatud ühe instantsi kettale |
+| Slacki failitoimingud | Allalaaditud ja saadetud failid asuvad Heym Drive'is |
+| IMAP Trigger, kui **Download attachments to Drive** on sees | Manused salvestatakse käivituse ajal Heym Drive'i |
+| Gmail Trigger, kui **Download attachments to Drive** on sees | Manused salvestatakse käivituse ajal Heym Drive'i |
+| Outlook Trigger, kui **Download attachments to Drive** on sees | Manused salvestatakse käivituse ajal Heym Drive'i |
+| Gmail Send või Outlook Send, kui **Attachments** on määratud (või jäetud agendile) | Manused loetakse Heym Drive'ist maini kettalt |
 
 **Kõik muu jaotatakse** — sealhulgas Code node, Playwright ja Agent Python tools. Iga instants käitab sama image'it oma Docker socket'iga, seega sandbox ei ole põhjus käivituse main'il hoidmiseks ja need ongi toote kõige CPU-nõudlikumad node'id.
 

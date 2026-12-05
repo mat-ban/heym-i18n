@@ -98,7 +98,7 @@ A Heym tartalmaz egy [RAG / Vector Store csomópontot](../nodes/rag-node.md) és
 - Kiválaszthatja a vektor backendet: **Qdrant** (külső szerver) vagy **Postgres (pgvector)**, amely a vektorokat a Heym saját adatbázisában tárolja, futtatandó extra szolgáltatás nélkül
 - Dokumentumokat szúrhat be egy vektor store-ba közvetlenül egy workflow csomópontból
 - Szemantikus keresést végezhet, és az eredményeket egy LLM vagy Agent csomópontba táplálhatja
-- Az eredményekre olyan kifejezésekkel hivatkozhat, mint a `$ragNode.results.map("item.payload.content").join("\n\n")`
+- Az eredményekre olyan kifejezésekkel hivatkozhat, mint a `$ragNode.results.map("item.text").join("\n\n")`
 
 A Heymben a RAG két csomópont, teljes kontrollal az embeddings és a retrieval felett.
 
@@ -156,7 +156,7 @@ A [Board tab](../tabs/board-tab.md) egy beépített Kanban tábla, ahol maguk az
 - **Oszlop Workflow láncok** – Egy kártya oszlopba mozgatása elindítja az adott oszlop Workflow láncát; egy **Agentic Kanban Model** (az Ön credentialje + modellje) leképezi a kártya tartalmát Workflow bemenetekre, és a kimeneteket olvasható szöveggé alakítja vissza
 - **Kártya mellékletek** – Húzzon fájlokat egy kártyára; a dokumentumok szöveggé kerülnek kinyerésre, a képek pedig vision-képes modellekhez kerülnek átadásra minden futtatás előtt
 - **Élő futtatás vászon** – Nyissa meg az aktív futtatást egy kártyán belül, és nézze végig, ahogy a valódi Workflow vásznon csomópontról csomópontra végrehajtódik
-- **Csapatmegosztás** – Ossza meg a táblákat felhasználókkal vagy csapatokkal olvasási/írási jogosultságokkal; a megosztott táblákon lévő láncok a tulajdonos credentialjeivel futnak, így a közreműködőknek soha nem kell sajátot használniuk
+- **Csapatmegosztás** – Ossza meg a táblákat felhasználókkal vagy csapatokkal olvasási/írási jogosultságokkal; a lánc az azt elindító felhasználóként fut, saját credentialjeivel és globális változóival, ahogy az editorban is
 - **Hibák láthatósága** – A sikertelen kártyák hiba-előzmény jelzőt jelenítenek meg, és a nyomon követő futtatások szünetelhetnek, hogy megvárják a megjegyzéseket
 
 A tábla a platform natív felülete: a kártyák, Workflow-k, credentialek és élő futtatások mind egy helyen vannak.

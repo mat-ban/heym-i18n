@@ -8,7 +8,7 @@
 |----------|-------|
 | Inputs | 1 |
 | Outputs | 1 |
-| Output | `$nodeLabel.status`, `$nodeLabel.message_id`, `$nodeLabel.body` (modtag) |
+| Output | `$nodeLabel.status`, `$nodeLabel.message_id` (send); `$nodeLabel.body`, `$nodeLabel.headers`, `$nodeLabel.message_id`, `$nodeLabel.routing_key`, `$nodeLabel.exchange`, `$nodeLabel.timestamp` (modtag) |
 
 ## Parametre
 
@@ -40,9 +40,31 @@ Publicerer en besked til en kø eller exchange.
 
 ### Receive
 
-Trigger-tilstand: workflow starter, når en besked ankommer. Ingen indgående edge nødvendig, når den bruges som trigger.
+Triggertilstand: workflowet starter, når en meddelelse ankommer fra den konfigurerede kø. Der er ikke behov for en indgående kant, når den bruges som trigger.
 
-**Output:** `$nodeLabel.body` (besked-payload), `$nodeLabel.message_id`, `$nodeLabel.queue`
+**Outputfelter:**
+- `$nodeLabel.body`: Meddelelsens payload (parset JSON-værdi eller originaltekst, hvis JSON er ugyldig)
+- `$nodeLabel.headers`: Ordbog med meddelelsesheaders (værdier normaliseret for JSON-kompatibilitet)
+- `$nodeLabel.message_id`: Meddelelses-ID som streng eller `null`
+- `$nodeLabel.routing_key`: Routing key som streng
+- `$nodeLabel.exchange`: Exchange-navn som streng
+- `$nodeLabel.timestamp`: Meddelelsens tidsstempel formateret som en ISO 8601-streng eller `null`
+
+#### Normalisering af headers
+
+RabbitMQ-headers normaliseres ved meddelelseslevering for at sikre fuld JSON-kompatibilitet:
+- **datetime / date**: Konverteres til ISO 8601-strenge
+- **bytes / bytearray**: Afkodes som UTF-8-tekst med ugyldige bytsekvenser erstattet
+- **Decimal**: Konverteres til strenge for at bevare den nøjagtige numeriske præcision uden flydende komma-afrunding
+- **Indlejrede containere**: Ordbøger, arrays og lister konverteres rekursivt
+
+#### Håndtering af genforsøg og dead-letter
+
+Når meddelelser routes fra en RabbitMQ dead-letter exchange (DLX), vedhæfter RabbitMQ et `x-death`-array til headrene. Efterfølgende noder (såsom en Condition-node) kan inspicere genforsøgsantal eller routingmetadata ved hjælp af udtryk (hvor `trigger` er den modtagende nodes etiket):
+
+```javascript
+$trigger.headers["x-death"][0].count > 3
+```
 
 ## Eksempel – Send
 
@@ -55,6 +77,20 @@ Trigger-tilstand: workflow starter, når en besked ankommer. Ingen indgående ed
     "rabbitmqOperation": "send",
     "rabbitmqQueueName": "tasks",
     "rabbitmqMessageBody": "$userInput.body"
+  }
+}
+```
+
+## Eksempel – Modtag
+
+```json
+{
+  "type": "rabbitmq",
+  "data": {
+    "label": "incomingTask",
+    "credentialId": "rabbitmq-credential-uuid",
+    "rabbitmqOperation": "receive",
+    "rabbitmqQueueName": "tasks"
   }
 }
 ```

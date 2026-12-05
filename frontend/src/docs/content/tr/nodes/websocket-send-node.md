@@ -21,7 +21,7 @@
 
 ## Mesaj Serileştirme Kuralları
 
-- `websocketMessage` bir **string** olarak çözümlenirse, Heym bir metin çerçevesi gönderir.
+- `websocketMessage` bir **string** olarak çözümlenirse, Heym bir metin çerçevesi gönderir. Zorunlu: boş bir mesaj düğümün başarısız olmasına neden olur.
 - Bir **object**, **array**, **number**, **boolean** veya `null` olarak çözümlenirse, Heym bunu JSON metni olarak serileştirir.
 - **bytes** olarak çözümlenirse, Heym bir ikili çerçeve gönderir.
 - `$input` gibi tam ifadeler, serileştirmeden önce yerel türlerini korur.
@@ -39,7 +39,7 @@
 
 ## Örnek Workflow
 
-**HTTP request → transform → publish over WebSocket**
+**HTTP isteği → dönüştürme → WebSocket üzerinden yayımlama**
 
 ```
 input → set → websocketSend → output

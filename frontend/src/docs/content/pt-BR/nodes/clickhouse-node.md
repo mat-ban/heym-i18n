@@ -18,13 +18,13 @@ O nó **ClickHouse** executa operações CRUD, de contagem e de SQL bruto contra
 | `credentialId` | UUID | Credencial ClickHouse em [Credentials](../tabs/credentials-tab.md) |
 | `clickhouseOperation` | string | Operação: `query`, `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove` ou `upsert` |
 | `clickhouseTable` | expression | Nome simples da tabela. Obrigatório para todas as operações, exceto `query`. |
-| `clickhouseQuery` | expression | SQL bruto para `query`. `SELECT`/`SHOW`/`DESCRIBE` retornam linhas; outras instruções são executadas como comandos. |
+| `clickhouseQuery` | expression | SQL bruto para `query`. `SELECT`/`WITH`/`SHOW`/`DESCRIBE`/`EXPLAIN` retornam linhas, também após comentários iniciais; outras instruções são executadas como comandos. |
 | `clickhouseFilter` | expression | Objeto JSON de filtros de igualdade, por exemplo `{"status":"active"}`. Utilizado por `find`, `count`, `update` e `remove`. Os valores são parametrizados. |
 | `clickhouseLimit` | string | Número máximo de linhas para `find` / `getAll` (`0` = ilimitado, sem cláusula LIMIT). Padrão `100`. |
 | `clickhouseSort` | expression | `column` ou `column ASC\|DESC` opcional para `find` |
 | `clickhouseRowId` | expression | Valor comparado com a coluna `id` da tabela para `getById` |
 | `clickhouseInputMode` | string | Para `insert`/`upsert`: modo `raw` (array JSON) ou modo `selective` (campo chave/valor) |
-| `clickhouseData` | expression | Array JSON de objetos de linha para `insert`/`upsert`, ou objeto JSON de valores de coluna para `update` |
+| `clickhouseData` | expression | Array JSON de objetos de linha para `insert`/`upsert` (uma coluna que nenhuma linha nomeia é omitida da inserção e recebe o valor padrão; uma chave que outra linha nomeia mas esta linha omite, ou um `null`, é NULL, e uma coluna non-Nullable recusa isso e a execução falha), ou objeto JSON de valores de coluna para `update` (`null` define a coluna como NULL; uma coluna non-Nullable recusa isso e a execução falha) |
 | `clickhouseMappings` | array | Pares `{key, value}` utilizados quando `clickhouseInputMode` é `selective` |
 
 ## Configuração da Credencial
@@ -55,7 +55,7 @@ O nó se conecta por meio do cliente HTTP oficial `clickhouse-connect`. Utilize 
 
 ## Sintaxe de Filtro
 
-`clickhouseFilter` é um objeto JSON plano de verificações de igualdade de colunas. Os valores são enviados como parâmetros de consulta vinculados, portanto são seguros contra injeção.
+`clickhouseFilter` é um objeto JSON plano de verificações de igualdade por coluna. Os valores são enviados como parâmetros de consulta vinculados, portanto são seguros contra injection. Um valor `null` corresponde às linhas em que a coluna é NULL (`{"note": null}` compila para `note IS NULL`). No construtor de filtros, apenas igualdade é suportada — para intervalos, joins ou agregações, use a operação `query` com SQL bruto.
 
 ```json
 { "status": "active", "tenant_id": 42 }
@@ -65,8 +65,8 @@ Isso é compilado para `WHERE status = {…:String} AND tenant_id = {…:Int64}`
 
 ## Modos de Entrada (insert / upsert)
 
-- **Array JSON** (`raw`): forneça um array JSON de objetos de linha em `clickhouseData`. Chaves ausentes em uma determinada linha são inseridas como `NULL`. O conjunto de colunas é a união das chaves de todas as linhas.
-- **Chave-valor** (`selective`): após selecionar uma credencial e uma tabela, o editor descobre as colunas da tabela e cria um campo de valor por coluna. Uma linha é inserida por execução; cada valor suporta expressões.
+- **Array JSON** (`raw`): forneça um array JSON de objetos de linha em `clickhouseData`. O conjunto de colunas é a união das chaves de todas as linhas. Uma coluna que nenhuma linha nomeia é omitida da inserção e recebe o valor padrão. Uma chave que outra linha nomeia mas uma determinada linha omite é inserida como `NULL` nessa linha, assim como um valor `null`; uma coluna non-Nullable recusa isso e a execução falha, sem inserir nenhuma linha do lote, como em `update`.
+- **Chave-valor** (`selective`): depois de selecionar uma credencial e uma tabela, o editor descobre as colunas da tabela e cria um campo de valor por coluna. Uma linha é inserida por execução; cada valor suporta expressões. Cada valor é lido como o tipo da sua coluna: `true`/`false` para Bool, números, Decimal, Date e DateTime a partir de texto ISO, e um valor vazio é NULL em uma coluna Nullable. Uma DateTime sem deslocamento é lida no fuso horário da coluna (`DateTime('Asia/Tokyo')`), ou UTC quando a coluna não indica nenhum.
 
 ## Mutações e Semântica do ClickHouse
 

@@ -102,7 +102,7 @@ Skills breiden de systeemcontext van de agent uit en kunnen Python-tools toevoeg
 - **Vorm**: `AgentSkill` = `{ id, name, content, files?, timeoutSeconds? }`
 - **Content**: Wordt voorafgegaan aan de systeeminstructie (samengevoegd met `---`)
 - **Python-tools**: Voor elke skill met `.py`-bestanden wordt een `skill_{skill_name}`-tool toegevoegd
-- **Uitvoering**: `skill_python_executor.py` voert scripts uit met `uv run python` in een tijdelijke map; argumenten als JSON op stdin, resultaat als JSON op stdout
+- **Uitvoering**: `skill_python_executor.py` voert de skill uit in de sandbox. De tool neemt `script` (een van de eigen `.py`-bestanden van de skill; standaard `main.py`, `run.py` of het eerste), `args` (argv, nooit via een shell; `{output_dir}` is de map waarvan de bestanden Drive bereiken) en `input` (stdin). Een aanroep met alleen `input` behoudt de oude vorm: de invoer, of de argumenten als JSON, op stdin. Het resultaat is de stdout van het script, als JSON gelezen wanneer het JSON is
 
 Skills kunnen worden toegevoegd door een `.zip`- of `.md`-bestand naar het Skills-gebied in de configuratie van het [Agent-knooppunt](../nodes/agent-node.md) te slepen.
 

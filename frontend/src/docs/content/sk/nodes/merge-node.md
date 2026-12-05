@@ -35,7 +35,7 @@ Uzol **Zlúčenie** čaká na viacero paralelných vstupov a kombinuje ich do je
 }
 ```
 
-Pripojte viacero vetiev k uzlu zlúčenia. Uzol čaká na všetky vstupy pred vytvorením výstupu.
+Pripojte viacero vetiev k uzlu zlúčenia. Uzol čaká na všetky vstupy pred vytvorením výstupu. Keď Condition alebo Switch preskočí vetvu za niektorými vstupmi, uzol Merge prebehne so vstupmi, ktoré dorazia, a preskočené v `merged` chýbajú. Keď sa preskočia všetky vstupy, preskočia sa aj Merge a uzly za ním.
 
 ## Súvisiace
 

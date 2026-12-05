@@ -28,10 +28,13 @@ Vestlust saab alustada ka [Workflows-vahekaardi](./workflows-tab.md) chat-kastis
 - **Mandaadid** – Kui Chatil loodud või muudetud workflow vajab mandaati, küsib Chat, millist kasutada, pakub vestluses uue loomist või lubab ilma jätkata. Samuti saate paluda Chatil mandaat luua või muuta mandaati, mille omanik Te olete; see avab vestluses mandaadi vormi. Mudel näeb mandaadi nime ja tüüpi, mitte kunagi selle väärtusi, nii teile kuuluvate kui ka teiega jagatud mandaatide puhul. Chati lisatud LLM- ja Agent-sõlmed töötavad chati jaoks valitud mandaadi ja mudeliga, sealhulgas jagatud mandaatidega; kui Chat muudab workflow'd, säilitavad selle olemasolevad LLM- ja Agent-sõlmed oma mandaadi ja mudeli. Vt [AI Assistant › Mandaadid](../reference/ai-assistant.md#credentials)
 - **Dashboards** – Küsige, millised [dashboards](./dashboard-tab.md) teil on, mis neil asub või millisel töölaual workflow paikneb. Paluge Chatil lisada töölauale uus vidin (see asetab sinna tühja vidina, seejärel koostab ja testib selle workflow'd), asetada olemasolev workflow töölauale vidinana, nimetada vidin ümber või kustutada see või korrastada töölaua paigutust. Heym Work kuvab neid töölaudu oma lehtedena. Vaadake [Dashboard › Chatist ja MCP-st](./dashboard-tab.md#chatist-ja-mcp-st)
 - **Andmetabelid** – Kui Chati loodud või muudetud workflow salvestab kirjeid, küsib Chat, millist [andmetabelit](./datatable-tab.md) kasutada, või pakub vajalike veergudega uue loomist. Samuti saab see vaadata ridu, lisada või eemaldada veerge ning sisestada, värskendada või kustutada ridu otseselt tabelites, mida te omate või saate muuta. Andke sellele tabeli nimi või DataTable'i link. Veergude eemaldamine ja kõigi ridade tühjendamine küsivad kinnitust; veergude lisamine säilitab olemasolevad andmed. Vaadake [AI-assistent › Andmetabelid](../reference/ai-assistant.md#data-tables)
+- **Agendi mälu** – Paluge Chatil lisada agendi mällu märkmeid, fakte või dokument, näiteks „lisa need tootefaktid tugiagendi mällu”. Agendi enda mudel eraldab olemid ja seosed selle [püsivasse mälugraafi](../reference/agent-persistent-memory.md#chatist-ja-mcp-st), kuni 24 000 tähemärki lisamise kohta. Kui küsite teksti andmata, küsib Chat seda vaba tekstiga küsimuses. Kui agendi püsiv mälu on väljas, lülitab lisamine selle tavalise salvestusena sisse
+- **Teadmistebaasid** – Esitage küsimus, millele teie dokumendid vastavad, näiteks „mida ütleb meie tagastuspoliitika digitaalsete kaupade kohta?”, ja Chat otsib enne workflow käivitamist [vector store'idest](./vectorstores-tab.md#chatist-ja-mcp-st), mille nimi või kirjeldus sobib, ning vastab sobivatest lõikudest, nimetades kasutatud dokumendid. Ta otsib store'idest, mis kuuluvad teile, ja nendest, mis on teiega jagatud otse või meeskonna kaudu, samamoodi nagu Vector Stores vahekaardi otsing. Võite ka küsida, millised teadmistebaasid teil on või millised dokumendid ühes on. Hea kirjeldus igas store'is aitab Chatil õiget valida. Vaadake [Vector Stores › Chatist ja MCP-st](./vectorstores-tab.md#chatist-ja-mcp-st)
 - **Voogedastatavad vastused** – Näete mudeli väljundit selle voogedastamise ajal
 - **Vastuse peatamine** – Katkestage praegune voogedastatav vastus igal ajal; peatamine tühjendab ka selle vestluse järjekorda pandud sõnumid
 - **Markdowni renderdamine** – Vastused toetavad markdown-vormingut, sealhulgas reasisesed pildid
 - **Piltide kuvamine** – Vastustesse manustatud pildid (nt LLM-i pildigeneratsioonist) kuvatakse reasiseselt; klõpsake mis tahes pildil, et seda täisekraanil vaadata. Täisekraanvaate sulgemiseks vajutage **Esc** või tagasi-nuppu (mobiilis)
+- **Sõnumite ajad** – Iga sõnumi all on aeg, millal selle saatsite või vastus saabus, teie brauseri ajavööndis ja keeles, näiteks `14:32`, `Eile 14:32` või `27. nov 14:32`. Vastus näitab ka, kui kaua see pärast teie sõnumit kestis, näiteks `14:33 · 48s`. Hõljutage kursorit aja kohal, et näha täielikku kuupäeva sekundite ja ajavööndiga. Heym Worki Chat näitab samu aegu
 - **Sõnumite kopeerimine** – Kopeerige mis tahes sõnum lõikelauale
 - **Chati tühjendamine** – Alustage uut vestlust
 - **Häälsisend** – Kasutage kõnetuvastuseks mikrofoninuppu (brauseri toega). Salvestuse peatamisel võib Heym transkriptsiooni enne saatmist kergelt puhastada
@@ -41,13 +44,17 @@ Vestlust saab alustada ka [Workflows-vahekaardi](./workflows-tab.md) chat-kastis
 - **Reaalajas käivituse olek** – Küsige, mis parasjagu töötab, ja Chat vastab arvu, workflow'de nimede, iga käivituse kestuse, selle hetkel oleva sõlme ja otselingiga reaalajas käivitusele
 ## Chat'i kasutamine MCP-kliendist
 
-Chati mootorile pääseb ligi ka väljastpoolt brauserit. Lülitage [MCP / A2A vahekaardil](./mcp-tab.md) sisse **Heym Agent** ja MCP kliendid (Claude, Cursor ja mis tahes muu MCP-d toetav tööriist) saavad ühe tööriista `heym_chat`, mis käitab seda sama mootorit kõigi selle võimalustega. Märkige ka **Luba A2A**, et teised agendid saaksid sellele ülesandeid saata üle [A2A](../reference/a2a.md); need vestlused kuvavad loendis võrguikooni.
+Chati mootorile pääseb ligi ka väljastpoolt brauserit. Lülitage [MCP / A2A vahekaardil](./mcp-tab.md) sisse **Heym Agent** ja MCP kliendid (Claude, Cursor ja mis tahes muu MCP-d toetav tööriist) saavad ühe tööriista `heym_chat`, mis käitab seda sama mootorit kõigi selle võimalustega. Märkige ka **Luba A2A**, et teised agendid saaksid sellele ülesandeid saata üle [A2A](../reference/a2a.md); need vestlused kuvavad loendis võrguikooni. Workflow saab sellele mootorile ka sõnumi saata, kasutades [Heymi sõlme](../nodes/heym-node.md) **Send Chat Message** toimingut; need vestlused näitavad workflow ikooni.
 
 Need vestlused jõuavad selle vahekaardi ajalukku, tähistatuna vestluste loendis pistiku ikooniga. Avage üks, et lugeda, mida klient küsis, näha selle käivitatud tööriistakaarte ja jätkata lõime ise. Täpsustava küsimuse vastamine toimib samamoodi olenemata sellest, kas voor algas siin või MCP-kliendist.
 
 MCP kaudu Chat ei loetle, vali ega loo mandaate. Workflow'd, mida see loob, jätavad mandaadi väljad tühjaks ning vastuses nimetatakse sõlmed, mis vajavad mandaati, et saaksite need redaktoris seadistada.
 
 Andmetabelid töötavad ka üle MCP: Chat saab otse redigeerida veerge ja ridu, luua tabeleid ning siduda need workflow'desse. Tabeliküsimused ja kustutamiskinnitused saabuvad tulemuses tekstina; vastake sama `conversation_id`-ga.
+
+Teadmistebaasid töötavad ka MCP kaudu: esitage `heym_chat`ile küsimus, millele teie dokumendid vastavad, ja see otsib vastavad teadmistebaasid ning vastab vastuse ja allikadokumentidega.
+
+Agendi mälu töötab ka MCP kaudu. Kui lisatav tekst puudub, küsib MCP-vormide elicitatsiooni toetav klient seda vaba tekstiga väljal; teised kliendid saavad küsimuse tulemuses. Vaadake [MCP vahekaart › Agendi mälu](./mcp-tab.md#agendi-mälu).
 
 ## Konteksti limiit
 
@@ -71,6 +78,20 @@ esimesse veergu.
 Kui teie tööruumis on mitu tahvlit ja te ei täpsusta ühtegi, peatub Chat
 ühe valikuga tahvli valijaga. Valige tahvli, et kaardi loomine lõpetada. Ükski kaldkriipsukäsk
 ega spetsiaalne sõnumivorming pole vajalik.
+
+## Küsimused Heym Worki kohta
+
+Kui [Heym Work](../reference/heym-work.md) on ühendatud, saab Chat sealt teie nimel vastata. Küsige tavalises keeles, näiteks „kui palju flow'sid mul on ja kuidas need viimati töötasid?”, „mis on minu maailma Orders-nurgas?”, „kui palju skille mul on ja millised on minuga jagatud?”, „mida leidis minu viimane Discoveri otsing?” või „käivita Discoveri otsing skilli jaoks, mis loeb arveid”.
+
+| Te küsite | Chat vastab |
+|---------------|-------------------|
+| **World** | Teie valdkonnamaailma nurgad koos igaühe taga oleva andmetabeli või workflow'dega. Nurga tabeli ridade lugemiseks loeb Chat seda [andmetabelit](./datatable-tab.md) Heymis, seega Heym kontrollib teie juurdepääsu uuesti. |
+| **Flows** | Kui palju flow'sid teil on (kõik loetakse aktiivseks, sest igaühe trigger on aktiivne), iga flow trigger, sammud ja viimane käitamine. Praegu töötava flow puhul küsib Chat [mis parasjagu töötab](#küsimine-mis-parasjagu-töötab). |
+| **Skills** | Kui palju skille teil on, kui palju on teie omad ja kui palju on teiega jagatud, arv kaustade kaupa ja ühe skilli üksikasjad: selle `SKILL.md`, failid ja mida Discover selle kohta ütles. |
+| **Discover** | Teie viimased otsingud ja mida igaüks leidis, ning uus otsing lingi või kirjelduse põhjal. Otsing töötab Heym Workis taustal; küsige uuesti, et selle tulemusi lugeda, ja importige tulemus Heym Worki Discovery ekraanil. |
+| **Documentation** | Heym Worki enda artiklid koos linkidega Heym Worki. |
+
+Heym Work rakendab teie Heym Worki rolli samamoodi nagu selle ekraanidel: Viewer saab küsida maailma ja dokumentatsiooni kohta ning Flows, Skills ja Discover nõuavad Editorit või Owneri. Isik, kes ei ole Heym Worki liige, või installatsioon, mille litsents ei ole aktiivne, saab otsida ainult Heym Worki dokumentatsioonist. Deaktiveeritud Heymi konto ei saa midagi. Kui Heym Work ei vasta, ütleb Chat seda selle asemel, et oletada.
 
 ## Küsimine, mis parasjagu töötab
 

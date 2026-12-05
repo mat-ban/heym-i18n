@@ -36,6 +36,7 @@ Katru workflow var izsist kā MCP rīku:
 
 Workflow kartes rāda aprakstu un ievades lauku nosaukumu priekšskatījumu, lai Jūs varētu redzēt, ko katrs rīks sagaida pirms tā aktivizēšanas.
 
+Workflow rīka nosaukums ir tā nosaukums ar mazajiem burtiem, kur atstarpes un defises pārvēršas par pasvītrojumiem, bet pārējā pieturzīmes tiek noņemtas: “Invoice sync” kļūst par `invoice_sync`. Ja diviem publicētiem workflow iznāk vienāds nosaukums, katrs tomēr iegūst savu rīku: viens patur vienkāršo nosaukumu, bet pārējie saņem `_2`, `_3` un tā tālāk. Tavi paša workflow ir pirms ar tevi kopīgotajiem (nosauktā serverī — servera īpašnieka), un katrā grupā vispirms nāk vecākais. Augstāk ierindots workflow tomēr var pārņemt vienkāršo nosaukumu: vecāks tavs workflow, kas pārdēvēts šajā nosaukumā, vai vecāks kopīgotais, ja vienkāršais nosaukums bija citam kopīgotam. Workflow, kura nosaukums kļūst par vienu no Heym paša rīkiem, `heym_chat` vai `heym_execution_status`, sākas ar `_2`. Piešķir publicētajiem workflow atšķirīgus nosaukumus, kad klienti tos izsauc pēc nosaukuma.
 
 ### Rindā ievietotie palaidumi un heym_execution_status
 
@@ -50,7 +51,7 @@ Workflow ar [vienlaicības ierobežojumu](../reference/webhooks.md#concurrency-l
 }
 ```
 
-Klients aptaujā rīku `heym_execution_status` ar šo `execution_id`. Tas atgriež to pašu pamattekstu kā [statusa URL](../reference/webhooks.md#status-url): `queued` ar pašreizējo pozīciju, `running`, pēc tam `success` vai `error` ar rezultātiem. Tas atrod tikai to workflows palaidumus, kurus atklāj viens un tas pats serveris. Rīks tiek rādīts noklusējuma serverī un katrā nosauktajā serverī tikai tik ilgi, kamēr vismaz vienam no tā workflows ir vienlaicības ierobežojums. Kad rinda ir pilna, izsaukums atgriež kļūdu "Concurrency queue is full".
+Klients aptaujā rīku `heym_execution_status` ar šo `execution_id`. Tas atgriež to pašu pamattekstu kā [statusa URL](../reference/webhooks.md#status-url): `queued` ar pašreizējo pozīciju, `running`, pēc tam `success` vai `error` ar rezultātiem. Workflow ar [šifrētu izpildes vēsturi](../reference/run-history-encryption.md) rindā esošais rezultāts satur arī `run_token`; nodod to `heym_execution_status` kā `run_token`, lai iegūtu izvades, kas citādi atgriežas kā `null` ar `encrypted: true`. Tas atrod tikai to workflows palaidumus, kurus atklāj viens un tas pats serveris. Rīks tiek rādīts noklusējuma serverī un katrā nosauktajā serverī tikai tik ilgi, kamēr vismaz vienam no tā workflows ir vienlaicības ierobežojums. Kad rinda ir pilna, izsaukums atgriež kļūdu "Concurrency queue is full".
 ## Heym aģents
 
 **Heym Capabilities** sadaļa pārvērš Chat cilnes dzinēju par vienu MCP rīku ar nosaukumu `heym_chat`. Ieslēdziet to noklusējuma serverī, jebkurā nosauktajā serverī vai abos — katra virsma saglabā savu slēdzi un modeļa izvēli.
@@ -63,12 +64,14 @@ Kad tas ir ieslēgts, `heym_chat` parādās `tools/list` kopā ar Jūsu workflow
 - Paskaidro, kur darbplūsmas neizdodas un kāpēc tās ir lēnas: darbplūsmas, kas palaistas visbiežāk, visvairāk cietušas neveiksmi un ir vislēnākās, kā arī mezglu tipus ar vislielāko laiku, kļūdām un izsaukumiem pēdējo 1, 3 vai 6 stundu, 24 stundu, 7 vai 30 dienu laikā vai visā periodā
 - Ziņot par viena workflow izpildes vēsturi: cik reizes tas ir izpildīts, statusa skaitļi, kad tas tika izpildīts, un pēc pieprasījuma ievades, izejas un katra mezgla kļūdas vienas izpildes laikā.
 - Ziņot par to, kas šobrīd tiek izpildīts: cik izpildes ir aktīvas, to workflow nosaukumi, cik ilgi katra ir darbojusi, uz kura mezgla katra pašlaik atrodas, un saite uz tiešo izpildi.
-- Sarakstīt dēļus, izveidot kartes un lasīt kartes detaļas [Board cilnē](./board-tab.md).
+- Lasiet boardus, kolonnas un kartīšu detaļas tieši ar board rīkiem un veidojiet kartītes pēc pieprasījuma. Skatiet [Board cilni](./board-tab.md).
 - Uzskaita informācijas paneļus (Heym Work lapas) un to logrīkus, noskaidro, kurā panelī atrodas darbplūsma, pievieno jaunu logrīku un izveido tā darbplūsmu, ievieto esošu darbplūsmu kā logrīku, pārdēvē vai dzēš logrīkus vai sakārto izkārtojumu (sk. [Dashboard › No Chat un MCP](./dashboard-tab.md#from-chat-and-mcp))
 - Pārbauda datu tabulas un rindas, izveido tabulas, pievieno vai noņem kolonnas, ievieto, atjaunina vai dzēš rindas un savieno tabulas darbplūsmās
+- Uzskaitiet savas zināšanu bāzes ([vector stores](./vectorstores-tab.md)) un dokumentus katrā no tām, un atbildiet uz jautājumiem, pamatojoties uz to saturu, kopā ar avota dokumentiem: ja zināšanu bāzes nosaukums vai apraksts atbilst jautājumam, `heym_chat` tajā meklē pirms workflow palaišanas
 - Izveido, rediģē un izpilda uzvedņu un aģentu novērtēšanas komplektus ([Eval suites](./evals-tab.md#from-chat-and-mcp)), tostarp aģenta bāzes līniju: ziņotu, izveidotu no izpildēm vai norādītu skaitliski. Rezultātā tiek norādīta saite Evals katram saglabātajam komplektam.
 - Izveidojiet vai atjauniniet savus akreditācijas datus Heym lapā (skatiet [Akreditācijas dati](#akreditācijas-dati))
 - Lasīt komandas un globālos mainīgos, un meklēt dokumentāciju.
+- Kad [Heym Work](../reference/heym-work.md) ir pievienots, atbildiet no tā kā jūs: jūsu pasaules stūri un to datu tabulas, cik flows jums ir un kā tās pēdējo reizi darbojās, jūsu skills ar skaitļiem un detaļām, Discover meklējumi un to rezultāti, jauna Discover meklējuma uzsākšana un Heym Work dokumentācijas meklēšana (skatiet [Chat › Jautājumi par Heym Work](./chat-tab.md#jautājumi-par-heym-work))
 - Apstiprināt, rediģēt vai atteikt gaidošās cilvēku atsauksmes.
 
 Spējas, kas vēlāk pievienotas Chat cilnei, automātiski kļūst pieejamas caur `heym_chat` — nav nepieciešama atsevišķa slēdzis katrai spējai, lai saglabātu sinhronizāciju.
@@ -106,6 +109,19 @@ Lai pievienotu akreditācijas datus vai atjauninātu sev piederošos, asistents 
 
 Lapa tiek atvērta tikai tam Heym kontam, kas uzsāka pieprasījumu, tāpēc pāradresēta saite ir nederīga citiem. Veidlapa paliek atvērta 24 stundas un to var noraidīt no lapas. Tiklīdz saglabājat vai noraidāt, solis cilnes Čats sarunā parāda rezultātu.
 
+
+### Agenta atmiņa
+
+Lūdziet `heym_chat` pievienot zināšanas agentam, piemēram: “Pievieno šos produkta faktus atbalsta agenta atmiņai: …”. Teksts tiek ievietots šī agenta [pastāvīgās atmiņas grafā](../reference/agent-persistent-memory.md) ar agenta paša akreditācijas datiem un modeli, tāpat kā **AI insert** grafu redaktorā, ne vairāk kā 24 000 rakstzīmju vienā ievietošanā. Ja agenta pastāvīgā atmiņa ir izslēgta, tā pati darbība to ieslēdz kā parastu saglabāšanu, kas saglabājas workflow Edit History.
+
+Ja jūsu ziņojumā jau ir zināšanas, tās tiek ievietotas uzreiz. Ja nav, piemēram, “Ieslēdz atbalsta agenta atmiņu, es gribu pievienot dažus faktus”, Heym jautā, ko ievietot:
+
+| Klients | Kas notiek |
+|--------|--------------|
+| Atbalsta MCP veidlapas elicitation | Klients parāda brīva teksta lauku, kurā norādīts workflow, agents un vai atmiņa tiek ieslēgta. Izsaukums gaida līdz piecām minūtēm; viss, ko ierakstāt, tiek ievietots. Atteikšanās vai tukša lauka atstāšana neko nemaina. |
+| Jebkas cits | Rezultāts satur jautājumu. Atbildiet ar tekstu un to pašu `conversation_id`, un asistents to ievietos. |
+
+Ievietošanai nepieciešama rakstīšanas piekļuve workflow, un agentam nepieciešami akreditācijas dati un modelis.
 
 ### Akreditācija un modelis
 

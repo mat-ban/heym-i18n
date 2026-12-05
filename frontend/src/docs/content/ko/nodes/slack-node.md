@@ -15,7 +15,8 @@
 | 파라미터 | 타입 | 설명 |
 |-----------|------|-------------|
 | `credentialId` | UUID | [Credentials](../tabs/credentials-tab.md)의 Slack credential (webhook URL) |
-| `message` | expression | 메시지 텍스트. [expressions](../reference/expression-dsl.md)를 지원합니다. |
+| `message` | expression | 메시지 텍스트. [expressions](../reference/expression-dsl.md)를 지원합니다. Webhook 자격 증명의 경우 빈 메시지는 메시지가 필요한 Bot 작업과 마찬가지로 노드를 실패시킵니다. |
+| `slackAllowedUsers` | expression | 승인, 버튼 또는 양식에 답할 수 있는 사람: 사용자 ID 또는 이메일(쉼표로 구분, 표현식 또는 목록). 비워 두면 채널의 누구나 답할 수 있습니다. 아무도 확인되지 않는 표현식은 단계를 실패시킵니다. |
 
 ## 설정
 
@@ -38,7 +39,7 @@
 
 실패 알림을 위해 [Error Handler](./error-handler-node.md)와 함께 사용하십시오:
 ```json
-"message": "Error in $errorHandler.errorNode: $errorHandler.error"
+"message": "Error in $errorHandler.error.node_label: $errorHandler.error.message"
 ```
 
 ## Egress 안전성

@@ -18,13 +18,13 @@
 | `credentialId` | UUID | ClickHouse-autentiseringsuppgift från [Autentiseringsuppgifter](../tabs/credentials-tab.md) |
 | `clickhouseOperation` | string | Operation: `query`, `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove` eller `upsert` |
 | `clickhouseTable` | expression | Enkelt tabellnamn. Krävs för alla operationer utom `query`. |
-| `clickhouseQuery` | expression | Rå SQL för `query`. `SELECT`/`SHOW`/`DESCRIBE` returnerar rader; andra satser körs som kommandon. |
+| `clickhouseQuery` | expression | Rå SQL för `query`. `SELECT`/`WITH`/`SHOW`/`DESCRIBE`/`EXPLAIN` returnerar rader, även efter inledande kommentarer; andra satser körs som kommandon. |
 | `clickhouseFilter` | expression | JSON-objekt med likhetsfilter, t.ex. `{"status":"active"}`. Används av `find`, `count`, `update` och `remove`. Värden parameteriseras. |
 | `clickhouseLimit` | string | Maximalt antal rader för `find` / `getAll` (`0` = obegränsat, ingen LIMIT-sats). Standard `100`. |
 | `clickhouseSort` | expression | Valfri `column` eller `column ASC\|DESC` för `find` |
 | `clickhouseRowId` | expression | Värde som matchas mot tabellens `id`-kolumn för `getById` |
 | `clickhouseInputMode` | string | För `insert`/`upsert`: `raw` JSON-array-läge eller `selective` nyckel/värde-fältläge |
-| `clickhouseData` | expression | JSON-array med radobjekt för `insert`/`upsert`, eller JSON-objekt med kolumnvärden för `update` |
+| `clickhouseData` | expression | JSON-array med radobjekt för `insert`/`upsert` (en kolumn som ingen rad namnger utelämnas från infogningen och får sitt standardvärde; en nyckel som en annan rad namnger men denna rad utelämnar, eller ett `null`, är NULL, och en non-Nullable-kolumn avvisar det och körningen misslyckas), eller JSON-objekt med kolumnvärden för `update` (`null` sätter kolumnen till NULL; en non-Nullable-kolumn avvisar det och körningen misslyckas) |
 | `clickhouseMappings` | array | `{key, value}`-par som används när `clickhouseInputMode` är `selective` |
 
 ## Konfiguration av autentiseringsuppgifter
@@ -55,7 +55,7 @@ Noden ansluter via den officiella HTTP-klienten `clickhouse-connect`. Använd **
 
 ## Filtersyntax
 
-`clickhouseFilter` är ett platt JSON-objekt med likhetskontroller per kolumn. Värden skickas som bundna frågeparametrar, vilket gör dem säkra mot injektion.
+`clickhouseFilter` är ett platt JSON-objekt med likhetskontroller per kolumn. Värden skickas som bundna frågeparametrar, så de är säkra mot injection. Ett `null`-värde matchar rader där kolumnen är NULL (`{"note": null}` kompileras till `note IS NULL`). Filterbyggaren stöder endast likhet — för intervall, joins eller aggregeringar använder du operationen `query` med rå SQL.
 
 ```json
 { "status": "active", "tenant_id": 42 }
@@ -65,8 +65,8 @@ Detta kompileras till `WHERE status = {…:String} AND tenant_id = {…:Int64}`.
 
 ## Inmatningslägen (insert / upsert)
 
-- **JSON-array** (`raw`): ange en JSON-array med radobjekt i `clickhouseData`. Nycklar som saknas i en given rad infogas som `NULL`. Kolumnuppsättningen är unionen av nycklar över alla rader.
-- **Nyckel-värde** (`selective`): efter att en autentiseringsuppgift och tabell har valts identifierar editorn tabellens kolumner och skapar ett värdefält per kolumn. En rad infogas per körning; varje värde stöder uttryck.
+- **JSON-array** (`raw`): ange en JSON-array med radobjekt i `clickhouseData`. Kolumnuppsättningen är unionen av nycklarna i alla rader. En kolumn som ingen rad namnger utelämnas från infogningen och får sitt standardvärde. En nyckel som en annan rad namnger men en viss rad utelämnar infogas som `NULL` i den raden, liksom ett `null`-värde; en non-Nullable-kolumn avvisar det och körningen misslyckas, utan att någon rad i batchen infogas, som vid `update`.
+- **Nyckel-värde** (`selective`): när du har valt en credential och tabell identifierar editorn tabellens kolumner och skapar ett värdefält per kolumn. En rad infogas per körning; varje värde stöder uttryck. Varje värde läses som sin kolumns typ: `true`/`false` för Bool, tal, Decimal, Date och DateTime från ISO-text, och ett tomt värde är NULL i en Nullable-kolumn. En DateTime utan offset läses i kolumnens tidszon (`DateTime('Asia/Tokyo')`), eller UTC när kolumnen inte anger någon.
 
 ## Mutationer och ClickHouse-semantik
 

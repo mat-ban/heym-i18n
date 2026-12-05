@@ -20,11 +20,13 @@ Hver kolonne indeholder:
 |----------|-------------|
 | Navn | Kolonnens visningsnavn |
 | Type | `string`, `number`, `boolean`, `date` eller `json` |
-| Påkrævet | Om nye rækker skal indeholde denne kolonne |
+| Påkrævet | Om nye rækker skal have en værdi i denne kolonne. `null` og tom tekst tæller som manglende; `0` og `false` er værdier |
 | Unik | Om værdier skal være unikke på tværs af rækker |
-| Standardværdi | Autofyldes, når en række udelader denne kolonne |
+| Standardværdi | Udfyldes automatisk, når en række udelader denne kolonne eller efterlader en påkrævet kolonne tom |
 
 Tilføj, rediger eller fjern kolonner fra tabellens detaljevisningsheader.
+
+Reglerne gælder, når rækker tilføjes, importeres fra CSV eller oprettes i bulk. Redigering af en række kontrollerer kun de værdier, redigeringen ændrer, så en række, der allerede bryder en regel (for eksempel en, der blev skrevet, før reglen blev slået til), forbliver redigerbar. Aktivering af **Unique** for en kolonne, eller ændring af typen af en unik kolonne, afvises, så længe to rækker deler en værdi i den, og meddelelsen angiver en sådan værdi. Sammenligningen er den, rækkerne bruger: `1` og `1.0` er ét tal, og tomme værdier og booleske kolonner springes over.
 
 ## Generer kolonner med AI
 

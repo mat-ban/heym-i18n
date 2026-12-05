@@ -18,6 +18,7 @@ Credentials lưu trữ API key và secret được sử dụng bởi các node t
 | [Codex](../nodes/codex-node.md) | OpenAI Codex + GitHub | Đăng nhập bằng ChatGPT subscription (OAuth) hoặc Codex access token cho runner, cùng với GitHub PAT cho các thao tác repository |
 | [OpenCode Go](../nodes/opencode-go-node.md) | OpenCode Go + GitHub | API key của OpenCode Go gateway (base URL tùy chọn) cho runner, cùng với GitHub PAT cho các thao tác repository |
 | [Agent](../nodes/agent-node.md), [HTTP](../nodes/http-node.md), [GitHub](../nodes/github-node.md) | GitHub | GitHub personal access token (PAT) cho các lệnh gọi GitHub API, thao tác node GitHub, và tích hợp MCP |
+| [Agent](../nodes/agent-node.md), [MCP Call](../nodes/mcp-call-node.md) | MCP OAuth Login | Được tạo bởi **OAuth Login** cho một máy chủ MCP từ xa. Được đặt tên `{agent} - {mcp}` trên agent hoặc `{mcp} - login` trên MCP Call. Không được tạo thủ công, được chia sẻ như mọi credential khác và không khả dụng dưới dạng `$credentials`. |
 | [Jira](../nodes/jira-node.md) | Jira | Cloud email/API token, Data Center username/password hoặc personal access token, Jira site base URL, deployment mode, và REST API version tùy chọn |
 | [Linear](../nodes/linear-node.md) | Linear | Personal API key hoặc OAuth2 cho teams, projects, issues, và comments |
 | [HTTP](../nodes/http-node.md) | Bearer, Header | Xác thực cho các yêu cầu |
@@ -27,12 +28,15 @@ Credentials lưu trữ API key và secret được sử dụng bởi các node t
 | [RAG](../nodes/rag-node.md) | RAG: Qdrant + OpenAI, RAG: Psql + OpenAI, RAG: Custom Embeddings | Kết nối vector store (Qdrant bên ngoài, hoặc Postgres của Heym thông qua pgvector), với OpenAI hoặc bất kỳ embedding endpoint tương thích OpenAI nào |
 | [Slack](../nodes/slack-node.md) | Slack | Webhook hoặc API token |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | IMAP | Kết nối hộp thư đến |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md) | Gmail (OAuth2) | Client ID + Client Secret + OAuth2 consent |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md), [Outlook Send](../nodes/outlook-send-node.md) | Outlook Mail (OAuth2) | ID ứng dụng (client) + Client Secret + Tenant + sự đồng ý OAuth2 (`Mail.Send` để gửi), hoặc [đăng nhập Exchange Server](./integrations.md#exchange-server-on-premises): email, `DOMAIN\user` và mật khẩu |
 | [Send Email](../nodes/send-email-node.md) | SMTP | Mail server |
 | [Redis](../nodes/redis-node.md) | Redis | Kết nối |
 | [Grist](../nodes/grist-node.md) | Grist | API key + server URL |
 | [Google Sheets](../nodes/google-sheets-node.md) | Google Sheets (OAuth2) | Client ID + Client Secret + OAuth2 consent |
 | [Google Drive](../nodes/google-drive-node.md) | Google Drive (OAuth2) | Client ID + Client Secret + OAuth2 consent |
 | [Google Meet](../nodes/google-meet-node.md) | `google_meet` | OAuth2 (`client_id`, `client_secret`) |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Outlook Calendar (OAuth2) | Đăng nhập Exchange Server (email, `DOMAIN\user`, mật khẩu), hoặc ID ứng dụng (client) + Client Secret + Tenant + sự đồng ý OAuth2 |
 | [BigQuery](../nodes/bigquery-node.md) | BigQuery (OAuth2) | Client ID + Client Secret + OAuth2 consent |
 | [Supabase](../nodes/supabase-node.md) | Supabase | Project URL + API key (+ schema mặc định tùy chọn) |
 | [ClickHouse](../nodes/clickhouse-node.md) | ClickHouse | Host + port + username/password + database (+ secure) |

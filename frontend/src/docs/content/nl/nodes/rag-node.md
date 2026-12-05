@@ -30,18 +30,20 @@ Database waarop deze is gericht. Zie [Custom Embeddings](../reference/integratio
 | `vectorStoreId` | UUID | Vectorstore uit het tabblad [Vectorstores](../tabs/vectorstores-tab.md) |
 | `ragOperation` | `"insert"` \| `"upsert"` \| `"delete"` \| `"search"` | Type bewerking (ook `operation`) |
 | `documentContent` | expression | Documenttekst om op te slaan (insert, upsert) |
-| `documentMetadata` | JSON string | Metadata voor opgeslagen documenten (insert, upsert); waarden ondersteunen expressies |
+| `documentMetadata` | JSON string | Metadata voor opgeslagen documenten (insert, upsert); waarden ondersteunen expressies, of het hele veld kan één expressie zijn zoals `$start.meta`. Tekst die geen geldige JSON is, of een waarde die geen object is, laat de node mislukken in plaats van het document zonder metadata op te slaan |
 | `documentIdField` | string | Payload-veld met de unieke id (upsert, delete; standaard `doc_id`) |
 | `documentId` | expression | Waarde van de unieke id (upsert, delete) |
 | `queryText` | expression | Zoekopdracht (alleen search) |
 | `searchLimit` | number | Maximaal aantal resultaten (standaard: 5) |
-| `metadataFilters` | JSON string | Metadata-filters voor search (waarden ondersteunen expressies) |
+| `metadataFilters` | JSON string | Metadatafilters voor zoeken (waarden ondersteunen expressies, of het hele veld kan één expressie zijn zoals `$start.filter`). Tekst die geen geldige JSON is, of een waarde die geen object is, laat de node mislukken in plaats van zonder filter te zoeken |
 | `hybridSearch` | boolean | Vectorzoekopdrachten combineren met BM25-zoekopdrachten op trefwoord (alleen search; standaard: uit) |
 | `enableReranker` | boolean | Cohere gebruiken om zoekresultaten te reranken |
 | `rerankerCredentialId` | UUID | Cohere-referentie voor reranking |
 | `rerankerTopN` | number | Aantal topresultaten om te behouden na reranking |
 
 ## Bewerkingen
+
+Op een store die met je is gedeeld, vereist **Search** een lees-share. **Insert**, **Upsert** en **Delete** vereisen een schrijf-share; bij een lees-share mislukt de node met 'Write access required for this operation'. Zie [Vectorstores › Sharing](../tabs/vectorstores-tab.md#sharing).
 
 ### Insert
 
@@ -52,7 +54,7 @@ Documenten toevoegen aan de vectorstore.
 | `documentContent` | ja | Tekst om te embedden en op te slaan |
 | `documentMetadata` | nee | JSON-object, bijv. `{"source": "user", "category": "general"}` |
 
-**Uitvoer:** `$nodeLabel.status`, `$nodeLabel.inserted_ids`
+**Uitvoer:** `$nodeLabel.success`, `$nodeLabel.point_id` (de id van het opgeslagen punt)
 
 ### Metadata-expressies
 
@@ -65,6 +67,10 @@ Metadata-waarden accepteren expressies, zodat een document kan worden opgeslagen
 Expressies worden opgelost nadat de JSON is geparseerd, niet door tekst erin te substitueren, zodat een waarde met een aanhalingsteken of een nieuwe regel het object niet kan opsplitsen. Een waarde die één geheel expressie is, behoudt het opgeloste type — `{"count": "$start.count"}` slaat een getal op, niet `"7"` — wat van belang is omdat search `metadataFilters` op exact type matchen. Gemengde tekst zoals `"page $start.count"` wordt opgelost naar een string, en geneste objecten en arrays worden ook doorlopen.
 
 Hetzelfde geldt voor `upsert` en voor de `metadataFilters` van search: deze wordt eerst geparseerd en de waarden worden daarna volgens dezelfde regels opgelost. Zo matcht een filter geschreven als `{"count": "$start.count"}` het getal dat een insert heeft opgeslagen, in plaats van de string `"7"`.
+
+Het hele veld kan ook één expressie zijn, zoals `$start.meta`, om het object uit de run te nemen. Het wordt één keer opgelost: een object, of tekst die een JSON-object bevat, wordt gebruikt zoals het is. De waarden komen al uit de run, dus een `$` erin blijft tekst en getallen blijven getallen.
+
+Leeg, `{}` en `null` slaan geen eigen metadata op (en zoeken zonder filter). Al het andere dat geen JSON-object is, laat de node mislukken: tekst die geen geldige JSON is, een array of een waarde, en een expressie die niet naar een object verwijst. Het document zonder metadata opslaan zou het buiten elke zoekopdracht laten die op die metadata filtert.
 
 ### Welke workflow een document heeft opgeslagen
 

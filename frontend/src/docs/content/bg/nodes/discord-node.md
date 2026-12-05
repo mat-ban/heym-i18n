@@ -15,7 +15,7 @@
 | Параметър | Тип | Описание |
 |-----------|------|-------------|
 | `credentialId` | UUID | `discord` удостоверение, съдържащо URL на incoming webhook |
-| `message` | expression | Текст на изходящото съобщение. Поддържа [expressions](../reference/expression-dsl.md). |
+| `message` | expression | Текст на изходящото съобщение. Поддържа [expressions](../reference/expression-dsl.md). Задължително: празно съобщение води до грешка във възела. |
 | `username` | expression | Незадължително заместване на показваното име за това съобщение |
 | `avatarUrl` | expression | Незадължително заместване на URL на аватара за това съобщение |
 

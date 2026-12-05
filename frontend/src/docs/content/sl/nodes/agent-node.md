@@ -21,7 +21,7 @@ Vozlišče **AI Agent** je LLM vozlišče z možnostjo klicanja orodij. Izvaja l
 | `fallbackCredentialId` | UUID (neobvezno) | Nadomestna poverilnica, kadar primarna odpove |
 | `fallbackModel` | string (neobvezno) | Nadomestni model, kadar primarni odpove |
 
-Poverilnice dodajte v zavihku [Poverilnice](../tabs/credentials-tab.md). Seznam modelov se naloži iz izbrane poverilnice. Če primarna poverilnica ali model vrne napako, vozlišče samodejno poskusi znova z nadomestno poverilnico in modelom, preden odpove.
+Poverilnice dodajte v zavihku [Poverilnice](../tabs/credentials-tab.md). Seznam modelov se naloži iz izbrane poverilnice. Če primarna poverilnica ali model vrne napako, vozlišče samodejno poskusi znova z nadomestno poverilnico in modelom, preden odpove. Ko se napaka pojavi po tem, ko je agent že poklical orodja, rezervni model nadaljuje od te točke z istim pogovorom, zato se ta orodja ne izvedejo znova. Rezervni model, ki uporablja drugačen format API (na primer Chat Completions in Responses API), se začne znova od poziva prompt.
 
 ### Prompts
 
@@ -115,9 +115,6 @@ Workflowe izberite v razdelku Sub-Workflows v konfiguraciji agenta. Agent jih bo
 ## Orodja vozlišč na platnu
 
 Podprto workflow vozlišče lahko povežete z ročajem **tools** agenta, da lahko agent to vozlišče pokliče med izvajanjem. To spremeni obstoječa dejanja in transformacije na platnu v klicljiva orodja brez pisanja Pythona.
-
-
-> **Sandbox.** Python tools run as untrusted code in a hardened, isolated sandbox by default (a Docker container, or a restricted pod on Kubernetes) (no network, no Docker socket, read-only filesystem, non-root). Imports are limited to an allowlist of safe standard-library modules. See [Security → Python Tool Sandbox](../reference/security.md#python-tool-sandbox) for configuration (`HEYM_PYTHON_TOOL_SANDBOX`).
 
 
 Orodja vozlišč na platnu uporabite, ko želite, da se agent odloči, kdaj bo zagnal konfigurirano vozlišče, hkrati pa ohranite poverilnice, statična polja in nastavitve, specifične za workflow, v UI vozlišča.
@@ -257,6 +254,7 @@ Primer — Slack MCP:
 |-------|-------------|
 | `url` | URL endpointa SSE. Podpira izraze (npr. `$userInput.serverUrl`). |
 | `headers` | JSON object za overjanje/glave po meri. Vrednosti podpirajo izraze. |
+| OAuth Login | Za konkreten URL `http` ali `https` vas **OAuth Login** poleg **Fetch tools** prijavi. Heym shrani token kot poverilnico z imenom `{agent name} - {MCP name}`. Workflow ohrani samo id poverilnice. |
 
 **Streamable HTTP** (oddaljeni strežnik):
 
@@ -264,6 +262,7 @@ Primer — Slack MCP:
 |-------|-------------|
 | `url` | URL endpointa MCP (npr. `https://example.com/mcp`). Podpira izraze. |
 | `headers` | JSON object za overjanje/glave po meri. Vrednosti podpirajo izraze. |
+| OAuth Login | Isti gumb **OAuth Login** kot pri SSE. Shranjeno poverilnico je mogoče deliti z drugim uporabnikom ali ekipo. |
 
 ## Skills
 
@@ -280,6 +279,8 @@ Skills so navodila SKILL.md skupaj z neobveznimi datotekami Python in priloženi
 Skills lahko dodate tako, da spustite datoteko `.zip` ali `.md` na območje Skills.
 Ko razširite kartico skill, spustite poljubno datoteko na ta skill, da priložite ali zamenjate priloženo datoteko, vključno z binarnimi sredstvi, kot so PDF-ji in slike.
 Uporabite gumb za prenos na kartici skill, da ta skill izvozite kot arhiv `.zip` za varnostno kopijo ali ponovno uporabo v drugem workflowu.
+
+Skill s pythonovimi datotekami daje agentu eno orodje, `skill_<name>`. Agent ga pokliče s `script` (katera koli datoteka `.py` Skilla, po njeni poti), `args` (argumenti ukazne vrstice, kot ločeni nizi) in `input` (standardni vhod skripta). Brez `script` orodje izvede `main.py` ali `run.py`, sicer prvo datoteko Python. Sandbox nima lupine, Node.js, npm ali LibreOffice, zato se Skill, napisan za lupino (`python scripts/fill.py form.pdf out/`), izvede prek orodja: agent preda ta skript in te argumente. Datoteke, ki jih skript zapiše v mapo, ki jo določa spremenljivka okolja `_OUTPUT_DIR`, ali v `{output_dir}`, uporabljen v `args`, se shranijo v Drive, kot v [File Generation](../reference/file-generation.md). Klici Skilla v enem izvajanju agenta si delijo delovni prostor: datoteka, ki jo je zapisal prejšnji klic, ostane v `{output_dir}` za poznejše klice, tako da lahko Skill ustvari dokument in ga nato preveri ali pretvori, in znova se shranijo samo nove ali spremenjene datoteke. Delovni prostor se odstrani, ko se vozlišče agenta konča. Skript, ki se konča z neničelno kodo, se agentu sporoči kot napaka, skupaj s koncem njegovega stderr.
 
 Omogočite **Drive files** pri skill samo, kadar njegova koda Python potrebuje branje datotek iz Heym Drive. Omogočeni skills ob izvajanju prejmejo ustvarjenega pomočnika `heym_drive.py` in lahko kličejo `list_drive_files`, `get_drive_file`, `get_drive_file_path`, `read_drive_file`, `read_drive_text` ali `read_drive_base64` z ID-jem datoteke Drive ali natančnim imenom datoteke. Iskanje po imenu datoteke uporabi najnovejše dostopno ujemanje. Onemogočeni skills pomočnika ne prejmejo.
 
@@ -412,6 +413,8 @@ Stiskanje je samodejno in vedno aktivno za vozlišča Agent. Ne velja za vozliš
 - [Quick Start](../getting-started/quick-start.md) – Osnovni workflow z LLM in izrazi
 - [Credentials Tab](../tabs/credentials-tab.md) – Dodajanje API ključev za agenta
 - [MCP Tab](../tabs/mcp-tab.md) – Konfiguracija MCP za orodja workflowa
-## File analysis
+## Analiza datotek
 
-File analysis turns on by itself. When the agent's input or its resolved message carries a file of the run (a PDF, spreadsheet, CSV, DOCX, JSON or text file uploaded through the workflow's File Upload trigger or written by one of its nodes), the agent opens it in an isolated Python sandbox with no network. It gets `list_files`, `inspect_file` and `run_python` tools to explore large files without loading entire documents into context. See [File Analysis](../reference/file-analysis.md).
+Analiza datotek se vklopi sama. Ko vhod agenta ali njegovo razrešeno sporočilo vsebuje datoteko izvajanja (PDF, preglednico, CSV, DOCX, JSON ali besedilno datoteko, naloženo prek File upload triggerja workflowa ali zapisano s strani enega od njegovih vozlišč), agent jo odpre v izoliranem Python sandboxu brez omrežja. Za te datoteke v tem izvajanju prejme `list_files`, `inspect_file` in `run_python`: najprej pregleda datoteko, nato pa prebere le tisto, kar naloga potrebuje, namesto da bi prejel celotno datoteko. Datoteke, ki jih zapiše v `heym_files.out_dir()`, se shranijo v Drive in navedejo v agentovih `_generated_files`.
+
+Datoteko posredujte v sporočilu, na primer `Summarize the risks in $Upload.file.id`. Agent odpre samo datoteke, ki jih je prinesel njegov vhod; druge datoteke v Driveu ostanejo zanj zaprte, ne glede na to, kateri id vsebuje sporočilo. Orodja, omejitve in varnostni model najdete v [Analiza datotek](../reference/file-analysis.md).

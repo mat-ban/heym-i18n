@@ -8,13 +8,24 @@
 |----------|-------|
 | Είσοδοι | 0 |
 | Έξοδοι | 1 |
-| Έξοδος | `$nodeLabel.event`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id` |
+| Έξοδος | `$nodeLabel.event`, `$nodeLabel.headers` |
 
 ## Παράμετροι
 
 | Παράμετρος | Τύπος | Περιγραφή |
 |-----------|------|-------------|
-| `credentialId` | UUID | Διαπιστευτήριο `slack_trigger` που περιέχει το signing secret |
+| `credentialId` | UUID | Διαπιστευτήριο `slack_trigger`, ή διαπιστευτήριο `slack_bot` με signing secret |
+| `slackEventScope` | string | Τι ξεκινά μια εκτέλεση: `all` (προεπιλογή, κάθε συμβάν), `messages` (το μήνυμα ενός ατόμου σε κανάλι ή DM), `directMessages` (DM στο bot), `mentions` (το bot αναφέρεται), `channel` (μηνύματα σε ένα κανάλι) |
+| `slackEventChannel` | string | ID καναλιού για το εύρος `channel`, π.χ. `C0123ABCD` |
+| `slackEventFilesOnly` | boolean | **Μόνο μηνύματα με αρχεία**: μια εκτέλεση ξεκινά μόνο όταν το μήνυμα περιέχει αρχεία. Προσθέστε μετά το trigger έναν κόμβο [Slack](./slack-node.md) με **Download files** για να τα αποθηκεύσετε στο Heym Drive. |
+
+## Μία εφαρμογή Slack, πολλά workflow
+
+Μια εφαρμογή Slack έχει μία μόνο Request URL στο Event Subscriptions. Χρησιμοποιήστε το URL συμβάντων του διαπιστευτηρίου, `<Heym URL>/api/slack/events/<credential id>`, που εμφανίζεται στο πάνελ του κόμβου και στον διάλογο του διαπιστευτηρίου Slack Bot. Κάθε Slack Trigger που χρησιμοποιεί το διαπιστευτήριο λαμβάνει τα συμβάντα της εφαρμογής και καθένα ξεκινά μόνο για το δικό του εύρος: ένα workflow μπορεί να απαντά σε DM ενώ ένα άλλο παρακολουθεί το `#support`. Το δικό του webhook URL του κόμβου εξακολουθεί να λειτουργεί όταν μόνο αυτό το workflow πρέπει να λαμβάνει την εφαρμογή.
+
+## Άμεσα μηνύματα
+
+Για να ξεκινά σε DM, η εφαρμογή χρειάζεται το εύρος `im:history`, το συμβάν bot `message.im` και ενεργοποιημένο **Messages Tab** με την επιλογή «Allow users to send Slash commands and messages from the messages tab». Το manifest από ένα διαπιστευτήριο Slack Bot ρυθμίζει και τα τρία. Ένα DM φτάνει με `$nodeLabel.event.channel_type` ορισμένο σε `im`, και μια απάντηση στο `$nodeLabel.event.channel` απαντά στο ίδιο DM.
 
 ## Οδηγός Ρύθμισης
 
@@ -56,9 +67,8 @@
 | `$nodeLabel.event.user` | Αναγνωριστικό χρήστη Slack που ενεργοποίησε το συμβάν |
 | `$nodeLabel.event.channel` | Αναγνωριστικό καναλιού |
 | `$nodeLabel.event.ts` | Χρονική σήμανση συμβάντος |
+| `$nodeLabel.event.files` | Αρχεία που κοινοποιήθηκαν με το μήνυμα, εφόσον υπάρχουν |
 | `$nodeLabel.headers` | Εξυγιασμένες κεφαλίδες HTTP από το Slack |
-| `$nodeLabel.triggered_by` | Ετικέτα πηγής trigger (`"Slack"`) |
-| `$nodeLabel.trigger_node_id` | Αναγνωριστικό κόμβου καμβά που έλαβε το συμβάν Slack |
 
 ## Παράδειγμα Workflow
 
@@ -84,5 +94,3 @@ slackTrigger → llm → slack
 - Το Heym απαντά με `200 OK` αμέσως και εκτελεί το workflow στο παρασκήνιο — αυτό ικανοποιεί την απαίτηση απόκρισης 3 δευτερολέπτων του Slack
 - Το webhook URL προέρχεται από το αναγνωριστικό κόμβου και δεν αλλάζει ποτέ, ακόμη και μετά από μετονομασίες workflow
 - Απαιτείται μόνο ένας κόμβος `slackTrigger` ανά workflow· χρησιμοποιήστε κόμβους **Switch** ή **Condition** στη συνέχεια για δρομολόγηση διαφορετικών τύπων συμβάντων
-
-When messages contain file attachments, attachment metadata is provided in the trigger payload for downstream nodes to download or analyze.

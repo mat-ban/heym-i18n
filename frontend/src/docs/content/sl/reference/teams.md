@@ -54,7 +54,7 @@ Delitve skupin po viru:
 - `GET/POST/DELETE /api/workflows/{id}/team-shares` – telo POST sprejema `permission` (`read` ali `write`, privzeto `write`); ponovna objava obstoječe skupine posodobi njene pravice
 - `GET/POST/DELETE /api/credentials/{id}/team-shares`
 - `GET/POST/DELETE /api/global-variables/{id}/team-shares`
-- `GET/POST/DELETE /api/vector-stores/{id}/team-shares`
+- `GET/POST/DELETE /api/vector-stores/{id}/team-shares` – telo POST sprejme `permission` (`read` ali `write`, privzeto `read`); ponovno pošiljanje obstoječe ekipe posodobi njeno dovoljenje
 - `PATCH /api/files/{id}/team-sharing`
 
 ## Sorodno

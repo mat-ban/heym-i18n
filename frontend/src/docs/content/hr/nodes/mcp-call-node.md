@@ -32,6 +32,7 @@ Umjesto toga, koristite [Agent čvor](./agent-node.md) kada LLM treba odlučiti 
 | `transport` | `sse` ili `streamable_http` |
 | `url` | Puna URL adresa MCP poslužitelja (npr. `https://mcp.example.com/sse`). Podržava DSL izraze. |
 | `headers` | JSON objekt HTTP zaglavlja (npr. `{"Authorization": "Bearer ..."}`) |
+| OAuth Login | **OAuth Login** pokraj **Fetch tools** prijavljuje vas kada je URL konkretna `http` ili `https` adresa. Vjerodajnica se zove `{MCP name} - login`. URL s izrazom mora se prije prijave razriješiti u stvarnu adresu. |
 | `timeoutSeconds` | Timeout po vezi u sekundama (zadano: 30) |
 
 ### stdio

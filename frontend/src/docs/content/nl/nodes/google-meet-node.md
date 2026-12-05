@@ -113,6 +113,7 @@ Gebruik `$Availability.available_slots` of `$Booking.meet_url` in downstream nod
 
 ## Gerelateerd
 
+- [Outlook Calendar](outlook-calendar-node.md) voor Outlook en Microsoft 365
 - [Referenties](../reference/credentials.md)
 - [Integraties van Derden](../reference/integrations.md)
 - [Referenties delen](../reference/credentials-sharing.md)

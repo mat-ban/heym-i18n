@@ -8,13 +8,24 @@
 |----------|-------|
 | Ievades | 0 |
 | Izvades | 1 |
-| Izvade | `$nodeLabel.event`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id` |
+| Izvade | `$nodeLabel.event`, `$nodeLabel.headers` |
 
 ## Parametri
 
 | Parametrs | Tips | Apraksts |
 |-----------|------|-------------|
-| `credentialId` | UUID | `slack_trigger` akreditācijas dati, kas satur signing secret |
+| `credentialId` | UUID | `slack_trigger` akreditācijas dati vai `slack_bot` dati ar signing secret |
+| `slackEventScope` | string | Kas sāk izpildi: `all` (noklusējums, katrs notikums), `messages` (personas ziņa kanālā vai DM), `directMessages` (DM botam), `mentions` (bots tiek pieminēts), `channel` (ziņas vienā kanālā) |
+| `slackEventChannel` | string | Kanāla ID `channel` tvērumam, piem., `C0123ABCD` |
+| `slackEventFilesOnly` | boolean | **Tikai ziņas ar failiem**: izpilde sākas tikai tad, ja ziņa satur failus. Pēc trigera pievienojiet [Slack](./slack-node.md) mezglu ar **Download files**, lai tos saglabātu Heym Drive. |
+
+## Viena Slack lietotne, daudz workflow
+
+Slack lietotnei ir viens vienīgs Event Subscriptions Request URL. Izmantojiet akreditācijas datu notikumu URL, `<Heym URL>/api/slack/events/<credential id>`, kas redzams mezgla panelī un Slack Bot datu dialogā. Katrs Slack Trigger, kas izmanto šos datus, saņem lietotnes notikumus, un katrs sākas tikai savā tvērumā: viens workflow var atbildēt uz DM, kamēr cits uzrauga `#support`. Mezgla paša webhook URL joprojām darbojas, ja lietotni jāsaņem tikai šim vienam workflow.
+
+## Tiešās ziņas
+
+Lai sāktu uz DM, lietotnei nepieciešams tvērums `im:history`, bota notikums `message.im` un ieslēgta **Messages Tab** ar „Allow users to send Slash commands and messages from the messages tab“. Manifest no Slack Bot datiem iestata visus trīs. DM pienāk ar `$nodeLabel.event.channel_type` iestatītu uz `im`, un atbilde uz `$nodeLabel.event.channel` atbild tajā pašā DM.
 
 ## Iestatīšanas pamācība
 
@@ -56,9 +67,8 @@ Pēc tam, kad mezgls tiek aktivizēts, lejupstraumes mezgli var piekļūt:
 | `$nodeLabel.event.user` | Slack lietotāja ID, kas aktivizēja notikumu |
 | `$nodeLabel.event.channel` | Kanāla ID |
 | `$nodeLabel.event.ts` | Notikuma laikspiedols |
+| `$nodeLabel.event.files` | Ar ziņu kopīgotie faili, ja tādi ir |
 | `$nodeLabel.headers` | Sanitizēti HTTP headers no Slack |
-| `$nodeLabel.triggered_by` | Trigger avota apzīmējums (`"Slack"`) |
-| `$nodeLabel.trigger_node_id` | Kanvas mezgla ID, kas saņēma Slack notikumu |
 
 ## Workflow piemērs
 
@@ -84,5 +94,3 @@ slackTrigger → llm → slack
 - Heym nekavējoties atbild ar `200 OK` un palaiž workflow fonā — tas apmierina Slack 3 sekunžu atbildes prasību
 - Webhook URL tiek atvasināts no mezgla ID un nekad nemainās, pat pēc workflow pārdēvēšanas
 - Vienā workflow ir nepieciešams tikai viens `slackTrigger` mezgls; izmantojiet **Switch** vai **Condition** mezglus lejupstraumē, lai maršrutētu dažādus notikumu tipus
-
-When messages contain file attachments, attachment metadata is provided in the trigger payload for downstream nodes to download or analyze.

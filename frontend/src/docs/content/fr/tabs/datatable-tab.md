@@ -20,11 +20,13 @@ Chaque colonne possède :
 |----------|-------------|
 | Name | Nom d'affichage de la colonne |
 | Type | `string`, `number`, `boolean`, `date` ou `json` |
-| Required | Indique si les nouvelles lignes doivent inclure cette colonne |
+| Required | Indique si les nouvelles lignes doivent avoir une valeur dans cette colonne. `null` et un texte vide comptent comme absents ; `0` et `false` sont des valeurs |
 | Unique | Indique si les valeurs doivent être uniques parmi les lignes |
-| Default Value | Rempli automatiquement lorsqu'une ligne omet cette colonne |
+| Default Value | Rempli automatiquement lorsqu'une ligne omet cette colonne ou laisse vide une colonne obligatoire |
 
 Ajoutez, modifiez ou supprimez des colonnes depuis l'en-tête de la vue détaillée de la table.
+
+Ces règles s'appliquent lorsque des lignes sont ajoutées, importées depuis un CSV ou créées en masse. La modification d'une ligne ne vérifie que les valeurs modifiées par l'édition ; une ligne qui enfreint déjà une règle (par exemple écrite avant l'activation de la règle) reste donc modifiable. Activer **Unique** sur une colonne, ou changer le type d'une colonne unique, est refusé tant que deux lignes partagent une valeur dans cette colonne, et le message nomme l'une de ces valeurs. La comparaison est celle des lignes : `1` et `1.0` sont un même nombre, et les valeurs vides et les colonnes booléennes sont ignorées.
 
 ## Générer des colonnes avec l'IA
 

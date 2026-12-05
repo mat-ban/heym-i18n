@@ -18,9 +18,9 @@
 | `dataTableOperation` | string | Operacija: `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove`, `upsert` |
 | `dataTableRowId` | izraz | UUID retka (za getById, update, remove) |
 | `dataTableData` | JSON string | Vrijednosti stupaca: `{"column_name": "value"}` |
-| `dataTableFilter` | JSON string | Filtriranje (find/upsert/count). `find` i `count` podržavaju operatore `{"age": {"$gt": 18}}`; `upsert` koristi točno podudaranje `{"column_name": "value"}` |
+| `dataTableFilter` | JSON string | Filtriranje (find/upsert/count). `find` i `count` podržavaju operatore `{"age": {"$gt": 18}}`; `upsert` koristi točno podudaranje `{"column_name": "value"}`. Booleovi stupci koriste JSON vrijednosti bez navodnika `true` i `false`. |
 | `dataTableSort` | string | Stupac za sortiranje, prefiks `-` za silazno |
-| `dataTableLimit` | broj | Maksimalni broj vraćenih redaka (zadano: 100) |
+| `dataTableLimit` | broj | Maksimalni broj vraćenih redaka. Čvor dodan s platna započinje na `100`; prazno ili `0` vraća svaki odgovarajući redak |
 
 ## Operacije
 
@@ -34,6 +34,8 @@
 | `update` | dataTableId, dataTableRowId, dataTableData | Ažurirajte redak (spaja podatke) |
 | `remove` | dataTableId, dataTableRowId | Izbrišite redak |
 | `upsert` | dataTableId, dataTableFilter, dataTableData | Ažurirajte ako je pronađeno podudaranje, umetnite inače |
+
+`insert`, i `upsert` kada umeće, popunjavaju zadane vrijednosti stupaca tablice za stupce koje podaci izostavljaju, kao što to čini kartica DataTable. Čvor ne odbija redak zbog nedostajućeg obveznog stupca, vrijednosti druge vrste ili nepoznatog stupca, pa workflow koji zapisuje, na primjer, izlaz modela u numerički stupac nastavlja s radom. Jedinstveni stupci se provode, a `update` i `upsert` provjeravaju samo vrijednosti koje mijenjaju.
 
 ## Primjer - Pronađi Retke
 
@@ -95,7 +97,7 @@ U `find` ili `count` filtru, obična vrijednost znači jednako; objektna vrijedn
 | `$contains` | Usporedba podstringa bez obzira na velika/mala slova |
 | `$in` | Vrijednost je u danom nizu |
 
-Primjer kombiniranja nekoliko: `{"status": "active", "is_active": true, "age": {"$gte": 18}, "plan": {"$in": ["pro", "team"]}, "name": {"$contains": "jo"}}`. Nepoznata podudaranja se ignoriraju. `upsert` filtri i dalje koriste točne vrijednosti za pronalaženje retka koji će se ažurirati.
+Primjer kombiniranja nekoliko: `{"status": "active", "is_active": true, "age": {"$gte": 18}, "plan": {"$in": ["pro", "team"]}, "name": {"$contains": "jo"}}`. Vrijednost `null` odgovara ćelijama koje su null ili nedostaju, a `{"$ne": null}` odgovara ćelijama koje sadrže vrijednost. Ćelija izbrisana u mreži Data Tables sadrži prazan niz, s kojim se `null` ne podudara: upotrijebite `""` za nju. U filtru `upsert` `{"email": null}` pronalazi redak čiji email je null ili nedostaje i ažurira ga, umjesto da umetne novi redak. Nepoznata podudaranja se ignoriraju. `upsert` filtri i dalje koriste točne vrijednosti za pronalaženje retka koji će se ažurirati. Booleovi stupci koriste JSON vrijednosti bez navodnika `true` i `false`.
 
 Možete također filtrirati prema metapodacima retka — `id`, `table_id`, `created_at`, `updated_at`, `created_by`, `updated_by` — koji se pohranjuju kao stvarni stupci, a ne unutar Vaših podataka. Za datume, proslijedite punu vrijednost za usporedbe raspona (npr. `{"created_at": {"$gt": "2026-06-04"}}`) ili koristite `$contains` za djelomično podudaranje teksta (npr. `{"created_at": {"$contains": "2026-06-04"}}`). Ako je jedan od Vaših vlastitih stupaca imenovan isto kao metapodatkovno polje, stupac podataka ima prednost.
 

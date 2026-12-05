@@ -43,7 +43,7 @@
 
 生成されるレポートは、順に 3 つのセクションで構成されます。**Improvement areas**（Workflow が Credential、ユーザー入力、外部リクエスト、データ露出に触れる場合は **security** の観点も含む具体的な提案）、Workflow の **Purpose**、そして **What it does**（ノードを順を追って説明するステップバイステップの解説）です。
 
-**Improvement areas** セクションでは、常に次の 4 つの明示的なチェックが実行されます。
+**Improvement areas** セクションでは、常に次の 6 つの明示的なチェックが実行されます。
 
 1. **Error coverage** — キャンバスに [Error Handler](../nodes/error-handler-node.md) ノードがなく、エラー Workflow も設定されていない場合、レポートはこの点を指摘し、エラーハンドリングの追加を推奨します。
 2. **Time saved** — 1 回の実行あたりの推定節約時間が設定されていない場合、レポートは [Analytics](../tabs/analytics-tab.md) の **Time Saved** メトリクスが表示されるよう設定することを推奨します。
@@ -51,6 +51,7 @@
 4. **Alerts** — Workflow に [alerts](../tabs/alerts-tab.md) が設定されていない場合、レポートは本番稼働前にアラートを設定することを推奨します。
 
 5. **Evals**: Workflow にエージェントスイートのない [Agent ノード](../nodes/agent-node.md)が含まれている場合、レポートは [Evals](../tabs/evals-tab.md#agent-suites) で **Agent Suite**（または **Prompt Suite**）を作成することを推奨します。[LLM](../nodes/llm-node.md) ノードが含まれている場合は、複数のモデル間でその Prompt をテストするために **Prompt Suite** を推奨します。
+6. **Run history encryption**: Workflow が個人データを処理している、または他のユーザーと共有されていると思われ、[実行履歴の暗号化](./run-history-encryption.md)がオフになっている場合、レポートは本番実行を暗号化して保存し、監査済みのロック解除でのみ開けるようにするため、有効化を推奨します。
 
 ### Properties から Analyzer を実行する
 

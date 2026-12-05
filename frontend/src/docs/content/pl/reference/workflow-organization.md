@@ -65,11 +65,15 @@ Uwierzytelnianie jest powodem, dla którego ten blok jest zastrzeżony dla wła�
 
 Ustawienie **On error, run workflow** (`error_workflow_id`) w panelu **Properties** na poziomie workflow jest zastrzeżone dla właściciela z tego samego powodu: [error workflow](./features.md#error-workflow) uruchamia się z danymi logowania i zmiennymi globalnymi nieudanego uruchomienia, które w przypadku uruchomień wyzwalanych i anonimowych należą do właściciela. Współpracownicy widzą to ustawienie w trybie tylko do odczytu, a dodanie, zastąpienie lub wyczyszczenie go przez osobę niebędącą właścicielem zostanie odrzucone z kodem `403`.
 
+Pozostałe ustawienia uruchomień w tym panelu również są zarezerwowane dla właściciela, ponieważ kształtują każde uruchomienie produkcyjne i analitykę właściciela: **Time saved per run** (`minutes_saved_per_run`), **Workflow timeout** (`workflow_timeout_seconds`), **Concurrency limit** (`concurrency_limit`, `concurrency_max_queue`, `concurrency_max_wait_seconds`), **Encrypt run history** i **Auto-recover runs** (`auto_recover_runs`). Współpracownicy widzą je w trybie tylko do odczytu, a API odrzuca zmianę dokonaną przez osobę inną niż właściciel z `403`, niezależnie od klienta, który ją wysyła. Żądanie powtarzające zapisane wartości nadal zostanie zapisane.
+
 Edycja canvas, nazwy oraz opisu pozostaje bez zmian.
 
 ### Tokeny wykonań
 
 Współpracownik może wygenerować token wykonania dla udostępnionego mu workflow. Uruchomienie jest przypisywane do **osoby, która wygenerowała token**, więc korzysta z danych logowania i zmiennych globalnych tego użytkownika, a nie właściciela. Wyłącznie rzeczywiście anonimowe wywołanie — `auth_type: anonymous` bez wywołującego — uruchamia się w kontekście właściciela.
+
+[Węzeł Heym](../nodes/heym-node.md#access-scope) podlega tej samej regule. Gdy współpracownik uruchamia workflow, odczytuje workflow i historię uruchomień, do których ten współpracownik ma dostęp. Uruchomienie Cron lub inne uruchomienie wyzwalane nie ma wywołującego, więc odczytuje z zasięgiem właściciela, a współpracownik z **Write** może dodać taki trigger. Udostępniaj **Read** osobom, które nie powinny mieć dostępu do tego, do czego Ty masz dostęp.
 
 ## Zaplanowane do usunięcia
 

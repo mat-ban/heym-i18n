@@ -8,7 +8,7 @@ A **Switch** csomópont a végrehajtást különböző útvonalakra irányítja 
 |----------|-------|
 | Bemenetek | 1 |
 | Kimenetek | n (esetenként egy + alapértelmezett) |
-| Kimenet | A bemenetet továbbítja a illeszkedő ágra |
+| Kimenet | `$nodeLabel.branch` (`case-0`, `case-1`, … vagy `default`) és `$nodeLabel.value`. A bemenet nem kerül továbbadásra: egy korábbi csomópont mezőit a címkéje alapján olvashatja ki |
 
 ## Paraméterek
 
@@ -20,8 +20,8 @@ A **Switch** csomópont a végrehajtást különböző útvonalakra irányítja 
 
 ## Élkezelők (Edge Handles)
 
-- Minden eset kap egy forráskezelőt (index 0, 1, 2, …)
-- Alapértelmezett kezelő a nem illeszkedő értékekhez
+- Minden eset a saját indexe alapján elnevezett forráskezelőt kap: `case-0`, `case-1`, `case-2`, …
+- `default` a nem illeszkedő értékekhez
 
 ## Példa
 
@@ -36,7 +36,7 @@ A **Switch** csomópont a végrehajtást különböző útvonalakra irányítja 
 }
 ```
 
-Az élek összekapcsolásakor a `sourceHandle` értékét állítsa az eset indexére (0, 1, 2), vagy a nem illeszkedő értékek esetén az alapértelmezett kezelőre.
+Az éleket úgy kapcsolja össze, hogy a `sourceHandle` értéke `case-0`, `case-1`, `case-2`, … legyen a sorrendben következő esetekhez, vagy `default` a nem illeszkedő értékekhez.
 
 ## Kapcsolódó
 

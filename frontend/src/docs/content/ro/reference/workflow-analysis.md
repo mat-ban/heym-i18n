@@ -43,7 +43,7 @@ Ambele acțiuni **rulează mai întâi workflow-ul** (când acesta este valid ș
 
 Raportul generat acoperă trei secțiuni, în ordine: **Zone de îmbunătățire** (sugestii concrete, inclusiv o perspectivă de **securitate** ori de câte ori workflow-ul atinge acreditări, input de la utilizator, cereri externe sau expunere de date), **Scopul** workflow-ului și **Ce face** (o parcurgere pas cu pas prin noduri).
 
-Secțiunea **Zone de îmbunătățire** rulează întotdeauna cinci verificări explicite:
+Secțiunea **Zone de îmbunătățire** rulează întotdeauna șase verificări explicite:
 
 1. **Acoperirea erorilor** — dacă canvas-ul nu are niciun nod [Error Handler](../nodes/error-handler-node.md) și nu este configurat niciun workflow de eroare, raportul semnalează acest lucru și recomandă adăugarea gestionării erorilor.
 2. **Timp economisit** — dacă nu este setată nicio estimare a timpului economisit per rulare, raportul recomandă configurarea uneia, astfel încât metrica **Time Saved** din [Analytics](../tabs/analytics-tab.md) să se poată popula.
@@ -51,6 +51,7 @@ Secțiunea **Zone de îmbunătățire** rulează întotdeauna cinci verificări 
 4. **Alerte** — când nu sunt configurate [alerte](../tabs/alerts-tab.md) pentru workflow, raportul recomandă configurarea alertelor înainte de a trece în producție.
 
 5. **Evals**: când workflow-ul include un nod [Agent](../nodes/agent-node.md) fără o suită de agent, raportul recomandă o **Agent Suite** (sau o **Prompt Suite**) în [Evals](../tabs/evals-tab.md#agent-suites); când conține un nod [LLM](../nodes/llm-node.md), recomandă o **Prompt Suite** pentru a testa acel prompt pe mai multe modele.
+6. **Run history encryption**: când workflow-ul pare să prelucreze date cu caracter personal sau este partajat cu alte persoane, iar [criptarea istoricului rulărilor](./run-history-encryption.md) este dezactivată, raportul sugerează activarea acesteia, astfel încât rulările de producție să fie stocate criptat și deschise doar printr-o deblocare auditată.
 
 ### Rularea Analyzer din Properties
 

@@ -215,6 +215,7 @@ Opret objekter/dictionaries ved hjælp af krøllede parenteser med vilkårlige s
 - `join(separator, list)` - Sammenføj liste
 - `replace(text, old, new)` - Erstat tekst
 - `regexReplace(text, pattern, replacement)` - Erstat med regex-mønster
+- `hash(text)` - MD5-hash af teksten
 - `base64Encode(text)` - Enkod UTF-8 tekst som standard Base64
 - `base64Decode(text)` - Dekod standard Base64 til UTF-8 tekst
 - `toJson(text)` - Parse en JSON-streng til et objekt, array eller værdi
@@ -230,7 +231,7 @@ Opret objekter/dictionaries ved hjælp af krøllede parenteser med vilkårlige s
 - `.contains(text)` - Tjek for delstreng
 - `.startswith(prefix)` / `.endswith(suffix)` - Tjek præfiks/suffiks
 - `.indexOf(text)` - Find position (returnerer -1 hvis ikke fundet)
-- `.replace(old, new)` - Erstat første forekomst
+- `.replace(old, new)` - Erstat alle forekomster (det samme som `.replaceAll`)
 - `.replaceAll(old, new)` - Erstat alle forekomster
 - `.regexReplace(pattern, replacement)` - Erstat med regex-mønster
 - `.hash()` - MD5-hash af strengen

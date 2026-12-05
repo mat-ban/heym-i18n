@@ -1,6 +1,6 @@
 # Αποστολή Email
 
-Ο node **Αποστολή Email** στέλνει emails μέσω SMTP. Χρησιμοποιήστε τον για ειδοποιήσεις, alerts και transactional emails.
+Ο node **Αποστολή Email** στέλνει emails μέσω SMTP. Χρησιμοποιήστε τον για ειδοποιήσεις, alerts και transactional emails. Για αποστολή από λογαριασμό Gmail ή γραμματοκιβώτιο Outlook ή Microsoft 365 χωρίς κωδικό SMTP, χρησιμοποιήστε [Gmail Send](./gmail-send-node.md) ή [Outlook Send](./outlook-send-node.md): έχουν τα ίδια πεδία.
 
 ## Επισκόπηση
 
@@ -30,8 +30,8 @@
 
 Προσθέστε ένα διαπιστευτήριο SMTP με server, port, email και password. Ο ορατός αποστολέας είναι το προαιρετικό πεδίο **From** του διαπιστευτηρίου· αν το From είναι κενό, η αποστολή γίνεται ως το όνομα χρήστη. Συνήθεις SMTP servers:
 
-- Gmail: `smtp.gmail.com`, port 587 (Απαιτείται App Password)
-- Outlook: `smtp.office365.com`, port 587
+- Gmail: `smtp.gmail.com`, port 587 (Απαιτείται App Password). Το [Gmail Send](./gmail-send-node.md) δεν χρειάζεται κανένα.
+- Outlook: `smtp.office365.com`, port 587. Το [Outlook Send](./outlook-send-node.md) συνδέεται με OAuth αντ' αυτού.
 
 ## Παράδειγμα
 
@@ -56,6 +56,8 @@
 ## Σχετικά
 
 - [Τύποι Nodes](../reference/node-types.md) – Επισκόπηση όλων των τύπων nodes
+- [Gmail Send](./gmail-send-node.md) – Αποστολή από λογαριασμό Gmail
+- [Outlook Send](./outlook-send-node.md) – Αποστολή από γραμματοκιβώτιο Outlook ή Microsoft 365
 - [Error Handler](./error-handler-node.md) – Αποστολή email σε περίπτωση αποτυχίας
 - [Καρτέλα Διαπιστευτηρίων](../tabs/credentials-tab.md) – Προσθήκη διαπιστευτηρίων SMTP
 - [Ενσωματώσεις Τρίτων](../reference/integrations.md#smtp-email) – Ρύθμιση παρόχου SMTP (Gmail, Outlook, Mailgun, SendGrid)

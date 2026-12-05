@@ -33,6 +33,12 @@
 }
 ```
 
+## Rukovanje pogreškama
+
+Kada izvršeni sub-workflow ne uspije, čvor Execute ne uspijeva s porukom o pogrešci sub-workflowa i označava pozivajuće izvršavanje kao neuspjelo (`status: "error"`). Da biste obradili neuspjehe sub-workflowa bez toga da nadređeni workflow ne uspije, omogućite **On Error** (`onErrorEnabled`) u postavkama čvora kako bi se izvršavanje usmjerilo na granu pogreške.
+
+> **Napomena o ponovnim pokušajima:** kad je **Retry on failure** omogućen na čvoru Execute, svaki pokušaj ponovno izvršava cijeli sub-workflow od početka. Koraci s nuspojavama (poput stvaranja redaka tablice, pisanja datoteka ili slanja vanjskih obavijesti) izvršeni prije neuspjeha sub-workflowa ponovno će se izvršiti pri svakom pokušaju.
+
 ## Ne Čekaj
 
 Kada je `executeDoNotWait: true`, čvor pokreće pod-workflow u pozadinskoj niti i odmah vraća:

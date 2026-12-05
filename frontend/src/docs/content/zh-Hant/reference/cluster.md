@@ -29,6 +29,11 @@ main 角色與 leader 選舉是分開的。Heym 已經會在整個叢集中選�
 | File Upload Trigger | 上傳的檔案會落在 main 的磁碟上 |
 | Send Email | 企業 SMTP 中繼通常會將單一來源位址加入允許清單 |
 | Plugin 節點 | 外掛安裝在單一執行個體的磁碟上 |
+| Slack 檔案操作 | 下載與傳送的檔案存放在 Heym Drive |
+| 已開啟 **Download attachments to Drive** 的 IMAP Trigger | 附件會在執行期間儲存到 Heym Drive |
+| 已開啟 **Download attachments to Drive** 的 Gmail Trigger | 附件會在執行期間儲存到 Heym Drive |
+| 已開啟 **Download attachments to Drive** 的 Outlook Trigger | 附件會在執行期間儲存到 Heym Drive |
+| 已設定 **Attachments**（或交由 Agent 處理）的 Gmail Send 或 Outlook Send | 附件從 main 磁碟上的 Heym Drive 讀取 |
 
 **其他所有工作都會被分配**——包括 Code 節點、Playwright 與 Agent Python 工具。每個執行個體都執行相同的映像檔，並擁有自己的 Docker socket，因此沙箱並不是將運行留在 main 的理由，而那些是產品中最耗 CPU 的節點。
 

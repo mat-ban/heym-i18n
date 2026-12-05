@@ -47,11 +47,27 @@
 }
 ```
 
-Koristite cURL sintaksu s `-H` za zaglavlja, `-d` za POST tijelo itd. Izrazi se mogu koristiti bilo gdje u curl stringu, uključujući URL, zaglavlje ili cijeli redak zaglavlja. [Header vjerodajnica](../reference/credentials.md) razrješava se u `key: value`, pa `-H "$credentials.MyApiKey"` šalje kompletno zaglavlje:
+Koristite cURL sintaksu s `-H` za zaglavlja, `-d` za POST tijelo itd. Kao u curlu, `-XDELETE` se čita kao `-X DELETE`, a kratke se opcije kombiniraju: `-fsSL` slijedi preusmjeravanja, a `-sXPOST` je `-s -X POST`. Preusmjeravanje praćeno s `-L` na drugu shemu, host ili port nosi samo zaglavlja `Accept`, `Content-Type` i `User-Agent` naredbe; zaglavlja iz `-H`, `-b`, `-u` ili vjerodajnice ostaju uz prvi origin. Preusmjeravanje na prvi origin zadržava ih sve, uključujući nadogradnju s http na https na istom hostu i preusmjeravanje koje se vraća nakon posjeta drugom originu, te šalje kolačiće koje je poslužitelj postavio tijekom izvršavanja zajedno s kolačićem iz `-b`. `--location-trusted` slijedi preusmjeravanja i šalje zaglavlja naredbe svakom hostu, kao što to čini curl; koristite ga samo za hostove kojima vjerujete s tim vjerodajnicama. Preusmjeravanje 307 ili 308 šalje istu metodu i tijelo na novo mjesto, uključujući drugi origin; 301, 302 i 303 mijenjaju POST u GET bez tijela. Izrazi se mogu koristiti bilo gdje u curl stringu, uključujući URL, zaglavlje ili cijeli redak zaglavlja. [Header vjerodajnica](../reference/credentials.md) razrješava se u `key: value`, pa `-H "$credentials.MyApiKey"` šalje kompletno zaglavlje:
 
 ```
 curl -X GET "https://api.example.com/search?q=$query.body.text.urlEncode()" -H "$credentials.MyApiKey"
 ```
+
+`-u user:password` (kako Stripe, Twilio i Mailgun dokumentiraju svoje API-je) šalje HTTP Basic autentifikaciju; eksplicitni `-H "Authorization: ..."` ima prednost, a izlaz prikazuje Basic zaglavlje kao `Basic **`. `--json '{...}'` šalje JSON tijelo i postavlja `Content-Type` i `Accept` na `application/json`, osim ako ih naredba postavi. JSON tijelo (`application/json` ili bilo koji tip `application/*+json`) prikazuje izraze sigurno za JSON, pa vrijednost s navodnicima ili prijelomima redaka ostaje valjani JSON. Za tipove `+json` tekstualna vrijednost izvan navodnika koja je i sama JSON umetnuta je takva kakva jest, pa `-d '$json'` još uvijek može prenijeti gotov JSON dokument:
+
+```
+curl https://api.stripe.com/v1/customers -u "$credentials.Stripe:"
+curl https://api.example.com/users --json '{"name": "$input.body.name"}'
+```
+
+Ponovljene opcije `-d` spajaju se znakom `&`, kao što to čini curl, pa `-d name=$input.body.name -d email=$input.body.email` šalje oba polja. `--data-urlencode "name=value"` postotno kodira dio nakon prvog `=` nakon što se njegovi izrazi popune, pa `+`, `&` ili `#` u vrijednosti ostaje u toj vrijednosti. `-G` šalje podatke kao niz upita URL-a GET zahtjeva umjesto tijela, kako Stripe dokumentira svoje popisne endpointove; eksplicitni `-X` i dalje postavlja metodu. `-A`, `-b 'name=value'` i `-e` postavljaju `User-Agent`, `Cookie` i `Referer`, a isto zaglavlje zadano s `-H` ima prednost:
+
+```
+curl -G https://api.stripe.com/v1/customers -u "$credentials.Stripe:" -d limit=3
+curl -G "https://quickbooks.api.intuit.com/v3/company/$input.body.realm/query" --data-urlencode "query=SELECT * FROM Customer WHERE PrimaryEmailAddr = '$input.body.email'"
+```
+
+`-I` (`--head`) šalje `HEAD` zahtjev osim ako `-X` postavi metodu; kao i curl, odbija `-d`, `--data` ili `--json` (s `-G` podaci idu u niz upita). `-x` (`--proxy`, `--proxy1.0`) se ne koristi: čvor se izravno povezuje s URL-om.
 
 Navodnici i razmaci unutar izraza pripadaju izrazu, a ne cURL naredbi, pa metode koje primaju string argumente rade inline:
 

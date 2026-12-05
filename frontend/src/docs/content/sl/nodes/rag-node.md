@@ -27,18 +27,20 @@ Obe ozadji sta prav tako dostopni preko *RAG: Custom Embeddings* poverilnice, ki
 | `vectorStoreId` | UUID | Vektorska shramba iz zavihka [Vektorske shrambe](../tabs/vectorstores-tab.md) |
 | `ragOperation` | `"insert"` \| `"upsert"` \| `"delete"` \| `"search"` | Tip operacije (tudi `operation`) |
 | `documentContent` | izraz | Besedilo dokumenta za shranjevanje (vstavljanje, posodabljanje) |
-| `documentMetadata` | JSON niz | Metapodatki za shranjene dokumente (vstavljanje, posodabljanje); vrednosti podpirajo izraze |
+| `documentMetadata` | JSON niz | Metapodatki za shranjene dokumente (insert, upsert); vrednosti podpirajo izraze ali je lahko celotno polje en izraz, na primer `$start.meta`. Besedilo, ki ni veljaven JSON, ali vrednost, ki ni objekt, povzroči neuspeh vozlišča namesto shranitve dokumenta brez metapodatkov |
 | `documentIdField` | niz | Polje v payloadu, ki vsebuje edinstveno identifikacijo (posodabljanje, izbris; privzeto `doc_id`) |
 | `documentId` | izraz | Vrednost edinstvene identifikacije (posodabljanje, izbris) |
 | `queryText` | izraz | Iskalno poizvedbo (samo iskanje) |
 | `searchLimit` | število | Maksimalno število rezultatov (privzeto: 5) |
-| `metadataFilters` | JSON niz | Filtri metapodatkov za iskanje (vrednosti podpirajo izraze) |
+| `metadataFilters` | JSON niz | Filtri metapodatkov za iskanje (vrednosti podpirajo izraze ali je lahko celotno polje en izraz, na primer `$start.filter`). Besedilo, ki ni veljaven JSON, ali vrednost, ki ni objekt, povzroči neuspeh vozlišča namesto iskanja brez filtra |
 | `hybridSearch` | boolean | Kombiniranje vektorskega iskanja z iskanjem ključnih besed BM25 (samo search; privzeto: izklopljeno) |
 | `enableReranker` | boolean | Uporabi Cohere za ponovno razvrščanje rezultatov iskanja |
 | `rerankerCredentialId` | UUID | Cohere poverilnica za ponovno razvrščanje |
 | `rerankerTopN` | število | Število najboljših rezultatov, ki jih obdržimo po ponovnem razvrščanju |
 
 ## Operacije
+
+V shrambi, ki je deljena z vami, **Search** zahteva skupno rabo za branje. **Insert**, **Upsert** in **Delete** zahtevajo skupno rabo za pisanje; pri skupni rabi za branje vozlišče ne uspe z »Write access required for this operation«. Glejte [Vectorstores › Sharing](../tabs/vectorstores-tab.md#sharing).
 
 ### Vstavljanje
 
@@ -49,7 +51,7 @@ Dodajte dokumente v vektorsko shramba.
 | `documentContent` | da | Besedilo za vdelavo in shranjevanje |
 | `documentMetadata` | ne | JSON objekt, npr. `{"source": "user", "category": "general"}` |
 
-**Izhod:** `$nodeLabel.status`, `$nodeLabel.inserted_ids`
+**Izhod:** `$nodeLabel.success`, `$nodeLabel.point_id` (id shranjene točke)
 
 ### Izrazi metapodatkov
 
@@ -62,6 +64,10 @@ Vrednosti metapodatkov sprejemajo izraze, tako da se dokument lahko shrani s kon
 Izrazi se razrešijo po tem, ko je JSON razčlenjen, ne z nadomeščanjem besedila vanj, tako da vrednost, ki vsebuje narekovaj ali novo vrstico, ne more razbiti objekta. Vrednost, ki je celoten izraz, ohrani svoj razrešen tip — `{"count": "$start.count"}` shrani število, ne `"7"` — kar je pomembno, ker se iskalni `metadataFilters` ujemajo z natančnim tipom. Mešano besedilo, kot je `"page $start.count"`, se razreši v niz, prav tako se prehodijo tudi gnezdeni objekti in tabele.
 
 Enako velja za `upsert` in za iskalne `metadataFilters`: najprej se razčleni in njegove vrednosti se razrešijo po istih pravilih. Tako filter, napisan kot `{"count": "$start.count"}`, ustreza številu, ki ga je shranil vnos, namesto niza `"7"`.
+
+Celotno polje je lahko tudi en izraz, na primer `$start.meta`, ki objekt prevzame iz izvajanja. Razreši se enkrat: objekt ali besedilo, ki vsebuje objekt JSON, se uporabi takšno, kot je. Njegove vrednosti že izhajajo iz izvajanja, zato `$` v njih ostane besedilo, števila pa ostanejo števila.
+
+Prazno, `{}` in `null` ne shranijo lastnih metapodatkov (in iščejo brez filtra). Vse drugo, kar ni objekt JSON, povzroči neuspeh vozlišča: besedilo, ki ni veljaven JSON, matrika ali vrednost in izraz, ki se ne razreši v objekt. Shranitev dokumenta brez njegovih metapodatkov bi ga izključila iz vsakega iskanja, filtriranega po teh metapodatkih.
 
 ### Kateri workflow je shranil dokument
 

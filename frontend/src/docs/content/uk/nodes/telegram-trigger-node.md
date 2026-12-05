@@ -8,7 +8,7 @@
 |----------|-------|
 | Входи | 0 |
 | Виходи | 1 |
-| Вихід | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Вихід | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Параметри
 
@@ -63,8 +63,6 @@ curl -X POST "https://api.telegram.org/bot<YOUR_BOT_TOKEN>/setWebhook" \
 | `$nodeLabel.message.from.id` | ID користувача Telegram |
 | `$nodeLabel.callback_query` | Payload зворотного виклику, коли оновлення надійшло від вбудованої клавіатури |
 | `$nodeLabel.headers` | Очищені заголовки webhook |
-| `$nodeLabel.triggered_by` | Мітка джерела trigger (`"telegram"`) |
-| `$nodeLabel.trigger_node_id` | ID вузла на canvas, який отримав оновлення Telegram |
 | `$nodeLabel.triggered_at` | Мітка часу ISO для цього виконання workflow |
 
 ## Приклад workflow

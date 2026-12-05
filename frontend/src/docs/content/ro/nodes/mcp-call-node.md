@@ -32,6 +32,7 @@ Nodul se conectează la un singur server MCP. Alegeți un transport și completa
 | `transport` | `sse` sau `streamable_http` |
 | `url` | URL-ul complet al serverului MCP (de ex. `https://mcp.example.com/sse`). Suportă expresii DSL. |
 | `headers` | Obiect JSON de antete HTTP (de ex. `{"Authorization": "Bearer ..."}`) |
+| OAuth Login | **OAuth Login** lângă **Fetch tools** vă autentifică atunci când URL-ul este o adresă `http` sau `https` concretă. Acreditarea se numește `{MCP name} - login`. Un URL de expresie trebuie rezolvat la o adresă reală înainte de autentificare. |
 | `timeoutSeconds` | Timeout per conexiune în secunde (implicit: 30) |
 
 ### stdio

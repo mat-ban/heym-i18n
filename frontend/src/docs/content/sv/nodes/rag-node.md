@@ -27,18 +27,20 @@ Båda backends kan även nås via en autentiseringsuppgift av typen *RAG: Custom
 | `vectorStoreId` | UUID | Vektorlager från fliken [Vectorstores](../tabs/vectorstores-tab.md) |
 | `ragOperation` | `"insert"` \| `"upsert"` \| `"delete"` \| `"search"` | Operationstyp (även `operation`) |
 | `documentContent` | expression | Dokumenttext att lagra (insert, upsert) |
-| `documentMetadata` | JSON string | Metadata för lagrade dokument (insert, upsert); värden stöder uttryck |
+| `documentMetadata` | JSON string | Metadata för lagrade dokument (insert, upsert); värden stöder uttryck, eller så kan hela fältet vara ett enda uttryck som `$start.meta`. Text som inte är giltig JSON, eller ett värde som inte är ett objekt, får noden att misslyckas i stället för att lagra dokumentet utan metadata |
 | `documentIdField` | string | Payload-fält som innehåller det unika id:t (upsert, delete; standard `doc_id`) |
 | `documentId` | expression | Värdet på det unika id:t (upsert, delete) |
 | `queryText` | expression | Sökfråga (endast search) |
 | `searchLimit` | number | Max antal resultat (standard: 5) |
-| `metadataFilters` | JSON string | Metadatafilter för sökning (värden stöder uttryck) |
+| `metadataFilters` | JSON string | Metadatafilter för sökning (värden stöder uttryck, eller så kan hela fältet vara ett enda uttryck som `$start.filter`). Text som inte är giltig JSON, eller ett värde som inte är ett objekt, får noden att misslyckas i stället för att söka utan filter |
 | `hybridSearch` | boolean | Kombinera vektorsökning med BM25-nyckelordssökning (endast search; standard: av) |
 | `enableReranker` | boolean | Använd Cohere för att omrankna sökresultat |
 | `rerankerCredentialId` | UUID | Cohere-autentiseringsuppgift för omrankning |
 | `rerankerTopN` | number | Antal toppresultat att behålla efter omrankning |
 
 ## Operationer
+
+I ett arkiv som delats med dig kräver **Search** läsbehörighet. **Insert**, **Upsert** och **Delete** kräver skrivbehörighet; med endast läsbehörighet misslyckas noden med ”Write access required for this operation”. Se [Vectorstores › Sharing](../tabs/vectorstores-tab.md#sharing).
 
 ### Insert
 
@@ -49,7 +51,7 @@ Lägger till dokument i vektorlagret.
 | `documentContent` | ja | Text att bädda in och lagra |
 | `documentMetadata` | nej | JSON-objekt, t.ex. `{"source": "user", "category": "general"}` |
 
-**Utdata:** `$nodeLabel.status`, `$nodeLabel.inserted_ids`
+**Utdata:** `$nodeLabel.success`, `$nodeLabel.point_id` (id:t för den lagrade punkten)
 
 ### Metadata-uttryck
 
@@ -62,6 +64,10 @@ Metadatavärden accepterar uttryck, så ett dokument kan lagras med kontext frå
 Uttryck löses upp efter att JSON:en har parsats, inte genom att ersätta text i den, så ett värde som innehåller ett citattecken eller en radbrytning kan inte bryta sönder objektet. Ett värde som utgör ett helt uttryck behåller sin upplösta typ — `{"count": "$start.count"}` lagrar ett tal, inte `"7"` — vilket är viktigt eftersom sökningens `metadataFilters` matchar på exakt typ. Blandad text som `"page $start.count"` löses upp till en sträng, och nästlade objekt och arrayer gås också igenom.
 
 Samma sak gäller för `upsert` och för sökningens `metadataFilters`: den parsas först och dess värden löses upp efteråt, enligt samma regler. Ett filter skrivet som `{"count": "$start.count"}` matchar alltså det tal som en insert lagrade, snarare än strängen `"7"`.
+
+Hela fältet kan också vara ett enda uttryck, som `$start.meta`, för att hämta objektet från körningen. Det löses en gång: ett objekt, eller text som innehåller ett JSON-objekt, används som det är. Dess värden kommer redan från körningen, så ett `$` i dem behålls som text, och tal förblir tal.
+
+Tomt, `{}` och `null` lagrar inga egna metadata (och söker utan filter). Allt annat som inte är ett JSON-objekt får noden att misslyckas: text som inte är giltig JSON, en array eller ett värde, och ett uttryck som inte utvärderas till ett objekt. Att lagra dokumentet utan dess metadata skulle lämna det utanför varje sökning som filtreras på dessa metadata.
 
 ### Vilket workflow som lagrade ett dokument
 

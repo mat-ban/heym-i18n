@@ -1,12 +1,13 @@
+import json
 import uuid
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
-from pydantic import AfterValidator, BaseModel, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, Field, JsonValue, StringConstraints, model_validator
 
 from app.models.schemas import HighlightPayloadSchema
 from app.services.diagram_payload import Entity, EntityRelation, GanttTask
-from app.services.page_params import RecordFormat
+from app.services.page_params import MAX_RECORD_LENGTH, RecordFormat
 
 SharePermission = Literal["read", "write"]
 
@@ -19,6 +20,11 @@ def _clean_dashboard_name(value: str) -> str:
 
 
 DashboardName = Annotated[str, Field(max_length=255), AfterValidator(_clean_dashboard_name)]
+
+# Column sizes of dashboard_widgets: a longer title or a larger TTL reached PostgreSQL and
+# answered 500 instead of 422.
+WIDGET_TITLE_MAX_LENGTH = 255
+CACHE_TTL_MAX_SECONDS = 2_147_483_647
 
 
 class WidgetLayout(BaseModel):
@@ -112,11 +118,11 @@ class DashboardTeamShareResponse(BaseModel):
 
 
 class WidgetCreateRequest(BaseModel):
-    title: str = "Untitled"
+    title: str = Field(default="Untitled", max_length=WIDGET_TITLE_MAX_LENGTH)
     description: str | None = None
     chart_type: str = "bar"
     layout: WidgetLayout = Field(default_factory=WidgetLayout)
-    cache_ttl_seconds: int = 300
+    cache_ttl_seconds: int = Field(default=300, le=CACHE_TTL_MAX_SECONDS)
     workflow_id: uuid.UUID | None = Field(
         default=None,
         description="For a fileRun widget: the workflow with a File Upload trigger it runs.",
@@ -154,11 +160,11 @@ class WidgetCreateRequest(BaseModel):
 
 
 class WidgetUpdateRequest(BaseModel):
-    title: str | None = None
+    title: str | None = Field(default=None, max_length=WIDGET_TITLE_MAX_LENGTH)
     description: str | None = None
     chart_type: str | None = None
     layout: WidgetLayout | None = None
-    cache_ttl_seconds: int | None = None
+    cache_ttl_seconds: int | None = Field(default=None, le=CACHE_TTL_MAX_SECONDS)
     link_dashboard_id: uuid.UUID | None = Field(
         default=None,
         description=(
@@ -195,6 +201,24 @@ class WidgetRunRequest(BaseModel):
     )
 
 
+class WidgetActionRequest(BaseModel):
+    """The message and JSON data sent from an HTML widget's Action connection."""
+
+    node_id: str = Field(min_length=1, max_length=255)
+    record: str | None = Field(default=None, max_length=128)
+    message: str | None = Field(default=None, min_length=1, max_length=1024)
+    data: JsonValue = None
+
+    @model_validator(mode="after")
+    def validate_event(self) -> "WidgetActionRequest":
+        """Require a message or data, and bound the JSON forwarded to the workflow."""
+        if self.message is None and self.data is None:
+            raise ValueError("Send a message or JSON data")
+        if len(json.dumps(self.data, allow_nan=False)) > 65_536:
+            raise ValueError("Action data exceeds 64 KiB")
+        return self
+
+
 class FileRunSlotRequest(BaseModel):
     """Start field values a file run sends with its file. Fields the workflow does not have are
     dropped."""
@@ -214,11 +238,15 @@ class WidgetRunResponse(BaseModel):
 
 class MarkdownTaskToggleRequest(BaseModel):
     line_index: int = Field(ge=0)
+    # The detail page's ?record= value: the tick is saved for that record only.
+    record: str | None = Field(default=None, max_length=MAX_RECORD_LENGTH)
 
 
 class MarkdownTaskUpdateRequest(BaseModel):
     line_index: int = Field(ge=0)
     text: str = ""
+    # The detail page's ?record= value: the edit is saved for that record only.
+    record: str | None = Field(default=None, max_length=MAX_RECORD_LENGTH)
 
 
 class WidgetDataResponse(BaseModel):

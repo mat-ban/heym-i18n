@@ -1,6 +1,6 @@
 # E-Mail senden
 
-Der **E-Mail senden**-Knoten versendet E-Mails über SMTP. Verwende ihn für Benachrichtigungen, Warnungen und transaktionale E-Mails.
+Der **E-Mail senden**-Knoten versendet E-Mails über SMTP. Verwende ihn für Benachrichtigungen, Warnungen und transaktionale E-Mails. Um von einem Gmail-Konto oder einem Outlook- oder Microsoft 365-Postfach ohne SMTP-Passwort zu senden, verwenden Sie [Gmail senden](./gmail-send-node.md) oder [Outlook senden](./outlook-send-node.md): Sie haben dieselben Felder.
 
 ## Übersicht
 
@@ -30,8 +30,8 @@ Hänge Dateien aus deinem [Drive](./drive-node.md) an, indem du eine oder mehrer
 
 Füge Anmeldedaten für SMTP mit Server, Port, E-Mail und Passwort hinzu. Der sichtbare Absender ist das optionale Feld **From** der Anmeldedaten; bleibt From leer, wird der Benutzername als Absender verwendet. Gängige SMTP-Server:
 
-- Gmail: `smtp.gmail.com`, Port 587 (App-Passwort erforderlich)
-- Outlook: `smtp.office365.com`, Port 587
+- Gmail: `smtp.gmail.com`, Port 587 (App-Passwort erforderlich). [Gmail senden](./gmail-send-node.md) benötigt keines.
+- Outlook: `smtp.office365.com`, Port 587. [Outlook senden](./outlook-send-node.md) meldet sich stattdessen mit OAuth an.
 
 ## Beispiel
 
@@ -56,6 +56,8 @@ Der obige Wert für `attachments` verweist auf einen vorgelagerten [Drive](./dri
 ## Verwandte Themen
 
 - [Knotentypen](../reference/node-types.md) – Übersicht aller Knotentypen
+- [Gmail senden](./gmail-send-node.md) – Von einem Gmail-Konto senden
+- [Outlook senden](./outlook-send-node.md) – Von einem Outlook- oder Microsoft 365-Postfach senden
 - [Fehlerbehandler](./error-handler-node.md) – E-Mail bei Fehler senden
 - [Reiter „Anmeldedaten“](../tabs/credentials-tab.md) – SMTP-Anmeldedaten hinzufügen
 - [Drittanbieter-Integrationen](../reference/integrations.md#smtp-email) – Einrichtung von SMTP-Anbietern (Gmail, Outlook, Mailgun, SendGrid)

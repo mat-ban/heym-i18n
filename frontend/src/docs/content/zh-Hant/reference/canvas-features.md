@@ -35,6 +35,7 @@ Data Pin 可讓您釘選節點上次執行的輸出，以便在不重新執行�
 | **Pin** | 釘選節點上次的執行輸出（執行後可用） |
 | **Clear** | 移除已釘選的資料 |
 | **Edit** | 直接編輯已釘選的 JSON；點擊 Save 以套用 |
+| **鍵盤（`P`）** | 選取一個節點時，切換該節點的釘選狀態。選取多個節點時，切換整個選取範圍的釘選狀態。未選取任何節點時（空白畫布），切換所有具有成功輸出或既有釘選資料的節點的釘選狀態（如果有任何節點已釘選，則取消釘選全部；否則在一個可復原的步驟中釘選每個成功節點）。 |
 
 ### 測試模式行為
 
@@ -90,7 +91,7 @@ Debug 面板顯示的是 **workflow 執行**記錄（節點結果、輸出）。
 
 ## Agent memory graph
 
-啟用 **[persistent memory](./agent-persistent-memory.md)** 的 [Agent](../nodes/agent-node.md) 節點會在節點上顯示粉紅色的 **brain** 控制項。點擊它即可開啟 memory graph 編輯器：實體會以動畫呈現的力導向圖（force-directed graph）依實體類型分群，並提供可搜尋的 Source/Target 選擇器以新增關聯，以及一個 connections 面板可在已連結的實體之間跳轉。同一個對話框也包含 **Share memory with other agents**（workflow → agent → read 或 read/write），用於[跨 agent 的 memory 共享](./agent-persistent-memory.md#sharing-with-other-agents)。對話框開啟期間，主畫布的 undo/redo 會暫停，讓圖形編輯保有自己的歷史記錄。
+啟用 **[persistent memory](./agent-persistent-memory.md)** 的 [Agent](../nodes/agent-node.md) 節點會在節點上顯示粉紅色的 **brain** 控制項。點擊它即可開啟 memory graph 編輯器：實體會以動畫呈現的力導向圖（force-directed graph）依實體類型分群，並提供可搜尋的 Source/Target 選擇器以新增關聯，以及一個 connections 面板可在已連結的實體之間跳轉。標頭中有 **AI insert**，會使用 Agent 自己的 model 從貼上的文字擷取實體與關聯；以及 **Clear all**，用於清空圖形（請參閱 [AI insert and Clear all](./agent-persistent-memory.md#ai-insert-and-clear-all)）。同一個對話框也包含 **Share memory with other agents**（workflow → agent → read 或 read/write），用於[跨 agent 的 memory 共享](./agent-persistent-memory.md#sharing-with-other-agents)。對話框開啟期間，主畫布的 undo/redo 會暫停，讓圖形編輯保有自己的歷史記錄。
 
 **篩選圖形。** 畫布左上角有一個搜尋控制項，在您點擊它或按下 **Ctrl/Cmd+F** 之前會收合為一個快捷按鈕。它會比對實體的名稱、類型，以及每個屬性的鍵與值，也會比對關聯的類型（`parent_of`）及其屬性；被比對到的關聯會一併帶出其兩端的實體。所有以空白分隔的詞彙都必須相符。被比對到的實體會一併帶出其整個鄰域——它參與的每個關聯，以及每個關聯另一端的實體——因此比對結果絕不會成為孤立的一點。被比對到的關聯只會帶出它所連接的兩個實體，並就此停止，因為搜尋關聯類型是針對該關聯本身的提問，而非針對其兩端所連接的一切。其餘所有內容都會在畫布上與 **All edges** 清單中直接隱藏——而非淡化——並以徽章顯示總實體數中還剩下多少。方框內的 **✕** 會先清除查詢，再按一次則關閉方框。Escape 會以相同方式逐層退回，由最內層開始：先清除查詢，再關閉搜尋方框，然後離開展開的畫布檢視，唯有在這些都未開啟時才會關閉對話框。清除後會還原完整圖形，每個實體都回到原本的位置。
 

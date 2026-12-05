@@ -20,11 +20,13 @@ Fiecare coloană are:
 |----------|-------------|
 | Name | Numele afișat al coloanei |
 | Type | `string`, `number`, `boolean`, `date` sau `json` |
-| Required | Dacă rândurile noi trebuie să includă această coloană |
+| Required | Dacă rândurile noi trebuie să aibă o valoare în această coloană. `null` și textul gol contează ca lipsă; `0` și `false` sunt valori |
 | Unique | Dacă valorile trebuie să fie unice între rânduri |
-| Default Value | Completat automat când un rând omite această coloană |
+| Default Value | Completat automat când un rând omite această coloană sau lasă goală o coloană obligatorie |
 
 Adăugați, editați sau eliminați coloane din antetul vizualizării detaliate a tabelului.
+
+Regulile se aplică atunci când rândurile sunt adăugate, importate din CSV sau create în bloc. Editarea unui rând verifică doar valorile modificate de editare, astfel încât un rând care încalcă deja o regulă (de exemplu, scris înainte de activarea regulii) rămâne editabil. Activarea **Unique** pentru o coloană, sau schimbarea tipului unei coloane unice, este refuzată cât timp două rânduri împart o valoare în ea, iar mesajul numește una dintre aceste valori. Comparația este cea folosită de rânduri: `1` și `1.0` sunt un singur număr, iar valorile goale și coloanele booleene sunt ignorate.
 
 ## Generarea coloanelor cu AI
 

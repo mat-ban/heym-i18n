@@ -18,13 +18,13 @@ El node **ClickHouse** executa operacions CRUD, de recompte i de SQL en brut con
 | `credentialId` | UUID | Credencial de ClickHouse de [Credencials](../tabs/credentials-tab.md) |
 | `clickhouseOperation` | string | Operació: `query`, `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove` o `upsert` |
 | `clickhouseTable` | expression | Nom simple de la taula. Obligatori per a totes les operacions excepte `query`. |
-| `clickhouseQuery` | expression | SQL en brut per a `query`. `SELECT`/`SHOW`/`DESCRIBE` retornen files; altres sentències s'executen com a ordres. |
+| `clickhouseQuery` | expression | SQL en brut per a `query`. `SELECT`/`WITH`/`SHOW`/`DESCRIBE`/`EXPLAIN` retornen files, també després de comentaris inicials; altres sentències s'executen com a ordres. |
 | `clickhouseFilter` | expression | Objecte JSON de filtres d'igualtat, p. ex. `{"status":"active"}`. Utilitzat per `find`, `count`, `update` i `remove`. Els valors es parametritzen. |
 | `clickhouseLimit` | string | Nombre màxim de files per a `find` / `getAll` (`0` = il·limitat, sense clàusula LIMIT). Per defecte `100`. |
 | `clickhouseSort` | expression | `column` opcional o `column ASC\|DESC` per a `find` |
 | `clickhouseRowId` | expression | Valor que es compara amb la columna `id` de la taula per a `getById` |
 | `clickhouseInputMode` | string | Per a `insert`/`upsert`: mode `raw` d'array JSON o mode `selective` de camp clau/valor |
-| `clickhouseData` | expression | Array JSON d'objectes de fila per a `insert`/`upsert`, o objecte JSON de valors de columna per a `update` |
+| `clickhouseData` | expression | Array JSON d'objectes de fila per a `insert`/`upsert` (una columna que cap fila anomena s'omet de la inserció i rep el seu valor per defecte; una clau que una altra fila anomena però aquesta fila omet, o un `null`, és NULL, i una columna non-Nullable la rebutja i l'execució falla), o objecte JSON de valors de columna per a `update` (`null` estableix la columna a NULL; una columna non-Nullable la rebutja i l'execució falla) |
 | `clickhouseMappings` | array | Parells `{key, value}` utilitzats quan `clickhouseInputMode` és `selective` |
 
 ## Configuració de la credencial
@@ -55,7 +55,7 @@ El node es connecta a través del client HTTP oficial `clickhouse-connect`. Util
 
 ## Sintaxi de filtres
 
-`clickhouseFilter` és un objecte JSON pla de comprovacions d'igualtat per columna. Els valors s'envien com a paràmetres de consulta vinculats, de manera que són segurs contra la injecció.
+`clickhouseFilter` és un objecte JSON pla de comprovacions d'igualtat per columna. Els valors s'envien com a paràmetres de consulta vinculats, de manera que són segurs contra la injecció. Un valor `null` coincideix amb les files en què la columna és NULL (`{"note": null}` es compila com `note IS NULL`). Al generador de filtres només s'admet la igualtat: per a rangs, unions o agregacions, feu servir l'operació `query` amb SQL en brut.
 
 ```json
 { "status": "active", "tenant_id": 42 }
@@ -65,8 +65,8 @@ Això es compila a `WHERE status = {…:String} AND tenant_id = {…:Int64}`. El
 
 ## Modes d'entrada (insert / upsert)
 
-- **Array JSON** (`raw`): proporcioneu un array JSON d'objectes de fila a `clickhouseData`. Les claus que falten en una fila determinada s'insereixen com a `NULL`. El conjunt de columnes és la unió de les claus de totes les files.
-- **Clau-valor** (`selective`): després de seleccionar una credencial i una taula, l'editor descobreix les columnes de la taula i crea un camp de valor per columna. S'insereix una fila per execució; cada valor admet expressions.
+- **Array JSON** (`raw`): proporcioneu un array JSON d'objectes de fila a `clickhouseData`. El conjunt de columnes és la unió de les claus de totes les files. Una columna que cap fila anomena s'omet de la inserció i rep el seu valor per defecte. Una clau que una altra fila anomena però una fila determinada omet s'insereix com a `NULL` en aquesta fila, igual que un valor `null`; una columna non-Nullable la rebutja i l'execució falla, sense inserir cap fila del lot, com passa amb `update`.
+- **Clau-valor** (`selective`): després de seleccionar una credencial i una taula, l'editor descobreix les columnes de la taula i crea un camp de valor per columna. S'insereix una fila per execució; cada valor admet expressions. Cada valor es llegeix com el tipus de la seva columna: `true`/`false` per a Bool, números, Decimal, Date i DateTime a partir de text ISO, i un valor buit és NULL en una columna Nullable. Una DateTime sense desplaçament es llegeix a la zona horària de la columna (`DateTime('Asia/Tokyo')`), o en UTC quan la columna no n'indica cap.
 ## Mutacions i semàntica de ClickHouse
 
 ClickHouse és una base de dades OLAP, de manera que les escriptures a nivell de fila es comporten de manera diferent respecte d'un magatzem OLTP:

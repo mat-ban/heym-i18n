@@ -107,6 +107,20 @@ Suorituksen jälkeen `mask_sensitive_output()` peittää tunnistetietojen arvot 
 - [Solmutyypit](./node-types.md) – Tunnistetietoja käyttävät solmut ([LLM](../nodes/llm-node.md), [Agent](../nodes/agent-node.md), [Codex](../nodes/codex-node.md), [Jira](../nodes/jira-node.md), [Linear](../nodes/linear-node.md), [RAG](../nodes/rag-node.md), [Playwright](../nodes/playwright-node.md), [HTTP](../nodes/http-node.md), [Notion](../nodes/notion-node.md), [Sentry](../nodes/sentry-node.md), [Supabase](../nodes/supabase-node.md), [ClickHouse](../nodes/clickhouse-node.md), [Telegram](../nodes/telegram-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [Discord](../nodes/discord-node.md), [Discord Trigger](../nodes/discord-trigger-node.md), [Slack](../nodes/slack-node.md))
 - [Agent-solmu](../nodes/agent-node.md) – Käyttää `credentialId` LLM:ää varten
 
+## Pääsy Gmail-postilaatikkoon
+
+[Gmail-tunnistetietojen](../nodes/gmail-trigger-node.md) jakaminen antaa niiden henkilöiden työnkuluille, joiden kanssa jaat ne, mahdollisuuden lukea jokaisen yhdistetyn postilaatikon sähköpostin ja merkitä sähköpostin luetuksi, arkistoida sen tai siirtää sen Roskakoriin Gmail Triggerin suorituksen jälkeisellä toiminnolla. Se antaa heidän työnkuluilleen myös mahdollisuuden lähettää sähköpostia kyseisenä tilinä ja sen Send mail as -osoitteina [Gmail Sendin](../nodes/gmail-send-node.md) kautta. Se ei salli pysyvää poistamista. Jaa ne vain henkilöille, joille antaisit luvan lukea tätä postilaatikkoa ja kirjoittaa sen nimissä. Vain tunnistetietojen omistaja voi muodostaa Google-valtuutuksen uudelleen.
+
+## Pääsy Outlook-postilaatikkoon
+
+[Outlook-tunnistetietojen](../nodes/outlook-trigger-node.md) jakaminen antaa niiden henkilöiden työnkuluille, joiden kanssa jaat ne, mahdollisuuden lukea jokaisen yhdistetyn postilaatikon sähköpostin ja merkitä sähköpostin luetuksi tai siirtää sen Archive- tai Deleted Items -kansioon Outlook Triggerin suorituksen jälkeisellä toiminnolla. Kun ne on yhdistetty `Mail.Send`-oikeudella, se antaa heidän työnkuluilleen myös mahdollisuuden lähettää sähköpostia kyseisenä tilinä [Outlook Sendin](../nodes/outlook-send-node.md) kautta. Se ei salli pysyvää poistamista. Jaa ne vain henkilöille, joille antaisit luvan lukea tätä postilaatikkoa ja kirjoittaa sen nimissä. Vain tunnistetietojen omistaja voi muodostaa Microsoft-valtuutuksen uudelleen.
+
+Outlook Mail- tai Outlook Calendar -tunnistetieto, joka kirjautuu Exchange Serveriin, sisältää kyseisen käyttäjän Windows-salasanan. Niiden jakaminen antaa työnkuluille mahdollisuuden toimia kyseisenä käyttäjänä postilaatikossa tai kalenterissa; itse salasanaa ei koskaan näytetä kenellekään, omistaja mukaan lukien, ja vain omistaja voi muuttaa sitä tai osoittaa tunnistetiedot toiselle palvelimelle.
+
+## Outlook Calendar -käyttöoikeudet
+
+[Outlook Calendar -tunnistetietojen](../nodes/outlook-calendar-node.md) jakaminen antaa niitä käyttäville työnkuluille mahdollisuuden lukea yhdistetyn tilin kalenterit ja niiden henkilöiden vapaana/varattuna-tilat, jotka sen organisaatio sallii nähdä, sekä luoda, muuttaa tai poistaa tapahtumia yhdistettynä Microsoft-tilinä, mukaan lukien kutsujen ja peruutusten lähettäminen. Se ei anna pääsyä postilaatikkoon. Vain tunnistetietojen omistaja voi muodostaa Microsoft-valtuutuksen uudelleen.
+
 ## Google Meet -kalenterin käyttöoikeudet
 
 [Google Meet -tunnistetiedon](../nodes/google-meet-node.md) jakaminen antaa työnkuluille mahdollisuuden lukea käytettävissä olevien kalenterien vapaa/varattu-välejä ja luoda, muuttaa tai poistaa tapahtumia yhdistettynä Google-tilinä, mukaan lukien kutsujen ja peruutusten lähettäminen. Vierailijan osallistujasähköposti ei muuta sitä, mikä tili omistaa tai valtuuttaa tapahtuman. Vain tunnistetiedon omistaja voi muodostaa Google-valtuutuksen uudelleen.

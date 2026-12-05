@@ -12,6 +12,8 @@ O Heym disponibiliza uma variedade de tipos de nó para a construção de workfl
 | [Slack Trigger](../nodes/slack-trigger-node.md) | Trigger quando o Slack envia um webhook da Events API | 1 |
 | [Discord Trigger](../nodes/discord-trigger-node.md) | Trigger quando o Discord envia um webhook de interação de aplicação | 1 |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | Trigger quando chega um novo email a uma caixa de correio IMAP | 1 |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md) | Inicia quando chega um novo e-mail a uma caixa de correio, separador ou etiqueta do Gmail; pode marcá-lo como lido, arquivá-lo ou movê-lo para o Lixo | 1 |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md) | Inicia quando chega um e-mail novo ou sinalizado a uma caixa de correio Outlook ou Microsoft 365, à Caixa de entrada focada ou a uma pasta; pode marcá-lo como lido, arquivá-lo ou movê-lo para Itens eliminados | 1 |
 | [Heym Trigger](../nodes/heym-trigger-node.md) | Trigger quando o Heym publica um evento da plataforma (array em lote) | 1 |
 | [WebSocket Trigger](../nodes/websocket-trigger-node.md) | Trigger a partir de uma ligação de saída para um servidor WebSocket externo | 1 |
 | [File Upload Trigger](../nodes/file-upload-trigger-node.md) | Gera uma ligação de upload de utilização única e inicia quando é carregado um ficheiro grande | 1 |
@@ -50,7 +52,7 @@ Consulte [Triggers](./triggers.md) para conhecer todos os pontos de entrada.
 | [Code](../nodes/code-node.md) | Executa Python numa sandbox descartável e isolada da rede, com o seu próprio requirements.txt | 1 | 1 |
 | [Variable](../nodes/variable-node.md) | Define ou obtém uma variável (local ao workflow ou [global](./global-variables.md)) | 1 | 1 |
 | [Execute](../nodes/execute-node.md) | Chama outro workflow | 1 | 1 |
-| [Heym](../nodes/heym-node.md) | Lê workflows do Heym e o histórico de execuções | 1 | 1 |
+| [Heym](../nodes/heym-node.md) | Lê workflows, histórico de execuções e quadros kanban do Heym, ou envia uma mensagem para o Heym Chat | 1 | 1 (2 com Send Chat Message) |
 
 ## Nós de Integração
 
@@ -62,6 +64,8 @@ Consulte [Triggers](./triggers.md) para conhecer todos os pontos de entrada.
 | [Slack](../nodes/slack-node.md) | Enviar mensagens do Slack | 1 | 1 |
 | [Discord](../nodes/discord-node.md) | Enviar mensagens de webhook do Discord | 1 | 1 |
 | [Send Email](../nodes/send-email-node.md) | Enviar emails via SMTP | 1 | 1 |
+| [Gmail Send](../nodes/gmail-send-node.md) | Envia e-mails a partir de uma conta Gmail, opcionalmente como um dos seus endereços Send mail as | 1 | 1 |
+| [Outlook Send](../nodes/outlook-send-node.md) | Envia e-mails a partir de uma caixa de correio Outlook ou Microsoft 365, opcionalmente como alias ou caixa de correio partilhada | 1 | 1 |
 | [Redis](../nodes/redis-node.md) | Operações Redis (set, get, hasKey, deleteKey) | 1 | 1 |
 | [Grist](../nodes/grist-node.md) | Ler/escrever folhas de cálculo Grist | 1 | 1 |
 | [GitHub](../nodes/github-node.md) | Gerir repositórios, utilizadores, issues, pull requests, revisões, releases, workflows do Actions e ficheiros através da API REST do GitHub | 1 | 1 |
@@ -70,6 +74,7 @@ Consulte [Triggers](./triggers.md) para conhecer todos os pontos de entrada.
 | [Google Sheets](../nodes/google-sheets-node.md) | Ler/escrever Google Sheets via OAuth2 | 1 | 1 |
 | [Google Drive](../nodes/google-drive-node.md) | Listar, transferir, atualizar e eliminar ficheiros do Google Drive via OAuth2 | 1 | 1 |
 | [Google Meet](../nodes/google-meet-node.md) | Ler disponibilidade e criar, atualizar ou eliminar convites do Meet | 1 | 1 |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Lê a disponibilidade do Outlook ou Microsoft 365 e cria, atualiza ou elimina convites com ligações Teams | 1 | 1 |
 | [BigQuery](../nodes/bigquery-node.md) | Executar consultas SQL e inserir linhas no BigQuery | 1 | 1 |
 | [Supabase](../nodes/supabase-node.md) | Consultar e alterar tabelas do Supabase através do PostgREST | 1 | 1 |
 | [ClickHouse](../nodes/clickhouse-node.md) | Executar operações SQL, CRUD e de contagem no ClickHouse | 1 | 1 |

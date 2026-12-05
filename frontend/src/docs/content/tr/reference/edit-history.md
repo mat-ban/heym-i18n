@@ -44,7 +44,7 @@ Geçmiş bir sürümü geri yüklemek için:
 3. İşlemi onaylayın
 4. Geçerli workflow, seçilen sürümle değiştirilir; sayfa yeniden yüklenir
 
-Geri dönmek yeni bir "geçerli" durum oluşturur—gerekirse tekrar geri dönebilirsiniz.
+Geri dönmek bir kaydetmedir: yerini aldığı durum en yeni sürüm olarak saklanır, böylece geri dönmeyi geri almak için ona dönebilirsiniz. Trigger'lar her kaydetmede olduğu gibi yeniden eşitlenir.
 
 ## Geçmişi Temizle
 

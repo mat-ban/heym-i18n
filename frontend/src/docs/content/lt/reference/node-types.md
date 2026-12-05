@@ -12,6 +12,8 @@ Heym siūlo įvairius mazgų tipus, skirtus Workflow kūrimui. Naudokite [išrai
 | [Slack Trigger](../nodes/slack-trigger-node.md) | Iššaukimas, kai Slack siunčia Events API webhook | 1 |
 | [Discord Trigger](../nodes/discord-trigger-node.md) | Iššaukimas, kai Discord siunčia programos sąveikos webhook | 1 |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | Iššaukimas, kai naujas el. paštas atvyksta į IMAP pašto dėžutę | 1 |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md) | Paleidžiama, kai į Gmail pašto dėžutę, skirtuką arba etiketę atkeliauja naujas el. laiškas; gali jį pažymėti kaip perskaitytą, archyvuoti arba perkelti į Šiukšliadėžę | 1 |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md) | Paleidžiama, kai naujas arba pažymėtas el. laiškas atkeliauja į Outlook arba Microsoft 365 pašto dėžutę, sufokusuotą gautųjų aplanką arba aplanką; gali jį pažymėti kaip perskaitytą, archyvuoti arba perkelti į Ištrintus elementus | 1 |
 | [Heym Trigger](../nodes/heym-trigger-node.md) | Iššaukimas, kai Heym paskelbia platformos įvykį (grupuotas masyvas) | 1 |
 | [WebSocket Trigger](../nodes/websocket-trigger-node.md) | Iššaukimas iš išorinio WebSocket serverio | 1 |
 | [Failo Įkėlimo Trigger](../nodes/file-upload-trigger-node.md) | Sukurti vienkartinį įkėlimo nuorodą ir pradėti, kai įkeltas didelis failas | 1 |
@@ -50,7 +52,7 @@ Heym siūlo įvairius mazgų tipus, skirtus Workflow kūrimui. Naudokite [išrai
 | [Kodas](../nodes/code-node.md) | Vykdyti Python tinklo izoliacijoje esančiame smėlio dėžėje su savo requirements.txt | 1 | 1 |
 | [Kintamasis](../nodes/variable-node.md) | Nustatyti arba gauti kintamąjį (workflow vietinis arba [globalus](./global-variables.md)) | 1 | 1 |
 | [Vykdyti](../nodes/execute-node.md) | Skambinti kitam workflow | 1 | 1 |
-| [Heym](../nodes/heym-node.md) | Skaityti Heym workflows ir vykdymo istoriją | 1 | 1 |
+| [Heym](../nodes/heym-node.md) | Skaito Heym workflows, vykdymų istoriją ir kanban lentas arba siunčia žinutę į Heym Chat | 1 | 1 (2 su Send Chat Message) |
 ## Integracijos mazgai
 
 | Mazgas | Aprašymas | Įvestys | Išvestys |
@@ -61,6 +63,8 @@ Heym siūlo įvairius mazgų tipus, skirtus Workflow kūrimui. Naudokite [išrai
 | [Slack](../nodes/slack-node.md) | Siųsti Slack pranešimus | 1 | 1 |
 | [Discord](../nodes/discord-node.md) | Siųsti Discord webhook pranešimus | 1 | 1 |
 | [Send Email](../nodes/send-email-node.md) | Siųsti el. laiškus per SMTP | 1 | 1 |
+| [Gmail Send](../nodes/gmail-send-node.md) | Siunčia el. laiškus iš Gmail paskyros, pasirinktinai kaip vieną iš jos Send mail as adresų | 1 | 1 |
+| [Outlook Send](../nodes/outlook-send-node.md) | Siunčia el. laiškus iš Outlook arba Microsoft 365 pašto dėžutės, pasirinktinai kaip aliasą arba bendrinamą pašto dėžutę | 1 | 1 |
 | [Redis](../nodes/redis-node.md) | Redis operacijos (set, get, hasKey, deleteKey) | 1 | 1 |
 | [Grist](../nodes/grist-node.md) | Skaityti/rašyti Grist skaičiuokles | 1 | 1 |
 | [GitHub](../nodes/github-node.md) | Tvarkyti saugyklas, vartotojus, problemas, pull request'us, apžvalgas, išleidimus, Actions workflows ir failus per GitHub REST API | 1 | 1 |
@@ -69,6 +73,7 @@ Heym siūlo įvairius mazgų tipus, skirtus Workflow kūrimui. Naudokite [išrai
 | [Google Sheets](../nodes/google-sheets-node.md) | Skaityti/rašyti Google Sheets per OAuth2 | 1 | 1 |
 | [Google Drive](../nodes/google-drive-node.md) | Sąrašas, atsisiuntimas, atnaujinimas ir Google Drive failų ištrynimas per OAuth2 | 1 | 1 |
 | [Google Meet](../nodes/google-meet-node.md) | Pasiekiamumo skaitymas ir Meet kvietimų kūrimas, atnaujinimas arba ištrynimas | 1 | 1 |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Skaito Outlook arba Microsoft 365 prieinamumą ir kuria, atnaujina arba ištrina kvietimus su Teams nuorodomis | 1 | 1 |
 | [BigQuery](../nodes/bigquery-node.md) | Vykdyti SQL užklausas ir įterpti eilutes BigQuery | 1 | 1 |
 | [Supabase](../nodes/supabase-node.md) | Užklausti ir keisti Supabase lenteles per PostgREST | 1 | 1 |
 | [ClickHouse](../nodes/clickhouse-node.md) | Vykdyti SQL, CRUD ir skaičiavimo operacijas ClickHouse | 1 | 1 |

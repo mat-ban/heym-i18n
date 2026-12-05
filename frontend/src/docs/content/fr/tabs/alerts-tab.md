@@ -58,7 +58,7 @@ La création d'une alerte se déroule en cinq étapes.
 
 L'étape de Vérification répond à la question qui compte vraiment avant d'enregistrer : *au cours des dernières 24 heures, combien de fois cette alerte se serait-elle déclenchée ?*
 
-Elle indique le nombre de déclenchements et la valeur observée la plus élevée par rapport à votre seuil. Si elle indique que la condition se serait déclenchée 400 fois, vous corrigez le seuil avant d'enregistrer plutôt qu'après avoir été alerté. Vous pouvez étendre la période d'analyse à 3 ou 7 jours.
+Elle indique le nombre de déclenchements et la valeur observée la plus élevée par rapport à votre seuil. Avec le réglage de re-notification par défaut, un incident qui s'étend sur plusieurs fenêtres ne compte qu'une fois, car l'alerte se déclenche lorsque la métrique franchit le seuil et attend qu'elle revienne à la normale avant de se déclencher à nouveau. Avec un délai de récupération (cooldown), elle compte à nouveau à chaque période de cooldown tant que le dépassement persiste. Si elle indique que la condition se serait déclenchée 400 fois, vous corrigez le seuil avant d'enregistrer plutôt qu'après avoir été alerté. Vous pouvez étendre la période d'analyse à 3 ou 7 jours.
 
 ## Rédaction assistée par IA
 

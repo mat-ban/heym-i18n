@@ -98,7 +98,7 @@ Heym zawiera [węzeł RAG / Vector Store](../nodes/rag-node.md) oraz zarządzan�
 - Wybrać backend wektorowy: **Qdrant** (serwer zewnętrzny) lub **Postgres (pgvector)**, który przechowuje wektory w bazie danych Heym bez konieczności uruchamiania dodatkowej usługi
 - Wstawiać dokumenty do magazynu wektorowego bezpośrednio z węzła workflow
 - Wykonywać wyszukiwanie semantyczne i przekazywać wyniki do węzła LLM lub Agent
-- Odwoływać się do wyników za pomocą wyrażeń takich jak `$ragNode.results.map("item.payload.content").join("\n\n")`
+- Odwoływać się do wyników za pomocą wyrażeń takich jak `$ragNode.results.map("item.text").join("\n\n")`
 
 W Heym RAG to dwa węzły z pełną kontrolą nad embeddingami i wyszukiwaniem.
 
@@ -156,7 +156,7 @@ Wskazanie drugiej instancji Heym na tę samą bazę danych PostgreSQL powoduje, 
 - **Łańcuchy workflow kolumn** – przeniesienie karty do kolumny uruchamia łańcuch workflow tej kolumny; **Agentic Kanban Model** (dane logowania + model) mapuje zawartość karty na dane wejściowe workflow i zamienia wyniki z powrotem na czytelny tekst
 - **Załączniki kart** – przeciągnij pliki na kartę; dokumenty są ekstrahowane do tekstu, a obrazy przekazywane do modeli obsługujących wizję przed każdym uruchomieniem
 - **Podgląd wykonania na żywo** – otwórz aktywne wykonanie wewnątrz karty i obserwuj jego przebieg na rzeczywistym canvasie workflow, węzeł po węźle
-- **Udostępnianie zespołowe** – udostępniaj tablice użytkownikom lub zespołom z uprawnieniami odczytu i zapisu; łańcuchy na udostępnionych tablicach działają z danymi logowania właściciela, więc współpracownicy nigdy nie potrzebują własnych
+- **Udostępnianie zespołowe** – udostępniaj tablice użytkownikom lub zespołom z uprawnieniami odczytu i zapisu; łańcuch działa jako użytkownik, który go uruchomił, z jego własnymi danymi logowania i zmiennymi globalnymi, tak jak w edytorze
 - **Widoczność błędów** – karty z błędami pokazują wskaźnik historii błędów, a kolejne wykonania mogą się zatrzymać w oczekiwaniu na komentarze
 
 Tablica jest natywną powierzchnią platformy: karty, workflow, dane logowania i wykonania na żywo znajdują się w jednym miejscu.

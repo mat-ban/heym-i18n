@@ -16,7 +16,7 @@
 |-----------|------|-------------|
 | `credentialId` | UUID | 包含 bot token 的 `telegram` 凭证 |
 | `chatId` | expression | 目标聊天、群组或频道 ID |
-| `message` | expression | 发出的消息文本。支持[表达式](../reference/expression-dsl.md)。 |
+| `message` | expression | 发出的消息文本。支持[表达式](../reference/expression-dsl.md)。必填：空消息会导致节点失败。 |
 
 ## 设置
 
@@ -44,7 +44,7 @@
 
 | 表达式 | 描述 |
 |------------|-------------|
-| `$nodeLabel.status` | 成功时为 `"sent"` |
+| `$nodeLabel.status` | Telegram 响应的 HTTP 状态码（成功时为 `200`） |
 | `$nodeLabel.ok` | Telegram API 成功标志 |
 | `$nodeLabel.result` | 来自 Telegram 的原始 `sendMessage` 结果对象 |
 | `$nodeLabel.result.message_id` | Telegram 消息 ID |

@@ -15,7 +15,7 @@ Węzeł **Discord** wysyła wiadomość do kanału Discord za pośrednictwem Inc
 | Parametr | Typ | Opis |
 |-----------|------|-------------|
 | `credentialId` | UUID | Dane logowania `discord` zawierające URL incoming webhook |
-| `message` | expression | Tekst wiadomości wychodzącej. Obsługuje [wyrażenia](../reference/expression-dsl.md). |
+| `message` | expression | Tekst wiadomości wychodzącej. Obsługuje [wyrażenia](../reference/expression-dsl.md). Wymagane: pusta wiadomość powoduje błąd węzła. |
 | `username` | expression | Opcjonalne nadpisanie nazwy wyświetlanej dla tej wiadomości |
 | `avatarUrl` | expression | Opcjonalne nadpisanie URL awatara dla tej wiadomości |
 

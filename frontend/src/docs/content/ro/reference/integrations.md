@@ -29,6 +29,9 @@ Unele noduri de integrare **nu** necesită acreditări. [WebSocket Trigger](../n
 | **Google Sheets** | [Nodul Google Sheets](../nodes/google-sheets-node.md) | `client_id`, `client_secret` + consimțământ OAuth2 |
 | **Google Drive** | [Nodul Google Drive](../nodes/google-drive-node.md) | `client_id`, `client_secret` + consimțământ OAuth2 (domeniu complet Drive) |
 | **Google Meet** | [Google Meet node](../nodes/google-meet-node.md) | `client_id`, `client_secret` + OAuth2 consent |
+| **Gmail** | [Gmail Trigger](../nodes/gmail-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md) | `client_id`, `client_secret` + consimțământ Google OAuth (`gmail.modify`) |
+| **Outlook Mail** | [Outlook Trigger](../nodes/outlook-trigger-node.md), [Outlook Send](../nodes/outlook-send-node.md) | `client_id`, `client_secret`, `tenant` + consimțământ Microsoft OAuth (`Mail.ReadWrite`, `Mail.Send`, `User.Read`, `offline_access`) |
+| **Outlook Calendar** | [Nodul Outlook Calendar](../nodes/outlook-calendar-node.md) | `client_id`, `client_secret`, `tenant` + consimțământ Microsoft OAuth (`Calendars.ReadWrite`, `User.Read`, `offline_access`) |
 | **BigQuery** | [Nodul BigQuery](../nodes/bigquery-node.md) | `client_id`, `client_secret` + consimțământ OAuth2 |
 | **Supabase** | [Nodul Supabase](../nodes/supabase-node.md) | `supabase_url`, `supabase_key`, opțional `supabase_schema` |
 | **ClickHouse** | [Nodul ClickHouse](../nodes/clickhouse-node.md) | `host`, `port`, `username`, `password`, `database`, `secure` |
@@ -621,8 +624,8 @@ Acreditarea SMTP stochează detaliile de conectare la serverul de email pentru t
 
 | Furnizor | Host | Port | Note |
 |----------|------|------|-------|
-| Gmail | `smtp.gmail.com` | `587` | Necesită o [App Password](https://support.google.com/accounts/answer/185833) (2FA trebuie activat) |
-| Outlook / Office 365 | `smtp.office365.com` | `587` | Utilizați acreditările contului Microsoft |
+| Gmail | `smtp.gmail.com` | `587` | Necesită o [App Password](https://support.google.com/accounts/answer/185833) (2FA trebuie activat). [Gmail Send](../nodes/gmail-send-node.md) nu necesită niciuna |
+| Outlook / Office 365 | `smtp.office365.com` | `587` | Utilizați acreditările contului Microsoft. [Outlook Send](../nodes/outlook-send-node.md) se autentifică în schimb cu OAuth |
 | Mailgun | `smtp.mailgun.org` | `587` | Utilizați acreditările SMTP Mailgun din setările domeniului dvs. |
 | SendGrid | `smtp.sendgrid.net` | `587` | Utilizați `apikey` ca nume de utilizator și o cheie API ca parolă |
 | Personalizat / Auto-găzduit | domeniul dvs. | `587` / `465` | Postfix, Exim etc. |
@@ -910,6 +913,103 @@ a alege. Stochează referințe, niciodată o cheie proprie.
 
 Numele opțiunilor sunt cele între care alege modelul de decizie, prin urmare trebuie să fie distincte. O
 opțiune nu poate indica un alt Model Router.
+
+## Gmail (OAuth2)
+
+Acreditarea Gmail conectează [Gmail Trigger](../nodes/gmail-trigger-node.md) și [Gmail Send](../nodes/gmail-send-node.md) la Gmail API cu același model „Bring Your Own App" ca celelalte acreditări Google.
+
+### Configurare
+
+1. În [Google Cloud Console](https://console.cloud.google.com), activați **Gmail API**.
+2. Creați un client OAuth de tip **Web application** și înregistrați `https://your-heym-domain/api/credentials/gmail/oauth/callback` ca URI de redirecționare autorizat.
+3. În Heym Dashboard, **Credentials → New → Gmail (OAuth2)**, introduceți un nume, Client ID și Client Secret, apoi faceți clic pe **Connect** și autentificați-vă cu contul Gmail de monitorizat.
+
+### Note
+
+- Domeniul de aplicare este `https://www.googleapis.com/auth/gmail.modify`: citirea și trimiterea de e-mailuri, modificarea etichetelor, mutarea în Trash. Nu poate șterge e-mailurile definitiv.
+- După conectare, acreditarea afișează adresa conectată. Token-urile sunt criptate și reîmprospătate automat.
+- Conectarea eșuează cu „enable the Gmail API" când proiectul clientului OAuth are Gmail API dezactivat.
+- Pentru un cont Gmail, preferați această acreditare în locul IMAP sau SMTP cu o parolă de aplicație: nu necesită parolă de aplicație, îi oferă trigger-ului file, etichete, aliasuri și acțiuni după rulare și trimite prin Gmail Send.
+
+### Utilizat de
+
+- [Nodul Gmail Trigger](../nodes/gmail-trigger-node.md)
+- [Nodul Gmail Send](../nodes/gmail-send-node.md)
+- [Nodul HTTP](../nodes/http-node.md) prin `$credentials.<name>`, care se rezolvă la un token de acces proaspăt pentru apelurile Gmail API pe care nodurile nu le fac
+
+## Outlook Mail (OAuth2)
+
+Acreditarea Outlook Mail conectează [Outlook Trigger](../nodes/outlook-trigger-node.md) și [Outlook Send](../nodes/outlook-send-node.md) la Microsoft Graph (sau, pentru Exchange Server propriu al unei organizații, la Exchange Web Services) cu propria înregistrare de aplicație, același model „Bring Your Own App" ca acreditările Google. Funcționează pentru conturile Outlook.com, Hotmail și Live și pentru căsuțele poștale Microsoft 365 de serviciu sau de școală.
+
+### Configurare
+
+1. În [Microsoft Entra admin center](https://entra.microsoft.com), **App registrations → New registration**. Alegeți tipurile de cont acceptate care corespund celor care se vor conecta.
+2. Adăugați un URI de redirecționare **Web** `https://your-heym-domain/api/credentials/outlook/oauth/callback`.
+3. La **API permissions**, adăugați permisiunile delegate Microsoft Graph `Mail.ReadWrite`, `Mail.Send`, `User.Read` și `offline_access`. Acordați consimțământul administratorului când organizația dvs. îl solicită.
+4. La **Certificates & secrets**, creați un secret de client și copiați-i **Value**.
+5. În Heym Dashboard, **Credentials → New → Outlook Mail (OAuth2)**, introduceți un nume, Application (client) ID, secretul de client și tenantul, apoi faceți clic pe **Connect** și autentificați-vă cu căsuța poștală de monitorizat.
+
+### Note
+
+- **Tenant** este `common` implicit (conturi de serviciu, de școală și personale). Utilizați `organizations`, `consumers` sau ID-ul de tenant ori domeniul organizației dvs. pentru a restrânge cine se poate conecta.
+- `Mail.ReadWrite` îi permite Heym să citească e-mailurile, să le marcheze ca citite și să le mute între foldere. `Mail.Send` îi permite Outlook Send să trimită în numele contului. Heym nu șterge niciodată e-mailurile definitiv.
+- O acreditare conectată înainte de Outlook Send deține doar `Mail.ReadWrite`. Trigger-ele sale continuă să funcționeze; pentru a trimite, adăugați `Mail.Send` la aplicație și faceți din nou clic pe **Connect** pe acreditare.
+- După conectare, acreditarea afișează adresa conectată. Token-urile sunt criptate și reîmprospătate automat; Microsoft rotește token-urile de refresh, iar Heym îl păstrează pe cel mai nou.
+- Conectarea eșuează cu „Allow Heym to read and organize your Outlook mail" când `Mail.ReadWrite` nu a fost acordat. Organizațiile care blochează consimțământul utilizatorilor au nevoie ca un administrator să acorde mai întâi consimțământul pentru aplicație.
+- Pentru Microsoft 365, preferați această acreditare în locul IMAP și SMTP: Exchange Online nu mai acceptă parole prin IMAP și le retrage pentru SMTP.
+
+### Exchange Server (on-premises)
+
+Organizațiile care rulează propriul Exchange Server (2013 sau mai nou) în loc de Microsoft 365 se autentifică fără o înregistrare de aplicație. În acreditare, alegeți **Sign in with → Exchange Server (on-premises)** și introduceți:
+
+- **Email Address**: căsuța poștală din care Heym citește și trimite.
+- **User Name** (opțional): lăsat necompletat, Heym se autentifică cu adresa de e-mail, așa cum face Outlook pe web. Introduceți `CONTOSO\jane` doar dacă organizația se autentifică cu un nume de utilizator de domeniu.
+- **Password**: parola Windows a utilizatorului, aceeași folosită pentru Outlook.
+- **Server** (opțional): hostul Outlook pe web fără `/owa`, cum ar fi `mail.contoso.com`. Lăsat necompletat, Heym citește înregistrarea SRV `_autodiscover._tcp` a domeniului.
+
+Faceți clic pe **Test Connection** pentru a vă autentifica și a deschide căsuța de intrare înainte de salvare. Heym se conectează la `https://<server>/EWS/Exchange.asmx` (Exchange Web Services) cu NTLM, sau Basic când este tot ce oferă serverul, prin HTTPS cu un certificat verificat. Adresa serverului trece prin aceeași verificare de rețea privată ca nodul HTTP.
+
+- Parola este stocată criptată și nu mai este afișată niciodată. Editarea acreditării o păstrează când numele de utilizator și serverul rămân aceleași; modificarea oricăruia cere din nou parola.
+- Când Exchange refuză parola, un Outlook Trigger oprește polling-ul până când acreditarea este actualizată, astfel încât o parolă schimbată nu blochează niciodată contul de domeniu.
+- Exchange Server nu are Focused Inbox, așa că **Focused** și **Other** nu sunt oferite trigger-ului. **Move to Archive** utilizează folderul Archive al căsuței poștale, găsit după nume.
+- `$credentials.<name>` nu are valoare pentru o autentificare Exchange Server; nu există niciun token de furnizat.
+- Căsuțele poștale Microsoft 365 utilizează opțiunea de cont Microsoft: Microsoft dezactivează Exchange Web Services în Exchange Online.
+
+### Utilizat de
+
+- [Nodul Outlook Trigger](../nodes/outlook-trigger-node.md)
+- [Nodul Outlook Send](../nodes/outlook-send-node.md)
+- [Nodul HTTP](../nodes/http-node.md) prin `$credentials.<name>`, care se rezolvă la un token de acces proaspăt pentru apelurile Microsoft Graph de poștă pe care nodurile nu le fac
+
+## Outlook Calendar (OAuth2)
+
+Acreditarea Outlook Calendar conectează [Nodul Outlook Calendar](../nodes/outlook-calendar-node.md) la Microsoft Graph cu propria înregistrare de aplicație, sau la un Exchange Server local. Funcționează pentru conturile Outlook.com, Hotmail și Live și pentru calendarele Microsoft 365 de serviciu sau de școală. Este o acreditare separată de Outlook Mail, dar aceeași înregistrare de aplicație poate servi ambele.
+
+### Configurare
+
+1. În [Microsoft Entra admin center](https://entra.microsoft.com), deschideți **App registrations** și selectați aplicația Outlook Mail sau creați o înregistrare nouă.
+2. Adăugați un URI de redirecționare **Web** `https://your-heym-domain/api/credentials/outlook-calendar/oauth/callback`.
+3. La **API permissions**, adăugați permisiunile delegate Microsoft Graph `Calendars.ReadWrite`, `User.Read` și `offline_access`. Acordați consimțământul administratorului când organizația dvs. îl solicită.
+4. La **Certificates & secrets**, creați un secret de client și copiați-i **Value**.
+5. În Heym Dashboard, **Credentials → New → Outlook Calendar (OAuth2)**, introduceți un nume, Application (client) ID, secretul de client și tenantul, apoi faceți clic pe **Connect** și autentificați-vă cu contul calendarului.
+
+### Note
+
+- **Tenant** este `common` implicit (conturi de serviciu, de școală și personale). Utilizați `organizations`, `consumers` sau ID-ul de tenant ori domeniul organizației dvs. pentru a restrânge cine se poate conecta.
+- `Calendars.ReadWrite` îi permite Heym să citească calendarele dvs., să citească disponibilitatea persoanelor cu care organizația dvs. o partajează și să creeze, actualizeze sau șterge evenimente în calendarele dvs. Nu ajunge la căsuța poștală sau la calendarele altor persoane pentru scriere.
+- Linkurile Teams necesită un cont de serviciu sau de școală; conturile personale creează evenimente fără unul.
+- Conectarea eșuează cu „Allow Heym to read and edit your Outlook calendar" când `Calendars.ReadWrite` nu a fost acordat.
+- După conectare, acreditarea afișează adresa conectată. Token-urile sunt criptate și reîmprospătate automat; Microsoft rotește token-urile de refresh, iar Heym îl păstrează pe cel mai nou.
+
+### Exchange Server (on-premises)
+
+Alegeți **Sign in with → Exchange Server (on-premises)** și introduceți adresa de e-mail a căsuței poștale, parola Windows și, opțional, numele de utilizator și serverul, ca la [Outlook Mail](#exchange-server-on-premises). **Test Connection** deschide calendarul. Fiecare operațiune funcționează: timpul liber provine din calendar, disponibilitatea unui coleg din Exchange availability, iar invitațiile și anulările sunt trimise de Exchange. Exchange Server nu are întâlniri Teams, așa că evenimentele sunt create fără un link și `teams_status` este `unavailable` când **Add Teams meeting** este activ.
+
+### Utilizat de
+
+- [Nodul Outlook Calendar](../nodes/outlook-calendar-node.md)
+- [Nodul HTTP](../nodes/http-node.md) prin `$credentials.<name>`, care se rezolvă la un token de acces proaspăt pentru apelurile Microsoft Graph de calendar pe care nodul nu le face
+
 ## Google Meet
 
 Read availability and create, update or delete calendar meetings with Google Meet conferences through OAuth2. Tokens refresh automatically. See the [Google Meet node](../nodes/google-meet-node.md) for full configuration and calendar permission requirements.

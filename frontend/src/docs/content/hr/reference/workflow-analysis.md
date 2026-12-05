@@ -43,7 +43,7 @@ Obje radnje prvo **pokreću workflow** (kada je valjan i izvršiv) i uključuju 
 
 Generirani izvještaj pokriva tri odjeljka, redom: **Područja poboljšanja** (konkretne preporuke, uključujući **sigurnosni** aspekt kad god workflow dodiruje vjerodajnice, korisničke unose, vanjske zahtjeve ili izloženost podacima), **Svrha** workflow-a i **Što radi** (korak-po-korak pregled čvorova).
 
-Odjeljak **Područja poboljšanja** uvijek provodi četiri eksplicitne provjere:
+Odjeljak **Područja poboljšanja** uvijek provodi šest eksplicitne provjere:
 
 1. **Pokriće grešaka** — ako platno nema [Error Handler](../nodes/error-handler-node.md) čvor i nije konfiguriran workflow za greške, izvještaj to ističe i preporučuje dodavanje obrade grešaka.
 2. **Ušteda vremena** — ako nije postavljena procijenjena ušteda vremena po izvršenju, izvještaj preporučuje konfiguriranje iste kako bi se metrika [Analytics](../tabs/analytics-tab.md) **Ušteda vremena** mogla popuniti.
@@ -51,6 +51,7 @@ Odjeljak **Područja poboljšanja** uvijek provodi četiri eksplicitne provjere:
 4. **Upozorenja** — kada nisu konfigurirana [upozorenja](../tabs/alerts-tab.md) za workflow, izvještaj preporučuje postavljanje upozorenja prije nego što se pređe u produkciju.
 
 5. **Evals**: kada workflow sadrži čvor [Agent](../nodes/agent-node.md) bez paketa agenta, izvješće preporučuje **Agent Suite** (ili **Prompt Suite**) u [Evals](../tabs/evals-tab.md#agent-suites); kada sadrži čvor [LLM](../nodes/llm-node.md), preporučuje **Prompt Suite** za testiranje tog prompta na više modela.
+6. **Run history encryption**: kada se čini da workflow obrađuje osobne podatke ili je podijeljen s drugim ljudima, a [šifriranje povijesti izvršenja](./run-history-encryption.md) je isključeno, izvješće predlaže uključivanje kako bi produkcijska izvršenja bila pohranjena šifrirano i otvarana samo putem revidiranog otključavanja.
 
 ### Pokretanje Analizatora iz Svojstava
 

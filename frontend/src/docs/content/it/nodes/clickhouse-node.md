@@ -18,13 +18,13 @@ Il nodo **ClickHouse** esegue operazioni CRUD, di conteggio e SQL raw su un data
 | `credentialId` | UUID | Credenziale ClickHouse da [Credenziali](../tabs/credentials-tab.md) |
 | `clickhouseOperation` | string | Operazione: `query`, `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove` o `upsert` |
 | `clickhouseTable` | expression | Nome semplice della tabella. Obbligatorio per ogni operazione eccetto `query`. |
-| `clickhouseQuery` | expression | SQL raw per `query`. `SELECT`/`SHOW`/`DESCRIBE` restituiscono righe; le altre istruzioni vengono eseguite come comandi. |
+| `clickhouseQuery` | expression | SQL non elaborato per `query`. `SELECT`/`WITH`/`SHOW`/`DESCRIBE`/`EXPLAIN` restituiscono righe, anche dopo commenti iniziali; le altre istruzioni vengono eseguite come comandi. |
 | `clickhouseFilter` | expression | Oggetto JSON di filtri di uguaglianza, ad esempio `{"status":"active"}`. Utilizzato da `find`, `count`, `update` e `remove`. I valori sono parametrizzati. |
 | `clickhouseLimit` | string | Numero massimo di righe per `find` / `getAll` (`0` = illimitato, nessuna clausola LIMIT). Predefinito `100`. |
 | `clickhouseSort` | expression | `column` opzionale oppure `column ASC\|DESC` per `find` |
 | `clickhouseRowId` | expression | Valore confrontato con la colonna `id` della tabella per `getById` |
 | `clickhouseInputMode` | string | Per `insert`/`upsert`: modalità `raw` con array JSON oppure modalità `selective` con campi chiave/valore |
-| `clickhouseData` | expression | Array JSON di oggetti riga per `insert`/`upsert`, oppure oggetto JSON di valori di colonna per `update` |
+| `clickhouseData` | expression | Array JSON di oggetti riga per `insert`/`upsert` (una colonna che nessuna riga nomina viene omessa dall'inserimento e riceve il valore predefinito; una chiave che un'altra riga nomina ma questa riga omette, o un `null`, è NULL, e una colonna non-Nullable la rifiuta e l'esecuzione fallisce), oppure oggetto JSON di valori di colonna per `update` (`null` imposta la colonna a NULL; una colonna non-Nullable la rifiuta e l'esecuzione fallisce) |
 | `clickhouseMappings` | array | Coppie `{key, value}` utilizzate quando `clickhouseInputMode` è `selective` |
 
 ## Configurazione delle credenziali
@@ -55,7 +55,7 @@ Il nodo si connette tramite il client HTTP ufficiale `clickhouse-connect`. Utili
 
 ## Sintassi dei filtri
 
-`clickhouseFilter` è un oggetto JSON piatto di controlli di uguaglianza sulle colonne. I valori vengono inviati come parametri di query associati, pertanto sono sicuri contro l'injection.
+`clickhouseFilter` è un oggetto JSON piatto di controlli di uguaglianza sulle colonne. I valori vengono inviati come parametri di query associati, quindi sono sicuri contro l'injection. Un valore `null` corrisponde alle righe in cui la colonna è NULL (`{"note": null}` viene compilato in `note IS NULL`). Nel generatore di filtri è supportata solo l'uguaglianza: per intervalli, join o aggregazioni, usa l'operazione `query` con SQL non elaborato.
 
 ```json
 { "status": "active", "tenant_id": 42 }
@@ -65,8 +65,8 @@ Questo viene compilato in `WHERE status = {…:String} AND tenant_id = {…:Int6
 
 ## Modalità di input (insert / upsert)
 
-- **Array JSON** (`raw`): fornire un array JSON di oggetti riga in `clickhouseData`. Le chiavi mancanti in una determinata riga vengono inserite come `NULL`. L'insieme delle colonne è l'unione delle chiavi di tutte le righe.
-- **Chiave-valore** (`selective`): dopo aver selezionato una credenziale e una tabella, l'editor rileva le colonne della tabella e crea un campo valore per ciascuna colonna. Viene inserita una riga per esecuzione; ogni valore supporta le espressioni.
+- **Array JSON** (`raw`): fornisci un array JSON di oggetti riga in `clickhouseData`. L'insieme delle colonne è l'unione delle chiavi di tutte le righe. Una colonna che nessuna riga nomina viene omessa dall'inserimento e riceve il valore predefinito. Una chiave che un'altra riga nomina ma una determinata riga omette viene inserita come `NULL` in quella riga, così come un valore `null`; una colonna non-Nullable la rifiuta e l'esecuzione fallisce, senza inserire alcuna riga del batch, come con `update`.
+- **Chiave-valore** (`selective`): dopo aver selezionato una credenziale e una tabella, l'editor rileva le colonne della tabella e crea un campo valore per ogni colonna. Viene inserita una riga per esecuzione; ogni valore supporta le espressioni. Ogni valore viene letto come il tipo della sua colonna: `true`/`false` per Bool, numeri, Decimal, Date e DateTime da testo ISO, e un valore vuoto è NULL in una colonna Nullable. Una DateTime senza offset viene letta nel fuso orario della colonna (`DateTime('Asia/Tokyo')`), o in UTC quando la colonna non ne indica nessuno.
 ## Mutazioni e semantica di ClickHouse
 
 ClickHouse è un database OLAP, pertanto le scritture a livello di riga si comportano diversamente rispetto a un archivio OLTP:

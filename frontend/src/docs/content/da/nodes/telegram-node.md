@@ -16,7 +16,7 @@
 |-----------|------|-------------|
 | `credentialId` | UUID | `telegram`-legitimationsoplysninger, der indeholder bot-token |
 | `chatId` | expression | Destinationschat, -gruppe eller -kanal-ID |
-| `message` | expression | Udgående beskedtekst. Understøtter [udtryk](../reference/expression-dsl.md). |
+| `message` | expression | Udgående beskedtekst. Understøtter [udtryk](../reference/expression-dsl.md). Påkrævet: en tom besked får noden til at fejle. |
 
 ## Opsætning
 
@@ -44,7 +44,7 @@
 
 | Udtryk | Beskrivelse |
 |------------|-------------|
-| `$nodeLabel.status` | `"sent"` ved succes |
+| `$nodeLabel.status` | HTTP-statuskode for Telegrams svar (`200` ved succes) |
 | `$nodeLabel.ok` | Telegram API-succesflag |
 | `$nodeLabel.result` | Rå `sendMessage`-resultatobjekt fra Telegram |
 | `$nodeLabel.result.message_id` | Telegram-besked-ID |

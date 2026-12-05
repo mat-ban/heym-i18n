@@ -35,7 +35,7 @@
 }
 ```
 
-Ühendage mitu haru ühendamise sõlmega. Sõlm ootab kõiki sisendeid enne väljundi loomist.
+Ühendage mitu haru ühendamise sõlmega. Sõlm ootab kõiki sisendeid enne väljundi loomist. Kui Condition või Switch jätab mõne sisendi taga oleva haru vahele, käivitub Merge sõlm saabuvate sisenditega ja vahelejäänud puuduvad `merged`-ist. Kui kõik sisendid jäetakse vahele, jäetakse vahele ka Merge ja sellele järgnevad sõlmed.
 
 ## Seotud
 

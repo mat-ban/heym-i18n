@@ -12,6 +12,8 @@ Heym nodrošina dažādus mezglu tipus workflow veidošanai. Mezglu konfigurāci
 | [Slack Trigger](../nodes/slack-trigger-node.md) | Palaist, kad Slack nosūta Events API webhook | 1 |
 | [Discord Trigger](../nodes/discord-trigger-node.md) | Palaist, kad Discord nosūta aplikācijas mijiedarbības webhook | 1 |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | Palaist, kad IMAP pastkastē pienāk jauns e-pasts | 1 |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md) | Startē, kad Gmail pastkastē, cilnē vai etiketē ienāk jauns e-pasta ziņojums; var to atzīmēt kā lasītu, arhivēt vai pārvietot uz Miskasti | 1 |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md) | Startē, kad jauns vai atzīmēts e-pasta ziņojums ienāk Outlook vai Microsoft 365 pastkastē, fokusētajā iesūtnē vai mapē; var to atzīmēt kā lasītu, arhivēt vai pārvietot uz Dzēstajiem vienumiem | 1 |
 | [Heym Trigger](../nodes/heym-trigger-node.md) | Palaist, kad Heym publicē platformas notikumu (apvienots masīvs) | 1 |
 | [WebSocket Trigger](../nodes/websocket-trigger-node.md) | Palaist no izejoša savienojuma uz ārēju WebSocket serveri | 1 |
 | [File Upload Trigger](../nodes/file-upload-trigger-node.md) | Izveidot vienreiz lietojamu augšupielādes saiti un sākt, kad tiek augšupielādēts liels fails | 1 |
@@ -50,7 +52,7 @@ Skatiet [Triggers](./triggers.md), lai uzzinātu par visiem ievades punktiem.
 | [Code](../nodes/code-node.md) | Palaist Python vienreizlietojamā, tīklā izolētā sandbox ar savu requirements.txt | 1 | 1 |
 | [Variable](../nodes/variable-node.md) | Iestatīt vai iegūt mainīgo (workflow lokālo vai [globālo](./global-variables.md)) | 1 | 1 |
 | [Execute](../nodes/execute-node.md) | Izsaukt citu workflow | 1 | 1 |
-| [Heym](../nodes/heym-node.md) | Lasīt Heym workflow un izpildes vēsturi | 1 | 1 |
+| [Heym](../nodes/heym-node.md) | Lasa Heym workflows, izpildes vēsturi un kanban dēļus vai nosūta ziņojumu uz Heym Chat | 1 | 1 (2 ar Send Chat Message) |
 ## Integrācijas mezgli
 
 | Mezgls | Apraksts | Ievades | Izvades |
@@ -61,6 +63,8 @@ Skatiet [Triggers](./triggers.md), lai uzzinātu par visiem ievades punktiem.
 | [Slack](../nodes/slack-node.md) | Nosūtīt Slack ziņojumus | 1 | 1 |
 | [Discord](../nodes/discord-node.md) | Nosūtīt Discord webhook ziņojumus | 1 | 1 |
 | [Send Email](../nodes/send-email-node.md) | Nosūtīt e-pastus, izmantojot SMTP | 1 | 1 |
+| [Gmail Send](../nodes/gmail-send-node.md) | Sūta e-pasta ziņojumus no Gmail konta, pēc izvēles kā vienu no tā Send mail as adresēm | 1 | 1 |
+| [Outlook Send](../nodes/outlook-send-node.md) | Sūta e-pasta ziņojumus no Outlook vai Microsoft 365 pastkastes, pēc izvēles kā aizstājvārdu vai koplietotu pastkasti | 1 | 1 |
 | [Redis](../nodes/redis-node.md) | Redis darbības (set, get, hasKey, deleteKey) | 1 | 1 |
 | [Grist](../nodes/grist-node.md) | Lasīt/rakstīt Grist izklājlapas | 1 | 1 |
 | [GitHub](../nodes/github-node.md) | Pārvaldīt repozitorijus, lietotājus, problēmas, pull request, atsauksmes, laidienus, Actions workflow un failus, izmantojot GitHub REST API | 1 | 1 |
@@ -69,6 +73,7 @@ Skatiet [Triggers](./triggers.md), lai uzzinātu par visiem ievades punktiem.
 | [Google Sheets](../nodes/google-sheets-node.md) | Lasīt/rakstīt Google Sheets, izmantojot OAuth2 | 1 | 1 |
 | [Google Drive](../nodes/google-drive-node.md) | Uzskaitīt, lejupielādēt, atjaunināt un dzēst Google Drive failus, izmantojot OAuth2 | 1 | 1 |
 | [Google Meet](../nodes/google-meet-node.md) | Pieejamības lasīšana un Meet ielūgumu izveide, atjaunināšana vai dzēšana | 1 | 1 |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Lasa Outlook vai Microsoft 365 pieejamību un veido, atjaunina vai dzēš uzaicinājumus ar Teams saitēm | 1 | 1 |
 | [BigQuery](../nodes/bigquery-node.md) | Palaist SQL vaicājumus un ievietot rindas BigQuery | 1 | 1 |
 | [Supabase](../nodes/supabase-node.md) | Vaicāt un mainīt Supabase tabulas, izmantojot PostgREST | 1 | 1 |
 | [ClickHouse](../nodes/clickhouse-node.md) | Palaist SQL, CRUD un skaitīšanas darbības pret ClickHouse | 1 | 1 |

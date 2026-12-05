@@ -15,11 +15,13 @@
 
 ## Tidsinterval
 
-- **1t**, **3t**, **6t** – Sidste time, 3 timer eller 6 timer. Analyser gemmes pr. time, så disse tæller hele starttimen for vinduet med: Sidste time kl. 15:20 dækker fra 14:00 indtil nu
+- **1t**, **3t**, **6t** – Sidste time, 3 timer eller 6 timer
 - **24t** – Seneste 24 timer
 - **7d** – Seneste 7 dage
 - **30d** – Seneste 30 dage
 - **Alle** – Hele tilgængelige historik
+
+Analyser gemmes pr. time, så hvert vindue tæller hele den time, det starter i: Sidste time kl. 15:20 dækker fra 14:00 indtil nu, og 24t kl. 15:20 dækker fra 15:00 dagen før indtil nu.
 
 ## Workflow-filter
 

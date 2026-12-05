@@ -13,6 +13,13 @@ Každé spustenie ukladá:
 | **Node results** | Výstupy jednotlivých uzlov, stav a čas vykonania |
 | **Status** | `success`, `error`, `pending`, `skipped` alebo `failed` (pozri [Obnova po zlyhaní](#crash-recovery)) |
 | **trigger_source** | Ako bol beh spustený (pozri [Triggers](./triggers.md)) |
+| **Spustil** | Prihlásený používateľ, ktorý spustenie začal, zobrazený ako avatar a meno v zozname spustení (pozri [Kto spustil spustenie](#who-started-a-run)) |
+
+## Kto spustil spustenie
+
+Oba dialógy histórie zobrazujú **avatar a meno** používateľa (jeho Gravatar alebo iniciálu) vedľa značky triggera pri spustení, ktoré začal prihlásený používateľ: z editora, cez API so session, API kľúčom alebo [tokenom spustenia](./execution-tokens.md), z nástrojov [MCP](../tabs/mcp-tab.md), z karty [Board](../tabs/board-tab.md) alebo z Chatu. Spustenia začaté triggerom bez používateľa (plán, webhook bez session, Slack, Telegram a ďalšie messagingové triggery) zobrazujú iba svoju značku. Chatové a asistentové spustenia v Celej histórii zobrazujú vaše vlastné meno.
+
+Nič sa nedopĺňa spätne: spustenia zaznamenané pred pridaním tejto funkcie nezobrazujú žiadne meno. Odstránenie používateľa odstráni meno z jeho spustení a spustenia zachová.
 
 ## Prístup k histórii
 
@@ -48,6 +55,14 @@ Kliknutím na tlačidlo **History** (ikona hodín) otvoríte dialógové okno.
 ### Priamy odkaz na spustenie
 
 Otvorenie workflowu na adrese `/workflows/{workflowId}/{executionId}` automaticky prenesie dané spustenie na plátno – rovnako ako výber behu a zvolenie **Bring to Canvas**. Vďaka tomu je možné konkrétny minulý beh zdieľať ako URL. Ak spustenie nemožno nájsť (nesprávne alebo odstránené id), editor sa vráti k načítaniu samotného workflowu.
+
+### Panel opätovného spustenia na plátne
+
+Po **Bring to Canvas** (alebo otvorení priameho odkazu na spustenie) sa v **dolnej časti v strede** plátna zobrazí zatvárateľný panel akcií s dvoma rýchlymi akciami:
+
+- **Spustiť znova** (oranžová) – Znova spustí workflow s použitím vstupov preneseného spustenia z histórie.
+- **Spustiť znova s dátami** – Spustí workflow so zaznamenanými výstupmi uzlov preneseného spustenia **efemérne pripnutými iba pre toto spustenie** (bez úpravy uložených pinov vo workflow alebo pridania položiek do Histórie úprav). Uzly, ktoré ste po prenesení spustenia upravili, sa spustia znova, aby sa vaše zmeny otestovali voči pripnutým upstream dátam.
+  - Ak prenesené spustenie obsahuje neúspešné uzly (`error`), kliknutím na **Spustiť znova s dátami** sa otvorí ponuka, kde možno zvoliť **Spustiť znova neúspešné uzly** (pripnúť úspešné výstupy a znova spustiť neúspešné uzly) alebo **Nespúšťať znova neúspešné uzly** (pripnúť všetky zaznamenané výstupy).
 
 ### Prípady použitia
 
@@ -153,6 +168,20 @@ Toto je obzvlášť užitočné pre behy portálu a dlhotrvajúce workflowy, kto
 
 Použite **Kopírovať** vedľa položky Vstupy alebo Výstupy na skopírovanie JSON do schránky.
 
+## Šifrované spustenia
+
+Keď má workflow zapnuté **Encrypt run history**, jeho spustenia zobrazujú ikonu zámku a otvárajú sa ako **Šifrované spustenie** bez vstupov, výstupov alebo výsledkov uzlov. Kliknite na **Odomknúť** a potvrďte, aby sa spustenie na serveri dešifrovalo; odomknutie sa zapíše do auditného logu. Uzamknuté spustenie nemožno preniesť na plátno a **Open live** pri bežiacom spustení vyžaduje rovnaké potvrdenie. Pozri [Šifrovanie histórie spustení](./run-history-encryption.md).
+
+## Odstránenie spustenia
+
+Presuňte ukazovateľ na spustenie v ktoromkoľvek zozname a kliknite na ikonu koša, ktorá sa zobrazí, aby ste odstránili iba toto spustenie. Najprv sa zobrazí žiadosť o potvrdenie a odstránenie nemožno vrátiť späť.
+
+- Workflow spustenie môže odstrániť iba vlastník workflow, rovnako ako pri **Clear history**. Spustenia workflow, ktorý je s vami zdieľaný, nezobrazujú ikonu koša.
+- V Celej histórii môžete odstraňovať aj svoje vlastné chatové a asistentové spustenia.
+- [Šifrované spustenie](./run-history-encryption.md) možno odstrániť bez odomknutia.
+- Spustenia podworkflow tohto spustenia sú položky v históriách ich vlastných workflow a zostávajú.
+- Každé odstránenie sa zapíše do [auditného logu](./audit.md) ako `workflow.history_delete` a odmietnutý pokus ako `outcome=denied`.
+
 ## Vymazanie histórie
 
 - **Pre jednotlivý workflow**: V dialógu histórie editora kliknite na **Vymazať históriu** na odstránenie behov aktuálneho workflow.
@@ -171,6 +200,7 @@ Dialógy histórie plátna a dashboardu zachovávajú ovládacie prvky spustenia
 
 - [Triggers](./triggers.md) – Ako sa workflowy spúšťajú; história zaznamenáva `trigger_source` (vrátane `board` pre spustenia iniciované presunmi kariet na [Board](../tabs/board-tab.md) a nadväzujúcimi akciami)
 - [Human-in-the-Loop](./human-in-the-loop.md) – URL adresy čakajúce na kontrolu a správanie pri obnovení
+- [Šifrovanie histórie spustení](./run-history-encryption.md): šifrujte spustenia workflow a odomykajte ich s auditnou stopou
 - [História úprav](./edit-history.md) – Verzionovanie ukladania workflowov (vrátenie, diff)
 - [Rýchly štart](../getting-started/quick-start.md) – Vytvorte a spustite svoj prvý workflow
 - [Karta Workflows](../tabs/workflows-tab.md) – Vytváranie a správa workflowov

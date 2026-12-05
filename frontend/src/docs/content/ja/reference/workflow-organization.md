@@ -65,11 +65,15 @@ Workflow を共有すると、キャンバス、実行履歴、分析ドキュ�
 
 Workflow レベルの **Properties** パネルにある **On error, run workflow**（`error_workflow_id`）も同じ理由でオーナー専用です：[エラー Workflow](./features.md#error-workflow) は失敗した実行の Credentials とグローバル変数で実行され、トリガーされた実行および匿名実行ではこれらはオーナーのものです。コラボレーターはこの設定を読み取り専用で表示し、非オーナーとして追加、置換、クリアすると `403` で拒否されます。
 
+このパネルの他の実行設定も、すべての本番実行とオーナーの分析を左右するため、オーナー専用です：**Time saved per run**（`minutes_saved_per_run`）、**Workflow timeout**（`workflow_timeout_seconds`）、**Concurrency limit**（`concurrency_limit`、`concurrency_max_queue`、`concurrency_max_wait_seconds`）、**Encrypt run history**、**Auto-recover runs**（`auto_recover_runs`）。共同編集者には読み取り専用で表示され、API はどのクライアントから送信されたかにかかわらず、オーナー以外の変更を `403` で拒否します。保存済みの値を繰り返すリクエストはそれでも保存されます。
+
 キャンバス、名前、説明の編集は影響を受けません。
 
 ### 実行トークン
 
 コラボレーターは、共有された Workflow の実行トークンを発行できます。実行は **トークンを発行したユーザー** に帰属するため、オーナーではなくそのユーザーの Credentials とグローバル変数を使用します。真に匿名の呼び出し — 呼び出し元のいない `auth_type: anonymous` — のみがオーナーのコンテキストで実行されます。
+
+[Heym ノード](../nodes/heym-node.md#access-scope)も同じルールに従います。共同編集者が workflow を実行すると、その共同編集者が到達できる workflow と実行履歴を読み取ります。Cron やその他のトリガーによる実行には呼び出し元がないため、オーナーの到達範囲で読み取り、**Write** 権限を持つ共同編集者はそのような trigger を追加できます。自分が到達できるものに到達させるべきでない人には **Read** を共有してください。
 
 
 ### Who counts as the caller

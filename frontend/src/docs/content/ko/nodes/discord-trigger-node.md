@@ -8,7 +8,7 @@
 |----------|-------|
 | 입력 | 0 |
 | 출력 | 1 |
-| 출력값 | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| 출력값 | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## 파라미터
 
@@ -54,8 +54,6 @@
 | `$nodeLabel.data.name` | 해당되는 경우 슬래시 명령 이름 |
 | `$nodeLabel.data.options` | 슬래시 명령 옵션 배열 |
 | `$nodeLabel.headers` | 정제된 Webhook 헤더 |
-| `$nodeLabel.triggered_by` | Trigger 소스 레이블 (`"Discord"`) |
-| `$nodeLabel.trigger_node_id` | Discord interaction을 수신한 캔버스 노드 ID |
 | `$nodeLabel.triggered_at` | 이 워크플로우 실행의 ISO 타임스탬프 |
 
 ## 예제 워크플로우

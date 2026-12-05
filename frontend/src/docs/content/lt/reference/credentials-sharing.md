@@ -107,6 +107,20 @@ Po vykdymo, `mask_sensitive_output()` maskuoja kredencialų reikšmes išvestyse
 - [Mazgų tipai](./node-types.md) – Mazgai, kurie naudoja kredencialus ([LLM](../nodes/llm-node.md), [Agent](../nodes/agent-node.md), [Codex](../nodes/codex-node.md), [Jira](../nodes/jira-node.md), [Linear](../nodes/linear-node.md), [RAG](../nodes/rag-node.md), [Playwright](../nodes/playwright-node.md), [HTTP](../nodes/http-node.md), [Notion](../nodes/notion-node.md), [Sentry](../nodes/sentry-node.md), [Supabase](../nodes/supabase-node.md), [ClickHouse](../nodes/clickhouse-node.md), [Telegram](../nodes/telegram-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [Discord](../nodes/discord-node.md), [Discord Trigger](../nodes/discord-trigger-node.md), [Slack](../nodes/slack-node.md))
 - [Agent Node](../nodes/agent-node.md) – Naudoja `credentialId` LLM.
 
+## Prieiga prie Gmail pašto dėžutės
+
+[Gmail kredencialo](../nodes/gmail-trigger-node.md) bendrinimas leidžia žmonių, su kuriais jį bendrinate, darbo eigoms skaityti kiekvieną prijungtos pašto dėžutės el. laišką ir Gmail Trigger suveikimo po veiksmu pažymėti laišką kaip skaitytą, jį archyvuoti arba perkelti į Šiukšlinę. Jis taip pat leidžia jų darbo eigoms siųsti el. laiškus kaip ši paskyra ir kaip jos Send mail as adresai, naudojant [Gmail Send](../nodes/gmail-send-node.md). Jis neleidžia visam laikui ištrinti. Bendrinkite jį tik su žmonėmis, kuriems leistumėte skaityti šią pašto dėžutę ir rašyti jos vardu. Tik kredencialo savininkas gali iš naujo prijungti savo Google autorizaciją.
+
+## Prieiga prie Outlook pašto dėžutės
+
+[Outlook kredencialo](../nodes/outlook-trigger-node.md) bendrinimas leidžia žmonių, su kuriais jį bendrinate, darbo eigoms skaityti kiekvieną prijungtos pašto dėžutės el. laišką ir Outlook Trigger suveikimo po veiksmu pažymėti laišką kaip skaitytą arba perkelti jį į Archive ar Deleted Items. Prijungus jį su `Mail.Send`, jis taip pat leidžia jų darbo eigoms siųsti el. laiškus kaip ši paskyra, naudojant [Outlook Send](../nodes/outlook-send-node.md). Jis neleidžia visam laikui ištrinti. Bendrinkite jį tik su žmonėmis, kuriems leistumėte skaityti šią pašto dėžutę ir rašyti jos vardu. Tik kredencialo savininkas gali iš naujo prijungti savo Microsoft autorizaciją.
+
+Outlook Mail arba Outlook Calendar kredencialas, prisijungiantis prie Exchange Server, saugo to naudotojo Windows slaptažodį. Jį bendrinant, darbo eigos gali veikti kaip tas naudotojas pašto dėžutėje arba kalendoriuje; pats slaptažodis niekada nerodomas niekam, įskaitant savininką, ir tik savininkas gali jį pakeisti arba nukreipti kredencialą į kitą serverį.
+
+## Outlook Calendar leidimai
+
+[Outlook Calendar kredencialo](../nodes/outlook-calendar-node.md) bendrinimas leidžia jį naudojančioms darbo eigoms skaityti prijungtos paskyros kalendorius ir žmonių, kuriuos jos organizacija leidžia matyti, užimtumo būseną bei kurti, keisti ar ištrinti įvykius kaip prijungta Microsoft paskyra, įskaitant kvietimų ir atšaukimų siuntimą. Jis nesuteikia prieigos prie pašto dėžutės. Tik kredencialo savininkas gali iš naujo prijungti savo Microsoft autorizaciją.
+
 ## Google Meet kalendoriaus leidimai
 
 [Google Meet kredencialo](../nodes/google-meet-node.md) bendrinimas leidžia darbo eigoms skaityti pasiekiamų kalendorių laisvo / užimto laiko intervalus ir kurti, modifikuoti arba ištrinti įvykius kaip prijungtai Google paskyrai, įskaitant kvietimų ir atšaukimų siuntimą. Lankytojo dalyvio el. paštas nekeičia paskyros, kuriai priklauso įvykis arba kuri jį autorizuoja. Tik kredencialo savininkas gali iš naujo prijungti savo Google autorizaciją.

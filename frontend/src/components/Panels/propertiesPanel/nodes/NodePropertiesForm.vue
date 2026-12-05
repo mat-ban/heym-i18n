@@ -6,6 +6,8 @@ import TelegramTriggerNodeProperties from "./TelegramTriggerNodeProperties.vue";
 import SlackTriggerNodeProperties from "./SlackTriggerNodeProperties.vue";
 import DiscordTriggerNodeProperties from "./DiscordTriggerNodeProperties.vue";
 import ImapTriggerNodeProperties from "./ImapTriggerNodeProperties.vue";
+import GmailTriggerNodeProperties from "./GmailTriggerNodeProperties.vue";
+import OutlookTriggerNodeProperties from "./OutlookTriggerNodeProperties.vue";
 import GoogleDriveTriggerNodeProperties from "./GoogleDriveTriggerNodeProperties.vue";
 import GoogleSheetsTriggerNodeProperties from "./GoogleSheetsTriggerNodeProperties.vue";
 import WebsocketTriggerNodeProperties from "./WebsocketTriggerNodeProperties.vue";
@@ -25,6 +27,7 @@ import SlackNodeProperties from "./SlackNodeProperties.vue";
 import DiscordNodeProperties from "./DiscordNodeProperties.vue";
 import TelegramNodeProperties from "./TelegramNodeProperties.vue";
 import SendEmailNodeProperties from "./SendEmailNodeProperties.vue";
+import MailSendNodeProperties from "./MailSendNodeProperties.vue";
 import ErrorHandlerNodeProperties from "./ErrorHandlerNodeProperties.vue";
 import MergeNodeProperties from "./MergeNodeProperties.vue";
 import HtmlOutputMapperNodeProperties from "./HtmlOutputMapperNodeProperties.vue";
@@ -45,6 +48,7 @@ import LinearNodeProperties from "./LinearNodeProperties.vue";
 import GithubNodeProperties from "./GithubNodeProperties.vue";
 import GoogleSheetsNodeProperties from "./GoogleSheetsNodeProperties.vue";
 import GoogleMeetNodeProperties from "./GoogleMeetNodeProperties.vue";
+import OutlookCalendarNodeProperties from "./OutlookCalendarNodeProperties.vue";
 import GoogleDriveNodeProperties from "./GoogleDriveNodeProperties.vue";
 import BigqueryNodeProperties from "./BigqueryNodeProperties.vue";
 import SupabaseNodeProperties from "./SupabaseNodeProperties.vue";
@@ -76,6 +80,8 @@ const { selectedNode } = usePropertiesPanelContext();
   <SlackTriggerNodeProperties v-else-if="selectedNode?.type === 'slackTrigger'" />
   <DiscordTriggerNodeProperties v-else-if="selectedNode?.type === 'discordTrigger'" />
   <ImapTriggerNodeProperties v-else-if="selectedNode?.type === 'imapTrigger'" />
+  <GmailTriggerNodeProperties v-else-if="selectedNode?.type === 'gmailTrigger'" />
+  <OutlookTriggerNodeProperties v-else-if="selectedNode?.type === 'outlookTrigger'" />
   <GoogleDriveTriggerNodeProperties v-else-if="selectedNode?.type === 'googleDriveTrigger'" />
   <GoogleSheetsTriggerNodeProperties v-else-if="selectedNode?.type === 'googleSheetsTrigger'" />
   <HeymTriggerNodeProperties v-else-if="selectedNode?.type === 'heymTrigger'" />
@@ -97,6 +103,9 @@ const { selectedNode } = usePropertiesPanelContext();
   <DiscordNodeProperties v-else-if="selectedNode?.type === 'discord'" />
   <TelegramNodeProperties v-else-if="selectedNode?.type === 'telegram'" />
   <SendEmailNodeProperties v-else-if="selectedNode?.type === 'sendEmail'" />
+  <MailSendNodeProperties
+    v-else-if="selectedNode?.type === 'gmailSend' || selectedNode?.type === 'outlookSend'"
+  />
   <ErrorHandlerNodeProperties v-else-if="selectedNode?.type === 'errorHandler'" />
   <MergeNodeProperties v-else-if="selectedNode?.type === 'merge'" />
   <SetJsonOutputMapperNodeProperties v-else-if="selectedNode?.type === 'set' || selectedNode?.type === 'jsonOutputMapper'" />
@@ -117,6 +126,7 @@ const { selectedNode } = usePropertiesPanelContext();
   <GithubNodeProperties v-else-if="selectedNode?.type === 'github'" />
   <GoogleSheetsNodeProperties v-else-if="selectedNode?.type === 'googleSheets'" />
   <GoogleMeetNodeProperties v-else-if="selectedNode?.type === 'googleMeet'" />
+  <OutlookCalendarNodeProperties v-else-if="selectedNode?.type === 'outlookCalendar'" />
   <GoogleDriveNodeProperties v-else-if="selectedNode?.type === 'googleDrive'" />
   <BigqueryNodeProperties v-else-if="selectedNode?.type === 'bigquery'" />
   <SupabaseNodeProperties v-else-if="selectedNode?.type === 'supabase'" />

@@ -22,7 +22,7 @@
 执行隔离由 `HEYM_OPENCODE_CLI_COMMAND` 选择，与 Codex 节点完全一致：
 
 - **本地开发（`run.sh`）** 将其保留为默认值 `opencode`，因此 OpenCode 作为宿主机子进程针对克隆的工作区运行——无需 Docker，无需额外标志。
-- **Docker 部署（`deploy.sh` 和单一 GHCR 镜像）** 将其设置为 `/usr/local/bin/heym-opencode-docker`，这是一个包装器，在共享 OpenCode 工作区命名卷的**强化、一次性同级容器**内运行 `opencode run`。
+- **Docker 部署（`deploy.sh` 和单一 GHCR 镜像）** 将其设置为 `/usr/local/bin/heym-opencode-docker`，这是一个包装器，在共享 OpenCode 工作区命名卷的**强化、一次性同级容器**内运行 `opencode run`。 仅从 OpenCode 工作区卷挂载本次运行的工作区及其 `.oc-home` 目录。 在 [Kubernetes](../getting-started/kubernetes.md) 上，同一包装器会将其作为受限 Pod 运行。
 
 强化运行器容器会丢弃所有 Linux capabilities，设置 `no-new-privileges`，使用只读根文件系统并挂载 tmpfs `/tmp`，同时应用 pid/内存/CPU 限制。允许网络出口（OpenCode 必须能够访问模型网关）。**GitHub token 绝不会被放入容器内**——所有 git 和 GitHub 操作均在宿主机侧运行，因此容器内仅存在 OpenCode API key 和仓库文件。
 
@@ -41,7 +41,7 @@ OpenCode Go 的模型列表经常变化，因此 **Model** 字段会从网关的
 | Repository URL | HTTPS GitHub 仓库 URL；支持表达式 |
 | Base Branch | OpenCode 运行前克隆的分支，默认 `main` |
 | Model | OpenCode Go 模型（实时可搜索下拉菜单，`opencode-go/<model>`）；留空则使用运行器默认值 |
-| Reasoning Variant | 可选；映射到 `opencode run --variant`，用于支持推理强度的模型 |
+| Reasoning Variant | 可选；以 `--model provider/model#variant` 形式发送。没有该变体的模型将使用其默认值运行 |
 | Task Prompt | 给 OpenCode 的编码任务；支持诸如 `$input.text` 的表达式 |
 | Publish Mode | 变更的交付方式（见下表） |
 | Branch Name | PR/commit 模式下的工作分支，默认 `opencode/$executionId` |

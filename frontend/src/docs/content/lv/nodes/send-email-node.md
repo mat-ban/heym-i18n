@@ -1,6 +1,6 @@
 # Sūtīt e-pastu
 
-**Sūtīt e-pastu** mezgls sūta e-pastus, izmantojot SMTP. Izmantojiet to paziņojumiem, brīdinājumiem un darījumu e-pastiem.
+**Sūtīt e-pastu** mezgls sūta e-pastus, izmantojot SMTP. Izmantojiet to paziņojumiem, brīdinājumiem un darījumu e-pastiem. Lai sūtītu no Gmail konta vai Outlook vai Microsoft 365 pastkastes bez SMTP paroles, izmantojiet [Gmail Send](./gmail-send-node.md) vai [Outlook Send](./outlook-send-node.md): tiem ir tie paši lauki.
 
 ## Pārskats
 
@@ -33,8 +33,8 @@ nepieejams ID izraisa mezgla kļūmi, nevis daļēja e-pasta nosūtīšanu.
 
 Pievienojiet SMTP akreditācijas datus ar serveri, portu, e-pastu un paroli. Redzamais sūtītājs ir akreditācijas datu neobligātais lauks **From**; ja From ir tukšs, sūtīšana notiek ar lietotājvārdu. Biežāk izmantotie SMTP serveri:
 
-- Gmail: `smtp.gmail.com`, ports 587 (nepieciešama App Password)
-- Outlook: `smtp.office365.com`, ports 587
+- Gmail: `smtp.gmail.com`, ports 587 (nepieciešama App Password). [Gmail Send](./gmail-send-node.md) tā nav vajadzīga.
+- Outlook: `smtp.office365.com`, ports 587. [Outlook Send](./outlook-send-node.md) tā vietā pierakstās ar OAuth.
 
 ## Piemērs
 
@@ -60,6 +60,8 @@ pievienojot failu, ko tas izveidoja.
 ## Saistītie
 
 - [Mezglu tipi](../reference/node-types.md) – Visu mezglu tipu pārskats
+- [Gmail Send](./gmail-send-node.md) – Sūtīt no Gmail konta
+- [Outlook Send](./outlook-send-node.md) – Sūtīt no Outlook vai Microsoft 365 pastkastes
 - [Kļūdu apstrādātājs](./error-handler-node.md) – Sūtīt e-pastu kļūmes gadījumā
 - [Akreditācijas datu cilne](../tabs/credentials-tab.md) – Pievienot SMTP akreditācijas datus
 - [Trešo pušu integrācijas](../reference/integrations.md#smtp-email) – SMTP pakalpojumu sniedzēja iestatīšana (Gmail, Outlook, Mailgun, SendGrid)

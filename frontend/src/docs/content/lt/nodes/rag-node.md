@@ -27,18 +27,20 @@ Bet kuris backend'as taip pat gali būti pasiektas per *RAG: Custom Embeddings* 
 | `vectorStoreId` | UUID | Vektorių saugykla iš [Vektorių saugyklų](../tabs/vectorstores-tab.md) skyriaus |
 | `ragOperation` | `"insert"` \| `"upsert"` \| `"delete"` \| `"search"` | Operacijos tipas (taip pat `operation`) |
 | `documentContent` | išraiška | Dokumento tekstas, kurį reikia saugoti (įterpti, atnaujinti) |
-| `documentMetadata` | JSON eilutė | Metaduomenys saugomiems dokumentams (įterpti, atnaujinti); vertės palaiko išraiškas |
+| `documentMetadata` | JSON eilutė | Saugomų dokumentų metaduomenys (insert, upsert); reikšmės palaiko išraiškas, arba visas laukas gali būti viena išraiška, pavyzdžiui, `$start.meta`. Tekstas, kuris nėra galiojantis JSON, arba reikšmė, kuri nėra objektas, sukelia mazgo klaidą vietoj dokumento išsaugojimo be metaduomenų |
 | `documentIdField` | eilutė | Payload laukas, laikantis unikalų id (atnaujinti, ištrinti; numatytas `doc_id`) |
 | `documentId` | išraiška | Unikalaus id vertė (atnaujinti, ištrinti) |
 | `queryText` | išraiška | Paieškos užklausa (tik paieškai) |
 | `searchLimit` | skaičius | Maksimalus rezultatų skaičius (numatytas: 5) |
-| `metadataFilters` | JSON eilutė | Metaduomenų filtrai paieškai (vertės palaiko išraiškas) |
+| `metadataFilters` | JSON eilutė | Paieškos metaduomenų filtrai (reikšmės palaiko išraiškas, arba visas laukas gali būti viena išraiška, pavyzdžiui, `$start.filter`). Tekstas, kuris nėra galiojantis JSON, arba reikšmė, kuri nėra objektas, sukelia mazgo klaidą vietoj paieškos be filtro |
 | `hybridSearch` | boolean | Sujungti vektorinę paiešką su BM25 raktinių žodžių paieška (tik search; numatytoji: išjungta) |
 | `enableReranker` | boolean | Naudoti Cohere pergrupavimui |
 | `rerankerCredentialId` | UUID | Cohere kredencialas pergrupavimui |
 | `rerankerTopN` | skaičius | Išlaikyti geriausių rezultatų skaičius po pergrupavimo |
 
 ## Operacijos
+
+Saugykloje, kuri bendrinama su jumis, **Search** reikalauja skaitymo bendrinimo. **Insert**, **Upsert** ir **Delete** reikalauja rašymo bendrinimo; turint skaitymo bendrinimą mazgas nepavyksta su „Write access required for this operation”. Žr. [Vectorstores › Sharing](../tabs/vectorstores-tab.md#sharing).
 
 ### Įterpti
 
@@ -49,7 +51,7 @@ Pridėti dokumentus į vektorių saugyklą.
 | `documentContent` | taip | Tekstas, kurį reikia įterpti ir saugoti |
 | `documentMetadata` | ne | JSON objektas, pvz., `{"source": "user", "category": "general"}` |
 
-**Išvestis:** `$nodeLabel.status`, `$nodeLabel.inserted_ids`
+**Išvestis:** `$nodeLabel.success`, `$nodeLabel.point_id` (išsaugoto taško id)
 
 ### Metaduomenų išraiškos
 
@@ -62,6 +64,10 @@ Metaduomenų vertės priima išraiškas, todėl dokumentas gali būti saugomas s
 Išraiškos yra išsprendžiamos po to, kai JSON yra išanalizuotas, o ne pakeičiant tekstą į jį, todėl vertė, turinti kabutę ar naują eilutę, negali sulaužyti objekto. Vertė, kuri yra viena visa išraiška, išlaiko savo išspręstą tipą — `{"count": "$start.count"}` saugo skaičių, o ne `"7"` — kas yra svarbu, nes paieškos `metadataFilters` atitinka tikslų tipą. Mišrus tekstas, pavyzdžiui, `"page $start.count"`, išsprendžiamas į eilutę, o įnagrinėjami ir įdėti objektai bei masyvai.
 
 Tas pats taikoma `upsert` ir paieškos `metadataFilters`: jis pirmiausia yra analizuojamas, o jo vertės išsprendžiamos vėliau, pagal tas pačias taisykles. Taigi filtras, parašytas kaip `{"count": "$start.count"}`, atitinka skaičių, kurį įterpė, o ne eilutę `"7"`.
+
+Visas laukas taip pat gali būti viena išraiška, pavyzdžiui, `$start.meta`, kuri paima objektą iš vykdymo. Ji išsprendžiama vieną kartą: objektas arba tekstas, kuriame yra JSON objektas, naudojamas toks, koks yra. Jo reikšmės jau ateina iš vykdymo, todėl `$` jose išlieka tekstu, o skaičiai lieka skaičiais.
+
+Tuščia, `{}` ir `null` neišsaugo savo metaduomenų (ir ieško be filtro). Visa kita, kas nėra JSON objektas, sukelia mazgo klaidą: tekstas, kuris nėra galiojantis JSON, masyvas arba reikšmė, ir išraiška, kuri neišsprendžiama į objektą. Dokumento išsaugojimas be jo metaduomenų paliktų jį už kiekvienos paieškos, filtruojamos pagal tuos metaduomenis, ribų.
 
 ### Kuris workflow saugojo dokumentą
 

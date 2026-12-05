@@ -15,11 +15,13 @@ A aba **Analytics** exibe métricas de execução e tendências dos seus workflo
 
 ## Intervalo de Tempo
 
-- **1h**, **3h**, **6h** – Última hora, 3 horas ou 6 horas. As análises são salvas por hora, portanto contabilizam a hora de início da janela integralmente: Última hora às 15:20 abrange das 14:00 até agora
+- **1h**, **3h**, **6h** – Última hora, 3 horas ou 6 horas
 - **24h** – Últimas 24 horas
 - **7d** – Últimos 7 dias
 - **30d** – Últimos 30 dias
 - **Tudo** – Todo o histórico disponível
+
+As análises são salvas por hora, portanto cada janela contabiliza integralmente a hora em que começa: Última hora às 15:20 abrange das 14:00 até agora, e 24h às 15:20 abrange das 15:00 do dia anterior até agora.
 
 ## Filtro de Workflow
 

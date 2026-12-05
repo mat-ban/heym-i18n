@@ -8,7 +8,7 @@
 |----------|-------|
 | Входове | 0 |
 | Изходи | 1 |
-| Изход | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Изход | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Параметри
 
@@ -63,8 +63,6 @@ curl -X POST "https://api.telegram.org/bot<YOUR_BOT_TOKEN>/setWebhook" \
 | `$nodeLabel.message.from.id` | Telegram потребителски ID |
 | `$nodeLabel.callback_query` | Callback payload, когато update-ът идва от inline клавиатура |
 | `$nodeLabel.headers` | Санитизирани webhook headers |
-| `$nodeLabel.triggered_by` | Етикет на източника на trigger (`"telegram"`) |
-| `$nodeLabel.trigger_node_id` | ID на canvas node-а, получил Telegram update-а |
 | `$nodeLabel.triggered_at` | ISO timestamp за това изпълнение на workflow |
 
 ## Примерен workflow

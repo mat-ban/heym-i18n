@@ -102,7 +102,7 @@ Skills розширюють системний контекст агента т�
 - **Форма**: `AgentSkill` = `{ id, name, content, files?, timeoutSeconds? }`
 - **Вміст**: Додається на початок системної інструкції (об'єднується через `---`)
 - **Python-інструменти**: Для кожного skill з файлами `.py` додається інструмент `skill_{skill_name}`
-- **Виконання**: `skill_python_executor.py` запускає скрипти через `uv run python` у тимчасовій директорії; аргументи як JSON на stdin, результат як JSON на stdout
+- **Виконання**: `skill_python_executor.py` запускає skill у sandbox. Інструмент приймає `script` (один із власних `.py`-файлів skill, за замовчуванням `main.py`, `run.py` або перший), `args` (argv, ніколи через shell; `{output_dir}` — це тека, чиї файли потрапляють до Drive) та `input` (stdin). Виклик лише з `input` зберігає стару форму: вхід або аргументи як JSON на stdin. Результат — stdout скрипта, прочитаний як JSON, коли це JSON
 
 Skills можна додати, перетягнувши файл `.zip` або `.md` у область Skills у конфігурації [Agent Node](../nodes/agent-node.md).
 

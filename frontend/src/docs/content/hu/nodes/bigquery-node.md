@@ -9,7 +9,7 @@ A **BigQuery** csomópont SQL-lekérdezéseket futtat, és sorokat szúr be Goog
 | Bemenetek | 1 |
 | Kimenetek | 1 |
 | Hitelesítési adatok | BigQuery (OAuth2) |
-| Kimenet | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.errors` |
+| Kimenet | `$nodeLabel.rows`, `$nodeLabel.totalRows`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.success` |
 
 ## Paraméterek
 
@@ -53,10 +53,15 @@ A tokenek automatikusan frissülnek a háttérben — nincs szükség manuális 
 | Művelet | Kimeneti mező | Típus | Leírás |
 |-----------|-------------|------|-------------|
 | `query` | `.rows` | array | Sorobjektumok tömbje (oszlopnév → érték) |
-| `query` | `.total` | number | Visszaadott sorok száma |
-| `query` | `.schema` | array | Tábla séma mezői |
+| `query` | `.totalRows` | number | A teljes lekérdezési eredmény sorszámának száma. Ez nagyobb lehet, mint a `.rows`, ha a `bqMaxResults` korlátozza a visszaadott sorokat. A visszaadott sorok számához használja a `.rows.length()` kifejezést. |
+| `query` | `.schema` | array | A tábla sémamezői (`name`, `type`) |
 | `insertRows` | `.insertedCount` | number | Sikeresen beszúrt sorok száma |
-| `insertRows` | `.errors` | array | Soronkénti beszúrási hibák (üres teljes siker esetén) |
+
+Minden művelet `success: true` értéket ad vissza siker esetén.
+
+### Hibakezelés
+
+A BigQuery beszúrási hibái (például a streaming API által visszaadott `insertErrors`) a csomópont végrehajtásának sikertelen futását okozzák ahelyett, hogy hibatómböt adnának vissza a kimenetben. Ha egy csomópont sikertelen, a csomópont hibakezelő handle-jén keresztül csatlakozó további csomópontok a hibaüzenetet a `$nodeLabel.error` helyen kapják meg.
 
 ## Példa – Lekérdezés futtatása
 
@@ -74,7 +79,7 @@ A tokenek automatikusan frissülnek a háttérben — nincs szükség manuális 
 }
 ```
 
-Kimenet elérése: `$getUsers.rows` (sorobjektumok tömbje), `$getUsers.rows[0].email`, `$getUsers.total`.
+Kimenet elérése: `$getUsers.rows` (sorobjektumok tömbje), `$getUsers.rows[0].email`, `$getUsers.totalRows` (a lekérdezés teljes sorszáma), `$getUsers.rows.length()` (a visszaadott sorok száma).
 
 ## Példa – Sor beszúrása
 
@@ -97,6 +102,8 @@ Kimenet elérése: `$getUsers.rows` (sorobjektumok tömbje), `$getUsers.rows[0].
   }
 }
 ```
+
+Kimenet elérése: `$logEvent.insertedCount` (a beszúrt sorok száma), `$logEvent.success`.
 
 ## Kapcsolódó
 

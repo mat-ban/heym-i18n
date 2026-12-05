@@ -8,7 +8,7 @@
 |----------|-------|
 | Входове | 0 |
 | Изходи | 1 |
-| Изход | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Изход | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Параметри
 
@@ -54,8 +54,6 @@
 | `$nodeLabel.data.name` | Име на slash команда, когато е приложимо |
 | `$nodeLabel.data.options` | Масив с опции на slash команда |
 | `$nodeLabel.headers` | Санитизирани webhook headers |
-| `$nodeLabel.triggered_by` | Етикет на източника на trigger (`"Discord"`) |
-| `$nodeLabel.trigger_node_id` | ID на canvas node, който е получил Discord interaction |
 | `$nodeLabel.triggered_at` | ISO timestamp за това изпълнение на workflow |
 
 ## Примерен workflow

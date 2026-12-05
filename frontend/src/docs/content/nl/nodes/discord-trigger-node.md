@@ -8,7 +8,7 @@ De **Discord Trigger**-node is een invoerloos startpunt dat webhooks van de Disc
 |----------|-------|
 | Invoer | 0 |
 | Uitvoer | 1 |
-| Uitvoer | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Uitvoer | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Parameters
 
@@ -54,8 +54,6 @@ Nadat de node is geactiveerd, hebben downstream nodes toegang tot:
 | `$nodeLabel.data.name` | Naam van slash-commando, indien van toepassing |
 | `$nodeLabel.data.options` | Array met opties van slash-commando |
 | `$nodeLabel.headers` | Opgeschoonde webhook-headers |
-| `$nodeLabel.triggered_by` | Label van de triggerbron (`"Discord"`) |
-| `$nodeLabel.trigger_node_id` | Canvas-node-ID die de Discord-interactie heeft ontvangen |
 | `$nodeLabel.triggered_at` | ISO-tijdstempel voor deze workflow-uitvoering |
 
 ## Voorbeeldworkflow

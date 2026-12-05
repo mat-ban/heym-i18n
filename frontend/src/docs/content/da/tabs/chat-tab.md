@@ -28,10 +28,13 @@ En samtale kan også startes fra chatfeltet på [Workflows-fanen](./workflows-ta
 - **Legitimationsoplysninger** – Når et workflow, som Chat opretter eller redigerer, har brug for en legitimationsoplysning, spørger Chat hvilken der skal anvendes, tilbyder at oprette en ny i samtalen eller lader arbejdet fortsætte uden. Chat kan også anmodes om at oprette en legitimationsoplysning eller opdatere en, der ejes; den åbner legitimationsformularen i samtalen. Modellen ser kun legitimationsoplysningens navn og type, aldrig dens værdier, både for legitimationsoplysninger, du ejer, og dem, der er delt med dig. LLM- og Agent-noder, som Chat tilføjer, kører på de legitimationsoplysninger og den model, der er valgt til chatten, inklusive delte legitimationsoplysninger; når Chat redigerer et workflow, beholder dets eksisterende LLM- og Agent-noder deres legitimationsoplysninger og model. Se [AI-assistent › Legitimationsoplysninger](../reference/ai-assistant.md#credentials)
 - **Dashboards** – Spørg hvilke [dashboards](./dashboard-tab.md) du har, hvad der er på et dashboard, eller hvilket dashboard et workflow befinder sig på. Bed Chat om at tilføje en ny widget til et dashboard (den placerer en tom widget der, bygger og tester derefter dens workflow), placere et eksisterende workflow på et dashboard som en widget, omdøbe eller slette en widget eller rydde op i et dashboards layout. Heym Work viser disse dashboards som sine sider. Se [Dashboard › Fra Chat og MCP](./dashboard-tab.md#fra-chat-og-mcp)
 - **Datatabeller** – Når et workflow, som Chat opretter eller redigerer, gemmer poster, spørger Chat hvilken [datatabel](./datatable-tab.md) der skal bruges, eller tilbyder at oprette en med de nødvendige kolonner. Den kan også inspicere rækker, tilføje eller fjerne kolonner samt indsætte, opdatere eller slette rækker direkte i tabeller, du ejer eller kan redigere. Giv den et tabelnavn eller et DataTable-link. Fjernelse af kolonner og rydning af alle rækker beder om bekræftelse; tilføjelse af kolonner bevarer eksisterende data. Se [AI-assistent › Datatabeller](../reference/ai-assistant.md#data-tables)
+- **Agenthukommelse** – Bed Chat om at føje noter, fakta eller et dokument til en agents hukommelse, for eksempel "føj disse produktfakta til supportagentens hukommelse". Agentens egen model udtrækker entiteter og relationer til sin [vedvarende hukommelsesgraf](../reference/agent-persistent-memory.md#fra-chat-og-mcp), højst 24.000 tegn pr. indsættelse. Hvis du spørger uden at angive teksten, beder Chat om den i et fritekstspørgsmål. Hvis agentens vedvarende hukommelse er slået fra, slår indsættelsen den til som en normal gemning
+- **Vidensbaser** – Stil et spørgsmål, som dine dokumenter besvarer, for eksempel "hvad siger vores returpolitik om digitale varer?", og Chat søger i de [vector stores](./vectorstores-tab.md#fra-chat-og-mcp), hvis navn eller beskrivelse passer, før den kører et workflow, og svarer ud fra de matchende afsnit med navn på de anvendte dokumenter. Den søger i de stores, du ejer, og dem, der er delt med dig direkte eller via et team, på samme måde som søgningen på fanen Vector Stores. Du kan også spørge, hvilke vidensbaser du har, eller hvilke dokumenter der er i en. En god beskrivelse på hver store hjælper Chat med at vælge den rigtige. Se [Vector Stores › Fra Chat og MCP](./vectorstores-tab.md#fra-chat-og-mcp)
 - **Streaming-svar** – Modellens output vises, mens det streames
 - **Stop svar** – Det aktuelle streaming-svar kan afbrydes til enhver tid; stop rydder også opkøede beskeder for den pågældende samtale
 - **Markdown-gengivelse** – Svar understøtter markdown-formatering, herunder inline-billeder
 - **Billedvisning** – Billeder indlejret i svar (f.eks. fra LLM-billedgenerering) vises inline; klik på et billede for at se det i fuldskærm. Tryk på **Esc** eller tilbage-knappen (mobil) for at lukke fuldskærmsvisningen
+- **Beskedtider** – Under hver besked står det tidspunkt, hvor du sendte den, eller svaret ankom, i din browsers tidszone og sprog, for eksempel `14:32`, `I går 14:32` eller `27. nov. 14:32`. Et svar viser også, hvor lang tid det tog efter din besked, for eksempel `14:33 · 48s`. Hold musen over en tid for at se den fulde dato med sekunder og tidszone. Chat i Heym Work viser de samme tider
 - **Kopier beskeder** – Enhver besked kan kopieres til udklipsholderen
 - **Ryd chat** – Start en ny samtale
 - **Stemmeinput** – Anvend mikrofonknappen til tale-til-tekst (understøttet af browseren). Når optagelsen stopper, kan Heym let rense transskriptionen, før den sendes
@@ -41,13 +44,17 @@ En samtale kan også startes fra chatfeltet på [Workflows-fanen](./workflows-ta
 - **Live kørselsstatus** – Spørg hvad der kører lige nu, og Chat svarer med antallet, workflow-navnene, hvor længe hver kørsel har været i gang, hvilken node den er på, samt et direkte link til den aktive kørsel
 ## Brug af Chat fra en MCP-klient
 
-Chat-motoren kan også tilgås uden for browseren. Slå **Heym Agent** til under [fanen MCP / A2A](./mcp-tab.md), og MCP-klienter (Claude, Cursor og ethvert andet værktøj, der taler MCP) får et enkelt `heym_chat`-værktøj, der kører samme motor med alle dens funktioner. Markér også **Aktivér A2A**, så andre agenter kan sende opgaver til den over [A2A](../reference/a2a.md); disse samtaler viser et netværksikon på listen.
+Chat-motoren kan også tilgås uden for browseren. Slå **Heym Agent** til under [fanen MCP / A2A](./mcp-tab.md), og MCP-klienter (Claude, Cursor og ethvert andet værktøj, der taler MCP) får et enkelt `heym_chat`-værktøj, der kører samme motor med alle dens funktioner. Markér også **Aktivér A2A**, så andre agenter kan sende opgaver til den over [A2A](../reference/a2a.md); disse samtaler viser et netværksikon på listen. Et workflow kan også sende denne motor en besked via operationen **Send Chat Message** på [Heym-noden](../nodes/heym-node.md); disse samtaler viser et workflow-ikon.
 
 Disse samtaler lander i denne fanes historik og markeres med et stikikon i samtalelisten. Åbn en for at læse, hvad klienten spurgte om, se de værktøjskort, den udløste, og fortsæt selv tråden. Besvarelse af et afklarende spørgsmål fungerer på samme måde, uanset om turen startede her eller fra en MCP-klient.
 
 Over MCP viser Chat ikke, vælger ikke og opretter ikke legitimationsoplysninger. Workflows, som den bygger, efterlader legitimationsfelter tomme, og svaret navngiver de noder, der kræver en legitimationsoplysning, så de kan angives i editoren.
 
 Datatabeller fungerer også over MCP: Chat kan redigere kolonner og rækker direkte, oprette tabeller og integrere dem i workflow. Tabelspørgsmål og sletningsbekræftelser ankommer som tekst i resultatet; svar med samme `conversation_id`.
+
+Vidensbaser fungerer også via MCP: stil `heym_chat` et spørgsmål, som dine dokumenter besvarer, og den søger i de matchende vidensbaser og svarer med svaret og kildedokumenterne.
+
+Agenthukommelse fungerer også via MCP. Når teksten, der skal indsættes, mangler, beder en klient, der understøtter MCP-formularelicitering, om den i et fritekstfelt; andre klienter får spørgsmålet i resultatet. Se [Fanen MCP › Agenthukommelse](./mcp-tab.md#agenthukommelse).
 
 ## Kontekstgrænse
 
@@ -70,6 +77,20 @@ samme anmodning. Chat opretter altid kortet i den valgte tavles første kolonne.
 Hvis arbejdsområdet har flere tavler, og ingen identificeres, sætter Chat pause med en
 enkeltvalgs-tavlevælger. Vælg en tavle for at færdiggøre oprettelsen af kortet. Der kræves
 ingen slash-kommando eller særligt beskedformat.
+
+## Spørgsmål om Heym Work
+
+Når [Heym Work](../reference/heym-work.md) er forbundet, kan Chat svare fra det som dig. Spørg i almindeligt sprog, for eksempel "hvor mange flows har jeg, og hvordan kørte de sidst?", "hvad er i Orders-hjørnet af min verden?", "hvor mange skills har jeg, og hvilke er delt med mig?", "hvad fandt min seneste Discover-søgning?" eller "start en Discover-søgning efter et skill, der læser fakturaer".
+
+| Du spørger om | Chat svarer med |
+|---------------|-------------------|
+| **World** | Hjørnerne i din brancheverden med datatabellen eller workflows bag hvert. For rækkerne i en hjørnetabels tabel læser Chat den [datatabel](./datatable-tab.md) i Heym, så Heym kontrollerer din adgang igen. |
+| **Flows** | Hvor mange flows du har (alle tæller som aktive, da hver triggers er live), hver flows trigger, trin og seneste kørsel. For en flow, der kører nu, spørger Chat [hvad der kører](#forespørgsel-om-hvad-der-kører). |
+| **Skills** | Hvor mange skills du har, hvor mange der er dine, og hvor mange der er delt med dig, antallet pr. mappe og detaljerne for ét skill: dets `SKILL.md`, filer og hvad Discover sagde om det. |
+| **Discover** | Dine seneste søgninger og hvad hver fandt, og en ny søgning ud fra et link eller en beskrivelse. En søgning kører i baggrunden i Heym Work; spørg igen for at læse resultaterne, og importér et resultat på Heym Works Discover-skærm. |
+| **Documentation** | Heym Works egne artikler med links ind i Heym Work. |
+
+Heym Work anvender din Heym Work-rolle, ligesom på dens skærme: en Viewer kan spørge om verdenen og dokumentationen, og Flows, Skills og Discover kræver en Editor eller en Owner. En person, der ikke er Heym Work-medlem, eller en installation, hvis licens ikke er aktiv, kan kun søge i Heym Works dokumentation. En deaktiveret Heym-konto får intet. Hvis Heym Work ikke svarer, siger Chat det i stedet for at gætte.
 
 ## Forespørgsel om, hvad der kører
 

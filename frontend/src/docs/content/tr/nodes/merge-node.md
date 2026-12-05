@@ -35,7 +35,7 @@
 }
 ```
 
-Birden fazla dalı merge düğümüne bağlayın. Düğüm, çıkış üretmeden önce tüm girişleri bekler.
+Birden fazla dalı merge düğümüne bağlayın. Düğüm, çıkış üretmeden önce tüm girişleri bekler. Bir Condition veya Switch bazı girişlerin arkasındaki dalı atladığında Merge düğümü gelen girişlerle çalışır ve atlananlar `merged` içinde yer almaz. Tüm girişler atlandığında Merge ve ondan sonraki düğümler de atlanır.
 
 ## İlgili
 

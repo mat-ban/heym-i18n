@@ -16,7 +16,7 @@
 |-----------|------|-------------|
 | `credentialId` | UUID | 봇 Token을 포함하는 `telegram` credential |
 | `chatId` | expression | 대상 채팅, 그룹 또는 채널 ID |
-| `message` | expression | 발신 메시지 텍스트. [expressions](../reference/expression-dsl.md)를 지원합니다. |
+| `message` | expression | 발신 메시지 텍스트. [expressions](../reference/expression-dsl.md)를 지원합니다. 필수입니다. 빈 메시지는 노드를 실패하게 합니다. |
 
 ## 설정
 
@@ -44,7 +44,7 @@
 
 | Expression | 설명 |
 |------------|-------------|
-| `$nodeLabel.status` | 성공 시 `"sent"` |
+| `$nodeLabel.status` | Telegram 응답의 HTTP 상태 코드(성공 시 `200`) |
 | `$nodeLabel.ok` | Telegram API 성공 플래그 |
 | `$nodeLabel.result` | Telegram에서 반환된 원시 `sendMessage` 결과 객체 |
 | `$nodeLabel.result.message_id` | Telegram 메시지 ID |

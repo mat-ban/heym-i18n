@@ -20,6 +20,10 @@ Zavihek **Vektorske Shrambe** upravlja vektorske shrambe, ki jih uporabljajo [RA
 - **Naložite datoteke** – Povlecite in spustite ali izberite datoteke (PDF, TXT itd.)
 - **Obravnava podvojenih** – Izberite, ali želite prepisati ali preskočiti podvojena imena datotek
 - **Napredek** – Napredek nalaganja je prikazan med obdelavo
+- **Dokumenti Word** – telo se bere po vrsti: odstavki, vrstice tabel, kontrolniki vsebine in besedilna polja. Sledene spremembe štejejo kot sprejete. Glave, noge, opombe pod črto in komentarji se izpustijo
+- **Delovne knjige Excel** – prebere se vsak delovni list. Njegova prva neprazna vrstica poimenuje stolpce, vsaka naslednja vrstica pa postane en chunk, `Column: value | Column: value`, kot vrstica CSV. Vsak chunk ohrani svoj `sheet` in številko `row`, kot ju prikaže Excel. Stolpec brez imena se označi s svojo črko, formule pa se berejo kot zadnja vrednost, ki jo je Excel shranil
+
+Slika brez berljivega besedila, dokument Word ali delovni zvezek Excel brez besedila, zvočna datoteka brez govora in binarna datoteka druge vrste se zavrnejo s sporočilom.
 
 ## Upravljanje Vsebine
 
@@ -30,9 +34,28 @@ Zavihek **Vektorske Shrambe** upravlja vektorske shrambe, ki jih uporabljajo [RA
 
 ## Deljenje
 
-- Delite vektorske shrambe z drugimi uporabniki po elektronski pošti
-- Deljene shrambe se prikažejo z indikatorjem
-- Prekličite deljenje iz menija kartice shrambe
+Lastnik deli shrambo z uporabniki po e-pošti ali s skupino in za vsako deljenje izbere dovoljenje:
+
+| Dovoljenje | Kaj lahko uporabnik počne |
+|------------|----------------------|
+| **Read** | Vidi shrambo in njene dokumente, jo išče in uporablja v operacijah RAG `search` |
+| **Write** | Vse, kar dovoljuje Read, plus nalaganje dokumentov, brisanje dokumentov in chunkov, zavračanje neuspelih nalaganj v ozadju in izvajanje operacij RAG `insert`, `upsert` in `delete` |
+
+Spremenite dovoljenje deljenja v spustnem meniju pogovornega okna ali odstranite deljenje
+Preimenovanje, brisanje in deljenje shrambe ostanejo lastniku
+Deljenja, ustvarjena pred uvedbo dovoljenj, so **Read**
+Uporabnik, ki do shrambe pride prek več deljenj, dobi najmočnejše
+Deljene shrambe prikažejo svoje dovoljenje na kartici (**Shared · Read** ali **Shared · Write**)
+`POST /api/vector-stores/{id}/shares` in `/team-shares` sprejmeta `permission` (`read` ali `write`, privzeto `read`); ponovna objava obstoječega uporabnika ali skupine posodobi njegovo dovoljenje
+
+## Iz Chata in MCP
+
+[Chat](./chat-tab.md), Chat Heym Worka, [orodje MCP](./mcp-tab.md) `heym_chat` in [A2A](../reference/a2a.md) obravnavajo vaše vector store kot baze znanja:
+
+- **Postavljanje vprašanja** – Ko se ime ali opis storea ujema z vprašanjem, na primer »kaj naša politika vračil pravi o digitalnem blagu?«, Chat preišče ta store, preden zažene workflow, in odgovori iz ustreznih chunkov ter navede uporabljene dokumente. V enem koraku lahko preišče do pet storeov in to pove, ko noben ne pokriva vprašanja
+- **Seznam storeov in dokumentov** – Vprašajte, katere baze znanja imate ali kateri dokumenti so v kateri; Chat navede vsak dokument s številom njegovih chunkov
+- **Dostop** – Chat doseže storee, ki jih imate v lasti, in tiste, ki so deljeni z vami neposredno ali prek skupine, ter jih preišče prek istega endpointa za iskanje kot Heym Work
+- **Opisi so pomembni** – Vsak krog pokaže Chatu ime in prvih 200 znakov opisa do 50 storeov (ostale navede na zahtevo), zato mu kratek opis vsebine storea pomaga izbrati pravega
 
 ## Uporaba v Workflows
 
@@ -49,7 +72,7 @@ V [RAG vozlišču](../nodes/rag-node.md) izberite vektorsko shrambo po imenu. Vo
 ## Uploading Documents
 
 - **Upload files** – Drag and drop or pick several files. A store takes:
-  - **Documents** – PDF, Markdown, text, CSV and JSON
+  - **Documents** – PDF, Word (DOCX), Excel (XLSX), Markdown, text, CSV and JSON
   - **Images** – PNG, JPEG, TIFF, WebP and BMP, read with the same Tesseract OCR as the
     [Converter](../nodes/converter-node.md) node, language detected automatically
   - **Audio** – mp3, wav, ogg, opus (WhatsApp voice notes) and flac, transcribed with the Converter's Whisper model on your

@@ -15,7 +15,8 @@ Nodul **Slack** trimite un mesaj către un canal Slack printr-un Webhook de intr
 | Parametru | Tip | Descriere |
 |-----------|------|-------------|
 | `credentialId` | UUID | Acreditare Slack (URL webhook) din [Acreditări](../tabs/credentials-tab.md) |
-| `message` | expression | Textul mesajului. Suportă [expresii](../reference/expression-dsl.md). |
+| `message` | expression | Textul mesajului. Suportă [expresii](../reference/expression-dsl.md). Cu o acreditare Webhook, un mesaj gol face ca nodul să eșueze, la fel ca la operațiile Bot care necesită un mesaj. |
+| `slackAllowedUsers` | expression | Cine poate răspunde la o aprobare, butoane sau un formular: ID-uri de utilizator sau e-mailuri (separate prin virgule, o expresie sau o listă). Gol permite oricui din canal să răspundă; o expresie care nu rezolvă la nimeni face pasul să eșueze. |
 
 ## Configurare
 
@@ -38,7 +39,7 @@ Nodul **Slack** trimite un mesaj către un canal Slack printr-un Webhook de intr
 
 Utilizați împreună cu [Error Handler](./error-handler-node.md) pentru notificări de eșec:
 ```json
-"message": "Error in $errorHandler.errorNode: $errorHandler.error"
+"message": "Error in $errorHandler.error.node_label: $errorHandler.error.message"
 ```
 
 ## Siguranța ieșirii

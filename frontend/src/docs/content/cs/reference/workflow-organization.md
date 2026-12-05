@@ -65,11 +65,15 @@ Důvodem, proč je tento blok vyhrazen vlastníkovi, je autentizace: `Anonymous`
 
 **On error, run workflow** (`error_workflow_id`) v panelu **Properties** na úrovni workflow je vyhrazeno vlastníkovi ze stejného důvodu: [error workflow](./features.md#error-workflow) se spouští s přihlašovacími údaji a globálními proměnnými neúspěšného spuštění, které u triggerovaných a anonymních spuštění patří vlastníkovi. Spolupracovníci vidí toto nastavení pouze pro čtení a přidání, nahrazení nebo vymazání ze strany jiné osoby než vlastníka je odmítnuto s `403`.
 
+Ostatní nastavení běhů v tomto panelu jsou také jen pro vlastníka, protože utvářejí každý produkční běh a analytiku vlastníka: **Time saved per run** (`minutes_saved_per_run`), **Workflow timeout** (`workflow_timeout_seconds`), **Concurrency limit** (`concurrency_limit`, `concurrency_max_queue`, `concurrency_max_wait_seconds`), **Encrypt run history** a **Auto-recover runs** (`auto_recover_runs`). Spolupracovníci je vidí jen pro čtení a API odmítne změnu provedenou někým jiným než vlastníkem s `403`, bez ohledu na to, který klient ji odešle. Požadavek, který zopakuje uložené hodnoty, se přesto uloží.
+
 Úprava canvasu, názvu a popisu není ovlivněna.
 
 ### Spouštěcí tokeny
 
 Spolupracovník může vytvořit spouštěcí token pro workflow, které je s ním sdíleno. Spuštění je připsáno **tomu, kdo token vytvořil**, takže používá přihlašovací údaje a globální proměnné tohoto uživatele, nikoli vlastníka. Pouze skutečně anonymní volání — `auth_type: anonymous` bez volajícího — se spouští v kontextu vlastníka.
+
+[Uzel Heym](../nodes/heym-node.md#access-scope) se řídí stejným pravidlem. Když spolupracovník spustí workflow, čte workflow a historii běhů, ke kterým má tento spolupracovník přístup. Běh Cronu nebo jiný spuštěný běh nemá volajícího, takže čte s dosahem vlastníka, a spolupracovník s **Write** může takový trigger přidat. Sdílejte **Read** s lidmi, kteří by neměli dosáhnout na to, na co dosáhnete vy.
 
 ## Plánováno ke smazání
 

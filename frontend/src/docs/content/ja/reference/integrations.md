@@ -29,6 +29,9 @@ credential は [Settings → Credentials](../tabs/credentials-tab.md) で追加�
 | **Google Sheets** | [Google Sheets ノード](../nodes/google-sheets-node.md) | `client_id`、`client_secret` + OAuth2 同意 |
 | **Google Drive** | [Google Drive ノード](../nodes/google-drive-node.md) | `client_id`、`client_secret` + OAuth2 同意（Drive のフルスコープ） |
 | **Google Meet** | [Google Meet node](../nodes/google-meet-node.md) | `client_id`, `client_secret` + OAuth2 consent |
+| **Gmail** | [Gmail Trigger](../nodes/gmail-trigger-node.md)、[Gmail Send](../nodes/gmail-send-node.md) | `client_id`、`client_secret` + Google OAuth 同意（`gmail.modify`） |
+| **Outlook Mail** | [Outlook Trigger](../nodes/outlook-trigger-node.md)、[Outlook Send](../nodes/outlook-send-node.md) | `client_id`、`client_secret`、`tenant` + Microsoft OAuth 同意（`Mail.ReadWrite`、`Mail.Send`、`User.Read`、`offline_access`） |
+| **Outlook Calendar** | [Outlook Calendar ノード](../nodes/outlook-calendar-node.md) | `client_id`、`client_secret`、`tenant` + Microsoft OAuth 同意（`Calendars.ReadWrite`、`User.Read`、`offline_access`） |
 | **BigQuery** | [BigQuery ノード](../nodes/bigquery-node.md) | `client_id`、`client_secret` + OAuth2 同意 |
 | **Supabase** | [Supabase ノード](../nodes/supabase-node.md) | `supabase_url`、`supabase_key`、任意の `supabase_schema` |
 | **ClickHouse** | [ClickHouse ノード](../nodes/clickhouse-node.md) | `host`、`port`、`username`、`password`、`database`、`secure` |
@@ -601,8 +604,8 @@ SMTP credential は、送信メールを送信するためのメールサーバ�
 
 | プロバイダー | ホスト | ポート | 注記 |
 |----------|------|------|-------|
-| Gmail | `smtp.gmail.com` | `587` | [アプリパスワード](https://support.google.com/accounts/answer/185833)が必要です（2 段階認証を有効にする必要があります） |
-| Outlook / Office 365 | `smtp.office365.com` | `587` | Microsoft アカウントの認証情報を使用してください |
+| Gmail | `smtp.gmail.com` | `587` | [アプリパスワード](https://support.google.com/accounts/answer/185833)が必要です（2 段階認証を有効にする必要があります）。[Gmail Send](../nodes/gmail-send-node.md) には不要です |
+| Outlook / Office 365 | `smtp.office365.com` | `587` | Microsoft アカウントの認証情報を使用してください。[Outlook Send](../nodes/outlook-send-node.md) は代わりに OAuth でサインインします |
 | Mailgun | `smtp.mailgun.org` | `587` | ドメイン設定の Mailgun SMTP 認証情報を使用してください |
 | SendGrid | `smtp.sendgrid.net` | `587` | ユーザー名に `apikey`、パスワードに API キーを使用してください |
 | カスタム / セルフホスト | お使いのドメイン | `587` / `465` | Postfix、Exim など |
@@ -887,6 +890,103 @@ OpenAI はシステム Prompt の静的な（変化しない）プレフィッ�
 ### 注意事項
 
 オプション名は decision model が選択する際の対象となるため、それぞれ異なる名前にする必要があります。オプションは別の Model Router を指すことはできません。
+
+## Gmail (OAuth2)
+
+Gmail credential は、他の Google credential と同じ「Bring Your Own App」モデルを使用して、[Gmail Trigger](../nodes/gmail-trigger-node.md) と [Gmail Send](../nodes/gmail-send-node.md) を Gmail API に接続します。
+
+### セットアップ
+
+1. [Google Cloud Console](https://console.cloud.google.com) で **Gmail API** を有効にします。
+2. **Web application** の OAuth クライアントを作成し、`https://your-heym-domain/api/credentials/gmail/oauth/callback` を承認済みのリダイレクト URI として登録します。
+3. Heym Dashboard の **Credentials → New → Gmail (OAuth2)** で、名前、Client ID、Client Secret を入力し、**Connect** をクリックして、監視する Gmail アカウントでサインインします。
+
+### 備考
+
+- スコープは `https://www.googleapis.com/auth/gmail.modify` です。メールの読み取りと送信、ラベルの変更、ゴミ箱への移動が可能です。メールを完全に削除することはできません。
+- 接続後、credential には接続済みのアドレスが表示されます。Token は暗号化され、自動的に更新されます。
+- OAuth クライアントのプロジェクトで Gmail API がオフになっている場合、接続は「enable the Gmail API」で失敗します。
+- Gmail アカウントでは、アプリパスワードを使用する IMAP や SMTP よりもこの credential を推奨します。アプリパスワードが不要で、Trigger にタブ、ラベル、エイリアス、実行後のアクションが提供され、Gmail Send を通じて送信できます。
+
+### 使用元
+
+- [Gmail Trigger ノード](../nodes/gmail-trigger-node.md)
+- [Gmail Send ノード](../nodes/gmail-send-node.md)
+- [HTTP ノード](../nodes/http-node.md) – `$credentials.<name>` 経由で、ノードが直接行わない Gmail API 呼び出し用の新しいアクセス Token に解決されます
+
+## Outlook Mail (OAuth2)
+
+Outlook Mail credential は、独自のアプリ登録を使用して、[Outlook Trigger](../nodes/outlook-trigger-node.md) と [Outlook Send](../nodes/outlook-send-node.md) を Microsoft Graph（組織独自の Exchange Server の場合は Exchange Web Services）に接続します。Google credential と同じ「Bring Your Own App」モデルです。Outlook.com、Hotmail、Live アカウント、および Microsoft 365 の仕事用または学校用のメールボックスで動作します。
+
+### セットアップ
+
+1. [Microsoft Entra 管理センター](https://entra.microsoft.com)で、**App registrations → New registration** を選択します。接続するユーザーに合ったサポート対象のアカウントの種類を選びます。
+2. **Web** リダイレクト URI `https://your-heym-domain/api/credentials/outlook/oauth/callback` を追加します。
+3. **API permissions** で、Microsoft Graph の委任されたアクセス許可 `Mail.ReadWrite`、`Mail.Send`、`User.Read`、`offline_access` を追加します。組織が要求する場合は管理者の同意を付与します。
+4. **Certificates & secrets** でクライアントシークレットを作成し、その **Value** をコピーします。
+5. Heym Dashboard の **Credentials → New → Outlook Mail (OAuth2)** で、名前、Application (client) ID、クライアントシークレット、テナントを入力し、**Connect** をクリックして、監視するメールボックスでサインインします。
+
+### 備考
+
+- **Tenant** は既定で `common` です（仕事用、学校用、個人用のアカウント）。接続できるユーザーを絞り込むには、`organizations`、`consumers`、または組織のテナント ID やドメインを使用します。
+- `Mail.ReadWrite` により、Heym はメールを読み取り、既読にしてフォルダー間で移動できます。`Mail.Send` により、Outlook Send はアカウントとして送信できます。Heym がメールを完全に削除することはありません。
+- Outlook Send より前に接続した credential は `Mail.ReadWrite` のみを保持しています。その Trigger は引き続き動作します。送信するには、アプリに `Mail.Send` を追加し、credential の **Connect** を再度クリックします。
+- 接続後、credential には接続済みのアドレスが表示されます。Token は暗号化され、自動的に更新されます。Microsoft はリフレッシュ Token をローテーションし、Heym は最新のものを保持します。
+- `Mail.ReadWrite` が付与されていない場合、接続は「Allow Heym to read and organize your Outlook mail」で失敗します。ユーザーの同意をブロックしている組織では、まず管理者がアプリに同意を付与する必要があります。
+- Microsoft 365 では、IMAP や SMTP よりもこの credential を推奨します。Exchange Online は IMAP 経由のパスワードを受け付けなくなり、SMTP でも廃止されつつあります。
+
+### Exchange Server (on-premises)
+
+Microsoft 365 ではなく独自の Exchange Server（2013 以降）を運用している組織は、アプリ登録なしでサインインします。credential で **Sign in with → Exchange Server (on-premises)** を選択し、次を入力します。
+
+- **Email Address** – Heym が読み取りと送信を行うメールボックス。
+- **User Name**（任意）– 空欄の場合、Heym は Outlook on the web と同様にメールアドレスでサインインします。組織がドメインユーザー名でサインインする場合にのみ `CONTOSO\jane` を入力します。
+- **Password** – ユーザーの Windows パスワード。Outlook で使用するものと同じです。
+- **Server**（任意）– `/owa` を除いた Outlook on the web のホスト（例：`mail.contoso.com`）。空欄の場合、Heym はドメインの `_autodiscover._tcp` SRV レコードを読み取ります。
+
+保存する前に **Test Connection** をクリックしてサインインし、受信トレイを開きます。Heym は `https://<server>/EWS/Exchange.asmx`（Exchange Web Services）に NTLM で、サーバーがそれしか提供しない場合は Basic で、検証済みの証明書を使用した HTTPS 経由で接続します。サーバーアドレスは HTTP ノードと同じプライベートネットワークチェックを通過します。
+
+- パスワードは暗号化して保存され、再び表示されることはありません。ユーザー名とサーバーが同じままである限り、credential を編集してもパスワードは保持されます。どちらかを変更すると、再入力を求められます。
+- Exchange がパスワードを拒否した場合、Outlook Trigger は credential が更新されるまでポーリングを停止するため、パスワード変更によってドメインアカウントがロックされることはありません。
+- Exchange Server には Focused Inbox がないため、Trigger の **Focused** および **Other** メールボックスは提供されません。**Move to Archive** は、名前で検索されたメールボックスの Archive フォルダーを使用します。
+- `$credentials.<name>` は Exchange Server のサインインでは値を持ちません。渡すことのできる Token が存在しません。
+- Microsoft 365 のメールボックスは Microsoft アカウントのオプションを使用します。Microsoft は Exchange Online で Exchange Web Services を停止する予定です。
+
+### 使用元
+
+- [Outlook Trigger ノード](../nodes/outlook-trigger-node.md)
+- [Outlook Send ノード](../nodes/outlook-send-node.md)
+- [HTTP ノード](../nodes/http-node.md) – `$credentials.<name>` 経由で、ノードが直接行わない Microsoft Graph メール呼び出し用の新しいアクセス Token に解決されます
+
+## Outlook Calendar (OAuth2)
+
+Outlook Calendar credential は、独自のアプリ登録を使用して、[Outlook Calendar ノード](../nodes/outlook-calendar-node.md) を Microsoft Graph に、またはオンプレミスの Exchange Server に接続します。Outlook.com、Hotmail、Live アカウント、および Microsoft 365 の仕事用または学校用カレンダーで動作します。Outlook Mail とは別の credential ですが、同じアプリ登録を両方に使用できます。
+
+### セットアップ
+
+1. [Microsoft Entra 管理センター](https://entra.microsoft.com)で、**App registrations** を開き、Outlook Mail のアプリを選択するか、新しい登録を作成します。
+2. **Web** リダイレクト URI `https://your-heym-domain/api/credentials/outlook-calendar/oauth/callback` を追加します。
+3. **API permissions** で、Microsoft Graph の委任されたアクセス許可 `Calendars.ReadWrite`、`User.Read`、`offline_access` を追加します。組織が要求する場合は管理者の同意を付与します。
+4. **Certificates & secrets** でクライアントシークレットを作成し、その **Value** をコピーします。
+5. Heym Dashboard の **Credentials → New → Outlook Calendar (OAuth2)** で、名前、Application (client) ID、クライアントシークレット、テナントを入力し、**Connect** をクリックして、カレンダーのアカウントでサインインします。
+
+### 備考
+
+- **Tenant** は既定で `common` です（仕事用、学校用、個人用のアカウント）。接続できるユーザーを絞り込むには、`organizations`、`consumers`、または組織のテナント ID やドメインを使用します。
+- `Calendars.ReadWrite` により、Heym は自分のカレンダーの読み取り、組織が参照を許可している人の空き時間の読み取り、自分のカレンダーでのイベントの作成・更新・削除ができます。メールボックスや他の人のカレンダーへの書き込みは行いません。
+- Teams リンクには仕事用または学校用のアカウントが必要です。個人用アカウントではリンクなしのイベントが作成されます。
+- `Calendars.ReadWrite` が付与されていない場合、接続は「Allow Heym to read and edit your Outlook calendar」で失敗します。
+- 接続後、credential には接続済みのアドレスが表示されます。Token は暗号化され、自動的に更新されます。Microsoft はリフレッシュ Token をローテーションし、Heym は最新のものを保持します。
+
+### Exchange Server (on-premises)
+
+**Sign in with → Exchange Server (on-premises)** を選択し、[Outlook Mail](#exchange-server-on-premises) と同様に、メールボックスのメールアドレス、Windows パスワード、必要に応じてユーザー名とサーバーを入力します。**Test Connection** でカレンダーが開きます。すべての操作が機能します。空き時間はカレンダーから、同僚の空き時間は Exchange の空き時間情報から取得され、招待とキャンセルは Exchange によって送信されます。Exchange Server には Teams 会議がないため、イベントはリンクなしで作成され、**Add Teams meeting** がオンの場合の `teams_status` は `unavailable` になります。
+
+### 使用元
+
+- [Outlook Calendar ノード](../nodes/outlook-calendar-node.md)
+- [HTTP ノード](../nodes/http-node.md) – `$credentials.<name>` 経由で、ノードが直接行わない Microsoft Graph カレンダー呼び出し用の新しいアクセス Token に解決されます
+
 ## Google Meet
 
 Read availability and create, update or delete calendar meetings with Google Meet conferences through OAuth2. Tokens refresh automatically. See the [Google Meet node](../nodes/google-meet-node.md) for full configuration and calendar permission requirements.

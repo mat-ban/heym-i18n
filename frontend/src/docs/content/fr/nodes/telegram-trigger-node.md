@@ -8,7 +8,7 @@ Le nœud **Trigger Telegram** est un point d'entrée sans entrée qui démarre u
 |----------|-------|
 | Entrées | 0 |
 | Sorties | 1 |
-| Sortie | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Sortie | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Paramètres
 
@@ -63,8 +63,6 @@ Une fois le nœud déclenché, les nœuds en aval peuvent accéder à :
 | `$nodeLabel.message.from.id` | ID utilisateur Telegram |
 | `$nodeLabel.callback_query` | Payload de callback lorsque la mise à jour provient d'un clavier inline |
 | `$nodeLabel.headers` | En-têtes du webhook assainis |
-| `$nodeLabel.triggered_by` | Libellé de la source du Trigger (`"telegram"`) |
-| `$nodeLabel.trigger_node_id` | ID du nœud du canvas ayant reçu la mise à jour Telegram |
 | `$nodeLabel.triggered_at` | Horodatage ISO de cette exécution du workflow |
 
 ## Exemple de workflow

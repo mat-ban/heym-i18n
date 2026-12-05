@@ -43,7 +43,7 @@
 
 生成的报告按顺序涵盖三个部分：**Improvement areas**（具体建议，只要 workflow 涉及 credentials、用户输入、外部请求或数据暴露，就包含 **security** 角度）、workflow 的 **Purpose**，以及 **What it does**（逐步遍历各个节点）。
 
-**Improvement areas** 部分始终执行四项明确检查：
+**Improvement areas** 部分始终执行六项明确检查：
 
 1. **Error coverage** — 如果画布上没有 [Error Handler](../nodes/error-handler-node.md) 节点，且未配置 error workflow，报告会指出这一点并建议添加错误处理。
 2. **Time saved** — 如果未设置每次运行预计节省的时间，报告会建议配置一个，以便 [Analytics](../tabs/analytics-tab.md) 的 **Time Saved** 指标能够填充数据。
@@ -51,6 +51,7 @@
 4. **Alerts** — 当未为该 workflow 配置任何 [alerts](../tabs/alerts-tab.md) 时，报告会建议在投入生产前设置 alerts。
 
 5. **Evals**：当 Workflow 包含没有 Agent 套件的 [Agent 节点](../nodes/agent-node.md)时，报告建议在 [Evals](../tabs/evals-tab.md#agent-suites) 中创建 **Agent Suite**（或 **Prompt Suite**）；当包含 [LLM](../nodes/llm-node.md) 节点时，建议使用 **Prompt Suite** 跨模型测试该 Prompt。
+6. **Run history encryption**：当 Workflow 似乎会处理个人数据，或与其他人员共享，且[运行历史加密](./run-history-encryption.md)处于关闭状态时，报告会建议启用它，以便生产运行以加密方式存储，并且仅通过经过审计的解锁来打开。
 
 ### 从 Properties 运行 Analyzer
 

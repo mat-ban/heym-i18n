@@ -22,7 +22,7 @@
 Η απομόνωση εκτέλεσης επιλέγεται από τη μεταβλητή `HEYM_OPENCODE_CLI_COMMAND`, ακριβώς όπως στον κόμβο Codex:
 
 - **Τοπική ανάπτυξη (`run.sh`)** την αφήνει στην προεπιλεγμένη τιμή `opencode`, οπότε το OpenCode εκτελείται ως υποδιεργασία του host με αντικείμενο τον κλωνοποιημένο χώρο εργασίας — χωρίς ανάγκη για Docker, χωρίς πρόσθετες παραμέτρους.
-- **Αναπτύξεις Docker (`deploy.sh` και το ενιαίο image GHCR)** την ορίζουν σε `/usr/local/bin/heym-opencode-docker`, ένα wrapper που εκτελεί το `opencode run` μέσα σε ένα **ενισχυμένο, εφήμερο sibling container** που μοιράζεται το named volume του χώρου εργασίας του OpenCode. On [Kubernetes](../getting-started/kubernetes.md) the same wrapper runs it as a restricted pod.
+- **Αναπτύξεις Docker (`deploy.sh` και το ενιαίο image GHCR)** την ορίζουν σε `/usr/local/bin/heym-opencode-docker`, ένα wrapper που εκτελεί το `opencode run` μέσα σε ένα **ενισχυμένο, εφήμερο sibling container** που μοιράζεται το named volume του χώρου εργασίας του OpenCode. Στο [Kubernetes](../getting-started/kubernetes.md), το ίδιο wrapper το εκτελεί ως περιορισμένο pod. Από τον τόμο χώρου εργασίας του OpenCode προσαρτώνται μόνο ο χώρος εργασίας αυτής της εκτέλεσης και ο κατάλογός του `.oc-home`.
 
 Το ενισχυμένο runner container απορρίπτει όλες τις δυνατότητες Linux, ορίζει `no-new-privileges`, χρησιμοποιεί read-only root με tmpfs `/tmp` και εφαρμόζει όρια σε pid/memory/CPU. Η δικτυακή έξοδος επιτρέπεται (το OpenCode πρέπει να φτάσει στην πύλη μοντέλων). Το **token του GitHub δεν τοποθετείται ποτέ μέσα στο container** — όλες οι ενέργειες git και GitHub εκτελούνται στην πλευρά του host, οπότε μόνο το κλειδί API του OpenCode και τα αρχεία του αποθετηρίου βρίσκονται ποτέ στο εσωτερικό.
 
@@ -41,7 +41,7 @@
 | Repository URL | HTTPS URL αποθετηρίου GitHub· υποστηρίζει εκφράσεις |
 | Base Branch | Branch που κλωνοποιείται πριν εκτελεστεί το OpenCode, προεπιλογή `main` |
 | Model | Μοντέλο OpenCode Go (ζωντανό αναζητήσιμο dropdown, `opencode-go/<model>`)· κενό χρησιμοποιεί την προεπιλογή του runner |
-| Reasoning Variant | Προαιρετικό· αντιστοιχίζεται στο `opencode run --variant` για μοντέλα που υποστηρίζουν reasoning effort |
+| Reasoning Variant | Προαιρετικό· αποστέλλεται ως `--model provider/model#variant`. Ένα μοντέλο χωρίς αυτήν την παραλλαγή εκτελείται με την προεπιλογή του |
 | Task Prompt | Εργασία προγραμματισμού για το OpenCode· υποστηρίζει εκφράσεις όπως `$input.text` |
 | Publish Mode | Πώς παραδίδονται οι αλλαγές (δείτε τον πίνακα παρακάτω) |
 | Branch Name | Working branch για τις λειτουργίες PR/commit, προεπιλογή `opencode/$executionId` |

@@ -8,7 +8,7 @@
 |----------|-------|
 | Είσοδοι | 1 |
 | Έξοδοι | 1 |
-| Έξοδος | `$nodeLabel.status`, `$nodeLabel.message_id`, `$nodeLabel.body` (λήψη) |
+| Έξοδος | `$nodeLabel.status`, `$nodeLabel.message_id` (αποστολή); `$nodeLabel.body`, `$nodeLabel.headers`, `$nodeLabel.message_id`, `$nodeLabel.routing_key`, `$nodeLabel.exchange`, `$nodeLabel.timestamp` (λήψη) |
 
 ## Παράμετροι
 
@@ -40,9 +40,31 @@
 
 ### Λήψη
 
-Λειτουργία trigger: το workflow ξεκινά όταν φτάσει ένα μήνυμα. Δεν απαιτείται εισερχόμενη σύνδεση όταν χρησιμοποιείται ως trigger.
+Λειτουργία trigger: το workflow ξεκινά όταν φτάνει ένα μήνυμα από την διαμορφωμένη ουρά. Δεν απαιτείται εισερχόμενη ακμή όταν χρησιμοποιείται ως trigger.
 
-**Έξοδος:** `$nodeLabel.body` (payload μηνύματος), `$nodeLabel.message_id`, `$nodeLabel.queue`
+**Πεδία εξόδου:**
+- `$nodeLabel.body`: Payload του μηνύματος (αναλυμένη τιμή JSON ή αρχικό κείμενο αν το JSON δεν είναι έγκυρο)
+- `$nodeLabel.headers`: Λεξικό headers του μηνύματος (τιμές κανονικοποιημένες για συμβατότητα JSON)
+- `$nodeLabel.message_id`: ID μηνύματος ως συμβολοσειρά ή `null`
+- `$nodeLabel.routing_key`: Routing key ως συμβολοσειρά
+- `$nodeLabel.exchange`: Όνομα exchange ως συμβολοσειρά
+- `$nodeLabel.timestamp`: Χρονική σήμανση του μηνύματος ως συμβολοσειρά ISO 8601 ή `null`
+
+#### Κανονικοποίηση headers
+
+Τα headers του RabbitMQ κανονικοποιούνται κατά την παράδοση των μηνυμάτων για να διασφαλιστεί πλήρης συμβατότητα JSON:
+- **datetime / date**: Μετατρέπονται σε συμβολοσειρές ISO 8601
+- **bytes / bytearray**: Αποκωδικοποιούνται ως κείμενο UTF-8 με αντικατάσταση των μη έγκυρων ακολουθιών bytes
+- **Decimal**: Μετατρέπονται σε συμβολοσειρές για διατήρηση της ακριβούς αριθμητικής ακρίβειας χωρίς στρογγυλοποίηση κινητής υποδιαστολής
+- **Ένθετα containers**: Τα λεξικά, τα arrays και οι λίστες μετατρέπονται αναδρομικά
+
+#### Διαχείριση επαναλήψεων και dead-letter
+
+Όταν τα μηνύματα δρομολογούνται από ένα RabbitMQ dead-letter exchange (DLX), το RabbitMQ προσαρτά ένα array `x-death` στα headers. Οι επόμενοι κόμβοι (όπως ένας κόμβος Condition) μπορούν να επιθεωρούν τους μετρητές επαναλήψεων ή τα μεταδεδομένα δρομολόγησης μέσω εκφράσεων (όπου `trigger` είναι η ετικέτα του κόμβου λήψης):
+
+```javascript
+$trigger.headers["x-death"][0].count > 3
+```
 
 ## Παράδειγμα – Αποστολή
 
@@ -55,6 +77,20 @@
     "rabbitmqOperation": "send",
     "rabbitmqQueueName": "tasks",
     "rabbitmqMessageBody": "$userInput.body"
+  }
+}
+```
+
+## Παράδειγμα – Λήψη
+
+```json
+{
+  "type": "rabbitmq",
+  "data": {
+    "label": "incomingTask",
+    "credentialId": "rabbitmq-credential-uuid",
+    "rabbitmqOperation": "receive",
+    "rabbitmqQueueName": "tasks"
   }
 }
 ```

@@ -29,6 +29,9 @@ Bazı entegrasyon düğümleri credential **gerektirmez**. [WebSocket Trigger](.
 | **Google Sheets** | [Google Sheets düğümü](../nodes/google-sheets-node.md) | `client_id`, `client_secret` + OAuth2 onayı |
 | **Google Drive** | [Google Drive düğümü](../nodes/google-drive-node.md) | `client_id`, `client_secret` + OAuth2 onayı (tam Drive kapsamı) |
 | **Google Meet** | [Google Meet node](../nodes/google-meet-node.md) | `client_id`, `client_secret` + OAuth2 consent |
+| **Gmail** | [Gmail Trigger düğümü](../nodes/gmail-trigger-node.md), [Gmail Send düğümü](../nodes/gmail-send-node.md) | `client_id`, `client_secret` + Google OAuth onayı (`gmail.modify`) |
+| **Outlook Mail** | [Outlook Trigger düğümü](../nodes/outlook-trigger-node.md), [Outlook Send düğümü](../nodes/outlook-send-node.md) | `client_id`, `client_secret`, `tenant` + Microsoft OAuth onayı (`Mail.ReadWrite`, `Mail.Send`, `User.Read`, `offline_access`) |
+| **Outlook Calendar** | [Outlook Calendar düğümü](../nodes/outlook-calendar-node.md) | `client_id`, `client_secret`, `tenant` + Microsoft OAuth onayı (`Calendars.ReadWrite`, `User.Read`, `offline_access`) |
 | **BigQuery** | [BigQuery düğümü](../nodes/bigquery-node.md) | `client_id`, `client_secret` + OAuth2 onayı |
 | **Supabase** | [Supabase düğümü](../nodes/supabase-node.md) | `supabase_url`, `supabase_key`, isteğe bağlı `supabase_schema` |
 | **ClickHouse** | [ClickHouse düğümü](../nodes/clickhouse-node.md) | `host`, `port`, `username`, `password`, `database`, `secure` |
@@ -595,8 +598,8 @@ SMTP credential'ı, giden posta göndermek için e-posta sunucusu bağlantı bil
 
 | Sağlayıcı | Host | Port | Notlar |
 |----------|------|------|-------|
-| Gmail | `smtp.gmail.com` | `587` | [Uygulama Parolası](https://support.google.com/accounts/answer/185833) gerektirir (2FA etkinleştirilmiş olmalıdır) |
-| Outlook / Office 365 | `smtp.office365.com` | `587` | Microsoft hesap kimlik bilgilerinizi kullanın |
+| Gmail | `smtp.gmail.com` | `587` | [Uygulama Parolası](https://support.google.com/accounts/answer/185833) gerektirir (2FA etkinleştirilmiş olmalıdır). [Gmail Send](../nodes/gmail-send-node.md) buna ihtiyaç duymaz |
+| Outlook / Office 365 | `smtp.office365.com` | `587` | Microsoft hesap kimlik bilgilerinizi kullanın. [Outlook Send](../nodes/outlook-send-node.md) bunun yerine OAuth ile oturum açar |
 | Mailgun | `smtp.mailgun.org` | `587` | Alan adı ayarlarınızdaki Mailgun SMTP kimlik bilgilerini kullanın |
 | SendGrid | `smtp.sendgrid.net` | `587` | Kullanıcı adı olarak `apikey` ve parola olarak bir API key kullanın |
 | Özel / Kendi sunucunuzda barındırılan | alan adınız | `587` / `465` | Postfix, Exim vb. |
@@ -881,6 +884,103 @@ Her isteği, karar vermek için bir karar modeli kullanarak mevcut model kimlik 
 ### Notlar
 
 Seçenek adları, karar modelinin aralarında seçim yaptığı adlardır, bu nedenle benzersiz olmalıdır. Bir seçenek başka bir Model Router'a işaret edemez.
+
+## Gmail (OAuth2)
+
+Gmail credential'ı, [Gmail Trigger](../nodes/gmail-trigger-node.md) ve [Gmail Send](../nodes/gmail-send-node.md) düğümlerini diğer Google credential'larıyla aynı "Bring Your Own App" modeliyle Gmail API'ye bağlar.
+
+### Kurulum
+
+1. [Google Cloud Console](https://console.cloud.google.com) içinde **Gmail API**'yi etkinleştirin.
+2. Bir **Web application** OAuth client'ı oluşturun ve `https://your-heym-domain/api/credentials/gmail/oauth/callback` adresini yetkili redirect URI olarak kaydedin.
+3. Heym Dashboard'da **Credentials → New → Gmail (OAuth2)** bölümüne gidin, bir ad, Client ID ve Client Secret girin, ardından **Connect**'e tıklayın ve izlenecek Gmail hesabıyla oturum açın.
+
+### Notlar
+
+- Kapsam `https://www.googleapis.com/auth/gmail.modify`'dir: posta okuma ve gönderme, label'ları değiştirme, Trash'e taşıma. Postayı kalıcı olarak silemez.
+- Bağlandıktan sonra credential bağlı adresi gösterir. Token'lar şifrelenir ve otomatik olarak yenilenir.
+- OAuth client'ın projesinde Gmail API kapalıyken bağlantı "enable the Gmail API" hatasıyla başarısız olur.
+- Bir Gmail hesabı için bu credential'ı uygulama parolasıyla IMAP veya SMTP'ye tercih edin: uygulama parolası gerektirmez, trigger'a sekmeler, label'lar, takma adlar ve çalıştırma sonrası eylemler kazandırır ve Gmail Send üzerinden gönderir.
+
+### Kullananlar
+
+- [Gmail Trigger düğümü](../nodes/gmail-trigger-node.md)
+- [Gmail Send düğümü](../nodes/gmail-send-node.md)
+- Düğümlerin yapmadığı Gmail API çağrıları için taze bir access token'a çözümlenen `$credentials.<name>` aracılığıyla [HTTP düğümü](../nodes/http-node.md)
+
+## Outlook Mail (OAuth2)
+
+Outlook Mail credential'ı, [Outlook Trigger](../nodes/outlook-trigger-node.md) ve [Outlook Send](../nodes/outlook-send-node.md) düğümlerini kendi uygulama kaydınızla Microsoft Graph'a (veya bir organizasyonun kendi Exchange Server'ı için Exchange Web Services'e) bağlar; Google credential'larıyla aynı "Bring Your Own App" modelidir. Outlook.com, Hotmail ve Live hesaplarında ve Microsoft 365 iş veya okul posta kutularında çalışır.
+
+### Kurulum
+
+1. [Microsoft Entra admin center](https://entra.microsoft.com) içinde **App registrations → New registration** bölümüne gidin. Bağlanacak kişilerle eşleşen desteklenen hesap türlerini seçin.
+2. Bir **Web** redirect URI'si ekleyin: `https://your-heym-domain/api/credentials/outlook/oauth/callback`.
+3. **API permissions** altında Microsoft Graph delegeli izinlerini ekleyin: `Mail.ReadWrite`, `Mail.Send`, `User.Read` ve `offline_access`. Organizasyonunuz gerektiriyorsa yönetici onayı verin.
+4. **Certificates & secrets** altında bir client secret oluşturun ve **Value** değerini kopyalayın.
+5. Heym Dashboard'da **Credentials → New → Outlook Mail (OAuth2)** bölümüne gidin, bir ad, Application (client) ID, client secret ve tenant girin, ardından **Connect**'e tıklayın ve izlenecek posta kutusuyla oturum açın.
+
+### Notlar
+
+- **Tenant** varsayılan olarak `common`'dır (iş, okul ve kişisel hesaplar). Kimlerin bağlanabileceğini daraltmak için `organizations`, `consumers` veya organizasyonunuzun tenant id'sini ya da alan adını kullanın.
+- `Mail.ReadWrite`, Heym'in postayı okumasına, okundu olarak işaretlemesine ve klasörler arasında taşımasına olanak tanır. `Mail.Send`, Outlook Send'in hesap adına göndermesini sağlar. Heym postayı asla kalıcı olarak silmez.
+- Outlook Send'den önce bağlanan bir credential yalnızca `Mail.ReadWrite` içerir. Trigger'ları çalışmaya devam eder; göndermek için uygulamaya `Mail.Send` ekleyin ve credential üzerinde tekrar **Connect**'e tıklayın.
+- Bağlandıktan sonra credential bağlı adresi gösterir. Token'lar şifrelenir ve otomatik olarak yenilenir; Microsoft refresh token'larını döndürür ve Heym en yenisini saklar.
+- `Mail.ReadWrite` verilmediğinde bağlantı "Allow Heym to read and organize your Outlook mail" hatasıyla başarısız olur. Kullanıcı onayını engelleyen organizasyonlarda önce bir yöneticinin uygulama için onay vermesi gerekir.
+- Microsoft 365 için bu credential'ı IMAP ve SMTP'ye tercih edin: Exchange Online artık IMAP üzerinden parola kabul etmiyor ve SMTP için parolaları kullanımdan kaldırıyor.
+
+### Exchange Server (on-premises)
+
+Microsoft 365 yerine kendi Exchange Server'ını (2013 veya daha yeni) çalıştıran organizasyonlar uygulama kaydı olmadan oturum açar. Credential'da **Sign in with → Exchange Server (on-premises)** seçeneğini seçin ve şunları girin:
+
+- **Email Address**: Heym'in okuduğu ve gönderdiği posta kutusu.
+- **User Name** (isteğe bağlı): boş bırakılırsa Heym, Outlook on the web'in yaptığı gibi e-posta adresiyle oturum açar. Yalnızca organizasyon bir domain kullanıcı adıyla oturum açıyorsa `CONTOSO\jane` girin.
+- **Password**: kullanıcının Outlook için kullandığı Windows parolası.
+- **Server** (isteğe bağlı): `/owa` içermeyen Outlook on the web host'u, örneğin `mail.contoso.com`. Boş bırakılırsa Heym domainin `_autodiscover._tcp` SRV kaydını okur.
+
+Kaydetmeden önce oturum açmak ve gelen kutusunu açmak için **Test Connection**'a tıklayın. Heym, `https://<server>/EWS/Exchange.asmx` (Exchange Web Services) adresine NTLM ile veya sunucu yalnızca onu sunuyorsa Basic ile, doğrulanmış sertifikayla HTTPS üzerinden bağlanır. Sunucu adresi, HTTP düğümüyle aynı özel ağ kontrolünden geçer.
+
+- Parola şifrelenmiş olarak saklanır ve bir daha asla gösterilmez. Credential düzenlendiğinde kullanıcı adı ve sunucu aynı kaldığı sürece korunur; ikisinden biri değişirse yeniden istenir.
+- Exchange parolayı reddettiğinde, bir Outlook Trigger credential güncellenene kadar yoklamayı durdurur; böylece değişen bir parola domain hesabını asla kilitlemez.
+- Exchange Server'da Focused Inbox yoktur, bu nedenle trigger'ın **Focused** ve **Other** posta kutuları sunulmaz. **Move to Archive**, adına göre bulunan posta kutusunun Archive klasörünü kullanır.
+- Exchange Server oturum açma için `$credentials.<name>` değeri yoktur; dağıtılacak bir token yoktur.
+- Microsoft 365 posta kutuları Microsoft hesap seçeneğini kullanır: Microsoft, Exchange Online'da Exchange Web Services'i kapatıyor.
+
+### Kullananlar
+
+- [Outlook Trigger düğümü](../nodes/outlook-trigger-node.md)
+- [Outlook Send düğümü](../nodes/outlook-send-node.md)
+- Düğümlerin yapmadığı Microsoft Graph posta çağrıları için taze bir access token'a çözümlenen `$credentials.<name>` aracılığıyla [HTTP düğümü](../nodes/http-node.md)
+
+## Outlook Calendar (OAuth2)
+
+Outlook Calendar credential'ı, [Outlook Calendar düğümünü](../nodes/outlook-calendar-node.md) kendi uygulama kaydınızla Microsoft Graph'a veya şirket içi bir Exchange Server'a bağlar. Outlook.com, Hotmail ve Live hesaplarında ve Microsoft 365 iş veya okul takvimlerinde çalışır. Outlook Mail'den ayrı bir credential'dır, ancak aynı uygulama kaydı ikisine de hizmet edebilir.
+
+### Kurulum
+
+1. [Microsoft Entra admin center](https://entra.microsoft.com) içinde **App registrations** bölümünü açın ve Outlook Mail uygulamanızı seçin veya yeni bir kayıt oluşturun.
+2. Bir **Web** redirect URI'si ekleyin: `https://your-heym-domain/api/credentials/outlook-calendar/oauth/callback`.
+3. **API permissions** altında Microsoft Graph delegeli izinlerini ekleyin: `Calendars.ReadWrite`, `User.Read` ve `offline_access`. Organizasyonunuz gerektiriyorsa yönetici onayı verin.
+4. **Certificates & secrets** altında bir client secret oluşturun ve **Value** değerini kopyalayın.
+5. Heym Dashboard'da **Credentials → New → Outlook Calendar (OAuth2)** bölümüne gidin, bir ad, Application (client) ID, client secret ve tenant girin, ardından **Connect**'e tıklayın ve takvimin hesabıyla oturum açın.
+
+### Notlar
+
+- **Tenant** varsayılan olarak `common`'dır (iş, okul ve kişisel hesaplar). Kimlerin bağlanabileceğini daraltmak için `organizations`, `consumers` veya organizasyonunuzun tenant id'sini ya da alan adını kullanın.
+- `Calendars.ReadWrite`, Heym'in takvimlerinizi okumasına, organizasyonunuzun paylaştığı kişilerin free/busy bilgisini okumasına ve kendi takvimlerinizde etkinlik oluşturmasına, güncellemesine veya silmesine olanak tanır. Posta kutusuna veya başka kişilerin takvimlerine yazma erişimi sağlamaz.
+- Teams bağlantıları bir iş veya okul hesabı gerektirir; kişisel hesaplar etkinlikleri bağlantı olmadan oluşturur.
+- `Calendars.ReadWrite` verilmediğinde bağlantı "Allow Heym to read and edit your Outlook calendar" hatasıyla başarısız olur.
+- Bağlandıktan sonra credential bağlı adresi gösterir. Token'lar şifrelenir ve otomatik olarak yenilenir; Microsoft refresh token'larını döndürür ve Heym en yenisini saklar.
+
+### Exchange Server (on-premises)
+
+**Sign in with → Exchange Server (on-premises)** seçeneğini seçin ve [Outlook Mail](#exchange-server-on-premises) bölümündeki gibi posta kutusunun e-posta adresini, Windows parolasını ve isteğe bağlı olarak kullanıcı adı ile sunucuyu girin. **Test Connection** takvimi açar. Her işlem çalışır: boş zaman takvimden, bir iş arkadaşının free/busy bilgisi Exchange availability'den gelir ve davetler ile iptaller Exchange tarafından gönderilir. Exchange Server'da Teams toplantısı yoktur, bu nedenle etkinlikler bağlantı olmadan oluşturulur ve **Add Teams meeting** açıkken `teams_status` değeri `unavailable` olur.
+
+### Kullananlar
+
+- [Outlook Calendar düğümü](../nodes/outlook-calendar-node.md)
+- Düğümün yapmadığı Microsoft Graph takvim çağrıları için taze bir access token'a çözümlenen `$credentials.<name>` aracılığıyla [HTTP düğümü](../nodes/http-node.md)
+
 ## Google Meet
 
 Read availability and create, update or delete calendar meetings with Google Meet conferences through OAuth2. Tokens refresh automatically. See the [Google Meet node](../nodes/google-meet-node.md) for full configuration and calendar permission requirements.

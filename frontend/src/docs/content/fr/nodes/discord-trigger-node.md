@@ -8,7 +8,7 @@ Le nœud **Discord Trigger** est un point d'entrée sans entrée qui reçoit les
 |----------|-------|
 | Entrées | 0 |
 | Sorties | 1 |
-| Sortie | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Sortie | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Paramètres
 
@@ -54,8 +54,6 @@ Une fois le nœud déclenché, les nœuds en aval peuvent accéder à :
 | `$nodeLabel.data.name` | Nom de la slash command, le cas échéant |
 | `$nodeLabel.data.options` | Tableau des options de la slash command |
 | `$nodeLabel.headers` | En-têtes webhook assainis |
-| `$nodeLabel.triggered_by` | Libellé de la source du Trigger (`"Discord"`) |
-| `$nodeLabel.trigger_node_id` | ID du nœud du canvas ayant reçu l'interaction Discord |
 | `$nodeLabel.triggered_at` | Horodatage ISO de cette exécution de workflow |
 
 ## Exemple de workflow

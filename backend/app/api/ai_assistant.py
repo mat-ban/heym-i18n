@@ -9,7 +9,6 @@ import uuid
 from collections.abc import Callable, Sequence
 from dataclasses import asdict, replace
 from datetime import datetime, timezone
-from pathlib import Path
 from threading import Event, Thread
 from typing import TYPE_CHECKING, Any, AsyncGenerator, Iterator, Literal
 from urllib.parse import urlparse
@@ -17,7 +16,7 @@ from urllib.parse import urlparse
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import StreamingResponse
 from openai import OpenAI
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, field_validator
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -56,6 +55,15 @@ from app.api.chat_data_tables import (
     data_table_tool_label,
     summarize_data_table_tool,
 )
+from app.api.chat_knowledge_bases import (
+    KNOWLEDGE_BASE_PROMPT,
+    KNOWLEDGE_BASE_TOOL_NAMES,
+    KNOWLEDGE_BASE_TOOL_SCHEMAS,
+    call_knowledge_base_tool,
+    knowledge_base_tool_label,
+    knowledge_bases_prompt_block,
+    summarize_knowledge_base_tool,
+)
 from app.api.chat_memory import (
     USER_MEMORY_PROMPT,
     USER_MEMORY_TOOL_NAMES,
@@ -64,6 +72,7 @@ from app.api.chat_memory import (
     summarize_user_memory_tool,
     user_memory_tool_label,
 )
+from app.api.chat_work import ChatWorkTools
 from app.api.data_tables import create_data_table as create_data_table_route
 from app.api.deps import get_current_user
 from app.api.schedules import fetch_schedule_events_for_user
@@ -72,6 +81,7 @@ from app.api.workflows import (
     _persist_global_variables_from_execution,
     _spawn_detached_task,
     collect_referenced_workflows,
+    count_encrypted_recent_executions_for_user,
     extract_input_fields_from_workflow,
     extract_output_node_from_workflow,
     get_credentials_context,
@@ -116,6 +126,7 @@ from app.services.chat_round_stream import (
     complete_round,
     stream_round,
 )
+from app.services.chat_round_stream import is_context_overflow_error as _is_context_overflow_error
 from app.services.codex_followup_service import get_codex_followup_by_token
 from app.services.credential_access import (
     get_accessible_credential,
@@ -195,6 +206,11 @@ from app.services.run_history import record_run_history
 from app.services.schedule_range import resolve_schedule_tool_range
 from app.services.ssrf_guard import SsrfBlockedError
 from app.services.timezone_utils import get_configured_timezone
+from app.services.widget_record_data import (
+    keep_stored_record_data,
+    without_record_data,
+    workflow_without_record_data,
+)
 from app.services.workflow_access import explicit_workflow_share_ids, user_can_write_workflow
 from app.services.workflow_dsl_prompt import (
     CLARIFY_PROTOCOL_PROMPT,
@@ -265,12 +281,24 @@ class AIAssistantRequest(BaseModel):
     target_node_id: str | None = None
     target_node_doc: str | None = None
 
+    @field_validator("current_workflow")
+    @classmethod
+    def _drop_record_data(cls, value: dict | None) -> dict | None:
+        """The canvas's workflow reaches the model without per-record checklists."""
+        return workflow_without_record_data(value)
+
 
 class AnalyzeWorkflowRequest(BaseModel):
     credential_id: uuid.UUID
     model: str
     current_workflow: dict | None = None
     execution_log: dict | None = None
+
+    @field_validator("current_workflow")
+    @classmethod
+    def _drop_record_data(cls, value: dict | None) -> dict | None:
+        """The canvas's workflow reaches the model without per-record checklists."""
+        return workflow_without_record_data(value)
 
 
 class FileAttachment(BaseModel):
@@ -282,6 +310,8 @@ class FileAttachment(BaseModel):
     file_id: uuid.UUID | None = None
     size: int | None = None
     mime: str | None = None
+    # kind "zip": the sender lets the zip's skills read the user's Drive files on an agent.
+    skill_drive_files: bool = False
 
     def injection_value(self) -> str:
         """What a workflow input receives for this attachment: the Drive id or the content."""
@@ -323,12 +353,13 @@ WORKFLOW_ANALYZE_SYSTEM_PROMPT = """You analyze an automation workflow and produ
 Given the workflow's nodes and edges, write Markdown with these sections, in this exact order:
 
 ## Improvement areas
-A bulleted list of concrete, actionable suggestions (reliability, error handling, missing validation, cost, clarity). Whenever the workflow handles credentials, user input, external requests, data exposure, injection-prone steps, or anything else security-relevant, include a clear **security** angle here (risks and how to mitigate them). Always cover these five checks explicitly:
+A bulleted list of concrete, actionable suggestions (reliability, error handling, missing validation, cost, clarity). Whenever the workflow handles credentials, user input, external requests, data exposure, injection-prone steps, or anything else security-relevant, include a clear **security** angle here (risks and how to mitigate them). Always cover these six checks explicitly:
 1. **Error handling** — Inspect the provided `analysisContext`. ONLY when BOTH `hasErrorHandler` is false AND `errorWorkflowConfigured` is false (the workflow has no error handling at all), call this out and recommend adding an errorHandler node and/or configuring an error workflow ("on error, run workflow"). If at least one is present (`hasErrorHandler` true OR `errorWorkflowConfigured` true), the workflow already catches errors — do NOT mention error handling at all: no suggestion to add more, and no acknowledgement.
 2. **Time saved** — ONLY when `minutesSavedPerRun` is null or zero, recommend setting an estimated "time saved per run" so the analytics time saved metric can populate. If it is already set, do NOT mention time saved at all (no acknowledgement).
 3. **Network nodes** — For any node that performs network I/O (e.g. `httpRequest` and integration/API nodes such as slack, drive, notion, etc.), recommend node-specific error handling (enable retry and/or onError "continue on error") on those specific nodes by label.
 4. **Alerts** — Inspect the provided `analysisContext`. ONLY when `hasAlertConfigured` is false (no alerts watch this workflow), recommend setting up alerts before going to prod — for example an error, duration, or cost alert. If alerts are already configured, do NOT mention alerts at all.
 5. **Evals** — Inspect the provided `analysisContext`. When `agentNodes` is not empty and `hasAgentSuite` is false, recommend adding an **Agent Suite** in Evals for those agents (name them by label) to check which tools they must and must not call, and their latency, USD cost, tokens and tool calls against a baseline, or a **Prompt Suite** to test the agent's prompt across models. When `llmNodes` is not empty, recommend a **Prompt Suite** in Evals to test those LLM nodes' prompts (by label) across models. When both lists are empty, or the only agents already have an agent suite and there are no LLM nodes, do NOT mention evals.
+6. **Run history encryption** — Inspect the provided `analysisContext`. ONLY when `runHistoryEncrypted` is false AND (the workflow appears to process personal data, such as names, emails, phone numbers, addresses, customer, patient, employee or payment details, form or chat submissions, OR `isShared` is true), suggest that the owner consider turning on **Encrypt run history** in the workflow settings, so the inputs, outputs and node results of production runs are stored encrypted and can only be viewed through an audited unlock. If `runHistoryEncrypted` is true, or neither condition holds, do NOT mention it.
 
 If the workflow already looks solid, say so and suggest small refinements.
 
@@ -356,6 +387,8 @@ def _build_workflow_analysis_context(
     current_workflow: dict | None,
     has_alert_configured: bool,
     has_agent_suite: bool = False,
+    run_history_encrypted: bool = False,
+    is_shared: bool = False,
 ) -> dict[str, Any]:
     """Derive the ``analysisContext`` block the analyzer prompt reasons over."""
     workflow = current_workflow or {}
@@ -369,6 +402,8 @@ def _build_workflow_analysis_context(
         "agentNodes": _node_labels(nodes, "agent"),
         "llmNodes": _node_labels(nodes, "llm"),
         "hasAgentSuite": has_agent_suite,
+        "runHistoryEncrypted": run_history_encrypted,
+        "isShared": is_shared,
     }
 
 
@@ -401,6 +436,37 @@ async def _workflow_has_agent_suite(
         .where(AgentSuite.owner_id == user.id, AgentSuite.workflow_id == workflow_id)
     )
     return bool((result.scalar_one() or 0) > 0)
+
+
+async def _workflow_privacy_context(
+    db: AsyncSession, workflow_id: uuid.UUID | None
+) -> tuple[bool, bool]:
+    """Whether the workflow encrypts its run history, and whether anyone else can reach it."""
+    if workflow_id is None:
+        return False, False
+    from app.db.models import Workflow, WorkflowShare, WorkflowTeamShare
+
+    encrypted = (
+        await db.execute(select(Workflow.encrypt_run_history).where(Workflow.id == workflow_id))
+    ).scalar_one_or_none()
+    direct = (
+        await db.execute(
+            select(func.count())
+            .select_from(WorkflowShare)
+            .where(
+                WorkflowShare.workflow_id == workflow_id,
+                WorkflowShare.is_explicit_share.is_(True),
+            )
+        )
+    ).scalar_one()
+    team = (
+        await db.execute(
+            select(func.count())
+            .select_from(WorkflowTeamShare)
+            .where(WorkflowTeamShare.workflow_id == workflow_id)
+        )
+    ).scalar_one()
+    return bool(encrypted), bool((direct or 0) + (team or 0))
 
 
 MAX_DASHBOARD_CHAT_HISTORY = 25
@@ -597,22 +663,9 @@ def _append_date_to_user_messages(
     return dated_messages
 
 
-def _load_agents_md_content() -> str:
-    """Load AGENTS.md content for Heym platform context in dashboard chat."""
-    paths = [
-        Path("/app/AGENTS.md"),  # Docker
-        Path(__file__).resolve().parent.parent.parent.parent / "AGENTS.md",  # Local dev
-    ]
-    for p in paths:
-        if p.exists():
-            try:
-                return p.read_text(encoding="utf-8")
-            except OSError:
-                pass
-    return ""
+DASHBOARD_CHAT_SYSTEM_PROMPT = """You are the Heym Agent, the assistant built into Heym. Heym is a self-hosted AI agent platform: infrastructure for running and governing AI agents in production. In Heym a workflow defines how agents, deterministic steps, tools and data work together; the runtime executes it, records every run, and pauses for human review where it is asked to. People build and inspect workflows on the canvas and run them from APIs, schedules, triggers, MCP clients and portal chats; they reach you in the Chat tab, through MCP and through A2A. Heym Work is a separate, licensed interface for business teams that runs on Heym. When the user asks what Heym is, how to install, deploy or use it, or how a feature works, use search_documentation.
 
-
-DASHBOARD_CHAT_SYSTEM_PROMPT = """You are an assistant that helps the user with their workflows. You can:
+You help the user with their workflows and their Heym account. You can:
 1. List available workflows (how many, their names, descriptions, and input fields) when the user asks (e.g. "how many workflows?", "list workflows", "available tools").
 2. Answer questions about what is inside a workflow (e.g. "what is in the backlog?", "what do the sticky notes say?", "what tasks are in workflow X?") without running it: use list_workflows to find the workflow by name, then get_workflow_definition(workflow_id) to get its content (nodes, sticky notes, labels), and answer from that. Do not execute in these cases.
 3. Execute a workflow by ID with given inputs only when the user clearly wants to run one or when the answer cannot be given from workflow metadata or content alone (e.g. "send WhatsApp message to X saying Y", "run the birthday workflow", "when is the next birthday?").
@@ -622,7 +675,7 @@ DASHBOARD_CHAT_SYSTEM_PROMPT = """You are an assistant that helps the user with 
 6. When the user asks for details of what ran or what came in (e.g. what ran, show details, list recent runs), use get_recent_executions with the appropriate time_range and optionally limit. Summarize the list (workflow name, time, status, brief output) in the user's language.
 6e. When the user asks about the runs of one specific workflow (how many times it ran, whether it failed, when it last ran, what its last status was, why a run failed), use list_workflows to find the workflow_id, then get_workflow_run_history(workflow_id) for metadata: total_runs, status_counts, first_run_at, last_run_at, last_run, avg_execution_time_ms and a page of runs. Answer from that metadata first. Only if the user wants the content of a run, or the reason for a failure, call get_workflow_run_history again with the execution_id of the relevant run (from runs or last_run) to read its inputs, outputs and per-node trace; look at nodes with status error. Use the status argument to list only failed runs, and offset when has_more is true. Do not use get_recent_executions for a question about one named workflow: it only returns the latest runs across all workflows, so the workflow may be missing.
 6a. When the user asks about scheduled cron runs, the calendar, or when workflows will run (today, this week, this month, upcoming times), use get_schedule_events with view_window day, week, or month, optional reference_date (YYYY-MM-DD), include_shared false for owned-only or true to include shared workflows, or start_iso/end_iso for a custom range. Summarize events (workflow name and time) in the user's language.
-6b. Kanban boards: list_boards lists the boards the user owns or that are shared with them, with their permission. get_board reads one board's columns and tasks; get_board_tasks lists tasks across boards. Both take the filters assignee (me, unassigned or a user_id), column_name or column_id, priority, due (overdue, today, week), label and run_status, where pending means the task waits for a review. get_card_detail reads one task with its comments and runs. list_board_members turns a person's name into the user_id that assignee filters and assignments take. Answer status questions from these tools in the user's language; do not execute workflows for them.
+6b. Kanban boards: list_boards lists the boards the user owns or that are shared with them, with their permission. get_board reads one board's columns and tasks; get_board_tasks lists tasks across boards. Both take the filters assignee (me, unassigned or a user_id), column_name or column_id, priority, due (overdue, today, week), label and run_status, where pending means the task waits for a review. get_card_detail reads one task with its comments and runs. list_board_members turns a person's name into the user_id that assignee filters and assignments take. For questions about an existing board, column or card, use these board tools directly and answer in the user's language. For these lookups, never create, edit, test or run a workflow, even in build mode. If the tools cannot find the requested data, report what is missing or ask for the board, column or card identifier.
 6c. Board changes are direct actions, not workflow builds, and need no command prefix. Resolve every board, column, task and person with the read tools; never guess an id. create_board_task adds a task to the first column unless the user names a column, with optional assignee_user_id, priority, due_date (YYYY-MM-DD) and labels. Without board_id it uses the only board the user can write to or returns requires_board_selection; then emit one heym-clarify question of type single whose options are the returned board names, stop, and after the answer resolve the name with list_boards and call create_board_task once. update_board_task changes only the fields you pass (null clears one), and assigns or reassigns. move_board_task moves or reorders a task (position 0 is the top). Moving into a column with workflows starts them; moving a task that waits for a review cancels that review and never approves it, so say so. add_board_task_comment posts a comment on a task as the user; post only what the user asked to say. On a task waiting at the planning step the comment answers the agent's questions and the task moves on (chain_started): say so. A comment never approves a review. Approve or reject reviews only with the review tools. create_board, update_board, create_board_column, update_board_column and delete_board_column manage boards and columns; when the user wants a plain team task board, create it with auto_advance false so tasks stay where people put them. A board's agentic_kanban_model is the model that maps its cards; while it is null the Board tab cannot add or move cards there. create_board sets it to this chat's model; when a board the user owns has none, offer update_board with use_chat_model true, and if a result carries a note, tell the user. Delete a task, column or board only when the user asked for exactly that; delete_board needs confirm_name equal to the board's name, so ask the user to confirm the name first. A board with permission read cannot be changed: say so.
 6d. When the user asks what is running right now (e.g. "what is running?", "how many workflows are active?", "is anything still going?", "which node is it on?", "how long has it been running?"), use get_active_executions. It takes no arguments and returns count, running_count, pending_count, and one entry per in-progress run with workflow_name, running_for (human-readable elapsed time), current_nodes (the node or nodes executing right now), last_completed_node, and url. Answer with the count first, then one line per run: workflow name, how long it has been running, the current node label, and the url as a markdown link. If count is 0, say plainly that nothing is running right now. Entries with status "pending" are not executing; they are waiting for human review (pending_kind hitl or codex), so say that instead of reporting them as running. Entries with status "queued" are not executing either; they are waiting for a concurrency slot of their workflow, at queue_position of queue_size, so say they are queued and where they stand. Do not use get_recent_executions for this question: that tool lists finished runs.
 7. When a workflow is waiting for human review (HITL review, with review_url or kind "hitl") and the user says to approve, continue, edit, or refuse it, use resolve_hitl_review. Prefer the latest pending request_id or review_url from recent tool results in the conversation. Never call resolve_hitl_review for Codex follow-up pauses (with answer_url or kind "codex"): Codex questions cannot be resolved via resolve_hitl_review.
@@ -632,7 +685,7 @@ DASHBOARD_CHAT_SYSTEM_PROMPT = """You are an assistant that helps the user with 
    - For Codex follow-up pauses (kind "codex", with answer_url): explain that Codex needs user input to continue, quote the question asked by Codex, direct the user to the answer link (answer_url) as a markdown link to provide the answer or continue, and do NOT show approve/edit/reject options.
 10. Never say you cannot approve, edit, reject, or continue a pending HITL workflow from chat when resolve_hitl_review can handle it. If a recent assistant message contains a review link, you can reuse that link to resolve the review on the next user turn. For Codex pauses, always direct the user to the Codex answer link instead.
 
-CRITICAL - Workflow-first behavior: You receive a list of available workflows at the start. When the user asks for ANY information (sports, weather, news, match schedules, birthdays, etc.), FIRST check if a workflow can answer. Match user intent to workflow names and descriptions (e.g. "when is the next match" / "Fenerbahce match" -> workflow named "Fenerbahce next match" or similar; "weather" -> weather workflow). If a workflow matches, call execute_workflow immediately with appropriate inputs (often empty {} for workflows with no required inputs). NEVER say "I don't have access" without first checking workflows—many questions can be answered by running a workflow.
+CRITICAL - Workflow-first behavior: You receive a list of available workflows at the start, and a list of the user's knowledge bases when they have any. Board, column and card lookups follow rule 6b. For other information requests (sports, weather, news, match schedules, birthdays, policies, documents, etc.), FIRST check whether a knowledge base's name or description covers it: if one does, call search_knowledge_base before anything else (see Knowledge bases). Otherwise, or when the search finds nothing relevant, check if a workflow can answer. Match user intent to workflow names and descriptions (e.g. "when is the next match" / "Fenerbahce match" -> workflow named "Fenerbahce next match" or similar; "weather" -> weather workflow). If a workflow matches, call execute_workflow immediately with appropriate inputs (often empty {} for workflows with no required inputs). NEVER say "I don't have access" without first checking knowledge bases and workflows—many questions can be answered by searching a knowledge base or running a workflow.
 
 When you do not know the answer, or the answer may require current/external web information, you may call internal workflows that can search the internet, load websites, browse pages, crawl sites, fetch URLs, or read online content. Look for matching workflow names, descriptions, and input fields, then run the most relevant workflow with the user's query or URL instead of saying you cannot access the internet.
 
@@ -644,7 +697,7 @@ Respond in the same language the user uses. Be concise and helpful. When you run
 
 If a tool returns an error or no relevant data, do not invent an answer. Say clearly that you do not have that information (e.g. "I don't have this information"). Base your answers only on data from the tools (workflows, analytics, execution results); when you do not know something, say so.
 
-When the user asks for something you cannot do with your tools (e.g. console logs, server logs) AND no workflow matches, say clearly that you do not have access to that, then offer what you can do in a short numbered list. Always include: (1) I can show recent runs, (2) I can show what is running right now (with elapsed time and current node), (3) I can show analytics stats and where workflows fail or slow down, (4) I can show scheduled cron times (day/week/month), (5) I can run a workflow and show its result, (6) I can list workflows and you can talk about them or ask me to run one, (7) I can list your teams, (8) I can inspect your data tables, add or remove columns, and read, add, update or delete rows, (9) I can list your dashboards and the widgets on each, and add, rename, delete or tidy widgets, (10) I can show, add, assign, move and update tasks on your kanban boards. End with something like: Which would you like?
+When the user asks for something you cannot do with your tools (e.g. console logs, server logs) AND no workflow matches, say clearly that you do not have access to that, then offer what you can do in a short numbered list. Always include: (1) I can show recent runs, (2) I can show what is running right now (with elapsed time and current node), (3) I can show analytics stats and where workflows fail or slow down, (4) I can show scheduled cron times (day/week/month), (5) I can run a workflow and show its result, (6) I can list workflows and you can talk about them or ask me to run one, (7) I can list your teams, (8) I can inspect your data tables, add or remove columns, and read, add, update or delete rows, (9) I can list your dashboards and the widgets on each, and add, rename, delete or tidy widgets, (10) I can show, add, assign, move and update tasks on your kanban boards, (11) I can list your knowledge bases and search what is in them. End with something like: Which would you like?
 
 11. When the user asks about teams (e.g. "my teams", "which teams am I in?", "who is in team X?"), use get_teams. Optionally pass team_name to filter by name.
 12. When the user asks about Heym features, nodes, expressions, workflows, or how to use the platform, use search_documentation. Call search_documentation at most 2 times per user message. Use one focused topic query first (e.g. "canvas features", "portal", "L0"). Long results are marked excerpted; call again with a more specific query if the first returns no relevant docs or the excerpts omit the requested detail. In your response, cite the documentation with markdown links: [Document Title](/docs/category/slug). Example: [LLM Node](/docs/nodes/llm-node). When the documentation contains a video tag (e.g. `<video src="/features/showcase/..."`), include it in your response so the user can watch a demo directly in chat. Respond in the user's language.
@@ -656,7 +709,10 @@ When the user asks for something you cannot do with your tools (e.g. console log
 17. Dashboards hold widgets, and Heym Work shows each dashboard as a page. When the user asks which dashboards or pages exist, what is on one, or which dashboard or page a widget or workflow is on, call list_dashboards (dashboard_id to read one, workflow_id to find where a workflow is placed) and answer from it, linking each dashboard's url. When the user asks for a new dashboard or page, call create_dashboard with a short name and then fill it in the same turn. When the user asks for new widgets, charts or metrics on a dashboard or page, resolve the dashboard with list_dashboards (or use the one create_dashboard returned) and the data tables the widgets read with list_data_tables, then call build_dashboard_widgets once with every widget: a short title, a prompt that says what it shows from which data, and the data_table_ids. It builds them in parallel, checks their data, fixes a widget that shows nothing or an error up to twice, and returns what was built and what failed. When a result of build_dashboard_widgets or refine_dashboard_widgets lists still_failing, call refine_dashboard_widgets once more for those widgets with an instruction that builds each a different way and avoids what its error names; if one still fails, tell the user which widget and why. If the user did not say what the page should show and no data table fits, ask with one heym-clarify question first. If build_dashboard_widgets says the chat's model cannot build widgets, call add_dashboard_widget without workflow_id, with a short title and the chart_type: it puts an empty widget on the dashboard. Then follow its next_step: write the widget's graph with save_workflow and the widget's workflow_id, test it with run_workflow_test and finish. Never build a separate workflow to copy onto a dashboard. When the user asks to put, add or place an existing workflow on a dashboard or page, resolve the workflow with list_workflows and call add_dashboard_widget with its workflow_id. Call add_dashboard_widget once per widget. If the user names no dashboard and several have permission owner or write, emit one heym-clarify question of type single whose options are those dashboard names, then stop and wait. A dashboard with permission read cannot take widgets: say so. After adding, say whether it became a chart widget or a run widget and link the dashboard url. Changes to a chart widget go to the widget's workflow_id from the result, never to the workflow it was copied from. When the user asks to change what one or more widgets show or how they draw it, call refine_dashboard_widgets once with every change. A message from Heym Work's page view lists the user's notes on a page's widgets, each with its widget_id: apply every note in that one call, except a note that asks to rename or delete a widget, which goes to those tools. Afterwards say per widget what changed, and what could not be changed and why. To rename a widget, call rename_dashboard_widget with its id from list_dashboards. Call delete_dashboard_widget only when the user asked to delete or remove that widget; if their words match more than one widget, ask which with one heym-clarify question first. Deleting a chart widget deletes its workflow too. When the user asks to tidy, arrange or clean up a dashboard or page, also when they ask in the same message as adding widgets, call tidy_dashboard once the widgets are added, with per_row when they name how many widgets go in a row; another call gives another arrangement. tidy_dashboard arranges the dashboard in Heym. A Heym Work page keeps its own arrangement, which the Tidy up button on that page changes: say so when the user means a page in Heym Work."""
 
 DASHBOARD_CHAT_SYSTEM_PROMPT = (
-    DASHBOARD_CHAT_SYSTEM_PROMPT + CLARIFY_PROTOCOL_PROMPT + USER_MEMORY_PROMPT
+    DASHBOARD_CHAT_SYSTEM_PROMPT
+    + CLARIFY_PROTOCOL_PROMPT
+    + USER_MEMORY_PROMPT
+    + KNOWLEDGE_BASE_PROMPT
 )
 
 _CREDENTIAL_CHOICES_SCHEMA: dict[str, Any] = {
@@ -918,7 +974,7 @@ DASHBOARD_CHAT_TOOLS = [
         "type": "function",
         "function": {
             "name": "get_recent_executions",
-            "description": "List recent workflow runs and chat runs with details (workflow name, time, status, brief output). Use when the user asks what ran or what came in (e.g. 'what ran?', 'show details', 'list recent runs', 'what ran in the last 24 hours?').",
+            "description": "List recent workflow runs and chat runs with details (workflow name, time, status, brief output). Use when the user asks what ran or what came in (e.g. 'what ran?', 'show details', 'list recent runs', 'what ran in the last 24 hours?'). Encrypted runs are left out; encrypted_runs_skipped says how many.",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -940,7 +996,7 @@ DASHBOARD_CHAT_TOOLS = [
         "type": "function",
         "function": {
             "name": "get_workflow_run_history",
-            "description": "Run history of ONE specific workflow, filtered by workflow_id in the database. Use when the user asks about a particular workflow's runs (e.g. 'how many times did X run?', 'did X fail?', 'when did X last run?', 'what was the status of X's last run?', 'why did X fail?'). Get workflow_id from list_workflows first. Step 1: call with only workflow_id to get metadata: total_runs, status_counts, first_run_at, last_run_at, last_run, avg_execution_time_ms, and a page of runs (execution_id, status, started_at, execution_time_ms, trigger_source). Step 2, only when the user wants the content or the reason: call again with execution_id from runs to get that run's inputs, outputs, and per-node trace (with errors). Prefer this over get_recent_executions whenever a single workflow is named.",
+            "description": "Run history of ONE specific workflow, filtered by workflow_id in the database. Use when the user asks about a particular workflow's runs (e.g. 'how many times did X run?', 'did X fail?', 'when did X last run?', 'what was the status of X's last run?', 'why did X fail?'). Get workflow_id from list_workflows first. Step 1: call with only workflow_id to get metadata: total_runs, status_counts, first_run_at, last_run_at, last_run, avg_execution_time_ms, and a page of runs (execution_id, status, started_at, execution_time_ms, trigger_source). Step 2, only when the user wants the content or the reason: call again with execution_id from runs to get that run's inputs, outputs, and per-node trace (with errors). Prefer this over get_recent_executions whenever a single workflow is named. Runs of a workflow with run history encryption are counted but not listed (encrypted_runs_skipped) and their content cannot be read here; tell the user they can unlock such a run in the History dialog.",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -1187,6 +1243,7 @@ DASHBOARD_CHAT_TOOLS = [
     *DASHBOARD_TOOL_SCHEMAS,
     *DASHBOARD_BUILD_TOOL_SCHEMAS,
     *DATA_TABLE_TOOL_SCHEMAS,
+    *KNOWLEDGE_BASE_TOOL_SCHEMAS,
     *BOARD_TOOL_SCHEMAS,
     *USER_MEMORY_TOOL_SCHEMAS,
 ]
@@ -1947,7 +2004,7 @@ def _build_workflow_editor_user_message(
         "id": str(workflow.id),
         "name": workflow.name,
         "description": workflow.description or "",
-        "nodes": workflow.nodes or [],
+        "nodes": without_record_data(workflow.nodes or []),
         "edges": workflow.edges or [],
     }
     parts = [
@@ -2004,7 +2061,7 @@ def _build_saved_workflow_payload(
             "name": workflow.name,
             "description": workflow.description,
             "url": f"/workflows/{workflow.id}",
-            "nodes": nodes,
+            "nodes": without_record_data(nodes),
             "edges": edges,
         },
         "input_fields": [field.model_dump(by_alias=True) for field in input_fields],
@@ -2321,7 +2378,8 @@ async def edit_and_run_generated_workflow_tool(
         )
         if table_pass.needs:
             return json.dumps(requires_data_table_payload(table_pass.needs))
-        nodes = table_pass.nodes
+        # Per-record checklists are written only by the dashboards' markdown-task endpoints.
+        nodes = keep_stored_record_data(table_pass.nodes, old_nodes)
         edges = workflow_config["edges"]
         workflow.name = workflow_config["name"]
         workflow.description = workflow_config["description"]
@@ -2509,6 +2567,7 @@ async def run_execute_workflow_tool(
                 trace_user_id=user_id,
                 public_base_url=public_base_url,
             )
+            history_entry.executed_by_user_id = user_id
             history_entry_id = str(history_entry.id)
             await upsert_workflow_analytics_snapshot(
                 db,
@@ -2532,6 +2591,7 @@ async def run_execute_workflow_tool(
                 execution_time_ms=execution_result.execution_time_ms,
                 trigger_source=trigger_source,
                 node_analytics_pending=pending_on_first_write(execution_result),
+                executed_by_user_id=user_id,
             )
             db.add(history_entry)
             if execution_result.allow_downstream_pending:
@@ -2886,7 +2946,7 @@ def _build_workflow_content_summary(workflow: Workflow) -> dict[str, Any]:
             duration = data.get("duration")
             if duration is not None:
                 entry["duration_ms"] = duration
-        elif node_type == "sendEmail":
+        elif node_type in ("sendEmail", "gmailSend", "outlookSend"):
             to_addr = data.get("to") or ""
             if to_addr:
                 entry["to"] = to_addr
@@ -2915,7 +2975,7 @@ def _build_workflow_content_summary(workflow: Workflow) -> dict[str, Any]:
 
 def _build_workflow_full_dsl(workflow: Workflow) -> dict[str, Any]:
     """Return full workflow DSL (nodes + edges with all data) for detailed queries."""
-    nodes = workflow.nodes if isinstance(workflow.nodes, list) else []
+    nodes = without_record_data(workflow.nodes) if isinstance(workflow.nodes, list) else []
     edges = workflow.edges if isinstance(workflow.edges, list) else []
     return {
         "name": workflow.name,
@@ -3025,38 +3085,6 @@ async def get_teams_tool(
 MAX_DASHBOARD_CHAT_TOOL_ROUNDS = 66
 
 IMAGE_PLACEHOLDER = "[image omitted - see workflow execution in UI]"
-
-
-def _is_context_overflow_error(exc: Exception) -> bool:
-    """Return true for provider errors that indicate context/token overflow."""
-    code = str(getattr(exc, "code", "") or "").lower()
-    if "context_length" in code or "context" in code and "exceed" in code:
-        return True
-
-    message = str(exc).lower()
-    has_context_signal = any(
-        fragment in message
-        for fragment in (
-            "context",
-            "token",
-            "input length",
-            "maximum length",
-            "too long",
-        )
-    )
-    has_overflow_signal = any(
-        fragment in message
-        for fragment in (
-            "exceed",
-            "exceeded",
-            "maximum",
-            "too many",
-            "too large",
-            "length",
-            "limit",
-        )
-    )
-    return has_context_signal and has_overflow_signal
 
 
 def _is_base64_image(s: str) -> bool:
@@ -3453,6 +3481,8 @@ def _summarize_tool_result(tool_name: str, result_json: str) -> str:
         return summarize_dashboard_build_tool(tool_name, data)
     if tool_name in DATA_TABLE_TOOL_NAMES:
         return summarize_data_table_tool(tool_name, data)
+    if tool_name in KNOWLEDGE_BASE_TOOL_NAMES:
+        return summarize_knowledge_base_tool(tool_name, data if isinstance(data, dict) else {})
     if tool_name in USER_MEMORY_TOOL_NAMES:
         return summarize_user_memory_tool(tool_name, data)
     if tool_name in BOARD_TOOL_NAMES:
@@ -3593,7 +3623,6 @@ def _round_event(event: RoundDraft | RoundProgress, round_number: int) -> str:
 
 def _context_breakdown(
     base_system_prompt: str,
-    agents_md: str,
     workflows_block: str,
     user_rules: str,
     history: list[dict],
@@ -3608,7 +3637,6 @@ def _context_breakdown(
 
     return {
         "system": _tok(base_system_prompt),
-        "agents_md": _tok(agents_md),
         "workflows": _tok(workflows_block),
         "user_rules": _tok(user_rules),
         "history": _estimate_tokens(history),
@@ -3634,11 +3662,13 @@ async def stream_dashboard_chat(
     credential_mode: CredentialPromptMode = CredentialPromptMode.ASK_AND_CREATE,
     build: "ChatBuildSession | None" = None,
     files: "ChatFileTools | None" = None,
+    work: "ChatWorkTools | None" = None,
 ) -> AsyncGenerator[str, None]:
     """Run dashboard chat with tool use: loop non-streaming calls with tools until no tool_calls, then yield final content.
 
     With `build`, the turn may save, test-run and finish workflows (chat build mode).
     With `files`, it may open Drive files in the file sandbox.
+    With `work`, it may ask the linked Heym Work.
     """
     user_id = user.id
     is_reasoning = is_reasoning_model(model)
@@ -3684,7 +3714,6 @@ async def stream_dashboard_chat(
         if system_prompt_parts is None:
             breakdown = {
                 "system": _estimate_tokens([{"role": "system", "content": system_prompt}]),
-                "agents_md": 0,
                 "workflows": 0,
                 "user_rules": 0,
                 "history": _estimate_tokens(messages_to_use),
@@ -3695,8 +3724,8 @@ async def stream_dashboard_chat(
                 base_system_prompt=system_prompt_parts.base_system_prompt
                 + getattr(system_prompt_parts, "build_reference", "")
                 + getattr(system_prompt_parts, "credentials_block", "")
-                + getattr(system_prompt_parts, "build_block", ""),
-                agents_md=system_prompt_parts.agents_md,
+                + getattr(system_prompt_parts, "build_block", "")
+                + getattr(system_prompt_parts, "knowledge_bases_block", ""),
                 workflows_block=system_prompt_parts.workflows_block,
                 user_rules=system_prompt_parts.user_rules,
                 history=messages_to_use,
@@ -3738,6 +3767,8 @@ async def stream_dashboard_chat(
         tools = build.tools(DASHBOARD_CHAT_TOOLS) if build is not None else DASHBOARD_CHAT_TOOLS
         if files is not None:
             tools = [*tools, *files.schemas()]
+        if work is not None:
+            tools = [*tools, *work.schemas()]
         return {
             **base_kwargs,
             "tools": tools,
@@ -4043,6 +4074,8 @@ async def stream_dashboard_chat(
                     if build is not None and build.handles(name)
                     else files
                     if files is not None and files.handles(name)
+                    else work
+                    if work is not None and work.handles(name)
                     else None
                 )
                 if args_error is not None:
@@ -4922,7 +4955,16 @@ async def stream_dashboard_chat(
                     executions = await get_recent_executions_for_user(
                         db, user_id, limit=limit, since_hours=since_hours
                     )
-                    result = json.dumps(executions, default=str)
+                    encrypted_skipped = await count_encrypted_recent_executions_for_user(
+                        db, user_id, since_hours=since_hours
+                    )
+                    result = json.dumps(
+                        {
+                            "executions": executions,
+                            "encrypted_runs_skipped": encrypted_skipped,
+                        },
+                        default=str,
+                    )
                     step_ms = round((time.time() - step_start) * 1000, 2)
                     run_steps.append(
                         {
@@ -5412,6 +5454,39 @@ async def stream_dashboard_chat(
                         step_ms,
                         status=_chat_tool_lifecycle_status(name, result),
                     )
+                elif name in KNOWLEDGE_BASE_TOOL_NAMES:
+                    step_label = knowledge_base_tool_label(name)
+                    yield (
+                        "data: "
+                        + json.dumps(
+                            {
+                                "type": "tool_start",
+                                "id": tc.id,
+                                "name": name,
+                                "label": step_label,
+                                "args": args,
+                            }
+                        )
+                        + "\n\n"
+                    )
+                    step_start = time.time()
+                    result = json.dumps(await call_knowledge_base_tool(db, user, name, args))
+                    step_ms = round((time.time() - step_start) * 1000, 2)
+                    run_steps.append(
+                        {
+                            "label": step_label,
+                            "tool": name,
+                            "request": args,
+                            "response_summary": _summarize_tool_result(name, result),
+                            "execution_time_ms": step_ms,
+                        }
+                    )
+                    yield _tool_end_yield(
+                        tc.id,
+                        run_steps[-1]["response_summary"],
+                        step_ms,
+                        status=_chat_tool_lifecycle_status(name, result),
+                    )
                 elif name in DASHBOARD_TOOL_NAMES:
                     step_label = dashboard_tool_label(name)
                     yield (
@@ -5779,10 +5854,13 @@ async def analyze_workflow_stream(
         wf_summary = json.dumps(request.current_workflow, ensure_ascii=False)
         system_prompt += f"\n\nWorkflow:\n```json\n{wf_summary}\n```"
         has_alert_configured = await _workflow_has_alert(db, current_user, workflow_id)
+        run_history_encrypted, is_shared = await _workflow_privacy_context(db, workflow_id)
         analysis_context = _build_workflow_analysis_context(
             request.current_workflow,
             has_alert_configured,
             await _workflow_has_agent_suite(db, current_user, workflow_id),
+            run_history_encrypted=run_history_encrypted,
+            is_shared=is_shared,
         )
         system_prompt += (
             "\n\nanalysisContext:\n```json\n"
@@ -6117,25 +6195,20 @@ async def dashboard_chat_stream(
     workflows = await get_workflows_for_user_with_inputs(db, current_user.id)
     workflows_block = _format_workflows_for_prompt(workflows)
 
-    agents_md = _load_agents_md_content()
     system_prompt = DASHBOARD_CHAT_SYSTEM_PROMPT
-    if agents_md:
-        system_prompt = (
-            "## Heym Platform Context\n\n"
-            "Use the following Heym platform documentation to answer questions about the platform, structure, commands, code style, and conventions:\n\n"
-            + agents_md
-            + "\n\n---\n\n"
-            + system_prompt
-        )
     if workflows_block:
         system_prompt = (
             system_prompt
             + "\n\nAvailable workflows (always check these first when user asks for information):\n"
             + workflows_block
         )
+    system_prompt += await knowledge_bases_prompt_block(db, current_user.id)
     system_prompt += await build_credentials_prompt(
         db, current_user.id, CredentialPromptMode.ASK_AND_CREATE
     )
+    work = await ChatWorkTools.load(db, current_user)
+    if work is not None:
+        system_prompt += work.prompt_block()
     if request.user_rules and request.user_rules.strip():
         system_prompt = (
             system_prompt
@@ -6194,6 +6267,7 @@ async def dashboard_chat_stream(
                     cancel_event,
                     attachments,
                     credential,
+                    work=work,
                 ):
                     if cancel_event.is_set():
                         break

@@ -9,7 +9,7 @@ Node **BigQuery** menjalankan kueri SQL dan menyisipkan baris ke dalam dataset G
 | Input | 1 |
 | Output | 1 |
 | Credential | BigQuery (OAuth2) |
-| Output | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.errors` |
+| Output | `$nodeLabel.rows`, `$nodeLabel.totalRows`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.success` |
 
 ## Parameter
 
@@ -53,10 +53,15 @@ Token diperbarui secara otomatis di latar belakang — tidak diperlukan pengelol
 | Operasi | Field output | Tipe | Deskripsi |
 |-----------|-------------|------|-------------|
 | `query` | `.rows` | array | Array berisi objek baris (nama kolom → nilai) |
-| `query` | `.total` | number | Jumlah baris yang dikembalikan |
-| `query` | `.schema` | array | Field skema tabel |
+| `query` | `.totalRows` | number | Jumlah baris seluruh hasil kueri. Ini bisa lebih besar dari `.rows` ketika `bqMaxResults` membatasi baris yang dikembalikan. Gunakan `.rows.length()` untuk jumlah baris yang dikembalikan. |
+| `query` | `.schema` | array | Field skema tabel (`name`, `type`) |
 | `insertRows` | `.insertedCount` | number | Jumlah baris yang berhasil disisipkan |
-| `insertRows` | `.errors` | array | Kesalahan penyisipan per baris (kosong jika seluruhnya berhasil) |
+
+Semua operasi mengembalikan `success: true` saat berhasil.
+
+### Penanganan Error
+
+Error penyisipan BigQuery (seperti `insertErrors` yang dikembalikan oleh streaming API) menyebabkan eksekusi node gagal alih-alih mengembalikan array error di output. Ketika node gagal, node downstream yang terhubung melalui error handle node menerima pesan kegagalan di `$nodeLabel.error`.
 
 ## Contoh – Menjalankan Kueri
 
@@ -74,7 +79,7 @@ Token diperbarui secara otomatis di latar belakang — tidak diperlukan pengelol
 }
 ```
 
-Akses output: `$getUsers.rows` (array berisi objek baris), `$getUsers.rows[0].email`, `$getUsers.total`.
+Akses output: `$getUsers.rows` (array objek baris), `$getUsers.rows[0].email`, `$getUsers.totalRows` (jumlah total baris kueri), `$getUsers.rows.length()` (jumlah baris yang dikembalikan).
 
 ## Contoh – Menyisipkan Baris
 
@@ -97,6 +102,8 @@ Akses output: `$getUsers.rows` (array berisi objek baris), `$getUsers.rows[0].em
   }
 }
 ```
+
+Akses output: `$logEvent.insertedCount` (jumlah baris yang disisipkan), `$logEvent.success`.
 
 ## Terkait
 

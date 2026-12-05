@@ -20,10 +20,10 @@ O nó **Grist** lê, grava e gerencia dados em planilhas do Grist. Utilize-o par
 | `gristTableId` | expression | ID da tabela |
 | `gristRecordId` | expression | ID do registro (operações de registro único) |
 | `gristRecordData` | JSON string | Valores dos campos para criação/atualização. Utilize **IDs de coluna** (ex.: `User_Name`), não rótulos. |
-| `gristRecordsData` | JSON string | Array de registros para operações em lote |
+| `gristRecordsData` | JSON string | Array de registros para operações em lote. Para `updateRecords`, cada registro é `{"id": 1, "fields": {"Status": "Done"}}` ou a forma plana `{"id": 1, "Status": "Done"}`, em que cada chave exceto `id` é uma coluna |
 | `gristFilter` | JSON string | Filtro: `{"Column_ID": [values]}` |
 | `gristSort` | string | Ordenação: `Column_ID` ou `-Column_ID` (decrescente) |
-| `gristLimit` | number | Número máximo de registros (padrão: 100) |
+| `gristLimit` | number | Número máximo de registros. Um nó adicionado a partir do canvas começa em `100`; vazio retorna todos os registros |
 
 ## IDs de coluna vs rótulos
 

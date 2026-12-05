@@ -22,7 +22,15 @@ In den Board-Einstellungen können Sie Boards für **Benutzer** (via E-Mail) und
 - **Schreiben (write)** – Voller Zugriff: Karten erstellen, verschieben, kommentieren und Workflows ausführen.
 - Nur der **Besitzer** kann Einstellungen, Modell-Zuweisung und Freigaben modifizieren oder das Board löschen.
 
-Workflow-Ketten auf geteilten Boards laufen immer mit den Anmeldedaten des **Besitzers**, sodass Mitarbeiter keine eigenen API-Keys hinterlegen müssen.
+### Welche Anmeldedaten ein Lauf verwendet
+
+Eine Kette läuft als der Benutzer, der sie **gestartet** hat: wer die Karte verschoben, **Run** gedrückt oder eine im Planungsschritt wartende Karte beantwortet hat. Ihre Workflows verwenden die Anmeldedaten und globalen Variablen dieses Benutzers – genau wie bei einem Lauf, den er im Editor startet –, unabhängig davon, wem das Board gehört oder wer den Workflow zur Spalte hinzugefügt hat. Globale Variablen, die ein Workflow schreibt, werden ebenfalls für diesen Benutzer gespeichert.
+
+- Das automatische Weiterrücken behält denselben Benutzer bei: Eine Karte, die eine Person verschoben hat, führt die Kette jeder späteren Spalte als diese Person aus.
+- Nachdem eine [Prüfung oder Codex-Frage](#human-in-the-loop-and-codex-questions) beantwortet wurde, läuft der Rest der Kette weiterhin als der Benutzer, der sie gestartet hat, nicht als die Person, die geantwortet hat.
+- Ein Workflow in der Kette muss für den Benutzer, der den Lauf gestartet hat, **freigegeben sein** (oder ihm gehören). Ist das nicht der Fall, läuft dieser Schritt nicht: Die Karte zeigt „*Workflow* did not run: it is not shared with the user who started the run“, wird rot und die verbleibenden Schritte werden übersprungen.
+- Ein Workflow, der `$credentials.<name>` liest oder eine in einem Knoten ausgewählte Anmeldedaten verwendet, funktioniert nur für Mitarbeiter, die diese Anmeldedaten nutzen dürfen: Geben Sie sie für sie frei, oder jeder Mitarbeiter fügt eigene Anmeldedaten mit demselben Namen hinzu.
+- Das Agentic Kanban Model bleibt eine Board-Einstellung: Karten-Mapping und Ausgabezusammenfassungen verwenden für alle das Modell des Besitzers.
 
 ## Karten-Anhänge
 
@@ -83,6 +91,8 @@ Die Spaltenkette übergibt ein standardisiertes JSON-Objekt an den Workflow, abr
 ## Card details
 
 Card details open in a wide dialog on desktop and fit the viewport on phones.
+
+Beim Öffnen einer Karte wird die Adresse auf `/b/<board-id>/cards/<card-id>` aktualisiert. Kopieren Sie diese URL, um zur Karte zurückzukehren oder sie mit jemandem zu teilen, der Zugriff auf das Board hat. Das letzte Segment ist die UUID, die der [Heym-Knoten](../nodes/heym-node.md#board-reads) in **Get Board Card by ID** übernimmt.
 Use **Preview** beside **Description** to view Markdown formatting, including unsaved
 edits. Choose **Edit** to return to the source text, then **Save description** to keep
 your changes. Label chips use brighter text in dark mode; hover over a shortened label

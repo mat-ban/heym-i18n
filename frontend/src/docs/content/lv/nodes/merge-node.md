@@ -35,7 +35,7 @@
 }
 ```
 
-Pievienojiet vairākus zarus apvienošanas mezglam. Mezgls gaida visas ievades pirms izvades ģenerēšanas.
+Pievienojiet vairākus zarus apvienošanas mezglam. Mezgls gaida visas ievades pirms izvades ģenerēšanas. Kad Condition vai Switch izlaiž zaru aiz dažām ievadēm, Merge mezgls darbojas ar ievadēm, kas pienāk, un izlaistās `merged` nav. Kad tiek izlaistas visas ievades, tiek izlaists arī Merge un tam sekojošie mezgli.
 
 ## Saistītie
 

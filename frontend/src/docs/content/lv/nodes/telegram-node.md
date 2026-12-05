@@ -16,7 +16,7 @@
 |-----------|------|-------------|
 | `credentialId` | UUID | `telegram` akreditācijas dati, kas satur bota token |
 | `chatId` | expression | Mērķa chat, grupas vai kanāla ID |
-| `message` | expression | Izejošā ziņojuma teksts. Atbalsta [expressions](../reference/expression-dsl.md). |
+| `message` | expression | Izejošā ziņojuma teksts. Atbalsta [expressions](../reference/expression-dsl.md). Obligāti: tukšs ziņojums izraisa mezgla kļūmi. |
 
 ## Iestatīšana
 
@@ -44,7 +44,7 @@
 
 | Expression | Apraksts |
 |------------|-------------|
-| `$nodeLabel.status` | `"sent"` veiksmes gadījumā |
+| `$nodeLabel.status` | Telegram atbildes HTTP statusa kods (`200` veiksmes gadījumā) |
 | `$nodeLabel.ok` | Telegram API veiksmes karodziņš |
 | `$nodeLabel.result` | Neapstrādāts `sendMessage` rezultāta objekts no Telegram |
 | `$nodeLabel.result.message_id` | Telegram ziņojuma ID |

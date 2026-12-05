@@ -18,7 +18,7 @@ O separador **Armazenamentos vetoriais** gere os armazenamentos vetoriais utiliz
 ## Carregar documentos
 
 - **Upload files** – Drag and drop or pick several files. A store takes:
-  - **Documents** – PDF, Markdown, text, CSV and JSON
+  - **Documents** – PDF, Word (DOCX), Excel (XLSX), Markdown, text, CSV and JSON
   - **Images** – PNG, JPEG, TIFF, WebP and BMP, read with the same Tesseract OCR as the
     [Converter](../nodes/converter-node.md) node, language detected automatically
   - **Audio** – mp3, wav, ogg, opus (WhatsApp voice notes) and flac, transcribed with the Converter's Whisper model on your
@@ -26,6 +26,8 @@ O separador **Armazenamentos vetoriais** gere os armazenamentos vetoriais utiliz
     (`start_seconds`, `end_seconds`)
   - **Any other plain-text file** – a file such as `notes` or `README` is read as text when
     it is valid UTF-8
+- **Documentos Word** – o corpo é lido por ordem: parágrafos, linhas de tabela, controlos de conteúdo e caixas de texto. As alterações controladas contam como aceites. Cabeçalhos, rodapés, notas de rodapé e comentários ficam de fora
+- **Pastas de trabalho Excel** – cada folha de cálculo é lida. A sua primeira linha não vazia dá nome às colunas, e cada linha seguinte torna-se um chunk, `Column: value | Column: value`, como uma linha CSV. Cada chunk mantém o seu `sheet` e o seu número de `row` tal como o Excel os mostra. Uma coluna sem nome é designada pela sua letra, e as fórmulas são lidas como o último valor guardado pelo Excel
 - **Scanned PDFs** – pages without a text layer are read with OCR, up to 200 such pages per file
 - **Background uploads** – audio and PDFs with scanned pages take minutes, so Heym reads them in
   the background. They show at the top of the store's items as *Transcribing* or *Reading scanned
@@ -34,6 +36,8 @@ O separador **Armazenamentos vetoriais** gere os armazenamentos vetoriais utiliz
   one is ready
 - **Tratamento de duplicados** – Escolha substituir ou ignorar nomes de ficheiro duplicados
 - **Progresso** – O progresso do carregamento é apresentado durante a ingestão
+
+Uma imagem sem texto legível, um documento Word ou uma pasta de trabalho Excel sem texto, um ficheiro de áudio sem fala e um ficheiro binário de outro tipo são recusados com uma mensagem.
 
 ## Gerir conteúdo
 
@@ -50,9 +54,28 @@ O separador **Armazenamentos vetoriais** gere os armazenamentos vetoriais utiliz
 
 ## Partilha
 
-- Partilhe armazenamentos vetoriais com outros utilizadores por email
-- Os armazenamentos partilhados aparecem com um indicador
-- Revogue a partilha a partir do menu do cartão do armazenamento
+O proprietário partilha um store com utilizadores por e-mail ou com uma equipa, e escolhe uma permissão para cada partilha:
+
+| Permissão | O que o utilizador pode fazer |
+|------------|----------------------|
+| **Read** | Ver o store e os seus documentos, pesquisá-lo e usá-lo em operações RAG `search` |
+| **Write** | Tudo o que Read permite, mais carregar documentos, eliminar documentos e chunks, ignorar carregamentos em segundo plano falhados e executar operações RAG `insert`, `upsert` e `delete` |
+
+Alterar a permissão de uma partilha na lista pendente da caixa de diálogo, ou remover a partilha
+Renomear, eliminar e partilhar o store continuam a pertencer ao proprietário
+As partilhas criadas antes de existirem permissões são **Read**
+Um utilizador que chega a um store através de várias partilhas obtém a mais forte
+Os stores partilhados mostram a sua permissão no cartão (**Shared · Read** ou **Shared · Write**)
+`POST /api/vector-stores/{id}/shares` e `/team-shares` aceitam `permission` (`read` ou `write`, predefinição `read`); voltar a publicar um utilizador ou equipa existente atualiza a sua permissão
+
+## Do Chat e MCP
+
+O [Chat](./chat-tab.md), o Chat do Heym Work, a [ferramenta MCP](./mcp-tab.md) `heym_chat` e o [A2A](../reference/a2a.md) tratam os seus vector stores como bases de conhecimento:
+
+- **Fazer uma pergunta** – Quando o nome ou a descrição de um store se adequa a uma pergunta, como «o que diz a nossa política de reembolso sobre bens digitais?», o Chat pesquisa nesse store antes de executar um workflow e responde a partir dos chunks correspondentes, indicando os documentos que usou. Pode pesquisar até cinco stores num único passo e diz-o quando nenhum cobre a pergunta
+- **Listar stores e documentos** – Pergunte quais bases de conhecimento tem, ou quais documentos estão numa; o Chat lista cada documento com o seu número de chunks
+- **Acesso** – O Chat alcança os stores que possui e os partilhados consigo diretamente ou através de uma equipa, e pesquisa-os através do mesmo endpoint de pesquisa que o Heym Work
+- **As descrições importam** – Cada turno mostra ao Chat o nome e os primeiros 200 caracteres da descrição de até 50 stores (lista os restantes a pedido), por isso uma breve descrição do que um store contém ajuda-o a escolher o certo
 
 ## Utilização em Workflows
 

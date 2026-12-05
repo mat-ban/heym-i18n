@@ -27,18 +27,20 @@
 | `vectorStoreId` | UUID | 來自 [Vectorstores](../tabs/vectorstores-tab.md) 分頁的向量儲存區 |
 | `ragOperation` | `"insert"` \| `"upsert"` \| `"delete"` \| `"search"` | 操作類型（亦可使用 `operation`） |
 | `documentContent` | expression | 要儲存的文件文字（插入、upsert） |
-| `documentMetadata` | JSON string | 已儲存文件的中繼資料（插入、upsert）；值支援表達式 |
+| `documentMetadata` | JSON string | 儲存文件的其中繼資料（insert、upsert）；值支援運算式，或整個欄位可以是一個運算式，例如 `$start.meta`。不是有效 JSON 的文字，或不是物件的值，會導致節點失敗，而不是在沒有中繼資料的情況下儲存文件 |
 | `documentIdField` | string | 存放唯一 id 的 Payload 欄位（upsert、刪除；預設為 `doc_id`） |
 | `documentId` | expression | 唯一 id 的值（upsert、刪除） |
 | `queryText` | expression | 搜尋查詢（僅限搜尋） |
 | `searchLimit` | number | 結果數量上限（預設：5） |
-| `metadataFilters` | JSON string | 搜尋用的中繼資料篩選條件（值支援表達式） |
+| `metadataFilters` | JSON string | 用於搜尋的中繼資料篩選條件（值支援運算式，或整個欄位可以是一個運算式，例如 `$start.filter`）。不是有效 JSON 的文字，或不是物件的值，會導致節點失敗，而不是在沒有篩選條件的情況下搜尋 |
 | `hybridSearch` | boolean | 將向量搜尋與 BM25 關鍵字搜尋結合（僅限 search；預設：關閉） |
 | `enableReranker` | boolean | 使用 Cohere 對搜尋結果進行重排序 |
 | `rerankerCredentialId` | UUID | 用於重排序的 Cohere 認證 |
 | `rerankerTopN` | number | 重排序後保留的頂部結果數量 |
 
 ## 操作
+
+在與您共用的儲存體中，**Search** 需要讀取共用。**Insert**、**Upsert** 和 **Delete** 需要寫入共用；只有讀取共用時，節點會失敗並顯示「Write access required for this operation」。請參閱 [Vectorstores › Sharing](../tabs/vectorstores-tab.md#sharing)。
 
 ### Insert
 
@@ -49,7 +51,7 @@
 | `documentContent` | 是 | 要嵌入並儲存的文字 |
 | `documentMetadata` | 否 | JSON 物件，例如 `{"source": "user", "category": "general"}` |
 
-**輸出：** `$nodeLabel.status`、`$nodeLabel.inserted_ids`
+**輸出：** `$nodeLabel.success`、`$nodeLabel.point_id` （儲存的 point id）
 
 ### 中繼資料表達式
 
@@ -62,6 +64,10 @@
 表達式是在 JSON 解析完成後才解析，而非將文字替換至 JSON 中，因此含有引號或換行的值不會破壞物件結構。若某個值本身即為一個完整表達式，則會保留其解析後的類型 — `{"count": "$start.count"}` 會儲存數字，而非 `"7"` — 這點很重要，因為搜尋的 `metadataFilters` 會依精確類型進行比對。混合文字（例如 `"page $start.count"`）會解析為字串，而巢狀物件與陣列亦會被逐層處理。
 
 同樣的規則亦適用於 `upsert` 及搜尋的 `metadataFilters`：會先解析，再依相同規則解析其值。因此，寫成 `{"count": "$start.count"}` 的篩選條件會比對插入時所儲存的數字，而非字串 `"7"`。
+
+整個欄位也可以是一個運算式，例如 `$start.meta`，從執行中取得物件。它只會解析一次：物件或包含 JSON 物件的文字會依原樣使用。其中的值已經來自執行，因此其中的 `$` 會保留為文字，數字仍然是數字。
+
+空白、`{}` 和 `null` 不會儲存您自己的中繼資料（並且搜尋時不帶篩選條件）。任何其他不是 JSON 物件的內容都會導致節點失敗：不是有效 JSON 的文字、陣列或值，以及未解析為物件的運算式。不儲存文件的中繼資料會使它被排除在依該中繼資料篩選的每次搜尋之外。
 
 ### 哪個 Workflow 儲存了文件
 

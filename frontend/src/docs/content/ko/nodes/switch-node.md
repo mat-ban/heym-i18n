@@ -8,7 +8,7 @@
 |----------|-------|
 | 입력 | 1 |
 | 출력 | n (case당 하나 + default) |
-| 출력 | 매칭된 분기로 입력을 전달 |
+| 출력 | `$nodeLabel.branch`(`case-0`, `case-1`, … 또는 `default`) 및 `$nodeLabel.value`. 입력은 전달되지 않습니다. 이전 노드의 필드는 해당 label로 읽으세요. |
 
 ## 파라미터
 
@@ -20,8 +20,8 @@
 
 ## Edge Handle
 
-- 각 case는 source handle을 가집니다 (인덱스 0, 1, 2, …)
-- 매칭되지 않는 값에 대한 default handle
+- 각 case에는 인덱스 이름을 딴 source handle이 할당됩니다: `case-0`, `case-1`, `case-2`, …
+- 매칭되지 않는 값에는 `default`
 
 ## 예제
 
@@ -36,7 +36,7 @@
 }
 ```
 
-`sourceHandle`을 case 인덱스(0, 1, 2) 또는 매칭되지 않는 값에 대한 default handle로 설정하여 edge를 연결하십시오.
+`sourceHandle`을 case 순서대로 `case-0`, `case-1`, `case-2`, … 로 설정하거나 매칭되지 않는 값에는 `default`로 설정하여 edge를 연결하십시오.
 
 ## 관련 항목
 

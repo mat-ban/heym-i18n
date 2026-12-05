@@ -58,7 +58,7 @@ La creazione di un avviso si articola in cinque passaggi.
 
 Il passaggio di Revisione risponde alla domanda che conta davvero prima di salvare: *nelle ultime 24 ore, quante volte sarebbe scattato?*
 
-Vengono riportati il conteggio delle attivazioni e il valore massimo osservato rispetto alla soglia impostata. Se indica che la condizione sarebbe scattata 400 volte, è possibile correggere la soglia prima di salvare anziché dopo aver ricevuto le notifiche. È possibile estendere il periodo di analisi a 3 o 7 giorni.
+Vengono riportati il conteggio delle attivazioni e il valore massimo osservato rispetto alla soglia impostata. Con l'impostazione predefinita di rinotifica, un incidente che copre più finestre viene conteggiato una sola volta, perché l'avviso scatta quando la metrica supera la soglia e attende che rientri prima di scattare di nuovo. Con un cooldown, viene conteggiato di nuovo a ogni periodo di cooldown finché la violazione persiste. Se indica che la condizione sarebbe scattata 400 volte, è possibile correggere la soglia prima di salvare anziché dopo aver ricevuto le notifiche. È possibile estendere il periodo di analisi a 3 o 7 giorni.
 
 ## Bozza IA
 

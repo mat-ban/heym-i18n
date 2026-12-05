@@ -58,7 +58,7 @@ La creación de una alerta recorre cinco pasos.
 
 El paso de Revisión responde a la pregunta que realmente importa antes de guardar: *en las últimas 24 horas, ¿con qué frecuencia se habría disparado esto?*
 
-Informa del recuento de disparos y del valor más alto observado frente a su umbral. Si indica que la condición se habría disparado 400 veces, corrija el umbral antes de guardar en lugar de después de recibir la notificación. Puede ampliar el periodo de análisis retrospectivo a 3 o 7 días.
+Informa del recuento de disparos y del valor más alto observado frente a su umbral. Con la configuración predeterminada de renotificación, un incidente que abarca varias ventanas cuenta una sola vez, porque la alerta se dispara cuando la métrica cruza el umbral y espera a que se recupere antes de volver a dispararse. Con un cooldown, vuelve a contar en cada periodo de cooldown mientras persista la infracción. Si indica que la condición se habría disparado 400 veces, corrija el umbral antes de guardar en lugar de después de recibir la notificación. Puede ampliar el periodo de análisis retrospectivo a 3 o 7 días.
 
 ## Borrador con IA
 

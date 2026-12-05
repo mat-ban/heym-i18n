@@ -8,7 +8,7 @@ O nó **Crawler** realiza scraping de páginas web utilizando o FlareSolverr, co
 |----------|-------|
 | Entradas | 1 |
 | Saídas | 1 |
-| Saída | `$nodeLabel.body` (HTML ou conteúdo extraído) |
+| Saída | `$nodeLabel.html`, `$nodeLabel.url`, `$nodeLabel.status` e `$nodeLabel.extracted` no modo `extract` |
 
 ## Parâmetros
 
@@ -18,8 +18,8 @@ O nó **Crawler** realiza scraping de páginas web utilizando o FlareSolverr, co
 | `crawlerUrl` | expression | URL a ser extraída (suporta expressões) |
 | `crawlerWaitSeconds` | number | Segundos de espera antes do scraping (padrão: 0) |
 | `crawlerMaxTimeout` | number | Tempo limite máximo em ms (padrão: 60000) |
-| `crawlerMode` | string | `"basic"` ou outros modos |
-| `crawlerSelectors` | array | Seletores CSS para extração. Cada um: `{ selector, attribute? }` |
+| `crawlerMode` | string | `"basic"` devolve o HTML da página; `"extract"` também executa `crawlerSelectors` (predefinição: `"basic"`) |
+| `crawlerSelectors` | array | Apenas no modo `extract`. Cada: `{ name, selector, attributes? }`; um seletor sem `name` é ignorado |
 
 ## Exemplo
 
@@ -31,13 +31,16 @@ O nó **Crawler** realiza scraping de páginas web utilizando o FlareSolverr, co
     "credentialId": "flaresolverr-credential-uuid",
     "crawlerUrl": "$userInput.body.url",
     "crawlerWaitSeconds": 2,
+    "crawlerMode": "extract",
     "crawlerSelectors": [
-      { "selector": "h1" },
-      { "selector": ".content", "attribute": "innerHTML" }
+      { "name": "title", "selector": "h1" },
+      { "name": "links", "selector": "a.post-link", "attributes": ["href"] }
     ]
   }
 }
 ```
+
+`$scrapePage.extracted.title` é uma lista com um objeto `{"text": ...}` por cada elemento correspondente, e cada item de `$scrapePage.extracted.links` também inclui o seu `href`. `$scrapePage.html` contém o HTML da página em ambos os modos.
 
 ## Segurança de egress
 

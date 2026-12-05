@@ -8,7 +8,7 @@ Nodul **Condiție** ramifică workflow-ul pe baza unei expresii if/else. Direcț
 |----------|-------|
 | Intrări | 1 |
 | Ieșiri | 2 (true, false) |
-| Ieșire | Transmite intrarea către ramura aleasă |
+| Ieșire | `$nodeLabel.branch` (`"true"` sau `"false"`). Intrarea nu este transmisă mai departe: citiți câmpurile unui nod anterior după eticheta acestuia, de exemplu `$userInput.body.text` |
 
 ## Parametri
 

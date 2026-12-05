@@ -8,7 +8,7 @@ O nó **RabbitMQ** envia ou recebe mensagens de filas e exchanges do RabbitMQ. U
 |----------|-------|
 | Entradas | 1 |
 | Saídas | 1 |
-| Saída | `$nodeLabel.status`, `$nodeLabel.message_id`, `$nodeLabel.body` (receive) |
+| Saída | `$nodeLabel.status`, `$nodeLabel.message_id` (envio); `$nodeLabel.body`, `$nodeLabel.headers`, `$nodeLabel.message_id`, `$nodeLabel.routing_key`, `$nodeLabel.exchange`, `$nodeLabel.timestamp` (recebimento) |
 
 ## Parâmetros
 
@@ -40,9 +40,31 @@ Publica uma mensagem em uma fila ou exchange.
 
 ### Receive
 
-Modo Trigger: o workflow é iniciado quando uma mensagem chega. Nenhuma aresta de entrada é necessária quando usado como Trigger.
+Modo de gatilho: o workflow inicia quando uma mensagem chega da fila configurada. Nenhuma aresta de entrada é necessária quando usado como gatilho.
 
-**Saída:** `$nodeLabel.body` (payload da mensagem), `$nodeLabel.message_id`, `$nodeLabel.queue`
+**Campos de saída:**
+- `$nodeLabel.body`: Payload da mensagem (valor JSON analisado, ou texto original se o JSON for inválido)
+- `$nodeLabel.headers`: Dicionário de cabeçalhos da mensagem (valores normalizados para compatibilidade com JSON)
+- `$nodeLabel.message_id`: ID da mensagem como string ou `null`
+- `$nodeLabel.routing_key`: Routing key como string
+- `$nodeLabel.exchange`: Nome da exchange como string
+- `$nodeLabel.timestamp`: Carimbo de data/hora da mensagem formatado como string ISO 8601 ou `null`
+
+#### Normalização de cabeçalhos
+
+Os cabeçalhos do RabbitMQ são normalizados durante a entrega das mensagens para garantir compatibilidade total com JSON:
+- **datetime / date**: Convertidos em strings ISO 8601
+- **bytes / bytearray**: Decodificados como texto UTF-8 com sequências de bytes inválidas substituídas
+- **Decimal**: Convertidos em strings para preservar a precisão numérica exata sem arredondamento de ponto flutuante
+- **Contêineres aninhados**: Dicionários, arrays e listas são convertidos recursivamente
+
+#### Tratamento de tentativas e de mensagens mortas
+
+Quando mensagens são roteadas a partir de uma exchange de mensagens mortas (DLX) do RabbitMQ, o RabbitMQ anexa um array `x-death` aos cabeçalhos. Os nós downstream (como um nó Condition) podem inspecionar contagens de tentativas ou metadados de roteamento por meio de expressões (em que `trigger` é o rótulo do nó de recebimento):
+
+```javascript
+$trigger.headers["x-death"][0].count > 3
+```
 
 ## Exemplo – Send
 
@@ -55,6 +77,20 @@ Modo Trigger: o workflow é iniciado quando uma mensagem chega. Nenhuma aresta d
     "rabbitmqOperation": "send",
     "rabbitmqQueueName": "tasks",
     "rabbitmqMessageBody": "$userInput.body"
+  }
+}
+```
+
+## Exemplo – Recebimento
+
+```json
+{
+  "type": "rabbitmq",
+  "data": {
+    "label": "incomingTask",
+    "credentialId": "rabbitmq-credential-uuid",
+    "rabbitmqOperation": "receive",
+    "rabbitmqQueueName": "tasks"
   }
 }
 ```

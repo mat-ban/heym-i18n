@@ -18,13 +18,13 @@
 | `credentialId` | UUID | 來自 [Credentials](../tabs/credentials-tab.md) 的 ClickHouse credential |
 | `clickhouseOperation` | string | 操作：`query`、`find`、`getAll`、`count`、`getById`、`insert`、`update`、`remove` 或 `upsert` |
 | `clickhouseTable` | expression | 簡易資料表名稱。除 `query` 外的所有操作皆必填。 |
-| `clickhouseQuery` | expression | 用於 `query` 的原始 SQL。`SELECT`/`SHOW`/`DESCRIBE` 會回傳資料列；其他語句則以指令形式執行。 |
+| `clickhouseQuery` | expression | 用於 `query` 的原始 SQL。`SELECT`/`WITH`/`SHOW`/`DESCRIBE`/`EXPLAIN` 會傳回資料列，即使前面有註解也一樣；其他陳述式會以命令方式執行。 |
 | `clickhouseFilter` | expression | 等值篩選條件的 JSON 物件，例如 `{"status":"active"}`。供 `find`、`count`、`update` 及 `remove` 使用。值會以參數化方式傳遞。 |
 | `clickhouseLimit` | string | `find` / `getAll` 的最大資料列數（`0` = 無限制，不含 LIMIT 子句）。預設為 `100`。 |
 | `clickhouseSort` | expression | 供 `find` 使用的選用 `column` 或 `column ASC\|DESC` |
 | `clickhouseRowId` | expression | 用於 `getById`，與資料表 `id` 欄位比對的值 |
 | `clickhouseInputMode` | string | 用於 `insert`/`upsert`：`raw` JSON 陣列模式或 `selective` 鍵/值欄位模式 |
-| `clickhouseData` | expression | 用於 `insert`/`upsert` 的資料列物件 JSON 陣列，或用於 `update` 的欄位值 JSON 物件 |
+| `clickhouseData` | expression | 用於 `insert`/`upsert` 的資料列物件 JSON 陣列（沒有任何資料列提到的欄位會從插入中省略並取得其預設值；某個資料列提到但目前資料列省略的鍵，或 `null`，為 NULL，non-Nullable 欄位會拒絕它且執行失敗），或用於 `update` 的欄位值 JSON 物件（`null` 會將欄位設為 NULL；non-Nullable 欄位會拒絕它且執行失敗） |
 | `clickhouseMappings` | array | 當 `clickhouseInputMode` 為 `selective` 時使用的 `{key, value}` 配對 |
 
 ## Credential 設定
@@ -55,7 +55,7 @@
 
 ## 篩選語法
 
-`clickhouseFilter` 是欄位等值檢查的扁平 JSON 物件。值會以綁定的查詢參數傳送，因此可安全防範注入。
+`clickhouseFilter` 是欄位相等檢查的扁平 JSON 物件。值會以繫結查詢參數傳送，因此可安全防止 injection。`null` 值會符合欄位為 NULL 的資料列（`{"note": null}` 會編譯為 `note IS NULL`）。篩選器建置器僅支援相等 — 若需範圍、join 或彙總，請使用帶原始 SQL 的 `query` 操作。
 
 ```json
 { "status": "active", "tenant_id": 42 }
@@ -65,8 +65,8 @@
 
 ## 輸入模式（insert / upsert）
 
-- **JSON 陣列**（`raw`）：在 `clickhouseData` 中提供資料列物件的 JSON 陣列。特定資料列缺少的鍵會以 `NULL` 插入。欄位集合為所有資料列鍵的聯集。
-- **鍵值**（`selective`）：在你選擇 credential 與資料表後，編輯器會探索資料表欄位，並為每個欄位建立一個值欄位。每次執行插入一列；每個值皆支援 expression。
+- **JSON 陣列**（`raw`）：在 `clickhouseData` 中提供資料列物件的 JSON 陣列。欄位集合是所有資料列鍵的聯集。沒有任何資料列提到的欄位會從插入中省略並取得其預設值。某個資料列提到但特定資料列省略的鍵會以 `NULL` 插入該資料列，`null` 值也是如此；non-Nullable 欄位會拒絕它且執行失敗，整個批次不會插入任何資料列，與 `update` 相同。
+- **鍵值**（`selective`）：選擇 credential 與資料表後，編輯器會探索資料表的欄位，並為每個欄位建立一個值欄位。每次執行插入一列；每個值支援 expression。每個值會依其欄位類型讀取：Bool 為 `true`/`false`，數字、Decimal、Date 與 DateTime 從 ISO 文字讀取，空值在 Nullable 欄位中為 NULL。沒有位移的 DateTime 會依欄位的時區讀取（`DateTime('Asia/Tokyo')`），欄位未指定時區時則使用 UTC。
 
 ## 變更與 ClickHouse 語意
 

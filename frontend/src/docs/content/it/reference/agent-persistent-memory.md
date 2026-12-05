@@ -17,6 +17,29 @@ La abiliti nelle proprietà del nodo Agent (**Persistent memory (graph)**). Un'i
 
 La finestra di dialogo visualizza le entità come un grafo animato a forza diretta — cerchi colorati dimensionati in base al numero di connessioni e raggruppati per tipo di entità — oltre a funzionalità di modifica e navigazione (adatta vista, layout ordinato, scorciatoie da tastiera). È possibile **aggiungere, modificare o eliminare** nodi e archi manualmente; i selettori di relazione Source/Target sono ricercabili per grafi con molte entità. Selezionando un nodo vengono mostrate le sue connessioni in uscita e in entrata, ciascuna cliccabile per passare a quel nodo. Le modifiche si applicano esclusivamente al grafo di **questo** agent (il grafo del nodo del canvas di cui ha aperto il cervello).
 
+### Inserimento IA e Cancella tutto
+
+Due pulsanti si trovano nell'angolo in alto a destra della finestra di dialogo, accanto a **Ricarica**:
+
+| Pulsante | Cosa fa |
+|--------|--------------|
+| **Inserimento IA** (scintille) | Apre una casella di testo. Incolla note, un'email o un documento e premi **Inserisci** (Cmd/Ctrl+Enter). La credenziale e il modello dell'agent leggono il testo ed estraggono entità e relazioni, che vengono unite in questo grafo allo stesso modo dell'estrazione dopo l'esecuzione: un'entità già esistente (stesso nome, senza distinzione tra maiuscole e minuscole) riceve le nuove proprietà, e un nuovo datore di lavoro o luogo sostituisce il vecchio collegamento. L'inserimento IA non elimina mai un'entità. Il testo può contenere fino a 24.000 caratteri. |
+| **Cancella tutto** (cestino) | Dopo una conferma, elimina ogni entità e relazione nel grafo di questo agent. I grafi dei peer non vengono toccati. L'operazione non può essere annullata. |
+
+L'inserimento IA è disabilitato finché il nodo agent non ha selezionati sia una **credenziale** sia un **modello**; passa il mouse sul pulsante per scoprire il motivo. Cancella tutto è disabilitato mentre il grafo è vuoto. Nessuna delle due azioni entra nella cronologia Ctrl+Z della finestra di dialogo, ed entrambe la cancellano, perché i passaggi precedenti potrebbero non essere più validi. Entrambe richiedono accesso in scrittura al workflow.
+
+### Da Chat e MCP
+
+[Chat](../tabs/chat-tab.md) e lo strumento MCP `heym_chat` possono eseguire lo stesso inserimento IA. Chiedi, ad esempio: «Aggiungi questi fatti sul prodotto alla memoria dell'agent di supporto: …». L'assistente trova l'agent (chiede quale quando il workflow ne ha diversi) e inserisce il testo del tuo messaggio. Quando chiedi senza fornire il testo, ad esempio «Attiva la memoria dell'agent di supporto così posso riempirla», chiede cosa inserire:
+
+| Dove | Come fornisci il testo |
+|-------|-----------------------|
+| Scheda Chat, Heym Work Chat | Una scheda domanda a testo libero nella conversazione |
+| Client MCP con elicitazione di modulo | Il campo di testo libero del client; la chiamata attende fino a cinque minuti |
+| Altri client MCP | Una domanda nel risultato; rispondi con il testo e lo stesso `conversation_id` |
+
+La credenziale e il modello dell'agent estraggono il testo (fino a 24.000 caratteri per inserimento) in questo grafo. Quando `persistentMemoryEnabled` è disattivato, lo stesso passaggio lo attiva, salvato come un salvataggio dell'editor, con la versione precedente conservata nella Cronologia modifiche. Un inserimento non riuscito non cambia nulla. L'inserimento richiede accesso in scrittura al workflow.
+
 ## Condivisione con altri agent
 
 Nella finestra di dialogo del grafo di memoria, **Share memory with other agents** consente di collegare **peer** che possono consumare questo grafo in fase di esecuzione:

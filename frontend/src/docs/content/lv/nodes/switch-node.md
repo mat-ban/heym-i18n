@@ -8,7 +8,7 @@
 |----------|-------|
 | Ievades | 1 |
 | Izvades | n (pa vienai katram gadījumam + noklusējuma) |
-| Izvade | Nodod ievadi tālāk uz atbilstošo zaru |
+| Izvade | `$nodeLabel.branch` (`case-0`, `case-1`, … vai `default`) un `$nodeLabel.value`. Ievade netiek nodota tālāk: lasiet iepriekšējā mezgla laukus pēc tā label |
 
 ## Parametri
 
@@ -20,8 +20,8 @@
 
 ## Malu rokturi
 
-- Katrs gadījums iegūst avota rokturi (indekss 0, 1, 2, …)
-- Noklusējuma rokturis vērtībām, kas neatbilst nevienam gadījumam
+- Katrs gadījums iegūst avota rokturi, kas nosaukts pēc tā indeksa: `case-0`, `case-1`, `case-2`, …
+- `default` vērtībām, kas neatbilst nevienam gadījumam
 
 ## Piemērs
 
@@ -36,7 +36,7 @@
 }
 ```
 
-Savienojiet malas ar `sourceHandle`, kas iestatīts uz gadījuma indeksu (0, 1, 2) vai noklusējuma rokturi vērtībām, kas neatbilst nevienam gadījumam.
+Savienojiet malas ar `sourceHandle`, kas iestatīts uz `case-0`, `case-1`, `case-2`, … gadījumiem to secībā, vai `default` vērtībām, kas neatbilst nevienam gadījumam.
 
 ## Saistītais
 

@@ -58,7 +58,7 @@ Việc tạo một alert trải qua năm bước.
 
 Bước Xem lại trả lời câu hỏi thực sự quan trọng trước khi bạn lưu: *trong 24 giờ qua, nó sẽ kích hoạt bao nhiêu lần?*
 
-Nó báo cáo số lần kích hoạt và giá trị cao nhất quan sát được so với ngưỡng của bạn. Nếu nó nói điều kiện sẽ kích hoạt 400 lần, bạn sửa ngưỡng trước khi lưu thay vì sau khi bị gọi. Bạn có thể mở rộng khoảng thời gian nhìn lại lên 3 hoặc 7 ngày.
+Nó báo cáo số lần kích hoạt và giá trị cao nhất quan sát được so với ngưỡng của bạn. Với cài đặt thông báo lại mặc định, một sự cố kéo dài qua nhiều cửa sổ chỉ được tính một lần, vì cảnh báo kích hoạt khi chỉ số vượt ngưỡng và chờ chỉ số phục hồi trước khi kích hoạt lại. Với cooldown, nó được tính lại sau mỗi chu kỳ cooldown khi tình trạng vượt ngưỡng vẫn tiếp diễn. Nếu nó nói điều kiện sẽ kích hoạt 400 lần, bạn sửa ngưỡng trước khi lưu thay vì sau khi bị gọi. Bạn có thể mở rộng khoảng thời gian nhìn lại lên 3 hoặc 7 ngày.
 
 ## AI soạn thảo
 

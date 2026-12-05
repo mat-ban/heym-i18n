@@ -35,7 +35,7 @@ El node **Merge** espera múltiples entrades paral·leles i les combina en una �
 }
 ```
 
-Connecteu múltiples branques al node merge. El node espera totes les entrades abans de produir la sortida.
+Connecteu múltiples branques al node merge. El node espera totes les entrades abans de produir la sortida. Quan un Condition o un Switch omet la branca darrere d'algunes entrades, el node Merge s'executa amb les entrades que arriben, i les omeses no són a `merged`. Quan s'ometen totes les entrades, el Merge i els nodes següents també s'ometen.
 
 ## Relacionat
 

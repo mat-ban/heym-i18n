@@ -16,7 +16,7 @@ Uzol **Telegram** odosiela správu prostredníctvom Telegram Bot API. Použite h
 |-----------|------|-------------|
 | `credentialId` | UUID | Prihlasovacie údaje `telegram` obsahujúce bot token |
 | `chatId` | expression | ID cieľového chatu, skupiny alebo kanála |
-| `message` | expression | Text odchádzajúcej správy. Podporuje [expressions](../reference/expression-dsl.md). |
+| `message` | expression | Text odchádzajúcej správy. Podporuje [expressions](../reference/expression-dsl.md). Povinné: prázdna správa spôsobí zlyhanie uzla. |
 
 ## Nastavenie
 
@@ -44,7 +44,7 @@ Uzol **Telegram** odosiela správu prostredníctvom Telegram Bot API. Použite h
 
 | Expression | Popis |
 |------------|-------------|
-| `$nodeLabel.status` | `"sent"` pri úspechu |
+| `$nodeLabel.status` | HTTP stavový kód odpovede Telegramu (`200` pri úspechu) |
 | `$nodeLabel.ok` | Príznak úspechu Telegram API |
 | `$nodeLabel.result` | Surový objekt výsledku `sendMessage` z Telegramu |
 | `$nodeLabel.result.message_id` | ID správy v Telegrame |

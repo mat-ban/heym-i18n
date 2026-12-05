@@ -8,7 +8,7 @@ Węzeł **Crawler** pobiera zawartość stron internetowych przy użyciu FlareSo
 |----------|-------|
 | Wejścia | 1 |
 | Wyjścia | 1 |
-| Wyjście | `$nodeLabel.body` (HTML lub wyodrębniona treść) |
+| Wyjście | `$nodeLabel.html`, `$nodeLabel.url`, `$nodeLabel.status` oraz `$nodeLabel.extracted` w trybie `extract` |
 
 ## Parametry
 
@@ -18,8 +18,8 @@ Węzeł **Crawler** pobiera zawartość stron internetowych przy użyciu FlareSo
 | `crawlerUrl` | expression | URL do scrapowania (obsługuje wyrażenia) |
 | `crawlerWaitSeconds` | number | Liczba sekund oczekiwania przed scrapowaniem (domyślnie: 0) |
 | `crawlerMaxTimeout` | number | Maksymalny limit czasu w ms (domyślnie: 60000) |
-| `crawlerMode` | string | `"basic"` lub inne tryby |
-| `crawlerSelectors` | array | Selektory CSS do ekstrakcji. Każdy: `{ selector, attribute? }` |
+| `crawlerMode` | string | `"basic"` zwraca HTML strony; `"extract"` uruchamia również `crawlerSelectors` (domyślnie: `"basic"`) |
+| `crawlerSelectors` | array | Tylko w trybie `extract`. Każdy: `{ name, selector, attributes? }`; selektor bez `name` jest pomijany |
 
 ## Przykład
 
@@ -31,13 +31,16 @@ Węzeł **Crawler** pobiera zawartość stron internetowych przy użyciu FlareSo
     "credentialId": "flaresolverr-credential-uuid",
     "crawlerUrl": "$userInput.body.url",
     "crawlerWaitSeconds": 2,
+    "crawlerMode": "extract",
     "crawlerSelectors": [
-      { "selector": "h1" },
-      { "selector": ".content", "attribute": "innerHTML" }
+      { "name": "title", "selector": "h1" },
+      { "name": "links", "selector": "a.post-link", "attributes": ["href"] }
     ]
   }
 }
 ```
+
+`$scrapePage.extracted.title` to lista z jednym obiektem `{"text": ...}` na każdy pasujący element, a każdy element `$scrapePage.extracted.links` zawiera także swój `href`. `$scrapePage.html` przechowuje HTML strony w obu trybach.
 
 ## Bezpieczeństwo ruchu wychodzącego
 

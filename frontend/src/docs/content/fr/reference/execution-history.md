@@ -13,6 +13,13 @@ Chaque exécution stocke :
 | **Node results** | Sorties par nœud, statut et temps d'exécution |
 | **Status** | `success`, `error`, `pending`, `skipped` ou `failed` (voir [Crash Recovery](#crash-recovery)) |
 | **trigger_source** | Mode de déclenchement de l'exécution (voir [Triggers](./triggers.md)) |
+| **Démarré par** | L'utilisateur connecté qui a démarré l'exécution, affiché sous forme d'avatar et de nom dans la liste des exécutions (voir [Qui a démarré une exécution](#who-started-a-run)) |
+
+## Qui a démarré une exécution
+
+Les deux dialogues d'historique affichent l'**avatar et le nom** de l'utilisateur (son Gravatar ou son initiale) à côté du tag de déclenchement d'une exécution démarrée par un utilisateur connecté : depuis l'éditeur, via l'API avec une session, une clé API ou un [jeton d'exécution](./execution-tokens.md), depuis les outils [MCP](../tabs/mcp-tab.md), depuis une carte [Board](../tabs/board-tab.md) ou depuis le Chat. Les exécutions démarrées par un déclencheur sans utilisateur (une planification, un webhook sans session, Slack, Telegram et autres déclencheurs de messagerie) affichent uniquement leur tag. Les exécutions de chat et d'assistant dans l'historique global affichent votre propre nom.
+
+Rien n'est rétroactif : les exécutions enregistrées avant l'ajout de cette fonctionnalité n'affichent aucun nom. La suppression d'un utilisateur retire le nom de ses exécutions et conserve les exécutions.
 
 ## Accès à l'historique
 
@@ -48,6 +55,14 @@ Cliquez sur le bouton **History** (icône horloge) pour ouvrir la boîte de dial
 ### Lien profond d'exécution
 
 Ouvrir un workflow à l'adresse `/workflows/{workflowId}/{executionId}` amène automatiquement cette exécution sur le canvas — comme si vous sélectionniez l'exécution et choisissiez **Bring to Canvas**. Cela permet de partager une exécution passée spécifique via une URL. Si l'exécution est introuvable (identifiant erroné ou supprimé), l'éditeur revient au chargement du workflow seul.
+
+### Barre de ré-exécution du Canvas
+
+Après **Bring to Canvas** (ou l'ouverture d'un lien profond d'exécution), une barre d'actions pouvant être fermée apparaît en **bas au centre** du canvas avec deux actions rapides :
+
+- **Ré-exécuter** (orange) – Ré-exécute le workflow en utilisant les entrées de l'exécution d'historique chargée.
+- **Ré-exécuter avec les données** – Exécute le workflow avec les sorties de nœuds enregistrées de l'exécution chargée **épinglées de façon éphémère pour cette exécution uniquement** (sans modifier les épingles enregistrées sur le workflow ni ajouter d'entrées à l'historique des modifications). Les nœuds que vous avez modifiés après le chargement de l'exécution s'exécutent à nouveau, afin que vos modifications soient testées sur les données amont épinglées.
+  - Lorsque l'exécution chargée contient des nœuds en échec (`error`), cliquer sur **Ré-exécuter avec les données** ouvre un menu permettant de choisir **Ré-exécuter les nœuds en échec** (épingler les sorties réussies et ré-exécuter les nœuds en échec) ou **Ne pas ré-exécuter les nœuds en échec** (épingler toutes les sorties enregistrées).
 
 ### Cas d'usage
 
@@ -154,6 +169,20 @@ Ceci est particulièrement utile pour les exécutions de portail et les workflow
 
 Utilisez **Copy** à côté de Inputs ou Outputs pour copier le JSON dans le presse-papiers.
 
+## Exécutions chiffrées
+
+Lorsqu'un workflow a **Encrypt run history** activé, ses exécutions affichent une icône de cadenas et s'ouvrent en tant qu'**Exécution chiffrée** sans entrées, sorties ni résultats de nœuds. Cliquez sur **Déverrouiller** et confirmez pour déchiffrer l'exécution sur le serveur ; le déverrouillage est consigné dans le journal d'audit. Une exécution verrouillée ne peut pas être chargée dans le canvas, et **Open live** sur une exécution en cours demande la même confirmation. Voir [Chiffrement de l'historique des exécutions](./run-history-encryption.md).
+
+## Supprimer une exécution
+
+Survolez une exécution dans l'une des listes et cliquez sur l'icône de corbeille qui apparaît pour supprimer uniquement cette exécution. Une confirmation est demandée d'abord, et la suppression est irréversible.
+
+- Seul le propriétaire du workflow peut supprimer une exécution de workflow, comme pour **Clear history**. Les exécutions d'un workflow partagé avec vous n'affichent aucune icône de corbeille.
+- Dans l'historique global, vous pouvez également supprimer vos propres exécutions de chat et d'assistant.
+- Une [exécution chiffrée](./run-history-encryption.md) peut être supprimée sans la déverrouiller.
+- Les exécutions de sous-workflow de cette exécution sont des entrées dans l'historique de leurs propres workflows et sont conservées.
+- Chaque suppression est consignée dans le [journal d'audit](./audit.md) sous `workflow.history_delete`, et une tentative refusée sous `outcome=denied`.
+
 ## Effacement de l'historique
 
 - **Par workflow** : dans la boîte de dialogue d'historique de l'éditeur, cliquez sur **Clear history** pour supprimer les exécutions du workflow actuel.
@@ -173,6 +202,7 @@ Les boîtes de dialogue d'historique du canvas et du tableau de bord conservent 
 
 - [Triggers](./triggers.md) – Comment les workflows sont démarrés ; l'historique enregistre `trigger_source` (y compris `board` pour les exécutions lancées par les déplacements de cartes et les relances de [Board](../tabs/board-tab.md))
 - [Human-in-the-Loop](./human-in-the-loop.md) – URL de revue en attente et comportement de reprise
+- [Chiffrement de l'historique des exécutions](./run-history-encryption.md) : chiffrer les exécutions d'un workflow et les déverrouiller avec une piste d'audit
 - [Edit History](./edit-history.md) – Gestion de versions des sauvegardes de workflow (restauration, diff)
 - [Quick Start](../getting-started/quick-start.md) – Créez et exécutez votre premier workflow
 - [Workflows Tab](../tabs/workflows-tab.md) – Créez et gérez des workflows

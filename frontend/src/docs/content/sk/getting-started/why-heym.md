@@ -98,7 +98,7 @@ Heym obsahuje [RAG / Vector Store Node](../nodes/rag-node.md) a spravovanú kart
 - Vybrať si vektorový backend: **Qdrant** (externý server) alebo **Postgres (pgvector)**, ktorý ukladá vektory vo vlastnej databáze Heym bez potreby spúšťať ďalšiu službu
 - Vkladať dokumenty do vektorového úložiska priamo z uzla workflow
 - Vykonávať sémantické vyhľadávanie a posielať výsledky do LLM alebo Agent uzla
-- Odkazovať na výsledky výrazmi ako `$ragNode.results.map("item.payload.content").join("\n\n")`
+- Odkazovať na výsledky výrazmi ako `$ragNode.results.map("item.text").join("\n\n")`
 
 V Heym je RAG dva uzly s plnou kontrolou nad embeddings a retrieval.
 
@@ -156,7 +156,7 @@ Nasmerujte druhú inštanciu Heym na rovnakú databázu PostgreSQL a pripojí sa
 - **Reťazce workflow v stĺpcoch** – Presun karty do stĺpca spustí reťazec workflow daného stĺpca; **Agentic Kanban Model** (vaše prihlasovacie údaje + model) mapuje obsah karty na vstupy workflow a premieňa výstupy späť na čitateľný text
 - **Prílohy kariet** – Presuňte súbory na kartu; dokumenty sa extrahujú na text a obrázky sa odovzdávajú modelom s podporou videnia pred každým behom
 - **Živé plátno behu** – Otvorte aktívny beh v karte a sledujte jeho vykonávanie na skutočnom plátne workflow, uzol po uzle
-- **Zdieľanie v tíme** – Zdieľajte boardy s používateľmi alebo tímami s právami na čítanie/zápis; reťazce na zdieľaných boardoch sa spúšťajú s prihlasovacími údajmi vlastníka, takže spolupracovníci nikdy nepotrebujú vlastné
+- **Zdieľanie v tíme** – Zdieľajte boardy s používateľmi alebo tímami s právami na čítanie/zápis; reťazec sa spúšťa ako používateľ, ktorý ho spustil, s jeho vlastnými prihlasovacími údajmi a globálnymi premennými, rovnako ako v editore
 - **Viditeľnosť zlyhaní** – Zlyhané karty zobrazujú indikátor histórie chýb a následné behy sa môžu pozastaviť a čakať na komentáre
 
 Board je natívna súčasť platformy: karty, workflow, prihlasovacie údaje a živé behy sú všetky na jednom mieste.

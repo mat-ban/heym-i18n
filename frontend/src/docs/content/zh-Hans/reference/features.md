@@ -8,7 +8,7 @@
 
 ### [简介](../getting-started/introduction.md)
 
-Heym 是用于在生产环境中运行和治理 AI Agent 的基础设施。你可以在可视化画布上构建 Agent 系统并放心运行：编排 Agent、自动化业务流程、检查每一次执行，并在你自己的基础设施上保持人工控制。它支持可视化 Workflow、AI 驱动的节点（[LLM](../nodes/llm-node.md)、[Agent 节点](../nodes/agent-node.md)、[Qdrant RAG](../nodes/rag-node.md)）、[AI Assistant](./ai-assistant.md)、集成（[HTTP](../nodes/http-node.md)、[GitHub](../nodes/github-node.md)、[Jira](../nodes/jira-node.md)、[Notion](../nodes/notion-node.md)、[WebSocket Send](../nodes/websocket-send-node.md)、[Telegram](../nodes/telegram-node.md)、[Slack](../nodes/slack-node.md)、入站 [IMAP Trigger](../nodes/imap-trigger-node.md) 邮件、出站 [Send Email](../nodes/send-email-node.md)）、基于 [Cron](../nodes/cron-node.md) 的调度，以及面向最终用户的 [Portal](./portal.md) 聊天门户。
+Heym 是用于在生产环境中运行和治理 AI Agent 的基础设施。你可以在可视化画布上构建 Agent 系统并放心运行：编排 Agent、自动化业务流程、检查每一次执行，并在你自己的基础设施上保持人工控制。它支持可视化 Workflow、AI 驱动的节点（[LLM](../nodes/llm-node.md)、[Agent 节点](../nodes/agent-node.md)、[Qdrant RAG](../nodes/rag-node.md)）、[AI Assistant](./ai-assistant.md)、集成（[HTTP](../nodes/http-node.md)、[GitHub](../nodes/github-node.md)、[Jira](../nodes/jira-node.md)、[Notion](../nodes/notion-node.md)、[WebSocket Send](../nodes/websocket-send-node.md)、[Telegram](../nodes/telegram-node.md)、[Slack](../nodes/slack-node.md)、入站 [IMAP Trigger](../nodes/imap-trigger-node.md)、[Gmail Trigger](../nodes/gmail-trigger-node.md) 和 [Outlook Trigger](../nodes/outlook-trigger-node.md) 邮件、出站 [Send Email](../nodes/send-email-node.md)、[Gmail Send](../nodes/gmail-send-node.md) 和 [Outlook Send](../nodes/outlook-send-node.md)）、基于 [Cron](../nodes/cron-node.md) 的调度，以及面向最终用户的 [Portal](./portal.md) 聊天门户。
 
 另请参阅[核心概念](../getting-started/core-concepts.md)、[节点类型](./node-types.md)和[第三方集成](./integrations.md)。
 
@@ -26,7 +26,7 @@ Heym 是用于在生产环境中运行和治理 AI Agent 的基础设施。你�
 
 ### [核心概念](../getting-started/core-concepts.md)
 
-Workflow 是由边连接节点构成的有向图；执行从 Trigger 节点（[输入](../nodes/input-node.md)、[Cron](../nodes/cron-node.md)、[Telegram Trigger](../nodes/telegram-trigger-node.md)、[Discord Trigger](../nodes/discord-trigger-node.md)、[IMAP Trigger](../nodes/imap-trigger-node.md)、[Heym Trigger](../nodes/heym-trigger-node.md)、[WebSocket Trigger](../nodes/websocket-trigger-node.md)）流经处理节点，最终到达[输出](../nodes/output-node.md)节点。每个节点都有类型、数据（配置）和输入/输出；边定义数据流。节点通过[表达式 DSL](./expression-dsl.md) 表达式（如 `$nodeLabel.field`）引用上游数据；相互独立的节点会自动[并行](./parallel-execution.md)运行。
+Workflow 是由边连接节点构成的有向图；执行从 Trigger 节点（[输入](../nodes/input-node.md)、[Cron](../nodes/cron-node.md)、[Telegram Trigger](../nodes/telegram-trigger-node.md)、[Discord Trigger](../nodes/discord-trigger-node.md)、[IMAP Trigger](../nodes/imap-trigger-node.md)、[Gmail Trigger](../nodes/gmail-trigger-node.md)、[Outlook Trigger](../nodes/outlook-trigger-node.md)、[Heym Trigger](../nodes/heym-trigger-node.md)、[WebSocket Trigger](../nodes/websocket-trigger-node.md)）流经处理节点，最终到达[输出](../nodes/output-node.md)节点。每个节点都有类型、数据（配置）和输入/输出；边定义数据流。节点通过[表达式 DSL](./expression-dsl.md) 表达式（如 `$nodeLabel.field`）引用上游数据；相互独立的节点会自动[并行](./parallel-execution.md)运行。
 
 另请参阅 [Trigger](./triggers.md)、[并行执行](./parallel-execution.md)和 [Workflow 结构](./workflow-structure.md)。
 
@@ -65,6 +65,14 @@ IMAP Trigger 节点按可配置的分钟间隔轮询收件箱，并为每封新�
 
 与 [Send Email](../nodes/send-email-node.md)、[LLM](../nodes/llm-node.md) 和 [Slack](../nodes/slack-node.md) 搭配，用于入站分类和响应工作流。
 
+#### [Gmail Trigger](../nodes/gmail-trigger-node.md)
+
+Gmail Trigger 节点通过 Gmail API，使用 Google OAuth 凭据监控 Gmail 或 Google Workspace 邮箱，并为每封新邮件启动一个 Workflow；其 `email` 输出与 IMAP Trigger 相同，另含 Gmail 邮件 id、会话 id 和标签。它可以监控收件箱、某个收件箱标签页（Primary、Social、Promotions、Updates、Forums）、Important、Starred、Sent、所有已接收邮件或某个标签；可以仅对发送到所选别名（Send mail as、加号地址、Workspace 别名）的邮件运行；运行开始后，它可以将邮件标记为已读、归档或移至垃圾箱。**Download attachments to Drive** 的工作方式与 IMAP Trigger 相同。可将其用于 Gmail 支持受理、标签驱动的发票接收和收件箱清零自动化。使用 [Gmail Send](../nodes/gmail-send-node.md) 从同一账户回复。
+
+#### [Outlook Trigger](../nodes/outlook-trigger-node.md)
+
+Outlook Trigger 节点通过 Microsoft Graph，使用 Microsoft OAuth 凭据监控 Outlook.com 或 Microsoft 365 邮箱，并为每封新邮件启动一个 Workflow；其 `email` 输出与 IMAP Trigger 相同，另含 Outlook 邮件 id、会话 id、文件夹、类别和标记。它可以监控收件箱、Focused 或 Other、高重要性邮件、Sent Items、所有已接收邮件或某个邮件文件夹；**Flagged email only** 会在你标记邮件时启动运行，包括较旧的邮件；它可以仅对发送到所选别名的邮件运行；运行开始后，它可以将邮件标记为已读、移至存档或移至已删除邮件。**Download attachments to Drive** 的工作方式与 IMAP Trigger 相同。可将其用于 Microsoft 365 支持受理、文件夹驱动的发票接收和标记转任务的跟进。使用 [Outlook Send](../nodes/outlook-send-node.md) 从同一邮箱回复。
+
 #### [Heym Trigger](../nodes/heym-trigger-node.md)
 
 Heym Trigger 节点在 Heym 自身发布平台事件时启动工作流：`heym.started`、`workflow.created`、`workflow.updated` 或 `workflow.deleted`。投递采用批处理方式——在一个五秒分发窗口内发布的每个事件都会作为 `$nodeLabel.events` 在单次运行中到达，且始终为数组。每个事件都通过唯一的数据库约束进行认领，因此无论有多少 worker、容器或机器在运行，每个订阅节点都只会触发一次。可将其用于工作流变更审计追踪、部署公告和实例健康摘要。
@@ -73,7 +81,9 @@ Heym Trigger 节点在 Heym 自身发布平台事件时启动工作流：`heym.s
 
 #### [Heym](../nodes/heym-node.md)
 
-Heym 节点通过三种操作读取 Heym 自身的数据：`listWorkflows` 返回所有者可访问的每个工作流及其节点数量和时间戳，`getWorkflow` 返回单个工作流的节点和边结构，`getExecutionHistory` 按最新优先返回执行历史条目，并支持可选的 status、time-window 和 limit 过滤条件，同时返回按 status 分组的汇总数据。结果范围限定为该节点所在工作流的所有者，因此由 cron、portal 或事件启动的运行返回的数据与手动运行相同。`getWorkflow` 返回完整的节点配置，这使得审计工作流中是否存在硬编码的密钥或 token 成为可能；它不会暴露工作流所有者无法在编辑器中打开的任何内容。无需 credential。
+Heym 节点通过三种操作读取 Workflow 数据：`listWorkflows` 返回运行用户可触及的每个 Workflow 及其节点数量和时间戳，`getWorkflow` 返回单个 Workflow 的节点和边结构，`getExecutionHistory` 按最新优先返回执行历史条目，并支持可选的 status、time-window 和 limit 过滤条件，同时返回按 status 分组的汇总数据。结果范围限定为该运行所属的用户，也就是其凭据解析时所用的同一用户：无论谁从画布、API、Chat 还是 MCP 运行，都会以自身可触及的范围读取；而 Cron、Portal、事件或其他 Trigger 触发的运行则以 Workflow 所有者的范围读取。由于 **Write** 协作者可以添加这样的 Trigger，请将 **Read** 共享给不应触及所有者可达内容的人。`getWorkflow` 返回完整的节点配置，这使得审计 Workflow 中是否存在硬编码的密钥或 Token 成为可能；它不会暴露运行用户无法在编辑器中打开的任何内容。无需 credential。看板操作 `getBoard`、`getBoardColumn` 和 `getBoardCardId` 使用看板权限读取 kanban 看板。**Send Chat Message**（`sendChatMessage`）会向 Heym Chat 发送消息，后者与 Chat 标签页、MCP `heym_chat` 和 A2A 是同一个助手，并使用运行用户的 Chat 默认模型：即运行该 Workflow 的人，或在 Cron 或其他 Trigger 触发的运行中为 Workflow 所有者。三个开关控制它：**Don't save chat history** 会在随后删除的临时会话中运行该轮对话，**Continue a conversation** 会按 ID 写入某个会话，并在该会话不存在时失败，**Don't wait for the reply** 会让 Workflow 继续推进，而该轮对话在后台完成。在等待回复并保存聊天历史时，该节点有两个输出：OUT 用于已完成的轮次，QUESTION 用于助手提出澄清问题或打开凭据表单时。不等待或不保存历史时，它只有 OUT。
+
+同一个节点还可以读取看板及其列、列出某列中的卡片，并按 UUID 获取单张卡片。卡片读取使用看板权限。每张卡片都包含一个路径，可在[看板标签页](../tabs/board-tab.md#card-details)打开其详情。
 
 #### [WebSocket Trigger](../nodes/websocket-trigger-node.md)
 
@@ -106,7 +116,7 @@ RabbitMQ 节点从 RabbitMQ 队列和交换机发送或接收消息。将其用�
 
 #### [Error Handler](../nodes/error-handler-node.md)
 
-当工作流中任何节点失败时，Error Handler 节点会自动运行。无需传入边；它由引擎触发。输出包含错误消息、失败节点标签、节点类型和时间戳。使用它通过 [Slack](../nodes/slack-node.md)、[Telegram](../nodes/telegram-node.md) 或 [Send Email](../nodes/send-email-node.md) 发送通知、记录错误，或返回自定义错误响应。
+当工作流中任何节点失败时，Error Handler 节点会自动运行。无需传入边；它由引擎触发。输出为 `error`，包含消息、失败节点的标签、类型和 id（`$errorHandler.error.message`、`.error.node_label`、`.error.node_type`、`.error.node_id`），以及 `message`，即该节点 `message` 字段渲染后的内容（画布节点会用 `$error.message` 预填该字段）。使用它通过 [Slack](../nodes/slack-node.md)、[Telegram](../nodes/telegram-node.md) 或 [Send Email](../nodes/send-email-node.md) 发送通知、记录错误，或返回自定义错误响应。
 
 作为在画布上处理错误的替代方案，工作流也可以将失败委托给单独的工作流——参见 [Error Workflow](#error-workflow)。如果画布中已包含 Error Handler 节点，则**不会**调用错误工作流（本地处理器优先）。
 
@@ -162,7 +172,7 @@ RAG / Vector Store 节点在向量存储中插入、更新插入、删除和搜�
 
 #### [MCP Call Node](../nodes/mcp-call-node.md)
 
-MCP Call 节点直接调用特定的 [MCP](../tabs/mcp-tab.md) 工具，无需由 LLM 决定调用哪个工具。当您在设计中明确知道要运行哪个工具时使用它——用于在工作流中确定性地执行单步 MCP 工具。配置连接（SSE、Streamable HTTP 或 stdio；字段与 [Agent Node](../nodes/agent-node.md) 的 MCP 连接相同），点击 **Fetch Tools** 填充下拉菜单，选择一个工具，并填写根据工具输入 schema 自动渲染的参数字段。每个参数接受静态值或 [DSL 表达式](./expression-dsl.md)，例如 `$userInput.body.text`。结果可通过 `$nodeLabel.result` 获取（如果可解析则为 JSON 对象，否则为字符串）。MCP Call 节点不能作为画布工具连接到 [Agent Node](../nodes/agent-node.md)。
+MCP Call 节点直接调用特定的 [MCP](../tabs/mcp-tab.md) 工具，无需由 LLM 决定调用哪个工具。当您在设计中明确知道要运行哪个工具时使用它——用于在工作流中确定性地执行单步 MCP 工具。配置连接（SSE、Streamable HTTP 或 stdio；字段与 [Agent Node](../nodes/agent-node.md) 的 MCP 连接相同），点击 **Fetch Tools** 填充下拉菜单，选择一个工具，并填写根据工具输入 schema 自动渲染的参数字段。当服务器需要交互式登录时，SSE 和 Streamable HTTP 还会在 **Fetch Tools** 旁显示 **OAuth Login**。该登录会保存为凭据，并可像其他任何凭据一样共享。每个参数接受静态值或 [DSL 表达式](./expression-dsl.md)，例如 `$userInput.body.text`。结果可通过 `$nodeLabel.result` 获取（如果可解析则为 JSON 对象，否则为字符串）。MCP Call 节点不能作为画布工具连接到 [Agent Node](../nodes/agent-node.md)。
 
 另请参阅 [Agent Node](../nodes/agent-node.md)、[MCP](../tabs/mcp-tab.md) 和 [Expression DSL](./expression-dsl.md)。
 
@@ -170,13 +180,13 @@ MCP Call 节点直接调用特定的 [MCP](../tabs/mcp-tab.md) 工具，无需�
 
 #### [Condition](../nodes/condition-node.md)
 
-Condition 节点根据 if/else 表达式对工作流进行分支。它有两个输出句柄：一个用于条件为真时，一个用于条件为假时。在条件表达式中使用 [Expression DSL](./expression-dsl.md) 的比较和逻辑运算符；该节点将输入传递到所选分支。
+Condition 节点根据 if/else 表达式对工作流进行分支。它有两个输出句柄：一个用于条件为真时，一个用于条件为假时。在条件表达式中使用 [Expression DSL](./expression-dsl.md) 的比较和逻辑运算符；该节点仅输出其 `branch`；请通过标签读取先前节点的字段。
 
 另请参阅 [Switch](../nodes/switch-node.md)、[Throw Error](../nodes/throw-error-node.md) 和 [Expression DSL](./expression-dsl.md)。
 
 #### [Switch](../nodes/switch-node.md)
 
-Switch 节点通过将值与 case 进行匹配，将执行路由到不同路径。配置一个要评估的表达式和一个 case 值列表；每个 case 获得一个源句柄，默认句柄用于不匹配的值。输入被传递到匹配的分支。
+Switch 节点通过将值与 case 进行匹配，将执行路由到不同路径。配置一个要评估的表达式和一个 case 值列表；每个 case 获得一个源句柄，默认句柄用于不匹配的值。该节点输出其 `branch` 和 `value`，即表达式的求值结果（在 `default` 上表示未匹配任何 case）；请通过标签读取先前节点的字段。
 
 使用 [Condition](../nodes/condition-node.md) 进行二元分支，使用 [Merge](../nodes/merge-node.md) 重新汇合路由后的路径；匹配规则详见 [Expression DSL](./expression-dsl.md)。
 
@@ -256,6 +266,14 @@ Discord 节点通过 Incoming Webhook 向 Discord 频道发送消息。配置 Di
 
 Send Email 节点通过 SMTP 发送电子邮件。配置 SMTP [凭据](./credentials.md)以及用于收件人、主题和正文的 [Expression DSL](./expression-dsl.md) 表达式。可用于通知、告警和事务性邮件。输出包含 status、to 和 subject。
 
+#### [Gmail Send](../nodes/gmail-send-node.md)
+
+Gmail Send 节点通过 Gmail API，从 Gmail 或 Google Workspace 账户发送电子邮件，使用与 Gmail Trigger 相同的 `gmail` 凭据，无需应用专用密码。它具备 Send Email 的所有字段（To、Cc、Bcc、Subject、HTML 或文本 Body 及纯文本替代版本，以及 Drive 附件），另有一个可选的 **From**，用于选择该账户的某个 Send mail as 地址；账户无法以此地址发送时，节点会失败，而不会改用其他地址。发送的邮件会进入该账户的 Sent mail，输出还会增加发送地址以及 Gmail 的邮件 id 和会话 id。
+
+#### [Outlook Send](../nodes/outlook-send-node.md)
+
+Outlook Send 节点通过 Microsoft Graph，从 Outlook.com 或 Microsoft 365 邮箱发送电子邮件，使用与 Outlook Trigger 相同的 `outlook` 凭据。它具备 Send Email 的所有字段，另有一个可选的 **From**，用于指定该账户可以其身份发送的别名或共享邮箱。3 MB 及以上的附件会分段上传，发送的邮件会进入 Sent Items。发送需要 `Mail.Send` 权限：在此节点之前连接的 Outlook 凭据必须重新连接一次，节点会在凭据下方提示这一点。
+
 [IMAP Trigger](../nodes/imap-trigger-node.md) 通过处理入站邮件来补充 Send Email。二者结合可让 Workflow 从共享收件箱读取来信，使用 AI 节点对其进行摘要或分类，并发送后续或升级消息。[Telegram Trigger](../nodes/telegram-trigger-node.md) 和 [Telegram 节点](../nodes/telegram-node.md)为机器人驱动的聊天 Workflow 提供了相同的入站/出站模式。
 
 对于双向通知流程，它还可与 [LLM](../nodes/llm-node.md)、[Agent Node](../nodes/agent-node.md) 和[第三方集成](./integrations.md)良好搭配。
@@ -271,6 +289,12 @@ Redis 节点执行 Redis 操作：set、get、hasKey 和 deleteKey。可用于�
 Grist 节点读取、写入和管理 Grist 电子表格中的数据。操作包括 getRecord、getRecords、createRecord、updateRecord、deleteRecord、listTables 和 listColumns。提供文档 ID、表 ID，对于创建/更新操作还需使用列 ID 提供记录数据。可用于 CRUD、批量更新和电子表格自动化。
 
 另请参阅 [Google Sheets](../nodes/google-sheets-node.md)、[DataTable](../nodes/datatable-node.md) 和[第三方集成](./integrations.md)。
+
+#### [Outlook Calendar](../nodes/outlook-calendar-node.md)
+
+[Outlook Calendar 节点](../nodes/outlook-calendar-node.md)通过 Microsoft Graph 为 Outlook.com 和 Microsoft 365 工作或学校日历提供同样的功能：它读取可用时间，并创建、更新或删除带 Microsoft Teams 链接的事件。连接使用 Microsoft 登录的 **Outlook Calendar (OAuth2)** 凭据；该凭据与 Outlook Mail 分开，但可以共用同一个 Entra 应用。日历字段接受 `primary`、你的某个日历名称或日历 ID；读取时还可以填写他人的电子邮件地址，从而像 Outlook 的 Scheduling Assistant 那样读取其忙/闲状态。Busy、Tentative 和 Away 事件会占用时间；Free 和 Working elsewhere 不会。读取默认从当前时间到下个月的第一天，最多 60 个日历日。标题、描述、时间、时区、位置和与会者电子邮件支持表达式和 Agent 自动填充。Outlook 会发送邀请、更新和取消通知。
+
+**Add Teams meeting**（`ocTeamsMeeting`）在创建时默认开启，并在账户允许时添加 Teams 链接；个人账户会得到事件，且 `teams_status: "unavailable"`。**Include Busy Event Details**（`ocIncludeBusyDetails`）默认关闭，会将 `title` 和 `attendees` 添加到 `busy_slots`。
 
 #### [Google Sheets](../nodes/google-sheets-node.md)
 
@@ -426,7 +450,7 @@ Throw Error 节点立即停止工作流执行，并返回带有自定义 HTTP �
 ## Reference
 ### [节点类型](./node-types.md)
 
-Heym 提供多种节点类型：Trigger 类节点，如 [Input](../nodes/input-node.md)、[Cron](../nodes/cron-node.md)、[Telegram Trigger](../nodes/telegram-trigger-node.md)、[Discord Trigger](../nodes/discord-trigger-node.md)、[IMAP Trigger](../nodes/imap-trigger-node.md)、[Slack Trigger](../nodes/slack-trigger-node.md)、[Heym Trigger](../nodes/heym-trigger-node.md)、[RabbitMQ](../nodes/rabbitmq-node.md) 和 [Error Handler](../nodes/error-handler-node.md)；AI 类节点，如 [LLM](../nodes/llm-node.md)、[Decision](../nodes/decision-node.md)、[Agent Node](../nodes/agent-node.md)、[Codex](../nodes/codex-node.md)、[OpenCode Go](../nodes/opencode-go-node.md)、[Qdrant RAG](../nodes/rag-node.md) 和 [MCP Call](../nodes/mcp-call-node.md)；逻辑类节点，如 [Condition](../nodes/condition-node.md)、[Switch](../nodes/switch-node.md)、[Merge](../nodes/merge-node.md) 和 [Loop](../nodes/loop-node.md)；数据类节点，如 [Set](../nodes/set-node.md)、[Converter](../nodes/converter-node.md)、[Code](../nodes/code-node.md)、[Variable](../nodes/variable-node.md)、[Execute](../nodes/execute-node.md) 和 [Heym](../nodes/heym-node.md)；集成类节点，如 [HTTP](../nodes/http-node.md)、[GitHub](../nodes/github-node.md)、[Jira](../nodes/jira-node.md)、[Linear](../nodes/linear-node.md)、[Notion](../nodes/notion-node.md)、[Sentry](../nodes/sentry-node.md)、[Telegram](../nodes/telegram-node.md)、[Slack](../nodes/slack-node.md)、[Discord](../nodes/discord-node.md)、[Send Email](../nodes/send-email-node.md)、[Redis](../nodes/redis-node.md)、[Grist](../nodes/grist-node.md)、[Google Sheets](../nodes/google-sheets-node.md)、[Google Drive](../nodes/google-drive-node.md)、[BigQuery](../nodes/bigquery-node.md)、[Supabase](../nodes/supabase-node.md)、[ClickHouse](../nodes/clickhouse-node.md)、[DataTable](../nodes/datatable-node.md) 和 [Drive](../nodes/drive-node.md)；自动化类节点，如 [Crawler](../nodes/crawler-node.md) 和 [Playwright](../nodes/playwright-node.md)；以及实用工具类节点，如 [Wait](../nodes/wait-node.md)、[Output](../nodes/output-node.md)、[JSON output mapper](../nodes/json-output-mapper-node.md)、[HTML output mapper](../nodes/html-output-mapper-node.md)、[Console Log](../nodes/console-log-node.md)、[Throw Error](../nodes/throw-error-node.md)、[Disable Node](../nodes/disable-node.md)、[Enable Node](../nodes/enable-node.md) 和 [Sticky Note](../nodes/sticky-note-node.md)。在节点配置中使用 `$input.text` 和 `$nodeLabel.field` 等表达式。
+Heym 提供多种节点类型：Trigger 类节点，如 [Input](../nodes/input-node.md)、[Cron](../nodes/cron-node.md)、[Telegram Trigger](../nodes/telegram-trigger-node.md)、[Discord Trigger](../nodes/discord-trigger-node.md)、[IMAP Trigger](../nodes/imap-trigger-node.md)、[Gmail Trigger](../nodes/gmail-trigger-node.md)、[Outlook Trigger](../nodes/outlook-trigger-node.md)、[Slack Trigger](../nodes/slack-trigger-node.md)、[Heym Trigger](../nodes/heym-trigger-node.md)、[RabbitMQ](../nodes/rabbitmq-node.md) 和 [Error Handler](../nodes/error-handler-node.md)；AI 类节点，如 [LLM](../nodes/llm-node.md)、[Decision](../nodes/decision-node.md)、[Agent Node](../nodes/agent-node.md)、[Codex](../nodes/codex-node.md)、[OpenCode Go](../nodes/opencode-go-node.md)、[Qdrant RAG](../nodes/rag-node.md) 和 [MCP Call](../nodes/mcp-call-node.md)；逻辑类节点，如 [Condition](../nodes/condition-node.md)、[Switch](../nodes/switch-node.md)、[Merge](../nodes/merge-node.md) 和 [Loop](../nodes/loop-node.md)；数据类节点，如 [Set](../nodes/set-node.md)、[Converter](../nodes/converter-node.md)、[Code](../nodes/code-node.md)、[Variable](../nodes/variable-node.md)、[Execute](../nodes/execute-node.md) 和 [Heym](../nodes/heym-node.md)；集成类节点，如 [HTTP](../nodes/http-node.md)、[GitHub](../nodes/github-node.md)、[Jira](../nodes/jira-node.md)、[Linear](../nodes/linear-node.md)、[Notion](../nodes/notion-node.md)、[Sentry](../nodes/sentry-node.md)、[Telegram](../nodes/telegram-node.md)、[Slack](../nodes/slack-node.md)、[Discord](../nodes/discord-node.md)、[Send Email](../nodes/send-email-node.md)、[Gmail Send](../nodes/gmail-send-node.md)、[Outlook Send](../nodes/outlook-send-node.md)、[Redis](../nodes/redis-node.md)、[Grist](../nodes/grist-node.md)、[Google Sheets](../nodes/google-sheets-node.md)、[Google Drive](../nodes/google-drive-node.md)、[Outlook Calendar](../nodes/outlook-calendar-node.md)、[BigQuery](../nodes/bigquery-node.md)、[Supabase](../nodes/supabase-node.md)、[ClickHouse](../nodes/clickhouse-node.md)、[DataTable](../nodes/datatable-node.md) 和 [Drive](../nodes/drive-node.md)；自动化类节点，如 [Crawler](../nodes/crawler-node.md) 和 [Playwright](../nodes/playwright-node.md)；以及实用工具类节点，如 [Wait](../nodes/wait-node.md)、[Output](../nodes/output-node.md)、[JSON output mapper](../nodes/json-output-mapper-node.md)、[HTML output mapper](../nodes/html-output-mapper-node.md)、[Console Log](../nodes/console-log-node.md)、[Throw Error](../nodes/throw-error-node.md)、[Disable Node](../nodes/disable-node.md)、[Enable Node](../nodes/enable-node.md) 和 [Sticky Note](../nodes/sticky-note-node.md)。在节点配置中使用 `$input.text` 和 `$nodeLabel.field` 等表达式。
 
 另请参阅 [Triggers](./triggers.md)、[Third-Party Integrations](./integrations.md) 和 [Parallel Execution](./parallel-execution.md)。
 
@@ -481,6 +505,8 @@ AI 助手是一个从 Debug 面板打开的聊天面板，允许你使用自然�
 点击画布上任何节点上方的 **AI** 即可仅更改或修复该节点。面板会显示其正在修改的节点（运行后带有其最新结果），并提供 **Change this node as ...**、**Fix error in this node ...** 和 **Other**。仅该节点会被更新；工作流的其余部分和布局保持原样。请参阅 [AI Assistant › 修改单个节点](./ai-assistant.md#changing-one-node)。
 
 当 Workflow 需要存储记录时，助手会询问使用哪个[数据表](../tabs/datatable-tab.md)，或者创建一个包含 Workflow 所需列的数据表。请参阅 [AI 助手 › 数据表](./Chat 和 MCP `heym_chat` 也可以使用所有者或写入权限直接编辑列和行，并在删除列或清空所有行之前进行确认。 Chat 和 MCP `heym_chat` 也可以使用所有者或写入权限直接编辑列和行，并在删除列或清空所有行之前进行确认。 ai-assistant.md#data-tables)。
+
+Chat 和 MCP `heym_chat` 也会根据你的[向量存储](../tabs/vectorstores-tab.md)回答问题：当某个存储的名称或描述与问题相符时，它们会在运行 Workflow 之前搜索该存储，并注明答案来源的文档。请参阅 [Vectorstores › From Chat and MCP](../tabs/vectorstores-tab.md#from-chat-and-mcp)。
 
 当当前 Workflow 包含 [Agent 节点](../nodes/agent-node.md) 技能时，助手仅将每个技能的 `SKILL.md` 发送到 Workflow 上下文中。附加的 `.py` 文件和二进制技能资源会在请求前被排除，以避免大型技能包溢出模型上下文窗口。
 
@@ -542,7 +568,7 @@ Contextual Showcase 是一个紧凑的应用内引导栏，适用于已认证的
 
 ### [Agent 持久记忆](./agent-persistent-memory.md)
 
-可选的按 [Agent 节点](../nodes/agent-node.md) 配置的知识图谱，存储于 Postgres 中：包含实体、类型、属性和有向关系。当 `persistentMemoryEnabled` 为 true 时，每次运行时会将图谱摘要写入系统 Prompt；在成功完成后，由 [LLM](../nodes/llm-node.md) 在后台提取结构化更新。REST CRUD 位于 `/api/workflows/{workflow_id}/nodes/{canvas_node_id}/agent-memory/...`。编辑器可通过节点上的粉色大脑控件打开。
+可选的按 [Agent 节点](../nodes/agent-node.md) 配置的知识图谱，存储于 Postgres 中：包含实体、类型、属性和有向关系。当 `persistentMemoryEnabled` 为 true 时，每次运行时会将图谱摘要写入系统 Prompt；在成功完成后，由 [LLM](../nodes/llm-node.md) 在后台提取结构化更新。REST CRUD 位于 `/api/workflows/{workflow_id}/nodes/{canvas_node_id}/agent-memory/...`。编辑器可通过节点上的粉色大脑控件打开。[Chat](../tabs/chat-tab.md) 和 MCP `heym_chat` 工具可以按需向 agent 的图谱插入知识，并在其关闭时开启 `persistentMemoryEnabled`；当请求未包含文本时，会向用户询问：客户端支持时通过自由文本 MCP 表单征询，否则作为聊天问题询问。
 
 另请参阅 [Agent 节点](../nodes/agent-node.md)、[Agent 架构](./agent-architecture.md) 和 [Traces](../tabs/traces-tab.md)。
 
@@ -571,15 +597,19 @@ cURL 对话框可将 [Webhook](./webhooks.md) 执行切换为 Server-Sent Events
 另请参阅 [Webhook](./webhooks.md)、[执行历史](./execution-history.md) 和 [LLM](../nodes/llm-node.md)。
 ### [Triggers](./triggers.md)
 
-Workflow 由 Trigger 节点（[Input](../nodes/input-node.md)、[Cron](../nodes/cron-node.md)、[Telegram Trigger](../nodes/telegram-trigger-node.md)、[Discord Trigger](../nodes/discord-trigger-node.md)、[IMAP Trigger](../nodes/imap-trigger-node.md)、[Heym Trigger](../nodes/heym-trigger-node.md)、[RabbitMQ](../nodes/rabbitmq-node.md) 接收）或入口点启动：[Webhook/API](./webhooks.md)、[MCP](../tabs/mcp-tab.md)、[Portal](./portal.md)、Cron 调度器、Telegram webhook、Discord interaction webhook、IMAP trigger 管理器、RabbitMQ 消费者或编辑器运行。每个 Trigger 都有自己的 Endpoint 或后台进程；[Cron](../nodes/cron-node.md) 每 60 秒运行一次，[Telegram Trigger](../nodes/telegram-trigger-node.md) 节点接收 bot webhook，[Discord Trigger](../nodes/discord-trigger-node.md) 节点接收已签名的 interaction webhook，[IMAP Trigger](../nodes/imap-trigger-node.md) 节点按其配置的轮询间隔运行。[Input](../nodes/input-node.md) 节点从 webhook 请求中接收 body、headers 和 query。
+Workflow 由 Trigger 节点（[Input](../nodes/input-node.md)、[Cron](../nodes/cron-node.md)、[Telegram Trigger](../nodes/telegram-trigger-node.md)、[Discord Trigger](../nodes/discord-trigger-node.md)、[IMAP Trigger](../nodes/imap-trigger-node.md)、[Gmail Trigger](../nodes/gmail-trigger-node.md)、[Outlook Trigger](../nodes/outlook-trigger-node.md)、[Heym Trigger](../nodes/heym-trigger-node.md)、[RabbitMQ](../nodes/rabbitmq-node.md) 接收）或入口点启动：[Webhook/API](./webhooks.md)、[MCP](../tabs/mcp-tab.md)、[Portal](./portal.md)、Cron 调度器、Telegram webhook、Discord interaction webhook、IMAP trigger 管理器、Gmail trigger 管理器、Outlook trigger 管理器、RabbitMQ 消费者或编辑器运行。每个 Trigger 都有自己的 Endpoint 或后台进程；[Cron](../nodes/cron-node.md) 每 60 秒运行一次，[Telegram Trigger](../nodes/telegram-trigger-node.md) 节点接收 bot webhook，[Discord Trigger](../nodes/discord-trigger-node.md) 节点接收已签名的 interaction webhook，[IMAP Trigger](../nodes/imap-trigger-node.md)、[Gmail Trigger](../nodes/gmail-trigger-node.md) 和 [Outlook Trigger](../nodes/outlook-trigger-node.md) 节点按其配置的轮询间隔运行。[Input](../nodes/input-node.md) 节点从 webhook 请求中接收 body、headers 和 query。
 
 另请参阅 [Node Types](./node-types.md)、[Webhooks](./webhooks.md) 和 [Parallel Execution](./parallel-execution.md)。
 
 ### [Execution History](./execution-history.md)
 
-Execution history 记录 workflow 运行：输入、输出、节点结果、状态和 Trigger 来源。可从编辑器工具栏、Docs 视图、Dashboard 头部或 [Evals](../tabs/evals-tab.md) 视图访问。按 workflow 查看的历史记录显示当前打开的 workflow 的运行；全部历史记录视图显示跨 workflow 和聊天的运行。当前正在运行的执行会出现在两个对话框的顶部，并带有 **Open live** 和 **Cancel** 操作。Open live 通过 [SSE](./sse-streaming.md) 将编辑器附加到现有执行，恢复已完成的节点，对当前和待处理的节点进行脉冲提示，并追加 Debug 日志，而不会启动另一次运行。Bring to Canvas 加载已完成运行的输入和节点输出，以便重新运行或调试；深层链接 `/workflows/{workflowId}/{executionId}` 同时支持实时执行和已完成的执行。[Human-in-the-Loop](./human-in-the-loop.md) 暂停的运行会立即存储为 `pending`，包括公开审查 URL 以及从 agent 的 `review` 分支执行的任何通知节点。如果服务器在运行中途重启，中断的运行会自动恢复：它们会使用相同的输入从头重新运行，并显示为已完成（标记为 **Recovered**），由每个 workflow 的 **Auto-recover runs** 开关控制，该开关也可以改为将其记录为 `skipped`。
+Execution history 记录 workflow 运行：输入、输出、节点结果、状态和 Trigger 来源。可从编辑器工具栏、Docs 视图、Dashboard 头部或 [Evals](../tabs/evals-tab.md) 视图访问。按 workflow 查看的历史记录显示当前打开的 workflow 的运行；全部历史记录视图显示跨 workflow 和聊天的运行。当前正在运行的执行会出现在两个对话框的顶部，并带有 **Open live** 和 **Cancel** 操作。Open live 通过 [SSE](./sse-streaming.md) 将编辑器附加到现有执行，恢复已完成的节点，对当前和待处理的节点进行脉冲提示，并追加 Debug 日志，而不会启动另一次运行。Bring to Canvas 加载已完成运行的输入和节点输出，以便重新运行或调试；深层链接 `/workflows/{workflowId}/{executionId}` 同时支持实时执行和已完成的执行。[Human-in-the-Loop](./human-in-the-loop.md) 暂停的运行会立即存储为 `pending`，包括公开审查 URL 以及从 agent 的 `review` 分支执行的任何通知节点。如果服务器在运行中途重启，中断的运行会自动恢复：它们会使用相同的输入从头重新运行，并显示为已完成（标记为 **Recovered**），由每个 workflow 的 **Auto-recover runs** 开关控制，该开关也可以改为将其记录为 `skipped`。由已登录用户启动的运行会显示该用户的头像和名称，且 Workflow 所有者可以从任一对话框删除单次运行；两者都会写入[审计日志](./audit.md)。
 
 另请参阅 [SSE Streaming](./sse-streaming.md)、[Human-in-the-Loop](./human-in-the-loop.md) 和 [Traces](../tabs/traces-tab.md)。
+
+### [Run History Encryption](./run-history-encryption.md)
+
+对于运行结果默认不应让任何人看到的生产 Workflow（包括 Workflow 所有者和实例管理员在内），所有者可以在 Workflow 级别的 **Properties** 面板中开启 **Encrypt run history**。从那一刻起，该 Workflow 的每一次运行（包括编辑器测试运行和子 Workflow 运行）都会使用 AES-256-GCM，在所有者专属密钥下加密存储输入、输出和节点结果，且任何 API 都不会返回该密钥。两个历史记录对话框都会以锁图标显示此类运行，且不显示其数据；任何至少拥有读取权限的人都可以点击 **Unlock**、确认，并查看该次运行——在该请求期间于服务器端解密。在画布上观看此类 Workflow 仍在运行的运行记录时，也会先要求同样的确认。每次解锁和每次设置变更都会写入[审计日志](./audit.md)。Chat 和 MCP 的运行历史工具、[Heym 节点](../nodes/heym-node.md) 以及 Evals 示例输入会排除加密运行，并报告跳过了多少条，而计数、时长、分析和告警仍会包含它们。排队运行的残留队列行也会被封存，其状态 URL 只有携带排队响应返回的运行 Token 时才会返回输出。关闭该设置仅影响新的运行。[Workflow Analysis](./workflow-analysis.md) 报告会建议对处理个人数据或已共享的 Workflow 启用该设置，而 [Heym Work](./heym-work.md) 会通过同一个经审计的步骤解锁运行。
 
 ### Execution Highlights
 
@@ -602,7 +632,7 @@ Edit History 跟踪 workflow 的已保存版本（每次 Save 都会创建一个
 
 ### 并发限制
 
-每个 workflow 都可以通过 workflow 级别的 **Properties** 面板中的 **并发限制** 限制同时执行的生产运行数；所有者和具有编辑权限的协作者可以修改它，默认处于关闭状态。当达到限制时，来自 [webhook](./webhooks.md#concurrency-limit-and-queued-runs) 和[流式](./sse-streaming.md) endpoint、[Portal](./portal.md)、[Quick Drawer](./quick-drawer.md)、[MCP](../tabs/mcp-tab.md) 以及每个 [trigger](./triggers.md) 的新运行将在先进先出（FIFO）队列中等待，该数量在 [cluster](./cluster.md) 的所有实例中统一计数。编辑器的测试运行、子 workflow 调用、[Evals](../tabs/evals-tab.md) 和审核恢复永远不会排队，且 [Board](../tabs/board-tab.md) 卡片运行、文件上传运行、由 AI 助手的 run-workflow 工具启动的运行以及告警通知 workflow 均无需等待插槽即可直接启动。必须等待的 webhook 调用会立即获得 `202 Accepted` 以及 `execution_id`、使用相同凭据响应的状态 URL，以及其排队位置、队列大小和正在运行的计数；MCP 客户端也会收到相同信息并轮询 `heym_execution_status` 工具。可选的 **最大队列大小** 会以 `429` 拒绝多余的调用，可选的 **最大等待时间** 会将等待时间过长的运行记录为 `expired`。等待中的运行在[运行历史](./execution-history.md)中显示为 **排队中 n/m**，并可在其中取消。
+每个 workflow 都可以通过 workflow 级别的 **Properties** 面板中的 **并发限制** 限制同时执行的生产运行数；只有 workflow 所有者可以修改它，默认处于关闭状态。当达到限制时，来自 [webhook](./webhooks.md#concurrency-limit-and-queued-runs) 和[流式](./sse-streaming.md) endpoint、[Portal](./portal.md)、[Quick Drawer](./quick-drawer.md)、[MCP](../tabs/mcp-tab.md) 以及每个 [trigger](./triggers.md) 的新运行将在先进先出（FIFO）队列中等待，该数量在 [cluster](./cluster.md) 的所有实例中统一计数。编辑器的测试运行、子 workflow 调用、[Evals](../tabs/evals-tab.md) 和审核恢复永远不会排队，且 [Board](../tabs/board-tab.md) 卡片运行、文件上传运行、由 AI 助手的 run-workflow 工具启动的运行以及告警通知 workflow 均无需等待插槽即可直接启动。必须等待的 webhook 调用会立即获得 `202 Accepted` 以及 `execution_id`、使用相同凭据响应的状态 URL，以及其排队位置、队列大小和正在运行的计数；MCP 客户端也会收到相同信息并轮询 `heym_execution_status` 工具。可选的 **最大队列大小** 会以 `429` 拒绝多余的调用，可选的 **最大等待时间** 会将等待时间过长的运行记录为 `expired`。等待中的运行在[运行历史](./execution-history.md)中显示为 **排队中 n/m**，并可在其中取消。
 
 ### 节省时间
 
@@ -686,7 +716,7 @@ Enterprise 涵盖面向在生产环境中运行 Heym 的团队提供的商业许
 
 ### [Heym Work](./heym-work.md)
 
-Heym Work 是构建在 Heym 之上的面向业务团队的第二界面。用户只需描述工作内容、回答几个问题即可获得经过测试的 workflow，随后通过页面、审批以及每次运行都带有名称的活动列表开展工作。实例管理员可在**设置 → Heym Work** 中使用其地址和集成密钥进行连接；它拥有来自 Heym 团队的独立许可证。
+Heym Work 是构建在 Heym 之上的面向业务团队的第二界面。用户只需描述工作内容、回答几个问题即可获得经过测试的 workflow，随后通过页面、审批以及每次运行都带有名称的活动列表开展工作。实例管理员可在**设置 → Heym Work** 中使用其地址和集成密钥进行连接；它拥有来自 Heym 团队的独立许可证。连接后，Heym 的 Chat、通过 MCP 提供的 `heym_chat` 以及 A2A agent 会以登录用户的身份从 Heym Work 作答：包括其 world、flows、skills、Discover 搜索和文档（请参阅 [Chat 和 MCP](./heym-work.md#chat-and-mcp)）。
 
 另请参阅 [Enterprise](./enterprise.md)、[Single Sign-On](./sso.md) 和 [Human-in-the-Loop](./human-in-the-loop.md)。
 
@@ -705,7 +735,7 @@ Workflows 标签页是默认的仪表盘视图。它显示一个双窗格列表�
 
 ### [Board](../tabs/board-tab.md)
 
-一个 Agent 化的看板，其中卡片是持久化作业。为每一列配置一条有序的工作流链；将卡片移入该列时，会使用卡片的完整上下文（内容、评论、历史记录、先前的输出）运行该链。结果会写回卡片——成功为绿色，失败为红色，运行中为琥珀色。后续轮次会使用目前累积的所有内容重新运行当前列的链，这为迭代式规划提供了支持。运行记录会以 `board` Trigger 来源记录在 [Execution History](./execution-history.md) 中。当卡片运行处于活动状态时，**Open live** 会在带动画的画布上打开该次运行，并显示增量 Debug 日志。
+一个 Agent 化的看板，其中卡片是持久化作业。为每一列配置一条有序的工作流链；将卡片移入该列时，会使用卡片的完整上下文（内容、评论、历史记录、先前的输出）运行该链。结果会写回卡片——成功为绿色，失败为红色，运行中为琥珀色。后续轮次会使用目前累积的所有内容重新运行当前列的链，这为迭代式规划提供了支持。运行记录会以 `board` Trigger 来源记录在 [Execution History](./execution-history.md) 中。链会以移动、运行或回答卡片的用户身份运行，使用该用户的凭据和全局变量，并且只运行与其共享的 Workflow。当卡片运行处于活动状态时，**Open live** 会在带动画的画布上打开该次运行，并显示增量 Debug 日志。
 
 另请参阅 [Workflows](../tabs/workflows-tab.md)、[Execution History](./execution-history.md) 和 [Human-in-the-Loop](./human-in-the-loop.md)。
 
@@ -755,7 +785,7 @@ Credentials 标签页管理节点使用的 API keys 和密钥。按类型添加�
 
 ### [Vectorstores](../tabs/vectorstores-tab.md)
 
-Vectorstores 标签页管理 [RAG](../nodes/rag-node.md) 节点使用的向量存储。使用名称和向量存储[凭证](./credentials.md)创建存储——*RAG: Qdrant + OpenAI*（外部 Qdrant）或 *RAG: Psql + OpenAI*（Heym 自有的 Postgres，通过 pgvector），这会固定该存储的后端——可选设置 collection 名称，然后上传文档（PDF、TXT 等）。管理内容（查看、删除来源）、编辑存储详情，并与用户共享存储。在 [RAG](../nodes/rag-node.md) 节点中，选择 Database、选择向量存储，并运行 insert、upsert、delete 或 search 操作。
+Vectorstores 标签页管理 [RAG](../nodes/rag-node.md) 节点使用的向量存储。使用名称和向量存储[凭证](./credentials.md)创建存储——*RAG: Qdrant + OpenAI*（外部 Qdrant）或 *RAG: Psql + OpenAI*（Heym 自有的 Postgres，通过 pgvector），这会固定该存储的后端——可选设置 collection 名称，然后上传文档（PDF、Word（DOCX）、Excel（XLSX，每行一个分块）、Markdown、文本、CSV、JSON、通过 OCR 读取的图像、mp3/wav/ogg/opus/flac 音频（包括在实例上转写的 WhatsApp 语音消息），以及任何其他 UTF-8 文本文件；音频和扫描版 PDF 会在后台读取）。管理内容（查看、删除来源）、编辑存储详情，并将存储以 **Read**（搜索并在 Workflow 中使用）或 **Write**（还可添加和删除文档）权限与用户和团队共享。在 [RAG](../nodes/rag-node.md) 节点中，选择 Database、选择向量存储，并运行 insert、upsert、delete 或 search 操作。[Chat](../tabs/chat-tab.md) 和 MCP `heym_chat` 会将这些存储视为知识库：当某个存储的名称或描述与问题相符时，它们会在运行 Workflow 之前搜索该存储，使用匹配的分块及其来源文档作答，并可以列出你的存储以及每个存储中的文档。请参阅 [Vectorstores › From Chat and MCP](../tabs/vectorstores-tab.md#from-chat-and-mcp)。
 
 另请参阅 [Qdrant RAG](../nodes/rag-node.md)、[Credentials](./credentials.md) 和 [Teams](./teams.md)。
 
@@ -769,7 +799,7 @@ MCP 标签页用于配置 Model Context Protocol 集成。Heym 支持两种模�
 
 **命名服务器** – 创建多个隔离的 MCP Endpoint，每个 Endpoint 拥有基于 UUID 的独立 URL（`/api/mcp/servers/{uuid}/sse`）和独立的 API key。将特定 Workflow 分配给每个服务器，使不同的 AI 客户端或团队只能看到它们所需的工具。每个命名服务器支持相同的认证方式（API key、Claude OAuth），并拥有各自的 Copy JSON 和 Add to Cursor 快捷操作。两种 Endpoint 均支持 SSE 传输（GET）和 Streamable HTTP 传输（POST）。在命名服务器中切换某个 Workflow 时，该 Workflow 会移动到已分配列表的顶部，以便更改的行保持在视野中。
 
-**Heym chat 工具** – 两种模式均可将 [Chat](../tabs/chat-tab.md) 引擎暴露为单个 `heym_chat` 工具，按界面独立切换，并拥有各自的 LLM credential 和模型（从 [Settings](./user-settings.md) 中的首选模型预填）。MCP 客户端发送一条自然语言 `message`，引擎完成其余工作：在构建模式下构建 Workflow（保存、最多五次测试运行、修复并验证）、运行 Workflow、分析、执行记录、实时运行状态、调度、看板和卡片、团队、全局变量、文档搜索以及人工介入决策。后续添加到 Chat 的功能可通过同一工具访问，无需额外注册。每次调用都会作为带有 plug 标记的对话存储在 Chat 标签页历史记录中，并返回一个 `conversation_id`，客户端可将其传回以继续该对话线程。
+**Heym chat 工具** – 两种模式均可将 [Chat](../tabs/chat-tab.md) 引擎暴露为单个 `heym_chat` 工具，按界面独立切换，并拥有各自的 LLM credential 和模型（从 [Settings](./user-settings.md) 中的首选模型预填）。MCP 客户端发送一条自然语言 `message`，引擎完成其余工作：在构建模式下构建 Workflow（保存、最多五次测试运行、修复并验证）、运行 Workflow、分析、执行记录、实时运行状态、调度、看板和卡片、团队、全局变量、文档搜索、将知识插入 agent 的持久记忆（当请求没有文本且客户端支持时，通过表单征询获取该文本），以及人工介入决策。后续添加到 Chat 的功能可通过同一工具访问，无需额外注册。每次调用都会作为带有 plug 标记的对话存储在 Chat 标签页历史记录中，并返回一个 `conversation_id`，客户端可将其传回以继续该对话线程。
 
 另请参阅 [Agent Architecture](./agent-architecture.md)、[Agent Node](../nodes/agent-node.md) 和 [SSE Streaming](./sse-streaming.md)。
 

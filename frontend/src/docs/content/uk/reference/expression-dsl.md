@@ -216,6 +216,7 @@ item.value
 - `join(separator, list)` - Об'єднати список
 - `replace(text, old, new)` - Замінити текст
 - `regexReplace(text, pattern, replacement)` - Замінити за допомогою regex-шаблону
+- `hash(text)` - MD5-хеш тексту
 - `base64Encode(text)` - Закодувати текст UTF-8 як стандартний Base64
 - `base64Decode(text)` - Декодувати стандартний Base64 у текст UTF-8
 - `toJson(text)` - Розібрати рядок JSON в об'єкт, масив або значення
@@ -231,7 +232,7 @@ item.value
 - `.contains(text)` - Перевірити наявність підрядка
 - `.startswith(prefix)` / `.endswith(suffix)` - Перевірити префікс/суфікс
 - `.indexOf(text)` - Знайти позицію (повертає -1, якщо не знайдено)
-- `.replace(old, new)` - Замінити перше входження
+- `.replace(old, new)` - Замінити всі входження (так само, як `.replaceAll`)
 - `.replaceAll(old, new)` - Замінити всі входження
 - `.regexReplace(pattern, replacement)` - Замінити за допомогою regex-шаблону
 - `.hash()` - MD5-хеш рядка

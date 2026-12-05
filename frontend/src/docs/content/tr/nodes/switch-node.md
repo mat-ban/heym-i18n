@@ -8,7 +8,7 @@
 |----------|-------|
 | Girişler | 1 |
 | Çıkışlar | n (her case için bir tane + default) |
-| Çıkış | Girişi eşleşen dala geçirir |
+| Çıkış | `$nodeLabel.branch` (`case-0`, `case-1`, … veya `default`) ve `$nodeLabel.value`. Girdi aktarılmaz: önceki bir düğümün alanlarını etiketiyle okuyun |
 
 ## Parametreler
 
@@ -20,8 +20,8 @@
 
 ## Kenar Tutamaçları (Edge Handles)
 
-- Her case bir kaynak tutamaç alır (indeks 0, 1, 2, …)
-- Eşleşmeyen değerler için default tutamaç
+- Her case, indeksine göre adlandırılan bir kaynak tutamaç alır: `case-0`, `case-1`, `case-2`, …
+- Eşleşmeyen değerler için `default`
 
 ## Örnek
 
@@ -36,7 +36,7 @@
 }
 ```
 
-Kenarları (edge), `sourceHandle` değerini case indeksine (0, 1, 2) veya eşleşmeyen değerler için default tutamaca ayarlayarak bağlayın.
+Kenarları (edge), case'ler için sırasıyla `sourceHandle` değerini `case-0`, `case-1`, `case-2`, … veya eşleşmeyen değerler için `default` olarak ayarlayarak bağlayın.
 
 ## İlgili Konular
 

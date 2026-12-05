@@ -18,13 +18,13 @@
 | `credentialId` | UUID | ClickHouse kredencialas iš [Kredencialų](../tabs/credentials-tab.md) |
 | `clickhouseOperation` | string | Veiksmas: `query`, `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove`, arba `upsert` |
 | `clickhouseTable` | expression | Paprastas lentelės pavadinimas. Reikalingas kiekvienam veiksmui, išskyrus `query`. |
-| `clickhouseQuery` | expression | Žalias SQL `query` veiksmui. `SELECT`/`SHOW`/`DESCRIBE` grąžina eilutes; kiti teiginiai vykdomi kaip komandos. |
+| `clickhouseQuery` | expression | Neapdorotas SQL `query` operacijai. `SELECT`/`WITH`/`SHOW`/`DESCRIBE`/`EXPLAIN` grąžina eilutes, taip pat po pradinių komentarų; kiti sakiniai vykdomi kaip komandos. |
 | `clickhouseFilter` | expression | JSON objektas su lygybės filtrais, pvz., `{"status":"active"}`. Naudojamas `find`, `count`, `update`, ir `remove`. Vertės parametrizuotos. |
 | `clickhouseLimit` | string | Maksimalus eilučių skaičius `find` / `getAll` (`0` = neribotas, be LIMIT sąlygos). Numatytoji `100`. |
 | `clickhouseSort` | expression | Pasirinktinė `column` arba `column ASC\|DESC` `find` veiksmui |
 | `clickhouseRowId` | expression | Vertė, palyginama su lentelės `id` stulpeliu `getById` veiksmui |
 | `clickhouseInputMode` | string | `insert`/`upsert`: `raw` JSON masyvo režimas arba `selective` raktas/vertė lauko režimas |
-| `clickhouseData` | expression | JSON masyvas su eilučių objektais `insert`/`upsert`, arba JSON objektas su stulpelių vertėmis `update` veiksmui |
+| `clickhouseData` | expression | JSON masyvas eilučių objektų `insert`/`upsert` operacijai (stulpelis, kurio neįvardija nė viena eilutė, praleidžiamas įterpiant ir gauna numatytąją reikšmę; raktas, kurį įvardija kita eilutė, bet ši eilutė jį praleidžia, arba `null`, yra NULL, o non-Nullable stulpelis jį atmeta ir vykdymas nepavyksta), arba JSON objektas su stulpelių reikšmėmis `update` operacijai (`null` nustato stulpelį į NULL; non-Nullable stulpelis jį atmeta ir vykdymas nepavyksta) |
 | `clickhouseMappings` | array | `{key, value}` poros, naudojamos kai `clickhouseInputMode` yra `selective` |
 
 ## Kredencialų Nustatymas
@@ -55,7 +55,7 @@ Mazgas jungiasi per oficialų `clickhouse-connect` HTTP klientą. Naudokite **Te
 
 ## Filtrų Sintaksė
 
-`clickhouseFilter` yra plokščias JSON objektas su stulpelių lygybės patikromis. Vertės siunčiamos kaip susieti užklausų parametrai, todėl jos yra saugios nuo injekcijų.
+`clickhouseFilter` yra plokščias JSON objektas su stulpelių lygybės patikromis. Reikšmės siunčiamos kaip susieti užklausos parametrai, todėl yra saugios nuo injection. Reikšmė `null` atitinka eilutes, kuriose stulpelis yra NULL (`{"note": null}` kompiliuojama į `note IS NULL`). Filtrų kūrėjas palaiko tik lygybę — intervalams, sujungimams ar agregavimui naudokite operaciją `query` su neapdorotu SQL.
 
 ```json
 { "status": "active", "tenant_id": 42 }
@@ -65,8 +65,8 @@ Tai kompiliuojama į `WHERE status = {…:String} AND tenant_id = {…:Int64}`. 
 
 ## Įvesties Režimai (insert / upsert)
 
-- **JSON masyvas** (`raw`): pateikite JSON masyvą su eilučių objektais `clickhouseData`. Raktai, kurie trūksta iš tam tikros eilutės, įterpiami kaip `NULL`. Stulpelių rinkinys yra visų raktų, esančių visose eilutėse, sąjunga.
-- **Raktas-vertė** (`selective`): pasirinkus kredencialą ir lentelę, redaktorius atranda lentelės stulpelius ir sukuria po vieną vertės lauką kiekvienam stulpeliui. Kiekvienam vykdymui įterpiama po vieną eilutę; kiekviena vertė palaiko išraiškas.
+- **JSON masyvas** (`raw`): pateikite JSON masyvą su eilučių objektais lauke `clickhouseData`. Stulpelių rinkinys yra visų eilučių raktų sąjunga. Stulpelis, kurio neįvardija nė viena eilutė, praleidžiamas įterpiant ir gauna numatytąją reikšmę. Raktas, kurį įvardija kita eilutė, bet konkreti eilutė jį praleidžia, toje eilutėje įterpiamas kaip `NULL`, kaip ir reikšmė `null`; non-Nullable stulpelis jį atmeta ir vykdymas nepavyksta, neįterpus nė vienos partijos eilutės, kaip ir `update` atveju.
+- **Raktas-reikšmė** (`selective`): pasirinkus credential ir lentelę, redaktorius aptinka lentelės stulpelius ir kiekvienam stulpeliui sukuria po vieną reikšmės lauką. Vienam vykdymui įterpiama viena eilutė; kiekviena reikšmė palaiko išraiškas. Kiekviena reikšmė nuskaitoma kaip jos stulpelio tipas: `true`/`false` Bool, skaičiai, Decimal, Date ir DateTime iš ISO teksto, o tuščia reikšmė yra NULL Nullable stulpelyje. DateTime be poslinkio nuskaitoma stulpelio laiko zonoje (`DateTime('Asia/Tokyo')`), arba UTC, kai stulpelis jos nenurodo.
 
 ## Mutacijos ir ClickHouse Semantika
 

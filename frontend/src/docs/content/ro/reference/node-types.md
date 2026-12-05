@@ -12,6 +12,8 @@ Heym oferă o varietate de tipuri de noduri pentru construirea fluxurilor de luc
 | [Slack Trigger](../nodes/slack-trigger-node.md) | Declanșare când Slack trimite un webhook Events API | 1 |
 | [Discord Trigger](../nodes/discord-trigger-node.md) | Declanșare când Discord trimite un webhook de interacțiune cu aplicația | 1 |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | Declanșare când sosește un email nou într-o cutie poștală IMAP | 1 |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md) | Pornește când un e-mail nou ajunge într-o cutie poștală, un tab sau o etichetă Gmail; îl poate marca drept citit, arhiva sau muta în Coș | 1 |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md) | Pornește când un e-mail nou sau marcat ajunge într-o cutie poștală Outlook sau Microsoft 365, în Inboxul concentrat sau într-un folder; îl poate marca drept citit, arhiva sau muta în Elemente șterse | 1 |
 | [Heym Trigger](../nodes/heym-trigger-node.md) | Declanșare când Heym publică un eveniment de platformă (matrice în loturi) | 1 |
 | [WebSocket Trigger](../nodes/websocket-trigger-node.md) | Declanșare dintr-o conexiune de ieșire către un server WebSocket extern | 1 |
 | [File Upload Trigger](../nodes/file-upload-trigger-node.md) | Generați un link de încărcare de unică folosință și porniți când este încărcat un fișier mare | 1 |
@@ -50,7 +52,7 @@ Consultați [Triggers](./triggers.md) pentru toate punctele de intrare.
 | [Code](../nodes/code-node.md) | Rulați Python într-un sandbox de unică folosință, izolat de rețea, cu propriul fișier requirements.txt | 1 | 1 |
 | [Variable](../nodes/variable-node.md) | Setați sau obțineți o variabilă (locală fluxului de lucru sau [globală](./global-variables.md)) | 1 | 1 |
 | [Execute](../nodes/execute-node.md) | Apelați un alt flux de lucru | 1 | 1 |
-| [Heym](../nodes/heym-node.md) | Citiți fluxurile de lucru Heym și istoricul execuțiilor | 1 | 1 |
+| [Heym](../nodes/heym-node.md) | Citește workflows, istoricul rulărilor și tablele kanban Heym sau trimite un mesaj către Heym Chat | 1 | 1 (2 cu Send Chat Message) |
 ## Noduri de integrare
 
 | Nod | Descriere | Intrări | Ieșiri |
@@ -61,6 +63,8 @@ Consultați [Triggers](./triggers.md) pentru toate punctele de intrare.
 | [Slack](../nodes/slack-node.md) | Trimiteți mesaje Slack | 1 | 1 |
 | [Discord](../nodes/discord-node.md) | Trimiteți mesaje prin webhook Discord | 1 | 1 |
 | [Send Email](../nodes/send-email-node.md) | Trimiteți e-mailuri prin SMTP | 1 | 1 |
+| [Gmail Send](../nodes/gmail-send-node.md) | Trimite e-mailuri dintr-un cont Gmail, opțional ca una dintre adresele sale Send mail as | 1 | 1 |
+| [Outlook Send](../nodes/outlook-send-node.md) | Trimite e-mailuri dintr-o cutie poștală Outlook sau Microsoft 365, opțional ca alias sau cutie poștală partajată | 1 | 1 |
 | [Redis](../nodes/redis-node.md) | Operațiuni Redis (set, get, hasKey, deleteKey) | 1 | 1 |
 | [Grist](../nodes/grist-node.md) | Citiți/scrieți foi de calcul Grist | 1 | 1 |
 | [GitHub](../nodes/github-node.md) | Gestionați depozite, utilizatori, issues, pull requests, recenzii, releases, workflow-uri Actions și fișiere prin API-ul REST GitHub | 1 | 1 |
@@ -69,6 +73,7 @@ Consultați [Triggers](./triggers.md) pentru toate punctele de intrare.
 | [Google Sheets](../nodes/google-sheets-node.md) | Citiți/scrieți Google Sheets prin OAuth2 | 1 | 1 |
 | [Google Drive](../nodes/google-drive-node.md) | Listați, descărcați, actualizați și ștergeți fișiere Google Drive prin OAuth2 | 1 | 1 |
 | [Google Meet](../nodes/google-meet-node.md) | Citirea disponibilității și crearea, actualizarea sau ștergerea invitațiilor Meet | 1 | 1 |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Citește disponibilitatea Outlook sau Microsoft 365 și creează, actualizează sau șterge invitații cu linkuri Teams | 1 | 1 |
 | [BigQuery](../nodes/bigquery-node.md) | Rulați interogări SQL și inserați rânduri în BigQuery | 1 | 1 |
 | [Supabase](../nodes/supabase-node.md) | Interogați și modificați tabele Supabase prin PostgREST | 1 | 1 |
 | [ClickHouse](../nodes/clickhouse-node.md) | Rulați operațiuni SQL, CRUD și de numărare pe ClickHouse | 1 | 1 |

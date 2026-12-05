@@ -1,6 +1,6 @@
 # Jira-Knoten
 
-Der **Jira**-Knoten verbindet Workflows mit der Jira REST API für die Automatisierung von Projekten, Issues, Kommentaren, Anhängen, Benutzern, Benachrichtigungen und Übergängen. Die Standardoperation ist **Issues suchen**.
+Der **Jira**-Knoten verbindet Workflows mit der Jira REST API für die Automatisierung von Projekten, Issues, Kommentaren, Anhängen, Benutzern, Benachrichtigungen und Übergängen. Ein neuer Jira-Knoten startet mit **Issues suchen**; ein Knoten ohne Operation schlägt mit "Jira node requires an operation" fehl.
 
 ## Übersicht
 
@@ -84,7 +84,7 @@ Ausdrucksfähige Textfelder unterstützen [Ausdrücke](../reference/expression-d
 | Feld | Verwendet von | Hinweise |
 | --- | --- | --- |
 | `credentialId` | Alle Operationen | UUID der eigenen Jira-Anmeldedaten |
-| `jiraOperation` | Alle Operationen | Standardwert ist `searchIssues` |
+| `jiraOperation` | Alle Operationen | Erforderlich. Der Editor setzt `searchIssues` bei einem neuen Knoten |
 | `jiraProjectKey` | Create Issue | Projekt-Schlüssel wie `ENG` |
 | `jiraIssueKey` | Issue-, Kommentar-, Anhang-, Benachrichtigungs- und Transition-Operationen | Issue-Schlüssel wie `ENG-123` oder numerische Issue-ID |
 | `jiraIssueType` | Create Issue | Standardwert ist `Task` |

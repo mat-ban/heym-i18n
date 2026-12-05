@@ -8,7 +8,7 @@ Node **Condition** phân nhánh workflow dựa trên biểu thức if/else. Đ�
 |----------|-------|
 | Đầu vào | 1 |
 | Đầu ra | 2 (true, false) |
-| Đầu ra | Truyền qua đầu vào đến nhánh được chọn |
+| Đầu ra | `$nodeLabel.branch` (`"true"` hoặc `"false"`). Đầu vào không được truyền tiếp: đọc các trường của node trước đó theo label của nó, ví dụ `$userInput.body.text` |
 
 ## Tham số
 

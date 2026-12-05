@@ -30,8 +30,7 @@
 - **Entity relationships (DB)**（テーブル、フィールド、PK/FK キー、接続）
 - **Bar gauge**（赤→緑のグラデーションと値を持つ、行ごとに 1 本の水平ゲージ、例：空きディスク容量）
 - **Text**（markdown メッセージ、例：「Last execution at 19:47」のようなステータスノート。markdown が静的な場合は[インタラクティブなチェックボックス](../nodes/chart-output-node.md#interactive-task-lists)を、カスタムまたは降順の番号付けには[明示的な番号付きリスト](../nodes/chart-output-node.md#numbered-lists)をサポート）
-- **HTML** (your own HTML, CSS and JavaScript, filled in like the [HTML output mapper](../nodes/html-output-mapper-node.md) node. It runs in a sandboxed frame without network access or your Heym session; see [HTML widgets](#html-widgets))
-
+- **HTML**（独自の HTML、CSS、JavaScript をサンドボックス化されたフレームで実行します。[Action 出力](../nodes/chart-output-node.md#action-output)を使ってボタンのクリックと JSON データを Workflow に送り、結果でカードを更新できます。）
 - **HITL**（保留中のヒューマンレビュー。ヘッダーには `1/n pending` と表示されます。Workflow 名をクリックすると、キャンバス上でその実行が開きます。**Approve**、**Request changes**、**Reject** で解決できます。ウィジェットタイトルの横の履歴アイコンをクリックすると、このページの履歴ダイアログでその実行が開きます。このウィジェットは上流の行を使用せず、各人が自分のキューを表示します。 代わりに、その Workflow を開くことができる全員に向けて、単一の Workflow のレビューを表示することもできます。[HITL ウィジェット](#hitl-uizietto) を参照してください）
 
 チャートのほかに、**Run a workflow** ウィジェットを使うとダッシュボードから自分の Workflow を実行できます。ファイルのドロップ、入力フィールドの入力、または Run ボタンで実行します（[実行ウィジェット](#run-widgets)を参照）。
@@ -77,6 +76,7 @@
 - **レコード形式。** レコードは URL から渡されるため、詳細ダッシュボード側で受け入れる形式を決定します。設定の **Detail page records** では、ID（英字、数字、`-`、`_`、`.`、最大 128 文字、デフォルト）、数値、UUID、またはメールアドレスのいずれかを選択します。それ以外の値はウィジェットの実行前に拒否され、ウィジェットには「This page does not accept that record」と表示されます。
 - **オーナー権限での実行。** 詳細ページでも、ウィジェットはダッシュボードのオーナーとして実行されます。作成者は、ノードが値をエスケープする箇所にのみ `$page.record` を渡すようにし、クエリテキストへ直接埋め込まないでください。
 - **キャッシュ。** 各ウィジェットはウィジェットと同じ有効期間（TTL）でレコードごとにチャートをキャッシュし、最近使用された 50 件のレコードを保持します。
+- **チェックリスト。**詳細ページでテキストウィジェットのチェックボックスをオンにすると、そのレコードにのみ保存されます。他のレコードやレコードのないダッシュボードはそれぞれの状態を保持します（[インタラクティブなタスクリスト](../nodes/chart-output-node.md#interactive-task-lists)を参照）。
 
 ## 実行ウィジェット
 

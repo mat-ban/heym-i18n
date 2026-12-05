@@ -20,10 +20,10 @@
 | `gristTableId` | expression | Tabeli ID |
 | `gristRecordId` | expression | Kirje ID (üksiku kirje toimingud) |
 | `gristRecordData` | JSON string | Välja väärtused loomiseks/värskendamiseks. Kasutage **veeru ID-sid** (nt `User_Name`), mitte silte. |
-| `gristRecordsData` | JSON string | Kirjete massiiv partiitoimingute jaoks |
+| `gristRecordsData` | JSON string | Kirjete massiiv pakettitoiminguteks. `updateRecords` puhul on iga kirje `{"id": 1, "fields": {"Status": "Done"}}` või lame kuju `{"id": 1, "Status": "Done"}`, kus iga võti peale `id` on veerg |
 | `gristFilter` | JSON string | Filter: `{"Column_ID": [values]}` |
 | `gristSort` | string | Sortimine: `Column_ID` või `-Column_ID` (kahanev) |
-| `gristLimit` | number | Maksimaalne kirjete arv (vaikimisi: 100) |
+| `gristLimit` | number | Maksimaalne kirjete arv. Canvasilt lisatud sõlm algab väärtusega `100`; tühi tagastab kõik kirjed |
 
 ## Veeru ID-d vs sildid
 

@@ -15,11 +15,13 @@ La pestanya **Analytics** mostra mètriques d'execució i tendències dels vostr
 
 ## Interval de temps
 
-- **1h**, **3h**, **6h** – Darrera hora, 3 hores o 6 hores. Les analítiques es guarden per hora, de manera que comptabilitzen l'hora d'inici de la finestra sencera: Darrera hora a les 15:20 cobreix de 14:00 fins ara
+- **1h**, **3h**, **6h** – Darrera hora, 3 hores o 6 hores
 - **24h** – Últimes 24 hores
 - **7d** – Últims 7 dies
 - **30d** – Últims 30 dies
 - **All** – Historial complet disponible
+
+Les analítiques es guarden per hora, de manera que cada finestra comptabilitza l'hora en què comença sencera: Darrera hora a les 15:20 cobreix de 14:00 fins ara, i 24h a les 15:20 cobreix de 15:00 del dia anterior fins ara.
 
 ## Filtre de workflow
 

@@ -17,6 +17,29 @@ Kapcsolja be az ügynök csomópont tulajdonságai között (**Persistent memory
 
 A párbeszédpanel az entitásokat animált, erővezérelt gráfként jeleníti meg — a kapcsolatok száma szerint méretezett, entitástípus szerint klaszterezett színes körökként —, valamint szerkesztési és navigációs lehetőségekkel (nézet igazítása, elrendezés rendezése, billentyűparancsok). A csomópontokat és éleket **manuálisan hozzáadhatja, szerkesztheti vagy törölheti**; a Source/Target kapcsolatválasztók sok entitást tartalmazó gráfok esetén kereshetők. Egy csomópont kiválasztásakor megjelennek annak kimenő és bejövő kapcsolatai, amelyek mindegyike kattintható az adott csomópontra való ugráshoz. A módosítások **kizárólag erre** az ügynökre vonatkozó gráfra érvényesek (arra a gráfra, amely ahhoz a vászon-csomóponthoz tartozik, amelynek az agy ikonját megnyitotta).
 
+### AI-beszúrás és Mindent törlés
+
+A párbeszédablak jobb felső sarkában, az **Újratöltés** mellett két gomb található:
+
+| Gomb | Mit tesz |
+|--------|--------------|
+| **AI-beszúrás** (szikrák) | Megnyit egy szövegmezőt. Illesszen be jegyzeteket, egy e-mailt vagy egy dokumentumot, majd nyomja meg a **Beszúrás** (Cmd/Ctrl+Enter) gombot. Az agent hitelesítő adatai és modellje olvassák a szöveget, és entitásokat, valamint kapcsolatokat nyernek ki belőle, amelyek ugyanúgy olvadnak bele ebbe a gráfba, mint a futás utáni kinyerés: egy már létező entitás (azonos név, kis- és nagybetűtől függetlenül) megkapja az új tulajdonságokat, és egy új munkáltató vagy hely lecseréli a régi kapcsolatot. Az AI-beszúrás soha nem töröl entitást. A szöveg legfeljebb 24 000 karakter lehet. |
+| **Mindent törlés** (kuka) | Megerősítés után törli az agent gráfjában lévő összes entitást és kapcsolatot. A peer-ek gráfjai nem változnak. Ez nem vonható vissza. |
+
+Az AI-beszúrás addig ki van kapcsolva, amíg az agent csomópontnál nincs kiválasztva **hitelesítő adat** és **modell** is; vigye az egeret a gomb fölé az ok megtekintéséhez. A Mindent törlés ki van kapcsolva, amíg a gráf üres. Egyik művelet sem kerül be a párbeszédablak Ctrl+Z-előzményeibe, és mindkettő törli azt, mert a korábbi lépések már nem érvényesek. Mindkettőhöz írási hozzáférés szükséges a workflow-hoz.
+
+### Chatek és MCP
+
+[Chat](../tabs/chat-tab.md) és a `heym_chat` MCP-eszköz ugyanazt az AI-beszúrást tudja végrehajtani. Például: „Add hozzá ezeket a termékadatokat a támogató agent memóriájához: …”. Az asszisztens megkeresi az agentet (ha a workflow-ban több van, rákérdez, melyikre gondol), és beszúrja az üzenetében szereplő szöveget. Ha szöveg nélkül kérdez, például „Kapcsold be a támogató agent memóriáját, hogy feltölthessem”, megkérdezi, mit szúrjon be:
+
+| Hol | Hogyan adja meg a szöveget |
+|-------|-----------------------|
+| Chat lap, Heym Work Chat | Szabad szöveges kérdéskártya a beszélgetésben |
+| MCP-kliens űrlapos elicitációval | A kliens saját szabad szöveges mezője; a hívás legfeljebb öt percig vár |
+| Más MCP-kliensek | Kérdés az eredményben; válaszoljon a szöveggel és ugyanazzal a `conversation_id`-vel |
+
+Az agent hitelesítő adatai és modellje nyerik ki a szöveget (beszúrásonként legfeljebb 24 000 karakter) ebbe a gráfba. Ha a `persistentMemoryEnabled` ki van kapcsolva, ugyanaz a lépés bekapcsolja, szerkesztői mentésként tárolva, az előző verzió pedig megmarad a szerkesztési előzményekben. A sikertelen beszúrás semmit nem változtat. A beszúráshoz írási hozzáférés szükséges a workflow-hoz.
+
 ## Megosztás más ügynökökkel
 
 A memóriagráf párbeszédpaneljén a **Share memory with other agents** lehetőséggel **társakat** csatolhat, amelyek futásidőben fogyaszthatják ezt a gráfot:

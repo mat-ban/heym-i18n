@@ -21,7 +21,7 @@ Node **WebSocket Send** mở một kết nối client outbound đến một WebS
 
 ## Quy tắc tuần tự hóa Message
 
-- Nếu `websocketMessage` phân giải thành một **string**, Heym gửi một text frame.
+- Nếu `websocketMessage` phân giải thành một **string**, Heym gửi một text frame. Bắt buộc: tin nhắn trống khiến nút thất bại.
 - Nếu nó phân giải thành một **object**, **array**, **number**, **boolean**, hoặc `null`, Heym tuần tự hóa nó thành JSON text.
 - Nếu nó phân giải thành **bytes**, Heym gửi một binary frame.
 - Các expression đầy đủ như `$input` giữ nguyên kiểu native trước khi tuần tự hóa.

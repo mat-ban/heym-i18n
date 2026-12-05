@@ -8,7 +8,7 @@ Vozlišče **RabbitMQ** pošilja ali prejema sporočila iz RabbitMQ vrstic in iz
 |----------|-------|
 | Vhodi | 1 |
 | Izhodi | 1 |
-| Izhod | `$nodeLabel.status`, `$nodeLabel.message_id`, `$nodeLabel.body` (prejem) |
+| Izhod | `$nodeLabel.status`, `$nodeLabel.message_id` (pošiljanje); `$nodeLabel.body`, `$nodeLabel.headers`, `$nodeLabel.message_id`, `$nodeLabel.routing_key`, `$nodeLabel.exchange`, `$nodeLabel.timestamp` (prejem) |
 
 ## Parametri
 
@@ -40,9 +40,31 @@ Objavi sporočilo v vrsto ali izmenjavo.
 
 ### Prejmi
 
-Način sprožitve: delovni tok se začne, ko prispe sporočilo. Ni potrebna vhodna povezava, ko se uporablja kot sprožilec.
+Način triggerja: workflow se zažene, ko s konfigurirane čakalne vrste prispe sporočilo. Ko se uporablja kot trigger, vhodni rob ni potreben.
 
-**Izhod:** `$nodeLabel.body` (payload sporočila), `$nodeLabel.message_id`, `$nodeLabel.queue`
+**Izhodna polja:**
+- `$nodeLabel.body`: Payload sporočila (razčlenjena vrednost JSON ali izvirno besedilo, če je JSON neveljaven)
+- `$nodeLabel.headers`: Slovar glav sporočila (vrednosti, normalizirane za združljivost z JSON)
+- `$nodeLabel.message_id`: ID sporočila kot niz ali `null`
+- `$nodeLabel.routing_key`: Routing key kot niz
+- `$nodeLabel.exchange`: Ime exchange kot niz
+- `$nodeLabel.timestamp`: Časovni žig sporočila, oblikovan kot niz ISO 8601 ali `null`
+
+#### Normalizacija glav
+
+Glave RabbitMQ se med dostavo sporočil normalizirajo za zagotovitev popolne združljivosti z JSON:
+- **datetime / date**: Pretvorjene v nize ISO 8601
+- **bytes / bytearray**: Dekodirane kot besedilo UTF-8 z nadomeščenimi neveljavnimi zaporedji bajtov
+- **Decimal**: Pretvorjene v nize za ohranitev natančne številske natančnosti brez zaokroževanja s plavajočo vejico
+- **Gnezdeni vsebniki**: Slovarji, polja in seznami se pretvorijo rekurzivno
+
+#### Obravnava ponovitev in dead-letter
+
+Ko se sporočila usmerjajo iz RabbitMQ dead-letter exchange (DLX), RabbitMQ glavam priloži polje `x-death`. Nadaljnja vozlišča (kot vozlišče Condition) lahko prek izrazov pregledujejo števce ponovitev ali metapodatke usmerjanja (kjer je `trigger` oznaka prejemnega vozlišča):
+
+```javascript
+$trigger.headers["x-death"][0].count > 3
+```
 
 ## Primer – Pošlji
 
@@ -55,6 +77,20 @@ Način sprožitve: delovni tok se začne, ko prispe sporočilo. Ni potrebna vhod
     "rabbitmqOperation": "send",
     "rabbitmqQueueName": "tasks",
     "rabbitmqMessageBody": "$userInput.body"
+  }
+}
+```
+
+## Primer – Prejemanje
+
+```json
+{
+  "type": "rabbitmq",
+  "data": {
+    "label": "incomingTask",
+    "credentialId": "rabbitmq-credential-uuid",
+    "rabbitmqOperation": "receive",
+    "rabbitmqQueueName": "tasks"
   }
 }
 ```

@@ -8,7 +8,7 @@
 |----------|-------|
 | Входове | 1 |
 | Изходи | 1 |
-| Изход | `$nodeLabel.body` (HTML или извлечено съдържание) |
+| Изход | `$nodeLabel.html`, `$nodeLabel.url`, `$nodeLabel.status` и `$nodeLabel.extracted` в режим `extract` |
 
 ## Параметри
 
@@ -18,8 +18,8 @@
 | `crawlerUrl` | expression | URL за scraping (поддържа изрази) |
 | `crawlerWaitSeconds` | number | Секунди за изчакване преди scraping (по подразбиране: 0) |
 | `crawlerMaxTimeout` | number | Максимален timeout в ms (по подразбиране: 60000) |
-| `crawlerMode` | string | `"basic"` или други режими |
-| `crawlerSelectors` | array | CSS селектори за извличане. Всеки: `{ selector, attribute? }` |
+| `crawlerMode` | string | `"basic"` връща HTML на страницата; `"extract"` изпълнява и `crawlerSelectors` (по подразбиране: `"basic"`) |
+| `crawlerSelectors` | array | Само в режим `extract`. Всеки: `{ name, selector, attributes? }`; селектор без `name` се пропуска |
 
 ## Пример
 
@@ -31,13 +31,16 @@
     "credentialId": "flaresolverr-credential-uuid",
     "crawlerUrl": "$userInput.body.url",
     "crawlerWaitSeconds": 2,
+    "crawlerMode": "extract",
     "crawlerSelectors": [
-      { "selector": "h1" },
-      { "selector": ".content", "attribute": "innerHTML" }
+      { "name": "title", "selector": "h1" },
+      { "name": "links", "selector": "a.post-link", "attributes": ["href"] }
     ]
   }
 }
 ```
+
+`$scrapePage.extracted.title` е списък с един обект `{"text": ...}` за всеки съответстващ елемент, а всеки елемент на `$scrapePage.extracted.links` носи и своя `href`. `$scrapePage.html` съдържа HTML на страницата и в двата режима.
 
 ## Egress Safety
 

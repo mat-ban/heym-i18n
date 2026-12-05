@@ -18,6 +18,7 @@ Referenties (Credentials) slaan API keys en secrets op die door workflow-knooppu
 | [Codex](../nodes/codex-node.md) | OpenAI Codex + GitHub | ChatGPT-abonnement aanmelding (OAuth) of een Codex access token voor de runner, plus een GitHub PAT voor repository-operaties |
 | [OpenCode Go](../nodes/opencode-go-node.md) | OpenCode Go + GitHub | Een OpenCode Go gateway API key (optionele base URL) voor de runner, plus een GitHub PAT voor repository-operaties |
 | [Agent](../nodes/agent-node.md), [HTTP](../nodes/http-node.md), [GitHub](../nodes/github-node.md) | GitHub | GitHub personal access token (PAT) voor GitHub API-aanroepen, GitHub-knooppuntoperaties en MCP-integraties |
+| [Agent](../nodes/agent-node.md), [MCP Call](../nodes/mcp-call-node.md) | MCP OAuth Login | Aangemaakt door **OAuth Login** voor één externe MCP-server. Genoemd `{agent} - {mcp}` op een agent, of `{mcp} - login` op MCP Call. Niet handmatig aangemaakt, gedeeld zoals elke andere credential en niet beschikbaar als `$credentials`. |
 | [Jira](../nodes/jira-node.md) | Jira | Cloud e-mail/API token, Data Center gebruikersnaam/wachtwoord of personal access token, Jira site base URL, deployment mode en optionele REST API-versie |
 | [Linear](../nodes/linear-node.md) | Linear | Persoonlijke API key of OAuth2 voor teams, projecten, issues en opmerkingen |
 | [HTTP](../nodes/http-node.md) | Bearer, Header | Auth voor aanvragen |
@@ -27,12 +28,15 @@ Referenties (Credentials) slaan API keys en secrets op die door workflow-knooppu
 | [RAG](../nodes/rag-node.md) | RAG: Qdrant + OpenAI, RAG: Psql + OpenAI, RAG: Custom Embeddings | Vectoropslag-verbinding (externe Qdrant, of Heym's eigen Postgres via pgvector), met OpenAI of een OpenAI-compatibel embedding endpoint |
 | [Slack](../nodes/slack-node.md) | Slack | Webhook of API token |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | IMAP | Inbound mailbox-verbinding |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md) | Gmail (OAuth2) | Client ID + Client Secret + OAuth2-toestemming |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md), [Outlook Send](../nodes/outlook-send-node.md) | Outlook Mail (OAuth2) | Applicatie-(client-)ID + Client Secret + Tenant + OAuth2-toestemming (`Mail.Send` voor verzenden), of een [Exchange Server-aanmelding](./integrations.md#exchange-server-on-premises): e-mail, `DOMAIN\user` en wachtwoord |
 | [Send Email](../nodes/send-email-node.md) | SMTP | Mailserver |
 | [Redis](../nodes/redis-node.md) | Redis | Verbinding |
 | [Grist](../nodes/grist-node.md) | Grist | API key + server URL |
 | [Google Sheets](../nodes/google-sheets-node.md) | Google Sheets (OAuth2) | Client ID + Client Secret + OAuth2-toestemming |
 | [Google Drive](../nodes/google-drive-node.md) | Google Drive (OAuth2) | Client ID + Client Secret + OAuth2-toestemming |
 | [Google Meet](../nodes/google-meet-node.md) | `google_meet` | OAuth2 (`client_id`, `client_secret`) |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Outlook Calendar (OAuth2) | Exchange Server-aanmelding (e-mail, `DOMAIN\user`, wachtwoord), of Applicatie-(client-)ID + Client Secret + Tenant + OAuth2-toestemming |
 | [BigQuery](../nodes/bigquery-node.md) | BigQuery (OAuth2) | Client ID + Client Secret + OAuth2-toestemming |
 | [Supabase](../nodes/supabase-node.md) | Supabase | Project URL + API key (+ optioneel standaardschema) |
 | [ClickHouse](../nodes/clickhouse-node.md) | ClickHouse | Host + poort + gebruikersnaam/wachtwoord + database (+ secure) |

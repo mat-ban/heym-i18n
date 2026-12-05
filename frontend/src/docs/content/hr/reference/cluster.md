@@ -29,6 +29,11 @@ Smještaj se odlučuje prema čvorovima workflow-a prije nego što izvršavanje 
 | Okidač za prijenos datoteka | Prijenos se pohranjuje na disku glavne instance |
 | Slanje e-pošte | Korporativni SMTP poslužitelji obično dopuštaju samo jednu izvoru adresu |
 | Čvorovi dodataka | Dodatak je instaliran na disku jedne instance |
+| Slack operacije datotekama | Preuzete i poslane datoteke nalaze se u Heym Drive |
+| IMAP Trigger s uključenim **Download attachments to Drive** | Privitci se tijekom izvršenja spremaju u Heym Drive |
+| Gmail Trigger s uključenim **Download attachments to Drive** | Privitci se tijekom izvršenja spremaju u Heym Drive |
+| Outlook Trigger s uključenim **Download attachments to Drive** | Privitci se tijekom izvršenja spremaju u Heym Drive |
+| Gmail Send ili Outlook Send s postavljenim **Attachments** (ili prepuštenim agentu) | Privitci se čitaju iz Heym Drivea na disku main |
 
 **Sve ostalo je distribuirano** — uključujući Code čvor, Playwright i Agent Python alate. Svaka instanca pokreće istu sliku sa svojim Docker priključkom, tako da sandbox nije razlog za zadržavanje izvršavanja na glavnoj instanci, a to su najviše CPU-intenzivni čvorovi u proizvodu.
 

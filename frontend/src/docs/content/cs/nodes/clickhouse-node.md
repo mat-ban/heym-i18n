@@ -18,13 +18,13 @@ Uzel **ClickHouse** provádí operace CRUD, počítání a surové SQL operace v
 | `credentialId` | UUID | Přihlašovací údaje ClickHouse z [Přihlašovacích údajů](../tabs/credentials-tab.md) |
 | `clickhouseOperation` | string | Operace: `query`, `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove` nebo `upsert` |
 | `clickhouseTable` | expression | Jednoduchý název tabulky. Vyžadováno pro všechny operace kromě `query`. |
-| `clickhouseQuery` | expression | Surové SQL pro `query`. `SELECT`/`SHOW`/`DESCRIBE` vrací řádky; ostatní příkazy se spouští jako commandy. |
+| `clickhouseQuery` | expression | Nezpracovaný SQL pro `query`. `SELECT`/`WITH`/`SHOW`/`DESCRIBE`/`EXPLAIN` vracejí řádky, a to i po úvodních komentářích; ostatní příkazy se spouštějí jako příkazy. |
 | `clickhouseFilter` | expression | JSON objekt s filtry rovnosti, např. `{"status":"active"}`. Používá se u `find`, `count`, `update` a `remove`. Hodnoty jsou parametrizované. |
 | `clickhouseLimit` | string | Maximální počet řádků pro `find` / `getAll` (`0` = neomezeno, bez klauzule LIMIT). Výchozí `100`. |
 | `clickhouseSort` | expression | Volitelné `column` nebo `column ASC\|DESC` pro `find` |
 | `clickhouseRowId` | expression | Hodnota porovnávaná se sloupcem `id` tabulky pro `getById` |
 | `clickhouseInputMode` | string | Pro `insert`/`upsert`: režim `raw` (JSON pole) nebo `selective` (režim klíč/hodnota) |
-| `clickhouseData` | expression | JSON pole objektů řádků pro `insert`/`upsert` nebo JSON objekt hodnot sloupců pro `update` |
+| `clickhouseData` | expression | Pole JSON objektů řádků pro `insert`/`upsert` (sloupec, který žádný řádek neuvádí, se z vložení vynechá a získá výchozí hodnotu; klíč, který uvádí jiný řádek, ale tento řádek jej vynechá, nebo `null`, je NULL a sloupec non-Nullable jej odmítne a běh selže), nebo objekt JSON hodnot sloupců pro `update` (`null` nastaví sloupec na NULL; sloupec non-Nullable jej odmítne a běh selže) |
 | `clickhouseMappings` | array | Páry `{key, value}` používané, když je `clickhouseInputMode` nastaven na `selective` |
 
 ## Nastavení přihlašovacích údajů
@@ -55,7 +55,7 @@ Uzel se připojuje přes oficiální HTTP klient `clickhouse-connect`. Před ulo
 
 ## Syntaxe filtru
 
-`clickhouseFilter` je plochý JSON objekt s kontrolami rovnosti sloupců. Hodnoty jsou odesílány jako vázané parametry dotazu, takže jsou chráněny proti injection.
+`clickhouseFilter` je plochý objekt JSON kontrol rovnosti sloupců. Hodnoty se odesílají jako vázané parametry dotazu, takže jsou bezpečné proti injection. Hodnota `null` odpovídá řádkům, kde je sloupec NULL (`{"note": null}` se zkompiluje na `note IS NULL`). Tvůrce filtrů podporuje pouze rovnost — pro rozsahy, spojení nebo agregace použijte operaci `query` s nezpracovaným SQL.
 
 ```json
 { "status": "active", "tenant_id": 42 }
@@ -65,8 +65,8 @@ Toto se přeloží na `WHERE status = {…:String} AND tenant_id = {…:Int64}`.
 
 ## Režimy vstupu (insert / upsert)
 
-- **JSON pole** (`raw`): zadejte JSON pole objektů řádků v `clickhouseData`. Klíče, které v daném řádku chybí, se vloží jako `NULL`. Množina sloupců je sjednocením klíčů napříč všemi řádky.
-- **Klíč-hodnota** (`selective`): po výběru přihlašovacích údajů a tabulky editor rozpozná sloupce tabulky a vytvoří jedno pole hodnoty pro každý sloupec. Na jedno spuštění se vloží jeden řádek; každá hodnota podporuje výrazy.
+- **Pole JSON** (`raw`): v `clickhouseData` zadejte pole JSON objektů řádků. Množina sloupců je sjednocením klíčů všech řádků. Sloupec, který žádný řádek neuvádí, se z vložení vynechá a získá výchozí hodnotu. Klíč, který uvádí jiný řádek, ale daný řádek jej vynechá, se v tomto řádku vloží jako `NULL`, stejně jako hodnota `null`; sloupec non-Nullable jej odmítne a běh selže, aniž by byl vložen kterýkoli řádek dávky, stejně jako u `update`.
+- **Klíč-hodnota** (`selective`): po výběru přihlašovacích údajů a tabulky editor zjistí sloupce tabulky a pro každý sloupec vytvoří pole hodnoty. Na jedno spuštění se vloží jeden řádek; každá hodnota podporuje výrazy. Každá hodnota se čte jako typ jejího sloupce: `true`/`false` pro Bool, čísla, Decimal, Date a DateTime z textu ISO a prázdná hodnota je NULL ve sloupci Nullable. DateTime bez posunu se čte v časovém pásmu sloupce (`DateTime('Asia/Tokyo')`), nebo v UTC, pokud sloupec žádné neuvádí.
 
 ## Mutace a sémantika ClickHouse
 

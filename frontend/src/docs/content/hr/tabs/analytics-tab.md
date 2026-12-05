@@ -15,11 +15,13 @@ Završni **Analytics** tab prikazuje metrike izvršavanja i trendove za Vaše wo
 
 ## Raspon Vremena
 
-- **1h**, **3h**, **6h** – Zadnji 1 sat, 3 sata ili 6 sati. Analitika se vodi po satima, pa ove opcije računaju početni sat prozora u cijelosti: Zadnji sat u 15:20 pokriva razdoblje od 14:00 do sada
+- **1h**, **3h**, **6h** – Zadnji 1 sat, 3 sata ili 6 sati
 - **24h** – Posljednjih 24 sata
 - **7d** – Posljednjih 7 dana
 - **30d** – Posljednjih 30 dana
 - **Sve** – Cijela dostupna povijest
+
+Analitika se vodi po satima, pa svako razdoblje u cijelosti računa sat u kojem počinje: Zadnji sat u 15:20 pokriva od 14:00 do sada, a 24h u 15:20 pokriva od 15:00 prethodnog dana do sada.
 
 ## Filter Workflow-a
 

@@ -20,7 +20,7 @@ HTTP/1.1 405 Method Not Allowed
 Allow: GET
 ```
 
-한 가지 예외가 있습니다: `?test_run=true`를 포함한 요청은 이 검사를 건너뜁니다. 이는 편집기의 **Run** 버튼과 디버그 패널이 전송하는 요청이므로, `GET`으로 설정된 workflow도 제품 내부에서 테스트할 수 있습니다.
+한 가지 예외가 있습니다: 편집기 자체의 테스트 실행은 이 검사를 건너뜁니다. **Run** 버튼과 디버그 패널은 workflow를 열 수 있는 로그인된 세션에서 `?test_run=true`를 보내므로, `GET`으로 설정된 workflow는 제품 내부에서 계속 테스트할 수 있습니다. 다른 호출자의 경우 `test_run=true`는 일반 호출과 동일하게 검사됩니다.
 
 ### Bodyless 메서드
 
@@ -46,8 +46,10 @@ cURL 대화상자는 이 두 메서드에 대해 요청 body 편집기를 숨기
 
 - **Raw JSON** – 예: `{"userId": "123", "action": "create"}`
 - **Wrapped 형식** – `{"inputs": {...}, "test_run": false}`
+- **Form-encoded** – `application/x-www-form-urlencoded`. Twilio, Slack 슬래시 명령, Mailgun이 전송하는 형식입니다. 필드는 객체로 도착하며(`$input.body.From`, `$input.body.Body`), 여러 번 전송된 필드는 목록이 됩니다.
 
-Wrapped 형식을 사용하는 경우, `inputs`가 추출되어 `body`로 전달됩니다. `test_run`은 rate limiting과 응답 캐싱을 우회합니다. Raw JSON을 POST할 때 query 파라미터로 `?test_run=true`를 전송할 수도 있습니다.
+
+래핑 형식을 사용할 때 `inputs`가 추출되어 `body`로 전달됩니다. `test_run`은 편집기 자체의 테스트 실행을 표시하며, 속도 제한과 응답 캐시를 건너뛰고 고정된 노드 출력을 사용합니다. workflow를 열 수 있는 로그인된 세션에서만 유효합니다. 다른 호출자의 경우 요청은 일반 프로덕션 호출로 실행됩니다. 원시 JSON을 게시할 때 `?test_run=true`를 쿼리 매개변수로 보낼 수도 있습니다.
 
 ## 요청 Body 모드
 
@@ -90,7 +92,7 @@ workflow별로 `cache_ttl_seconds`를 구성합니다. 설정되어 있고 0보�
 | `cache_ttl_seconds` = 0 또는 null | 캐싱 비활성화 |
 | `cache_ttl_seconds` > 0 | 이 시간(초) 동안 응답 캐시됨 |
 
-`test_run` 요청은 캐시를 우회합니다(읽기 없음, 쓰기 없음).
+편집기 자체의 테스트 실행은 캐시를 건너뜁니다(읽기 없음, 쓰기 없음). 다른 호출자의 `test_run=true`는 일반 호출처럼 캐시를 읽고 씁니다.
 
 cURL 대화상자에서 응답 캐싱이 활성화된 경우, **Clear cache**는 현재 workflow의 캐시된 응답을 즉시 제거합니다.
 
@@ -107,13 +109,13 @@ workflow별로 구성합니다: `rate_limit_requests`와 `rate_limit_window_seco
 | `rate_limit_requests` | 윈도우 내 허용되는 최대 요청 수 |
 | `rate_limit_window_seconds` | 윈도우 지속 시간(초) |
 
-`test_run` 요청은 rate limiting을 우회합니다.
+편집기 자체의 테스트 실행은 속도 제한을 건너뜁니다. workflow를 열 수 있는 로그인된 세션 없이 전송된 `test_run=true`는 다른 호출과 마찬가지로 속도 제한이 적용됩니다.
 
 <a id="concurrency-limit-and-queued-runs"></a>
 
 ## 동시 실행 제한 및 대기열 실행
 
-워크플로우는 한 번에 실행되는 프로덕션 실행 수를 제한할 수 있습니다. 워크플로우 수준의 **Properties** 패널에서 **동시 실행 제한**을 켜고 **최대 동시 실행 수**를 설정합니다. 소유자와 편집 권한이 있는 공동 작업자가 변경할 수 있습니다. 제한은 기본적으로 꺼져 있습니다.
+워크플로우는 한 번에 실행되는 프로덕션 실행 수를 제한할 수 있습니다. 워크플로우 수준의 **Properties** 패널에서 **동시 실행 제한**을 켜고 **최대 동시 실행 수**를 설정합니다. 워크플로우 소유자만 변경할 수 있으며, 공동 작업자는 읽기 전용으로 볼 수 있습니다. 제한은 기본적으로 꺼져 있습니다.
 
 제한에 도달하면 새 실행은 FIFO(선입선출) 큐에서 대기합니다. 이는 모든 프로덕션 진입점을 포괄합니다: 이 endpoint, [스트리밍 Endpoint](./sse-streaming.md), [Portal](./portal.md), [Quick Drawer](./quick-drawer.md), [MCP](../tabs/mcp-tab.md) 및 모든 [trigger](./triggers.md). 에디터 자체의 테스트 실행은 항상 즉시 시작되며 슬롯을 차지하지 않습니다. 워크플로우를 열 수 있는 로그인된 세션 없이 `test_run=true`를 보내도 대기열을 건너뛸 수 없습니다.
 
@@ -143,11 +145,13 @@ workflow별로 구성합니다: `rate_limit_requests`와 `rate_limit_window_seco
 | `queue.size` | 현재 대기 중인 실행 수 |
 | `queue.running` | 현재 슬롯을 차지하고 있는 실행 수 |
 | `queue.limit` | 워크플로우의 동시 실행 제한 |
-| `status_token` | 익명 워크플로우 전용입니다. 이 응답에서 한 번만 반환됩니다 |
+| `status_token` | 익명 workflow 및 [암호화된 실행 기록](./run-history-encryption.md)이 있는 workflow. 이 응답에서 한 번 반환됩니다 |
 
 ### Status URL
 
 `GET /api/workflows/{workflow_id}/executions/{execution_id}/status`는 실행 상태로 응답합니다. 세션 또는 JWT, [실행 토큰](./execution-tokens.md) 또는 워크플로우의 커스텀 헤더 등 실행을 시작한 것과 동일한 자격 증명으로 호출하세요. 익명 워크플로우에는 확인할 자격 증명이 없으므로 202의 `status_token`을 `X-Heym-Run-Token` 헤더로 보냅니다. 토큰은 쿼리 문자열에서 절대 읽지 않습니다. 잘못되었거나 누락된 토큰은 알 수 없는 실행과 마찬가지로 `404`를 받습니다.
+
+[암호화된 실행 기록](./run-history-encryption.md)이 있는 workflow의 경우, 사용하는 credential과 관계없이 요청이 `X-Heym-Run-Token`에 실행의 `status_token`을 함께 전달할 때만 출력이 반환됩니다. 없으면 본문에는 상태, `encrypted: true`, `outputs: null`이 포함됩니다.
 
 ```json
 {

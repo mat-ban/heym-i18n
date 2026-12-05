@@ -61,7 +61,7 @@ Ein Workflow, der in dasselbe überwachte Tabellenblatt schreibt, verursacht eig
 | `$nodeLabel.sheet_name` | Überwachtes Tabellenblatt |
 | `$nodeLabel.triggered_at` | Zeitpunkt, zu dem die Änderung erkannt wurde |
 
-Bei `deleted` enthält `row` nur `rowIndex`, die letzte Zeilennummer.
+`row` ist so aufgeschlüsselt, wie der `readRange` des Google Sheets-Knotens eine Zeile aufschlüsselt: Jeder Titel enthält die Zelle seiner Spalte (bei einem wiederholten Titel die letzte solche Spalte, bei leeren Titeln den Schlüssel `""`), danach, nach `rowIndex`, die Zellen, die kein Titel enthält (jede Spalte mit leerem Titel, die ebenfalls `""` behält; eine frühere Spalte mit wiederholtem Titel; eine Spalte hinter dem Ende der Kopfzeile), aufgeschlüsselt nach dem Spaltenbuchstaben oder `C_2`, wenn dieser Schlüssel bereits vergeben ist. Bei `deleted` enthält `row` nur `rowIndex`, die letzte Zeilennummer.
 
 ## Was Heym speichert
 

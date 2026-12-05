@@ -21,7 +21,7 @@ Węzeł **AI Agent** to węzeł LLM z wywoływaniem narzędzi. Może uruchamiać
 | `fallbackCredentialId` | UUID (opcjonalnie) | Dane logowania zapasowe, gdy podstawowe zawiodą |
 | `fallbackModel` | string (opcjonalnie) | Model zapasowy, gdy podstawowy zawiedzie |
 
-Dane logowania należy dodać w zakładce [Dane logowania](../tabs/credentials-tab.md). Lista modeli jest ładowana z wybranych danych logowania. Jeśli podstawowe dane logowania lub model zwrócą błąd, węzeł automatycznie ponawia próbę z zapasowymi danymi logowania i modelem, zanim zgłosi błąd.
+Dane logowania należy dodać w zakładce [Dane logowania](../tabs/credentials-tab.md). Lista modeli jest ładowana z wybranych danych logowania. Jeśli podstawowe dane logowania lub model zwrócą błąd, węzeł automatycznie ponawia próbę z zapasowymi danymi logowania i modelem, zanim zgłosi błąd. Jeśli błąd wystąpi po tym, jak agent wywołał już narzędzia, model zapasowy kontynuuje od tego miejsca z tą samą rozmową, więc te narzędzia nie są uruchamiane ponownie. Model zapasowy, który używa innego formatu API (na przykład Chat Completions i API Responses), zaczyna od promptu.
 
 ### Prompty
 
@@ -108,9 +108,6 @@ Workflow należy wybrać w sekcji Sub-Workflows w konfiguracji agenta. Agent bę
 ## Narzędzia węzłów canvas
 
 Obsługiwany węzeł workflow można podłączyć do uchwytu **tools** agenta, aby agent mógł wywołać ten węzeł w czasie działania. Dzięki temu istniejące akcje i transformacje z canvasu stają się wywoływalnymi narzędziami bez pisania kodu w Pythonie.
-
-
-> **Sandbox.** Python tools run as untrusted code in a hardened, isolated sandbox by default (a Docker container, or a restricted pod on Kubernetes) (no network, no Docker socket, read-only filesystem, non-root). Imports are limited to an allowlist of safe standard-library modules. See [Security → Python Tool Sandbox](../reference/security.md#python-tool-sandbox) for configuration (`HEYM_PYTHON_TOOL_SANDBOX`).
 
 
 Narzędzia węzłów canvas stosuje się, gdy agent ma decydować o momencie uruchomienia skonfigurowanego węzła, przy zachowaniu danych logowania, pól statycznych i ustawień specyficznych dla workflow w interfejsie węzła.
@@ -250,6 +247,7 @@ Przykład — Slack MCP:
 |-------|-------------|
 | `url` | Adres URL endpointu SSE. Obsługuje wyrażenia (np. `$userInput.serverUrl`). |
 | `headers` | Obiekt JSON dla nagłówków uwierzytelniających/niestandardowych. Wartości obsługują wyrażenia. |
+| OAuth Login | Dla konkretnego adresu URL `http` lub `https` przycisk **OAuth Login** obok **Fetch tools** loguje użytkownika. Heym zapisuje token jako poświadczenie o nazwie `{agent name} - {MCP name}`. Workflow przechowuje tylko identyfikator poświadczenia. |
 
 **Streamable HTTP** (serwer zdalny):
 
@@ -257,6 +255,7 @@ Przykład — Slack MCP:
 |-------|-------------|
 | `url` | Adres URL endpointu MCP (np. `https://example.com/mcp`). Obsługuje wyrażenia. |
 | `headers` | Obiekt JSON dla nagłówków uwierzytelniających/niestandardowych. Wartości obsługują wyrażenia. |
+| OAuth Login | Ten sam przycisk **OAuth Login** co w SSE. Zapisane poświadczenie można udostępnić innemu użytkownikowi lub zespołowi. |
 
 ## Skills
 
@@ -273,6 +272,8 @@ Skills to instrukcje SKILL.md oraz opcjonalne pliki Python i dołączone zasoby.
 Skills można dodawać, przeciągając plik `.zip` lub `.md` na obszar Skills.
 Po rozwinięciu karty skilla można przeciągnąć dowolny plik na tego skilla, aby dołączyć lub zastąpić dołączony plik, w tym zasoby binarne, takie jak pliki PDF i obrazy.
 Przycisk pobierania na karcie skilla służy do wyeksportowania tego skilla jako archiwum `.zip` w celu wykonania kopii zapasowej lub ponownego użycia w innym workflow.
+
+Skill z plikami Python daje agentowi jedno narzędzie, `skill_<name>`. Agent wywołuje je z `script` (dowolny plik `.py` Skilla, według jego ścieżki), `args` (argumenty wiersza poleceń, jako osobne ciągi) i `input` (standardowe wejście skryptu). Bez `script` narzędzie uruchamia `main.py` lub `run.py`, w przeciwnym razie pierwszy plik Python. Sandbox nie ma powłoki, Node.js, npm ani LibreOffice, więc Skill napisany dla powłoki (`python scripts/fill.py form.pdf out/`) jest uruchamiany przez narzędzie: agent przekazuje ten skrypt i te argumenty. Pliki, które skrypt zapisuje w folderze wskazanym przez zmienną środowiskową `_OUTPUT_DIR` lub w `{output_dir}` użytym w `args`, są zapisywane w Drive, jak w [File Generation](../reference/file-generation.md). Wywołania Skilla w ramach jednego uruchomienia agenta współdzielą przestrzeń roboczą: plik zapisany przez wcześniejsze wywołanie pozostaje w `{output_dir}` dla późniejszych wywołań, więc Skill może utworzyć dokument, a następnie go sprawdzić lub przekonwertować, a tylko nowe lub zmienione pliki są zapisywane ponownie. Przestrzeń robocza jest usuwana po zakończeniu węzła agenta. Skrypt, który zakończy się kodem innym niż zero, jest zgłaszany agentowi jako błąd, wraz z końcem jego stderr.
 
 Opcję **Drive files** należy włączyć dla skilla tylko wtedy, gdy jego kod Python wymaga odczytu plików z Heym Drive. Włączone skills otrzymują wygenerowanego pomocnika `heym_drive.py` w czasie wykonywania i mogą wywoływać `list_drive_files`, `get_drive_file`, `get_drive_file_path`, `read_drive_file`, `read_drive_text` lub `read_drive_base64` z identyfikatorem pliku Drive lub dokładną nazwą pliku. Wyszukiwanie po nazwie pliku używa najnowszego dostępnego dopasowania. Wyłączone skills nie otrzymują tego pomocnika.
 
@@ -389,6 +390,8 @@ Kompresja jest automatyczna i zawsze aktywna dla węzłów Agent. **Nie** ma zas
 - [Szybki start](../getting-started/quick-start.md) – Podstawowy workflow z LLM i wyrażeniami
 - [Zakładka Dane logowania](../tabs/credentials-tab.md) – Dodawanie kluczy API dla agenta
 - [Zakładka MCP](../tabs/mcp-tab.md) – Konfiguracja MCP dla narzędzi workflow
-## File analysis
+## Analiza plików
 
-File analysis turns on by itself. When the agent's input or its resolved message carries a file of the run (a PDF, spreadsheet, CSV, DOCX, JSON or text file uploaded through the workflow's File Upload trigger or written by one of its nodes), the agent opens it in an isolated Python sandbox with no network. It gets `list_files`, `inspect_file` and `run_python` tools to explore large files without loading entire documents into context. See [File Analysis](../reference/file-analysis.md).
+Analiza plików włącza się sama. Gdy dane wejściowe agenta lub jego rozwiązana wiadomość zawierają plik danego uruchomienia (PDF, arkusz kalkulacyjny, CSV, DOCX, JSON lub plik tekstowy przesłany przez File upload trigger workflow lub zapisany przez jeden z jego węzłów), agent otwiera go w izolowanym sandboxie Pythona bez sieci. Otrzymuje `list_files`, `inspect_file` i `run_python` dla tych plików w tym uruchomieniu: najpierw sprawdza plik, a następnie czyta tylko to, czego potrzebuje zadanie, zamiast otrzymywać cały plik. Pliki zapisywane w `heym_files.out_dir()` są zapisywane w Drive i wymieniane w `_generated_files` agenta.
+
+Przekaż plik w wiadomości, na przykład `Summarize the risks in $Upload.file.id`. Agent otwiera tylko pliki przyniesione przez swoje dane wejściowe; pozostałe pliki Drive pozostają dla niego zamknięte, niezależnie od tego, jaki id zawiera wiadomość. Zobacz [Analiza plików](../reference/file-analysis.md), aby poznać narzędzia, limity i model bezpieczeństwa.

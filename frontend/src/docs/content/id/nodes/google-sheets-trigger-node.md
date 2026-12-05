@@ -61,7 +61,7 @@ A workflow that writes to the sheet it watches causes its own `updated` events. 
 | `$nodeLabel.sheet_name` | Watched tab |
 | `$nodeLabel.triggered_at` | When the change was seen |
 
-For `deleted`, `row` holds only `rowIndex`, the row number it last had.
+`row` diberi kunci seperti `readRange` node Google Sheets memberi kunci pada baris: setiap judul menyimpan sel kolomnya (judul berulang menyimpan kolom terakhir yang demikian, judul kosong menyimpan kunci `""`), lalu, setelah `rowIndex`, sel-sel yang tidak dicakup judul mana pun (setiap kolom berjudul kosong, yang juga menyimpan `""`; kolom sebelumnya dengan judul berulang; kolom di luar akhir baris header) diberi kunci dengan huruf kolom, atau `C_2` bila kunci itu sudah dipakai. Untuk `deleted`, `row` hanya berisi `rowIndex`, nomor baris terakhir yang dimilikinya.
 
 ## What Heym Stores
 

@@ -35,7 +35,7 @@
 }
 ```
 
-Forbind flere grene til merge-noden. Noden venter på alle input, før der genereres output.
+Forbind flere grene til merge-noden. Noden venter på alle input, før der genereres output. Når en Condition eller Switch springer grenen bag nogle input over, kører Merge-noden med de input, der ankommer, og de oversprungne mangler i `merged`. Når alle input springes over, springes Merge og noderne efter den også over.
 
 ## Relateret
 

@@ -58,7 +58,7 @@ Tworzenie alertu przebiega przez pięć kroków.
 
 Krok Przegląd odpowiada na pytanie, które tak naprawdę ma znaczenie przed zapisaniem: *w ciągu ostatnich 24 godzin, jak często ten alert by się uruchomił?*
 
-Raportowana jest liczba uruchomień oraz najwyższa zaobserwowana wartość w odniesieniu do progu. Jeśli wynik wskazuje, że warunek uruchomiłby się 400 razy, należy poprawić próg przed zapisaniem, a nie po otrzymaniu powiadomień. Okres wsteczny można rozszerzyć do 3 lub 7 dni.
+Raportowana jest liczba uruchomień oraz najwyższa zaobserwowana wartość w odniesieniu do progu. Przy domyślnym ustawieniu ponownego powiadamiania incydent obejmujący kilka okien liczy się raz, ponieważ alert uruchamia się, gdy metryka przekroczy próg, i czeka na jej powrót do normy, zanim uruchomi się ponownie. W przypadku cooldownu liczy się ponownie w każdym okresie cooldownu, dopóki naruszenie trwa. Jeśli wynik wskazuje, że warunek uruchomiłby się 400 razy, należy poprawić próg przed zapisaniem, a nie po otrzymaniu powiadomień. Okres wsteczny można rozszerzyć do 3 lub 7 dni.
 
 ## Szkicowanie z AI
 

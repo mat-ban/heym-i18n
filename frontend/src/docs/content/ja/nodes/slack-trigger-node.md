@@ -8,13 +8,24 @@
 |----------|-------|
 | 入力 | 0 |
 | 出力 | 1 |
-| 出力内容 | `$nodeLabel.event`、`$nodeLabel.headers`、`$nodeLabel.triggered_by`、`$nodeLabel.trigger_node_id` |
+| 出力内容 | `$nodeLabel.event`、`$nodeLabel.headers` |
 
 ## パラメータ
 
 | パラメータ | 型 | 説明 |
 |-----------|------|-------------|
-| `credentialId` | UUID | 署名シークレットを含む `slack_trigger` 認証情報 |
+| `credentialId` | UUID | `slack_trigger` 認証情報、または signing secret を持つ `slack_bot` 認証情報 |
+| `slackEventScope` | string | 実行を開始する条件：`all`（デフォルト、すべてのイベント）、`messages`（チャンネルまたは DM でのユーザーのメッセージ）、`directMessages`（ボットへの DM）、`mentions`（ボットがメンションされた場合）、`channel`（1 つのチャンネル内のメッセージ） |
+| `slackEventChannel` | string | `channel` スコープのチャンネル ID（例：`C0123ABCD`） |
+| `slackEventFilesOnly` | boolean | **ファイル付きメッセージのみ**：メッセージにファイルが含まれる場合にのみ実行を開始します。トリガーの後に **Download files** を有効にした [Slack](./slack-node.md) ノードを置くと、Heym Drive に保存できます。 |
+
+## 1 つの Slack アプリ、複数の workflow
+
+Slack アプリの Event Subscriptions Request URL は 1 つだけです。ノードパネルと Slack Bot 認証情報ダイアログに表示される認証情報のイベント URL、`<Heym URL>/api/slack/events/<credential id>` を使用します。この認証情報を使うすべての Slack Trigger がアプリのイベントを受信し、それぞれが自分のスコープに対してのみ開始します。ある workflow が DM に応答し、別の workflow が `#support` を監視できます。その workflow だけがアプリを受信する場合は、ノード自身の webhook URL も引き続き使用できます。
+
+## ダイレクトメッセージ
+
+DM で開始するには、アプリに `im:history` スコープ、`message.im` ボットイベント、そして「Allow users to send Slash commands and messages from the messages tab」を有効にした **Messages Tab** が必要です。Slack Bot 認証情報の manifest が 3 つすべてを設定します。DM は `$nodeLabel.event.channel_type` が `im` で届き、`$nodeLabel.event.channel` への返信は同じ DM 内で返信されます。
 
 ## セットアップガイド
 
@@ -56,9 +67,8 @@
 | `$nodeLabel.event.user` | イベントをトリガーした Slack ユーザー ID |
 | `$nodeLabel.event.channel` | チャンネル ID |
 | `$nodeLabel.event.ts` | イベントのタイムスタンプ |
+| `$nodeLabel.event.files` | メッセージで共有されたファイル（ある場合） |
 | `$nodeLabel.headers` | Slack からのサニタイズ済み HTTP ヘッダー |
-| `$nodeLabel.triggered_by` | Trigger ソースのラベル（`"Slack"`） |
-| `$nodeLabel.trigger_node_id` | Slack イベントを受信したキャンバスノード ID |
 
 ## Workflow の例
 
@@ -84,5 +94,3 @@ slackTrigger → llm → slack
 - Heym は即座に `200 OK` を返し、Workflow をバックグラウンドで実行します — これにより Slack の 3 秒応答要件を満たします
 - Webhook URL はノード ID から生成され、Workflow の名前を変更しても変わることはありません
 - `slackTrigger` ノードは Workflow ごとに 1 つだけ必要です。異なるイベントタイプをルーティングするには、下流で **Switch** または **Condition** ノードを使用してください
-
-When messages contain file attachments, attachment metadata is provided in the trigger payload for downstream nodes to download or analyze.

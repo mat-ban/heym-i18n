@@ -371,6 +371,7 @@ class WorkflowResponse(BaseModel):
     concurrency_limit: int | None = None
     concurrency_max_queue: int | None = None
     concurrency_max_wait_seconds: int | None = None
+    encrypt_run_history: bool = False
     owner_name: str | None = None
     # What the requesting user may do: the owner and write shares edit, read shares view and run.
     permission: WorkflowSharePermission = "write"
@@ -545,6 +546,8 @@ class ExecutionHistoryResponse(BaseModel):
     started_at: datetime
     trigger_source: str | None = None
     recovered: bool = False
+    # Encrypted runs carry placeholders here; the unlock endpoint returns the real values.
+    encrypted: bool = False
     highlight: HighlightPayloadSchema | None = None
 
     class Config:
@@ -564,6 +567,7 @@ class ExecutionHistoryWithWorkflowResponse(BaseModel):
     started_at: datetime
     trigger_source: str | None = None
     recovered: bool = False
+    encrypted: bool = False
     highlight: HighlightPayloadSchema | None = None
 
 
@@ -579,13 +583,26 @@ class ExecutionHistoryListResponse(BaseModel):
     execution_time_ms: float
     trigger_source: str | None = None
     recovered: bool = False
+    encrypted: bool = False
     executed_by_instance_id: str | None = None
     executed_by_instance_name: str | None = None
+    executed_by_user_id: uuid.UUID | None = None
+    executed_by_user_name: str | None = None
+    # Whether the caller may delete this run: the workflow owner, or the user whose chat run it is.
+    can_delete: bool = False
 
 
 class HistoryListResponse(BaseModel):
     total: int
     items: list[ExecutionHistoryListResponse]
+
+
+class RunHistoryEncryptionUpdate(BaseModel):
+    enabled: bool
+
+
+class RunHistoryEncryptionResponse(BaseModel):
+    encrypt_run_history: bool
 
 
 class WorkflowExecutionQueueInfo(BaseModel):
@@ -605,6 +622,7 @@ class WorkflowExecutionStatusResponse(BaseModel):
     outputs: Any | None = None
     error: str | None = None
     execution_time_ms: float | None = None
+    encrypted: bool = False
 
 
 class ActiveExecutionItem(BaseModel):
@@ -698,9 +716,13 @@ class CredentialType(str, Enum):
     opencode = "opencode"
     google_drive = "google_drive"
     google_meet = "google_meet"
+    gmail = "gmail"
+    outlook = "outlook"
+    outlook_calendar = "outlook_calendar"
     rag = "rag"
     decision = "decision"
     model_router = "model_router"
+    agent_mcp_login = "agent_mcp_login"
 
 
 class CredentialConfigOpenAI(BaseModel):
@@ -959,7 +981,8 @@ class GlobalVariableUpdate(BaseModel):
 class GlobalVariableResponse(BaseModel):
     id: uuid.UUID
     name: str
-    value: str | int | float | bool | list | dict
+    # null when a global Variable node's expression found nothing.
+    value: str | int | float | bool | list | dict | None
     value_type: str
     created_at: datetime
     updated_at: datetime
@@ -971,7 +994,8 @@ class GlobalVariableResponse(BaseModel):
 class GlobalVariableListResponse(BaseModel):
     id: uuid.UUID
     name: str
-    value: str | int | float | bool | list | dict
+    # null when a global Variable node's expression found nothing.
+    value: str | int | float | bool | list | dict | None
     value_type: str
     created_at: datetime
     updated_at: datetime
@@ -1158,6 +1182,10 @@ class VectorStoreStatsResponse(BaseModel):
     status: str
 
 
+VectorStoreSharePermission = Literal["read", "write"]
+VectorStorePermission = Literal["owner", "write", "read"]
+
+
 class VectorStoreResponse(BaseModel):
     id: uuid.UUID
     name: str
@@ -1169,6 +1197,7 @@ class VectorStoreResponse(BaseModel):
     updated_at: datetime
     stats: VectorStoreStatsResponse | None = None
     backend: str = "qdrant"
+    permission: VectorStorePermission = "owner"
 
     class Config:
         from_attributes = True
@@ -1186,6 +1215,7 @@ class VectorStoreListResponse(BaseModel):
     shared_by_team: str | None = None
     stats: VectorStoreStatsResponse | None = None
     backend: str = "qdrant"
+    permission: VectorStorePermission = "owner"
 
     class Config:
         from_attributes = True
@@ -1193,6 +1223,7 @@ class VectorStoreListResponse(BaseModel):
 
 class VectorStoreShareRequest(BaseModel):
     email: EmailStr
+    permission: VectorStoreSharePermission = "read"
 
 
 class VectorStoreShareResponse(BaseModel):
@@ -1200,6 +1231,20 @@ class VectorStoreShareResponse(BaseModel):
     user_id: uuid.UUID
     email: str
     name: str
+    permission: VectorStoreSharePermission
+    shared_at: datetime
+
+
+class VectorStoreTeamShareRequest(BaseModel):
+    team_id: uuid.UUID
+    permission: VectorStoreSharePermission = "read"
+
+
+class VectorStoreTeamShareResponse(BaseModel):
+    id: uuid.UUID
+    team_id: uuid.UUID
+    team_name: str
+    permission: VectorStoreSharePermission
     shared_at: datetime
 
 

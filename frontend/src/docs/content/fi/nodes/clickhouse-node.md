@@ -18,13 +18,13 @@
 | `credentialId` | UUID | ClickHouse-tunnistetiedot [Tunnistetiedot](../tabs/credentials-tab.md) -välilehdeltä |
 | `clickhouseOperation` | merkkijono | Operaatio: `query`, `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove` tai `upsert` |
 | `clickhouseTable` | lauseke | Yksinkertainen taulun nimi. Vaaditaan kaikille operaatioille paitsi `query`. |
-| `clickhouseQuery` | lauseke | Raaka SQL `query`-operaatiota varten. `SELECT`/`SHOW`/`DESCRIBE` palauttavat rivejä; muut lauseet suoritetaan komennoina. |
+| `clickhouseQuery` | expression | Raaka SQL `query`-toiminnolle. `SELECT`/`WITH`/`SHOW`/`DESCRIBE`/`EXPLAIN` palauttavat rivejä myös alkukommenttien jälkeen; muut lauseet suoritetaan komentoina. |
 | `clickhouseFilter` | lauseke | JSON-objekti yhtäsuuruussuodattimista, esim. `{"status":"active"}`. Käytetään operaatioissa `find`, `count`, `update` ja `remove`. Arvot parametrisoidaan. |
 | `clickhouseLimit` | merkkijono | Enimmäismäärä rivejä operaatioissa `find` / `getAll` (`0` = rajoittamaton, ei LIMIT-lausetta). Oletus `100`. |
 | `clickhouseSort` | lauseke | Valinnainen `sarake` tai `sarake ASC\|DESC` operaatiossa `find` |
 | `clickhouseRowId` | lauseke | Arvo, jota verrataan taulun `id`-sarakkeeseen operaatiossa `getById` |
 | `clickhouseInputMode` | merkkijono | Operaatioissa `insert`/`upsert`: `raw` JSON-taulukkotila tai `selective` avain/arvo-kenttätila |
-| `clickhouseData` | lauseke | JSON-taulukko riviolioista operaatioissa `insert`/`upsert` tai JSON-objekti sarakearvoista operaatiossa `update` |
+| `clickhouseData` | expression | JSON-taulukko riviobjekteista `insert`/`upsert`-toiminnolle (sarake, jota mikään rivi ei nimeä, jätetään lisäyksestä pois ja se saa oletusarvonsa; avain, jonka toinen rivi nimeää mutta tämä rivi jättää pois, tai `null`, on NULL, ja non-Nullable-sarake hylkää sen ja suoritus epäonnistuu), tai JSON-objekti sarakearvoista `update`-toiminnolle (`null` asettaa sarakkeen NULL-arvoksi; non-Nullable-sarake hylkää sen ja suoritus epäonnistuu) |
 | `clickhouseMappings` | taulukko | `{key, value}`-parit, joita käytetään kun `clickhouseInputMode` on `selective` |
 
 ## Tunnistetietojen määrittäminen
@@ -55,7 +55,7 @@ Solmu muodostaa yhteyden virallisen `clickhouse-connect` HTTP-asiakkaan kautta. 
 
 ## Suodatinsyntaksi
 
-`clickhouseFilter` on tasainen JSON-objekti sarakkeiden yhtäsuuruustarkistuksista. Arvot lähetetään sidottuina kyselyparametreina, joten ne ovat turvallisia injektioita vastaan.
+`clickhouseFilter` on litteä JSON-objekti sarakkeiden yhtäläisyystarkistuksista. Arvot lähetetään sidottuina kyselyparametreina, joten ne ovat turvallisia injection-hyökkäyksiä vastaan. `null`-arvo vastaa rivejä, joissa sarake on NULL (`{"note": null}` kääntyy muotoon `note IS NULL`). Suodatinrakentaja tukee vain yhtäläisyyttä — väleihin, liitoksiin tai aggregointeihin käytä `query`-toimintoa raa'alla SQL:llä.
 
 ```json
 { "status": "active", "tenant_id": 42 }
@@ -65,8 +65,8 @@ Tämä kääntyy muotoon `WHERE status = {…:String} AND tenant_id = {…:Int64
 
 ## Syöttötavat (insert / upsert)
 
-- **JSON-taulukko** (`raw`): anna JSON-taulukko riviolioista `clickhouseData`:ssa. Avaimet, jotka puuttuvat tietyltä riviltä, lisätään `NULL`:ina. Sarakejoukko on kaikkien rivien avainten yhdistelmä.
-- **Avain-arvo** (`selective`): kun tunnistetiedot ja taulu on valittu, editori tunnistaa taulun sarakkeet ja luo yhden arvokentän per sarake. Yksi rivi lisätään per suoritus; jokainen arvo tukee lausekkeita.
+- **JSON-taulukko** (`raw`): anna `clickhouseData`-kentässä JSON-taulukko riviobjekteista. Sarakejoukko on kaikkien rivien avainten yhdiste. Sarake, jota mikään rivi ei nimeä, jätetään lisäyksestä pois ja se saa oletusarvonsa. Avain, jonka toinen rivi nimeää mutta tietty rivi jättää pois, lisätään siinä rivissä arvona `NULL`, samoin kuin `null`-arvo; non-Nullable-sarake hylkää sen ja suoritus epäonnistuu ilman, että erän yhtäkään riviä lisätään, kuten `update`-toiminnossa.
+- **Avain-arvo** (`selective`): kun olet valinnut credentialin ja taulun, editori tunnistaa taulun sarakkeet ja luo yhden arvokentän saraketta kohden. Suoritusta kohden lisätään yksi rivi; jokainen arvo tukee lausekkeita. Jokainen arvo luetaan sarakkeensa tyyppinä: `true`/`false` Bool-arvoille, numerot, Decimal, Date ja DateTime ISO-tekstistä, ja tyhjä arvo on NULL Nullable-sarakkeessa. DateTime ilman siirtymää luetaan sarakkeen aikavyöhykkeessä (`DateTime('Asia/Tokyo')`), tai UTC:nä, kun sarake ei määritä sitä.
 
 ## Muutokset ja ClickHouse-semantiikka
 

@@ -8,13 +8,24 @@
 |----------|-------|
 | 輸入 | 0 |
 | 輸出 | 1 |
-| 輸出 | `$nodeLabel.event`、`$nodeLabel.headers`、`$nodeLabel.triggered_by`、`$nodeLabel.trigger_node_id` |
+| 輸出 | `$nodeLabel.event`、`$nodeLabel.headers` |
 
 ## 參數
 
 | 參數 | 類型 | 說明 |
 |-----------|------|-------------|
-| `credentialId` | UUID | 包含簽章密鑰的 `slack_trigger` 認證資料 |
+| `credentialId` | UUID | `slack_trigger` 認證，或帶有 signing secret 的 `slack_bot` 認證 |
+| `slackEventScope` | string | 什麼會啟動執行：`all`（預設，每個事件）、`messages`（某人在頻道或 DM 中的訊息）、`directMessages`（傳給機器人的 DM）、`mentions`（機器人被提及）、`channel`（一個頻道中的訊息） |
+| `slackEventChannel` | string | `channel` 範圍的頻道 ID，例如 `C0123ABCD` |
+| `slackEventFilesOnly` | boolean | **僅含檔案的訊息**：僅當訊息帶有檔案時才啟動執行。在觸發器後接一個 [Slack](./slack-node.md) 節點並啟用 **Download files**，將它們儲存到 Heym Drive。 |
+
+## 一個 Slack 應用程式，多個 workflow
+
+一個 Slack 應用程式只有一個 Event Subscriptions Request URL。使用認證的事件 URL，`<Heym URL>/api/slack/events/<credential id>`，它顯示在節點面板和 Slack Bot 認證對話框中。每個使用該認證的 Slack Trigger 都會接收應用程式的事件，且各自只針對自己的範圍啟動：一個 workflow 可以回覆 DM，另一個則監視 `#support`。當只有該 workflow 需要接收應用程式事件時，節點自身的 webhook URL 仍然可用。
+
+## 直接訊息
+
+若要在 DM 上啟動，應用程式需要 `im:history` 範圍、`message.im` 機器人事件，並開啟 **Messages Tab** 以及 "Allow users to send Slash commands and messages from the messages tab"。Slack Bot 認證產生的 manifest 會設定這三項。DM 到達時 `$nodeLabel.event.channel_type` 為 `im`，回覆 `$nodeLabel.event.channel` 會在同一 DM 中答覆。
 
 ## 設定指南
 
@@ -56,9 +67,8 @@
 | `$nodeLabel.event.user` | 觸發事件的 Slack 使用者 ID |
 | `$nodeLabel.event.channel` | 頻道 ID |
 | `$nodeLabel.event.ts` | 事件時間戳記 |
+| `$nodeLabel.event.files` | 隨訊息共享的檔案（如果有） |
 | `$nodeLabel.headers` | 來自 Slack 的已清理 HTTP headers |
-| `$nodeLabel.triggered_by` | Trigger 來源標籤（`"Slack"`） |
-| `$nodeLabel.trigger_node_id` | 接收 Slack 事件的畫布節點 ID |
 
 ## 範例 Workflow
 
@@ -84,5 +94,3 @@ slackTrigger → llm → slack
 - Heym 會立即回應 `200 OK` 並在背景執行 workflow — 這滿足了 Slack 的 3 秒回應要求
 - Webhook URL 衍生自節點 ID，且永遠不會變更，即使 workflow 重新命名後亦然
 - 每個 workflow 僅需一個 `slackTrigger` 節點；請在下游使用 **Switch** 或 **Condition** 節點來路由不同的事件類型
-
-When messages contain file attachments, attachment metadata is provided in the trigger payload for downstream nodes to download or analyze.

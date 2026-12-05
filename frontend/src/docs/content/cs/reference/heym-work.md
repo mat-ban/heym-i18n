@@ -22,17 +22,17 @@ Heym Work běží jako samostatný kontejner vedle Heym s oddělenou licencí od
 
 | Část | Volby |
 |---|---|
-| **Co jej spouští** | Na vyžádání, podle plánu, při zprávě Slack, při změně karty Google Sheets (přidání, změna nebo smazání řádků) nebo při doručení e-mailu do schránky. Triggery tabulek a e-mailu kontrolují každých 1, 5, 15 nebo 60 minut. |
+| **Co jej spouští** | Na vyžádání, podle plánu, při zprávě Slack, při změně karty Google Sheets (přidání, změna nebo smazání řádků) nebo při doručení e-mailu do účtu Gmail, schránky Outlook nebo Microsoft 365, nebo schránky IMAP. Trigger Gmail může sledovat doručenou poštu, jednu kartu, například Primary, Important, Starred, Sent, all mail nebo štítek, může reagovat pouze na vybrané adresy a může e-mail po spuštění běhu označit jako přečtený, archivovat jej nebo jej přesunout do koše. Trigger Outlook může sledovat doručenou poštu, Focused nebo Other, high importance, Sent Items, all mail nebo složku, může reagovat pouze na označené e-maily nebo vybrané adresy a může e-mail po spuštění běhu označit jako přečtený, přesunout jej do Archive nebo jej přesunout do Deleted Items. Připojení **Email inbox** uvádí společně účty Gmail, schránky Outlook a schránky IMAP a vybrané připojení určuje, který trigger flow použije. Flows uložené před Gmailem si zachovávají svou schránku IMAP. Triggery tabulek a e-mailu kontrolují každých 1, 5, 15 nebo 60 minut. |
 | **Návrh AI** (volitelný) | Model a instrukce převádějí to, co spustilo flow, do textu pro další kroky. Flow, které nezačíná z tabulky nebo e-mailu, může nejprve přečíst nedávné zprávy Slack z kanálu nebo vlákna. |
-| **Co se stane potom** | Akce v pořadí v kterémkoli ze tří nástrojů, ať už flow spustilo cokoli. **Slack:** zpráva kanálu, přímá zpráva, formulář, zpráva s tlačítky, schválení, odpověď ve vlákně, aktualizace zprávy a konečný výsledek. **Google Sheets:** přidat řádek nebo aktualizovat změněný řádek. **E-mail:** odeslat e-mail. |
+| **Co se stane potom** | Akce v pořadí v kterémkoli ze tří nástrojů, ať už flow spustilo cokoli. **Slack:** zpráva kanálu, přímá zpráva, formulář, zpráva s tlačítky, schválení, odpověď ve vlákně, aktualizace zprávy a konečný výsledek. **Google Sheets:** přidat řádek nebo aktualizovat změněný řádek. **E-mail:** odeslat e-mail z účtu Gmail, schránky Outlook nebo Microsoft 365, nebo serveru SMTP. Připojení **Email sending** uvádí všechny tři společně a vybrané připojení určuje, který uzel odesílá. |
 
 - **Odpovědi pokračují v běhu.** Schválení, tlačítka nebo formulář pozastaví běh, dokud někdo neodpoví v Slacku. Schválení čeká také v Aktivitě a rozhodnutí na kterémkoli místě odstraní tlačítka ze zprávy Slack. Další kroky Slack zůstávají ve vlákně první zprávy.
-- **Jedna karta Připojení.** Každé flow zobrazuje pracovní prostor Slack, účet Google Sheets a schránky, ze kterých čte a přes které odesílá. Jsou to přihlašovací údaje Heym: **Slack Bot** (token bota, `xoxb-…`), **Google Sheets**, **IMAP** a **SMTP**; chybějící údaj lze přidat přímo z flow.
+- **Jedna karta Připojení.** Každé flow zobrazuje pracovní prostor Slack, účet Google Sheets a schránky, ze kterých čte a přes které odesílá. Jsou to přihlašovací údaje Heym: **Slack Bot** (token bota, `xoxb-…`), **Google Sheets**, **Gmail**, **Outlook**, **IMAP** a **SMTP**; chybějící údaj lze přidat přímo z flow.
 - **Jedna aplikace Slack pro každé flow.** V aplikaci Slack nastavte adresu URL požadavku na interaktivitu na `https://<váš Heym>/api/slack/interactions/<id pověření>` a adresu URL požadavku na odběr událostí na `https://<váš Heym>/api/slack/events/<id pověření>`. Heym Work zobrazuje obě pro zvolené připojení. Všechna flow s těmito údaji je sdílejí.
 - **Triggery Slack volí, co poslouchají:** zprávy v kanálech a přímých zprávách, přímé zprávy botovi, zmínky o botovi nebo zprávy v jednom kanálu. Vlastní příspěvky bota nikdy nespouštějí flow.
 - **Požadavky.** Flows vyžadují Heym 0.0.131 nebo novější.
 
-Kroky sestavené přes flow jsou stejné uzly, jaké můžete použít na plátně: [Slack](../nodes/slack-node.md), [Slack Trigger](../nodes/slack-trigger-node.md), [Google Sheets](../nodes/google-sheets-node.md), [Google Sheets Trigger](../nodes/google-sheets-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Send Email](../nodes/send-email-node.md) a [Cron](../nodes/cron-node.md).
+Kroky sestavené přes flow jsou stejné uzly, jaké můžete použít na plátně: [Slack](../nodes/slack-node.md), [Slack Trigger](../nodes/slack-trigger-node.md), [Google Sheets](../nodes/google-sheets-node.md), [Google Sheets Trigger](../nodes/google-sheets-trigger-node.md), [Gmail Trigger](../nodes/gmail-trigger-node.md), [Outlook Trigger](../nodes/outlook-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md), [Outlook Send](../nodes/outlook-send-node.md), [Send Email](../nodes/send-email-node.md) a [Cron](../nodes/cron-node.md).
 
 ## Připojení Heym Work
 
@@ -62,6 +62,16 @@ Volba **Obnovit klíč** nahradí integrační klíč. Heym Work přestane fungo
 ### Deaktivace připojení
 
 Vypnutím volby **Povolit Heym Work** spojení přerušíte. Heym Work následně znovu požádá o klíč Heym. Heym v obou případech nadále spouští všechna workflow, plány i webhooky.
+
+## Chat a MCP
+
+[Karta Chat](../tabs/chat-tab.md#asking-about-heym-work) v Heymu, [`heym_chat` přes MCP](../tabs/mcp-tab.md#heym-agent) a [agent A2A](./a2a.md) mohou odpovídat na otázky o Heym Work: svět, flow, skills, Discover a dokumentaci Heym Work. Vlastní Chat Heym Work spouští své tahy v Heymu a dostává stejné odpovědi.
+
+- **Heym se ptá Heym Work.** V každém tahu chatu se Heym ptá Heym Work, které nástroje může přihlášená osoba používat, a poté každé volání předává dál. Heym Work rozhoduje, co může každá role vidět, jako na svých obrazovkách.
+- **Heym musí dosáhnout adresy Heym Work.** Heym volá **Adresa Heym Work** z Nastavení → Heym Work. Když se k ní Heym nedostane, chat oznámí, že Heym Work neodpovídá, a pokračuje bez něj.
+- **Každé volání nese krátkodobý token.** Heym podepíše token pro osobu, vázaný na integrační klíč, platný pět minut (35 minut pro spuštění hledání Discover), a odešle jej v hlavičce. Heym jej neukládá a bez integračního klíče nefunguje. Heym s ním nesleduje přesměrování.
+- **Skills Heym Work mohou číst Drive.** Skill, který Heym Work odešle se zprávou Chat nebo umístí na agenta pomocí **Use in Workflow**, dostane zapnuté **Drive files**, takže jeho Python může číst soubory Drive dané osoby, například ty přiložené v Chat Heym Work. Čte pouze to, co tato osoba může otevřít.
+- **Každé volání je auditováno.** Heym zapíše řádek `work.assistant_call` do svého [protokolu auditu](./audit.md) pro každé volání a Heym Work volání zaznamená do svého vlastního logu.
 
 ## Bezpečnostní model
 

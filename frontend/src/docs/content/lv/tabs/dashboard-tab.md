@@ -30,8 +30,7 @@ Logrīks ir viena diagramma uz režģa. Atbalstītie diagrammu tipi:
 - **Entity relationships (DB)** (tabulas, lauki, PK/FK atslēgas un savienojumi)
 - **Stabiņa mērītājs** (viens horizontāls mērītājs katrā rindā ar sarkano→zaļo gradientu un vērtību, piemēram, brīva diska vieta)
 - **Teksts** (markdown ziņojums, piemēram, statusa piezīme "Pēdējā izpilde plkst. 19:47"; atbalsta [interaktīvos izvēles rūtiņas](../nodes/chart-output-node.md#interactive-task-lists), kad markdown ir statisks, un [skaitliskās sarakstus](../nodes/chart-output-node.md#numbered-lists) pielāgotai vai dilstošai numurēšanai)
-- **HTML** (your own HTML, CSS and JavaScript, filled in like the [HTML output mapper](../nodes/html-output-mapper-node.md) node. It runs in a sandboxed frame without network access or your Heym session; see [HTML widgets](#html-widgets))
-
+- **HTML** (jūsu paša HTML, CSS un JavaScript sandbox ietvarā. Izmantojiet [Action izvadi](../nodes/chart-output-node.md#action-output), lai nosūtītu pogas klikšķi un JSON datus uz workflow un atjauninātu karti ar rezultātu.)
 - **HITL** (jūsu gaidošās cilvēku atsauksmes. Galvene rāda `1/n gaidošs`. Workflow nosaukums atver šo izpildi kanvā. **Apstiprināt**, **Pieprasīt izmaiņas** un **Noraidīt** to atrisina. Vēstures ikona blakus logrīka nosaukumam atver šo izpildi vēstures dialogā šajā lapā. Logrīks neizmanto augšupējo rindas, un katra persona redz savu rindu. Tā vietā tā var rādīt viena Workflow pārskatīšanas ikvienam, kurš var atvērt šo Workflow; skatiet [HITL logrīki](#hitl-logriki))
 
 Papildus diagrammām logrīks **Run a workflow** palaiž vienu no jūsu workflow tieši no vadības paneļa: ar nomestu failu, ar tā ievades laukiem vai ar pogu Run; skatiet [Izpildes logrīki](#run-widgets).
@@ -77,6 +76,7 @@ Detalizētās informācijas vadības panelī katrs logrīka workflow nolasa šo 
 - **Ieraksta formāts.** Ieraksts nāk no URL, tāpēc detalizētās informācijas vadības panelis izlemj, ko tas pieņem. Tā iestatījumos **Detail page records** ir viens no šiem: ID (burti, cipari, `-`, `_` un `.`, līdz 128 rakstzīmēm; noklusējums), skaitļi, UUID vai e-pasta adreses. Jebkura cita vērtība tiek noraidīta pirms logrīka palaišanas, un logrīki parāda "This page does not accept that record".
 - **Joprojām īpašnieka izpilde.** Arī detalizētās informācijas lapā logrīki darbojas kā vadības paneļa īpašnieks. Izstrādātājiem `$page.record` jānodod tikai tur, kur mezgls to ekranē (escape), nekad tieši vaicājuma tekstā.
 - **Kešošana.** Katrs logrīks kešatmiņā saglabā savu diagrammu katram ierakstam uz tādu pašu darbības laiku (TTL) kā pats logrīks, un saglabā 50 pēdējos izmantotos ierakstus.
+- **Kontrolsaraksti.** Teksta widgeta izvēles rūtiņas atzīmēšana detalizētajā lapā tiek saglabāta tikai šim ierakstam; citi ieraksti un informācijas panelis bez ieraksta saglabā savējos (sk. [Interaktīvie uzdevumu saraksti](../nodes/chart-output-node.md#interactive-task-lists)).
 
 ## Izpildes logrīki
 

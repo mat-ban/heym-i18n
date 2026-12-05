@@ -40,6 +40,10 @@ Quan `REDIS_URL` està configurat, els límits de taxa es comparteixen entre tot
 
 Totes les claus API, URLs de webhook i tokens de portador emmagatzemats al tauler [Credentials](../tabs/credentials-tab.md) es xifren en repòs mitjançant AES-256 (Fernet) abans d'escriure's a la base de dades. La clau es deriva de la variable d'entorn `ENCRYPTION_KEY`. Els scripts `run.sh` i `deploy.sh` generen automàticament un valor fort quan està buida; l'aplicació es nega a iniciar-se si `ENCRYPTION_KEY` està buida o conté un valor de marcador de posició conegut.
 
+## Xifrat de l'historial d'execucions
+
+El propietari d'un workflow pot activar **Encrypt run history** perquè les entrades, sortides i resultats de nodes de les noves execucions s'emmagatzemin amb AES-256-GCM sota una clau per propietari. El secret de la clau s'embolcalla amb `ENCRYPTION_KEY`, no surt mai del servidor i es torna a xifrar amb la [rotació de claus](#rotating-the-key). Veure una execució xifrada requereix un desbloqueig explícit i auditat. Vegeu [Run History Encryption](./run-history-encryption.md).
+
 ## Clau API d'MCP
 
 La clau API d'MCP s'utilitza per autenticar clients MCP externs que es connecten a l'endpoint `/api/mcp/sse`. Quan s'estableix la connexió SSE, s'emet un token de sessió de curta durada (1 hora) i s'incrusta a l'URL de l'endpoint de missatges en lloc de la clau API real, evitant que la clau aparegui als registres d'accés del servidor. Consulteu [MCP Tab](../tabs/mcp-tab.md) per a la configuració.
@@ -116,6 +120,7 @@ Els límits del sandbox són constants en lloc de variables d'entorn — 512 MB 
 - [Node de codi](../nodes/code-node.md) – Execució de Python en sandbox amb les seves pròpies dependències
 - [Node d'agent](../nodes/agent-node.md) – Eines de Python personalitzades que s'executen al sandbox
 - [Tokens d'execució](./execution-tokens.md) – JWT amb abast per invocar workflows des de sistemes externs
+- [Run History Encryption](./run-history-encryption.md): Historial d'execucions xifrat amb desbloqueig auditat
 - [Guardrails](./guardrails.md) – Bloquegeu contingut insegur als nodes LLM i Agent
 - [Configuració](./user-settings.md) – Canvieu la vostra contrasenya
 - [Pestanya de credencials](../tabs/credentials-tab.md) – Gestioneu les claus API

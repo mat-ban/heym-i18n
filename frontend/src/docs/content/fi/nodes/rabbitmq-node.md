@@ -8,7 +8,7 @@
 |-----------|------|
 | Syötteet | 1 |
 | Tulosteet | 1 |
-| Tuloste | `$nodeLabel.status`, `$nodeLabel.message_id`, `$nodeLabel.body` (vastaanotto) |
+| Tuloste | `$nodeLabel.status`, `$nodeLabel.message_id` (lähetys); `$nodeLabel.body`, `$nodeLabel.headers`, `$nodeLabel.message_id`, `$nodeLabel.routing_key`, `$nodeLabel.exchange`, `$nodeLabel.timestamp` (vastaanotto) |
 
 ## Parametrit
 
@@ -40,9 +40,31 @@ Julkaisee viestin jonoon tai vaihtopisteeseen.
 
 ### Vastaanota
 
-Trigger-tila: workflow käynnistyy, kun viesti saapuu. Saapuvaa kaarta ei tarvita, kun solmua käytetään triggerinä.
+Trigger-tila: workflow käynnistyy, kun määritetystä jonosta saapuu viesti. Saapuvaa reunaa ei tarvita, kun sitä käytetään triggerinä.
 
-**Tuloste:** `$nodeLabel.body` (viestin payload), `$nodeLabel.message_id`, `$nodeLabel.queue`
+**Tulostekentät:**
+- `$nodeLabel.body`: Viestin payload (jäsennetty JSON-arvo tai alkuperäinen teksti, jos JSON on virheellinen)
+- `$nodeLabel.headers`: Viestin otsikoiden sanakirja (arvot normalisoitu JSON-yhteensopivuuden vuoksi)
+- `$nodeLabel.message_id`: Viestin tunnus merkkijonona tai `null`
+- `$nodeLabel.routing_key`: Routing key -merkkijono
+- `$nodeLabel.exchange`: Exchangen nimi merkkijonona
+- `$nodeLabel.timestamp`: Viestin aikaleima ISO 8601 -merkkijonona tai `null`
+
+#### Otsikoiden normalisointi
+
+RabbitMQ-otsikot normalisoidaan viestin toimituksen aikana täyden JSON-yhteensopivuuden varmistamiseksi:
+- **datetime / date**: Muunnetaan ISO 8601 -merkkijonoiksi
+- **bytes / bytearray**: Puretaan UTF-8-tekstiksi korvaamalla virheelliset tavujaksot
+- **Decimal**: Muunnetaan merkkijonoiksi tarkan numeerisen tarkkuuden säilyttämiseksi ilman liukulukupyöristystä
+- **Sisäkkäiset säiliöt**: Sanakirjat, taulukot ja luettelot muunnetaan rekursiivisesti
+
+#### Uudelleenyritysten ja dead-letter-viestien käsittely
+
+Kun viestejä reititetään RabbitMQ:n dead-letter exchange -vaihdosta (DLX), RabbitMQ liittää otsikoihin `x-death`-taulukon. Jatkosolmut (kuten Condition-solmu) voivat tarkastella uudelleenyritysten määriä tai reitityksen metatietoja lausekkeiden avulla (jossa `trigger` on vastaanottavan solmun tunniste):
+
+```javascript
+$trigger.headers["x-death"][0].count > 3
+```
 
 ## Esimerkki – Lähetä
 
@@ -55,6 +77,20 @@ Trigger-tila: workflow käynnistyy, kun viesti saapuu. Saapuvaa kaarta ei tarvit
     "rabbitmqOperation": "send",
     "rabbitmqQueueName": "tasks",
     "rabbitmqMessageBody": "$userInput.body"
+  }
+}
+```
+
+## Esimerkki – Vastaanotto
+
+```json
+{
+  "type": "rabbitmq",
+  "data": {
+    "label": "incomingTask",
+    "credentialId": "rabbitmq-credential-uuid",
+    "rabbitmqOperation": "receive",
+    "rabbitmqQueueName": "tasks"
   }
 }
 ```

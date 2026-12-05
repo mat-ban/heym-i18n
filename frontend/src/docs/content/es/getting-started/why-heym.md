@@ -99,7 +99,7 @@ Heym incluye un [Nodo RAG / Almacén vectorial](../nodes/rag-node.md) y una pest
 - Elegir su backend vectorial: **Qdrant** (servidor externo) o **Postgres (pgvector)**, que almacena los vectores en la propia base de datos de Heym sin ningún servicio adicional que ejecutar
 - Insertar documentos en un almacén vectorial directamente desde un nodo de workflow
 - Realizar búsquedas semánticas y alimentar los resultados a un nodo LLM o de agente
-- Referenciar resultados con expresiones como `$ragNode.results.map("item.payload.content").join("\n\n")`
+- Referenciar resultados con expresiones como `$ragNode.results.map("item.text").join("\n\n")`
 
 En Heym, RAG son dos nodos con control total sobre los embeddings y la recuperación.
 
@@ -158,7 +158,7 @@ La [pestaña Board](../tabs/board-tab.md) es un tablero Kanban integrado en el q
 - **Cadenas de workflow por columna** – Mover una tarjeta a una columna activa la cadena de workflow de esa columna; un **Agentic Kanban Model** (su credencial + modelo) mapea el contenido de la tarjeta a las entradas del workflow y convierte las salidas de nuevo en texto legible
 - **Adjuntos de tarjeta** – Suelte archivos sobre una tarjeta; los documentos se extraen a texto y las imágenes se pasan a modelos con capacidad de visión antes de cada ejecución
 - **Canvas de ejecución en vivo** – Abra la ejecución activa dentro de una tarjeta y obsérvela ejecutarse en el canvas real del workflow, nodo a nodo
-- **Uso compartido en equipo** – Comparta tableros con usuarios o equipos con permisos de lectura/escritura; las cadenas en tableros compartidos se ejecutan con las credenciales del propietario, de modo que los colaboradores nunca necesitan las suyas propias
+- **Uso compartido en equipo** – Comparta tableros con usuarios o equipos con permisos de lectura/escritura; una cadena se ejecuta como el usuario que la inició, con sus propias credenciales y variables globales, como en el editor
 - **Visibilidad de fallos** – Las tarjetas fallidas muestran un indicador de historial de errores, y las ejecuciones de seguimiento pueden pausarse para esperar comentarios
 
 El tablero es una superficie nativa de la plataforma: tarjetas, workflows, credenciales y ejecuciones en vivo conviven en un mismo lugar.

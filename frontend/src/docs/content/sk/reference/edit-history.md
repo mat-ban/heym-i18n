@@ -44,7 +44,7 @@ Obnovenie predchádzajúcej verzie:
 3. Potvrďte akciu
 4. Aktuálny workflow sa nahradí vybranou verziou; stránka sa znovu načíta
 
-Vrátením sa vytvorí nový „aktuálny" stav – v prípade potreby môžete vrátiť zmeny znova.
+Vrátenie je uloženie: nahradený stav sa uchová ako najnovšia verzia, takže sa k nemu môžete vrátiť a vrátenie zrušiť. Triggery sa znova synchronizujú ako pri každom uložení.
 
 ## Vymazanie histórie
 

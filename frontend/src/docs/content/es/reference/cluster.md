@@ -29,6 +29,11 @@ La ubicación se decide a partir de los nodos del workflow antes de que comience
 | Trigger File Upload | La carga aterriza en el disco de main |
 | Send Email | Los relés SMTP corporativos suelen permitir en su lista de autorizados una única dirección de origen |
 | Nodos de plugin | Un plugin está instalado en el disco de una instancia |
+| Operaciones de archivos de Slack | Los archivos descargados y enviados viven en Heym Drive |
+| IMAP Trigger con **Download attachments to Drive** activado | Los adjuntos se guardan en Heym Drive durante la ejecución |
+| Gmail Trigger con **Download attachments to Drive** activado | Los adjuntos se guardan en Heym Drive durante la ejecución |
+| Outlook Trigger con **Download attachments to Drive** activado | Los adjuntos se guardan en Heym Drive durante la ejecución |
+| Gmail Send u Outlook Send con **Attachments** configurado (o dejado a un agente) | Los adjuntos se leen desde Heym Drive en el disco de main |
 
 **Todo lo demás se distribuye**, incluidos el nodo Code, Playwright y las herramientas Python del Agent. Todas las instancias ejecutan la misma imagen con su propio socket de Docker, por lo que un sandbox no es motivo para mantener una ejecución en main, y esos son los nodos que más CPU consumen del producto.
 

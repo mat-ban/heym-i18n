@@ -18,13 +18,13 @@
 | `credentialId` | UUID | [Credentials](../tabs/credentials-tab.md) bölümünden ClickHouse credential'ı |
 | `clickhouseOperation` | string | İşlem: `query`, `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove` veya `upsert` |
 | `clickhouseTable` | expression | Basit tablo adı. `query` dışındaki her işlem için gereklidir. |
-| `clickhouseQuery` | expression | `query` için ham SQL. `SELECT`/`SHOW`/`DESCRIBE` satır döndürür; diğer ifadeler komut olarak çalıştırılır. |
+| `clickhouseQuery` | expression | `query` için ham SQL. `SELECT`/`WITH`/`SHOW`/`DESCRIBE`/`EXPLAIN` baştaki yorumlardan sonra da satır döndürür; diğer ifadeler komut olarak çalıştırılır. |
 | `clickhouseFilter` | expression | Eşitlik filtrelerinden oluşan JSON nesnesi, örn. `{"status":"active"}`. `find`, `count`, `update` ve `remove` tarafından kullanılır. Değerler parametrelendirilir. |
 | `clickhouseLimit` | string | `find` / `getAll` için maksimum satır sayısı (`0` = sınırsız, LIMIT yan tümcesi yok). Varsayılan `100`. |
 | `clickhouseSort` | expression | `find` için isteğe bağlı `column` veya `column ASC\|DESC` |
 | `clickhouseRowId` | expression | `getById` için tablonun `id` sütunuyla eşleştirilen değer |
 | `clickhouseInputMode` | string | `insert`/`upsert` için: `raw` JSON dizisi modu veya `selective` anahtar/değer alan modu |
-| `clickhouseData` | expression | `insert`/`upsert` için satır nesnelerinden oluşan JSON dizisi veya `update` için sütun değerlerinden oluşan JSON nesnesi |
+| `clickhouseData` | expression | `insert`/`upsert` için satır nesnelerinden oluşan JSON dizisi (hiçbir satırın adlandırmadığı bir sütun eklemeden çıkarılır ve varsayılan değerini alır; başka bir satırın adlandırdığı ancak bu satırın atladığı bir anahtar veya bir `null`, NULL olur ve non-Nullable bir sütun bunu reddeder ve çalıştırma başarısız olur) veya `update` için sütun değerlerinden oluşan JSON nesnesi (`null` sütunu NULL yapar; non-Nullable bir sütun bunu reddeder ve çalıştırma başarısız olur) |
 | `clickhouseMappings` | array | `clickhouseInputMode` değeri `selective` olduğunda kullanılan `{key, value}` çiftleri |
 
 ## Credential Kurulumu
@@ -55,7 +55,7 @@ Düğüm, resmi `clickhouse-connect` HTTP istemcisi üzerinden bağlanır. Kayde
 
 ## Filtre Sözdizimi
 
-`clickhouseFilter`, sütun eşitlik kontrollerinden oluşan düz bir JSON nesnesidir. Değerler bağlı sorgu parametreleri olarak gönderilir, bu nedenle injection'a karşı güvenlidir.
+`clickhouseFilter`, sütun eşitlik kontrollerinden oluşan düz bir JSON nesnesidir. Değerler bağlı sorgu parametreleri olarak gönderilir, bu nedenle injection'a karşı güvenlidir. Bir `null` değeri, sütunun NULL olduğu satırlarla eşleşir (`{"note": null}` ifadesi `note IS NULL` olarak derlenir). Filtre oluşturucuda yalnızca eşitlik desteklenir — aralıklar, join'ler veya toplamalar için ham SQL ile `query` işlemini kullanın.
 
 ```json
 { "status": "active", "tenant_id": 42 }
@@ -65,8 +65,8 @@ Bu, `WHERE status = {…:String} AND tenant_id = {…:Int64}` olarak derlenir. F
 
 ## Giriş Modları (insert / upsert)
 
-- **JSON dizisi** (`raw`): `clickhouseData` içinde satır nesnelerinden oluşan bir JSON dizisi sağlayın. Belirli bir satırda eksik olan anahtarlar `NULL` olarak eklenir. Sütun kümesi, tüm satırlardaki anahtarların birleşimidir.
-- **Anahtar-değer** (`selective`): bir credential ve tablo seçtikten sonra, düzenleyici tablo sütunlarını keşfeder ve her sütun için bir değer alanı oluşturur. Her yürütmede bir satır eklenir; her değer expression'ları destekler.
+- **JSON dizisi** (`raw`): `clickhouseData` içinde satır nesnelerinden oluşan bir JSON dizisi sağlayın. Sütun kümesi, tüm satırlardaki anahtarların birleşimidir. Hiçbir satırın adlandırmadığı bir sütun eklemeden çıkarılır ve varsayılan değerini alır. Başka bir satırın adlandırdığı ancak belirli bir satırın atladığı bir anahtar, o satırda `NULL` olarak eklenir; bir `null` değeri de böyledir; non-Nullable bir sütun bunu reddeder ve çalıştırma, `update` işleminde olduğu gibi partinin hiçbir satırı eklenmeden başarısız olur.
+- **Anahtar-değer** (`selective`): bir credential ve tablo seçtikten sonra düzenleyici tablo sütunlarını keşfeder ve her sütun için bir değer alanı oluşturur. Her çalıştırmada bir satır eklenir; her değer expression'ları destekler. Her değer, sütununun türü olarak okunur: Bool için `true`/`false`, sayılar, Decimal, Date ve DateTime ISO metninden ve boş bir değer Nullable sütunda NULL olur. Offset içermeyen bir DateTime, sütunun saat diliminde (`DateTime('Asia/Tokyo')`), sütun belirtmiyorsa UTC'de okunur.
 
 ## Mutasyonlar ve ClickHouse Semantiği
 

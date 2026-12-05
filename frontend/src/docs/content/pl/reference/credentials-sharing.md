@@ -107,6 +107,20 @@ Po wykonaniu funkcja `mask_sensitive_output()` maskuje wartości danych logowani
 - [Node Types](./node-types.md) – Węzły korzystające z danych logowania ([LLM](../nodes/llm-node.md), [Agent](../nodes/agent-node.md), [Codex](../nodes/codex-node.md), [Jira](../nodes/jira-node.md), [Linear](../nodes/linear-node.md), [RAG](../nodes/rag-node.md), [Playwright](../nodes/playwright-node.md), [HTTP](../nodes/http-node.md), [Notion](../nodes/notion-node.md), [Sentry](../nodes/sentry-node.md), [Supabase](../nodes/supabase-node.md), [ClickHouse](../nodes/clickhouse-node.md), [Telegram](../nodes/telegram-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [Discord](../nodes/discord-node.md), [Discord Trigger](../nodes/discord-trigger-node.md), [Slack](../nodes/slack-node.md))
 - [Agent Node](../nodes/agent-node.md) – Wykorzystuje `credentialId` dla LLM
 
+## Dostęp do skrzynki Gmail
+
+Udostępnienie [danych logowania Gmail](../nodes/gmail-trigger-node.md) pozwala workflowom osób, którym je udostępnisz, odczytywać każdą wiadomość w połączonej skrzynce oraz oznaczać wiadomości jako przeczytane, archiwizować je lub przenosić do kosza za pomocą akcji po uruchomieniu Gmail Trigger. Pozwala też ich workflowom wysyłać wiadomości jako to konto oraz jako jego adresy „Send mail as” za pośrednictwem [Gmail Send](../nodes/gmail-send-node.md). Nie umożliwia trwałego usunięcia. Udostępniaj je tylko osobom, którym pozwoliłbyś czytać tę skrzynkę i pisać w jej imieniu. Tylko właściciel danych logowania może ponownie połączyć autoryzację Google.
+
+## Dostęp do skrzynki Outlook
+
+Udostępnienie [danych logowania Outlook](../nodes/outlook-trigger-node.md) pozwala workflowom osób, którym je udostępnisz, odczytywać każdą wiadomość w połączonej skrzynce oraz oznaczać wiadomości jako przeczytane lub przenosić je do Archive lub Deleted Items za pomocą akcji po uruchomieniu Outlook Trigger. Po połączeniu z `Mail.Send` pozwala też ich workflowom wysyłać wiadomości jako to konto za pośrednictwem [Outlook Send](../nodes/outlook-send-node.md). Nie umożliwia trwałego usunięcia. Udostępniaj je tylko osobom, którym pozwoliłbyś czytać tę skrzynkę i pisać w jej imieniu. Tylko właściciel danych logowania może ponownie połączyć autoryzację Microsoft.
+
+Dane logowania Outlook Mail lub Outlook Calendar, które logują się do Exchange Server, zawierają hasło Windows tego użytkownika. Udostępnienie ich pozwala workflowom działać jako ten użytkownik w skrzynce lub kalendarzu; samo hasło nigdy nie jest nikomu pokazywane, łącznie z właścicielem, i tylko właściciel może je zmienić lub wskazać dane logowania na inny serwer.
+
+## Uprawnienia Outlook Calendar
+
+Udostępnienie [danych logowania Outlook Calendar](../nodes/outlook-calendar-node.md) pozwala workflowom, które ich używają, odczytywać kalendarze połączonego konta i dostępność osób, które jego organizacja pozwala im widzieć, oraz tworzyć, modyfikować lub usuwać wydarzenia jako połączone konto Microsoft, w tym wysyłać zaproszenia i odwołania. Nie daje dostępu do skrzynki. Tylko właściciel danych logowania może ponownie połączyć autoryzację Microsoft.
+
 ## Uprawnienia kalendarza Google Meet
 
 Udostępnienie [danych logowania Google Meet](../nodes/google-meet-node.md) pozwala workflowom na odczyt interwałów wolny/zajęty dostępnych kalendarzy oraz tworzenie, modyfikowanie lub usuwanie wydarzeń jako połączone konto Google, w tym wysyłanie zaproszeń i odwołań. Adres e-mail uczestnika nie zmienia tego, które konto jest właścicielem lub autoryzuje wydarzenie. Tylko właściciel danych logowania może ponownie połączyć autoryzację Google.

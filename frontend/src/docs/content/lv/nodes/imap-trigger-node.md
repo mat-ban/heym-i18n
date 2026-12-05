@@ -8,7 +8,7 @@
 |----------|-------|
 | Ievades | 0 |
 | Izvades | 1 |
-| Izvade | `$nodeLabel.email`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Izvade | `$nodeLabel.email`, `$nodeLabel.attachments`, `$nodeLabel.file_ids`, `$nodeLabel.triggered_at` |
 
 ## Parametri
 
@@ -16,7 +16,7 @@
 |-----------|------|-------------|
 | `credentialId` | UUID | `imap` akreditācijas dati, kas satur servera, pieteikšanās, pastkastes un SSL iestatījumus |
 | `pollIntervalMinutes` | Integer | Cik bieži Heym pārbauda pastkasti, vai nav jaunu e-pastu |
-| `imapDownloadAttachments` | Boolean | **Download attachments to Drive**. Saves each attachment to the workflow owner's Heym Drive during the run. Off by default |
+| `imapDownloadAttachments` | Boolean | **Download attachments to Drive**. Izpildes laikā saglabā katru pielikumu workflow īpašnieka Heym Drive. Pēc noklusējuma izslēgts |
 
 ## Iestatīšanas pamācība
 
@@ -39,12 +39,14 @@
 2. Atlasiet mezglu, lai atvērtu Properties paneli
 3. Izvēlieties savus `imap` akreditācijas datus
 4. Iestatiet **Poll Interval (Minutes)** ar veselu skaitli, piemēram, `1`, `5` vai `15`
+5. Ieslēdziet **Download attachments to Drive**, kad vēlākam mezglam ir nepieciešami pievienotie faili, nevis tikai to nosaukumi
 
 ## Trigger darbības semantika
 
 - Pirmā aptauja nosaka pašreizējā pastkastes satura bāzes līniju un **neatkārto** vecākus e-pastus.
 - Turpmākās aptaujas izraisa trigger vienu reizi katram ziņojumam, kura IMAP UID ir jaunāks par saglabāto kursoru.
 - Ja pastkastes `UIDVALIDITY` mainās, Heym atiestata kursoru un atkal nosaka bāzes līniju, lai izvairītos no dublētas apstrādes.
+- Triggera norādīšana uz citu pastkasti (akreditācijas dati, host, lietotājvārds vai mape) izveido jaunu bāzes līniju, tāpēc esošie ziņojumi šajā pastkastē netiek izpildīti.
 - Katrs jauns e-pasts sāk atsevišķu workflow izpildi ar `trigger_source = "imap"`.
 
 ## Izvades lauki
@@ -63,13 +65,37 @@ Pēc tam, kad mezgls ir izraisījis trigger, lejupstraumes mezgli var piekļūt:
 | `$nodeLabel.email.text` | Vienkārša teksta pamatteksts |
 | `$nodeLabel.email.html` | HTML pamatteksts |
 | `$nodeLabel.email.attachments` | Pielikumu metadatu masīvs (`filename`, `content_type`, `size_bytes`) |
-| `$nodeLabel.attachments` | Array of Drive file objects for downloaded attachments (`id`, `filename`, `content_type`, `size_bytes`) |
-| `$nodeLabel.file_ids` | Array of Drive file UUIDs, ready to pass into an Agent or Code node |
 | `$nodeLabel.email.headers` | Atkodēts galveņu objekts |
 | `$nodeLabel.email.uid` | IMAP UID dublēšanās novēršanai vai žurnālēšanai |
-| `$nodeLabel.triggered_by` | Trigger avota apzīmējums (`"imap"`) |
-| `$nodeLabel.trigger_node_id` | Kanvas mezgla ID, kas atklāja e-pastu |
+| `$nodeLabel.attachments` | Viena vienība uz pielikumu, e-pasta secībā (skatiet tālāk) |
+| `$nodeLabel.file_ids` | Saglabāto pielikumu Drive failu ID; `[]`, kad slēdzis ir izslēgts |
 | `$nodeLabel.triggered_at` | ISO laika zīmogs workflow izpildei |
+
+## Pielikumi Heym Drive
+
+Kad **Download attachments to Drive** ir ieslēgts, katrs pielikums tiek saglabāts workflow īpašnieka [Drive](../tabs/drive-tab.md), ar IMAP Trigger kā avotu. Katram elementam `$nodeLabel.attachments` ir:
+
+| Lauks | Apraksts |
+|-------|-------------|
+| `id` | Drive faila ID vai `null`, kad fails netika saglabāts |
+| `filename` | Pielikuma faila nosaukums |
+| `content_type` | MIME tips, piemēram, `application/pdf` |
+| `size_bytes` | Izmērs baitos |
+| `download_url` | Drive lejupielādes saite vai `null`, kad fails netika saglabāts |
+| `skipped_reason` | `null` saglabātam failam, citādi `too_large`, `too_many` vai `unavailable` |
+
+`$nodeLabel.file_ids` ir tādā pašā formā kā Slack mezgla `file_ids`. Ievietojiet tos [Agent](./agent-node.md) mezgla lietotāja ziņojumā, un aģents atvērs failus ar failu analīzi, vai nododiet tos [Converter](./converter-node.md) vai [Drive](./drive-node.md) mezglam.
+
+Kad slēdzis ir izslēgts, `$nodeLabel.attachments` satur tos pašus metadatus kā `$nodeLabel.email.attachments` (`filename`, `content_type`, `size_bytes`), tāpēc izteiksmes, kas lasa `attachments`, darbojas abos režīmos. `email.attachments` nekad nemainās.
+
+**Ierobežojumi:**
+
+- Pielikums, kas lielāks par Drive faila izmēra ierobežojumu, tiek izlaists ar `too_large`; pārējie tomēr tiek saglabāti.
+- Vienā e-pastā saglabā ne vairāk kā 10 pielikumus. Pārējie tiek uzskaitīti ar `too_many`.
+- Heym izpildes sākumā e-pastu iegūst vēlreiz. Ja tas ir dzēsts vai pārvietots, vai pastkaste ir pārbūvēta (`UIDVALIDITY` mainījies), nekas netiek saglabāts un katrs elements ir `unavailable`. Izpilde turpinās ar e-pasta tekstu.
+- Glabāšanas kļūda, piemēram, pilns disks, izraisa soļa neizdošanos un neatstāj daļējus failus.
+- E-pasts paliek neizlasīts: Heym atver pastkasti tikai lasīšanai.
+- Šīs izpildes paliek [galvenajā instancē](../reference/cluster.md), kur atrodas Drive faili.
 
 ## Workflow piemērs
 
@@ -83,11 +109,22 @@ imapTrigger → llm → condition → slack / sendEmail
 - **LLM** lietotāja ziņojums: `"Summarize this email from $supportInbox.email.from: $supportInbox.email.text"`
 - **Condition**: `$supportInbox.email.subject.lower().contains("urgent")`
 
+**Rēķinu pastkaste → PDF lasīšana → reģistrēšana**
+
+```
+imapTrigger (Download attachments to Drive) → agent → dataTable
+```
+
+- **IMAP Trigger** birka: `invoiceInbox`, **Download attachments to Drive** ieslēgts
+- **Agent** lietotāja ziņojums: `"Extract vendor, total and due date from these invoices: $invoiceInbox.file_ids"`
+- **DataTable** ievieto vienu rindu uz rēķinu
+
 ## Piezīmes
 
-- Daudzi pakalpojumu sniedzēji IMAP piekļuvei pieprasa **app password**, nevis jūsu galvenās konta paroli.
-- Pielikumu saturs netiek ievadīts workflow ievadē; tiek iekļauti tikai pielikumu metadati.
-- Izmantojiet [Send Email](./send-email-node.md), [Telegram](./telegram-node.md), [Slack](./slack-node.md) vai [DataTable](./datatable-node.md) lejupstraumē, lai maršrutētu vai žurnālētu jaunus e-pastus.
+- Daudzi pakalpojumu sniedzēji IMAP piekļuvei pieprasa **lietotnes paroli** galvenā konta paroles vietā.
+- Pielikumu saturs nekad nenokļūst workflow ievadē vai izpildes vēsturē; tikai metadati. Ieslēdziet **Download attachments to Drive**, lai strādātu ar pašiem failiem.
+- Iekļautie attēli ar faila nosaukumu, piemēram, paraksta logotips, skaitās pielikumi.
+- Izmantojiet [Send Email](./send-email-node.md), [Telegram](./telegram-node.md), [Slack](./slack-node.md) vai [DataTable](./datatable-node.md) mezglu lejupstraumē, lai maršrutētu vai reģistrētu jaunus e-pastus.
 
 ## Saistītie
 

@@ -32,6 +32,7 @@
 | `transport` | `sse` ή `streamable_http` |
 | `url` | Πλήρες URL του MCP server (π.χ. `https://mcp.example.com/sse`). Υποστηρίζει εκφράσεις DSL. |
 | `headers` | Αντικείμενο JSON με HTTP headers (π.χ. `{"Authorization": "Bearer ..."}`) |
+| OAuth Login | Το **OAuth Login** δίπλα στο **Fetch tools** σας συνδέει όταν το URL είναι συγκεκριμένη διεύθυνση `http` ή `https`. Το διαπιστευτήριο ονομάζεται `{MCP name} - login`. Ένα URL έκφρασης πρέπει να επιλυθεί σε πραγματική διεύθυνση πριν από τη σύνδεση. |
 | `timeoutSeconds` | Χρονικό όριο ανά σύνδεση σε δευτερόλεπτα (προεπιλογή: 30) |
 
 ### stdio

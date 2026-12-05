@@ -1,4 +1,5 @@
 import json
+import threading
 import unittest
 import uuid
 from datetime import datetime, timezone
@@ -93,6 +94,7 @@ class _FakeSession:
         self.added = []
         self.commit = AsyncMock()
         self.flush = AsyncMock(side_effect=self._assign_ids)
+        self.refresh = AsyncMock()
 
     async def _assign_ids(self):
         for obj in self.added:
@@ -102,7 +104,7 @@ class _FakeSession:
     def add(self, obj):
         self.added.append(obj)
 
-    async def get(self, model, pk):
+    async def get(self, model, pk, *args, **kwargs):
         return self.objects.get((model.__name__, pk))
 
     async def __aenter__(self):
@@ -201,6 +203,7 @@ def _runner_patches(context, execute_side_effect):
         patch.object(
             board_run_service, "execute_workflow", MagicMock(side_effect=execute_side_effect)
         ),
+        patch.object(board_run_service, "user_has_workflow_access", AsyncMock(return_value=True)),
     ]
 
 
@@ -227,6 +230,7 @@ class TestRunCardChain(unittest.IsolatedAsyncioTestCase):
                             links=links,
                             move=None,
                             rerun=rerun,
+                            actor_user_id=board.owner_id,
                             session_factory=factory,
                         )
                 self.assertEqual(len(calls), 4)
@@ -257,6 +261,7 @@ class TestRunCardChain(unittest.IsolatedAsyncioTestCase):
                 links=links,
                 move={"from_column": "Backlog", "to_column": "Planning"},
                 rerun=False,
+                actor_user_id=board.owner_id,
                 session_factory=factory,
             )
 
@@ -294,6 +299,7 @@ class TestRunCardChain(unittest.IsolatedAsyncioTestCase):
                 links=links[:1],
                 move=None,
                 rerun=True,
+                actor_user_id=board.owner_id,
                 session_factory=factory,
             )
 
@@ -324,6 +330,7 @@ class TestRunCardChain(unittest.IsolatedAsyncioTestCase):
                 links=links[:1],
                 move=None,
                 rerun=True,
+                actor_user_id=board.owner_id,
                 allow_advance=True,
                 session_factory=factory,
             )
@@ -349,6 +356,7 @@ class TestRunCardChain(unittest.IsolatedAsyncioTestCase):
             links=links,
             move=None,
             rerun=True,
+            actor_user_id=board.owner_id,
             session_factory=factory,
         )
 
@@ -356,6 +364,39 @@ class TestRunCardChain(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([r.status for r in runs], ["failed", "skipped"])
         self.assertIn("boom", runs[0].error)
         self.assertEqual(card.run_status, "failed")
+
+    async def test_allow_downstream_is_joined_off_the_event_loop(self):
+        """Joining waits for the whole branch; on the loop it would stall the whole process."""
+        card, board, session, factory, links, context = _chain_env()
+        join_threads: list[str] = []
+
+        def fake_execute(**_kwargs):
+            result = _success_result({"text": "early"})
+            result.allow_downstream_pending = True
+            result.join_allow_downstream = lambda: join_threads.append(
+                threading.current_thread().name
+            )
+            return result
+
+        patches = _runner_patches(context, fake_execute)
+        for patcher in patches:
+            patcher.start()
+        self.addCleanup(lambda: [p.stop() for p in reversed(patches)])
+
+        with patch.object(board_run_service, "_auto_advance", AsyncMock()):
+            await board_run_service._run_chain(
+                card_id=card.id,
+                board_id=board.id,
+                column_id=card.column_id,
+                links=links,
+                move=None,
+                rerun=False,
+                actor_user_id=board.owner_id,
+                session_factory=factory,
+            )
+
+        self.assertEqual(len(join_threads), len(links))
+        self.assertNotIn(threading.current_thread().name, join_threads)
 
     async def test_allow_downstream_failure_updates_history_analytics_and_chain(self):
         card, board, session, factory, links, context = _chain_env()
@@ -394,6 +435,7 @@ class TestRunCardChain(unittest.IsolatedAsyncioTestCase):
                 links=links,
                 move=None,
                 rerun=False,
+                actor_user_id=board.owner_id,
                 session_factory=factory,
             )
         finally:
@@ -436,6 +478,7 @@ class TestRunCardChain(unittest.IsolatedAsyncioTestCase):
             links=links,
             move=None,
             rerun=True,
+            actor_user_id=board.owner_id,
             session_factory=factory,
         )
         return card, session
@@ -487,6 +530,7 @@ class TestResumeCardChain(unittest.IsolatedAsyncioTestCase):
             error=None,
             finished_at=None,
             execution_history_id=history_id,
+            actor_user_id=None,
         )
         history = SimpleNamespace(id=history_id, status=history_status, outputs=outputs)
 
@@ -652,7 +696,7 @@ class TestAnswerCardComment(unittest.IsolatedAsyncioTestCase):
             patch.object(board_run_service, "enqueue_card_chain", AsyncMock()) as enqueue,
         ):
             result = await board_run_service.answer_card_comment(
-                db, card=card, column=column, board=board
+                db, card=card, column=column, board=board, actor_user_id=uuid.uuid4()
             )
 
         self.assertTrue(result)
@@ -670,7 +714,7 @@ class TestAnswerCardComment(unittest.IsolatedAsyncioTestCase):
 
         with patch.object(board_run_service, "_auto_advance", AsyncMock()) as advance:
             result = await board_run_service.answer_card_comment(
-                db, card=card, column=column, board=board
+                db, card=card, column=column, board=board, actor_user_id=uuid.uuid4()
             )
 
         self.assertFalse(result)
@@ -692,7 +736,7 @@ class TestAnswerCardComment(unittest.IsolatedAsyncioTestCase):
 
         with patch.object(board_run_service, "_auto_advance", AsyncMock()) as advance:
             result = await board_run_service.answer_card_comment(
-                db, card=card, column=column, board=board
+                db, card=card, column=column, board=board, actor_user_id=uuid.uuid4()
             )
 
         self.assertFalse(result)
@@ -721,7 +765,13 @@ class TestEnqueueHoldsTaskReference(unittest.IsolatedAsyncioTestCase):
 
         with patch.object(board_run_service, "_run_chain", AsyncMock(return_value=None)):
             result = await board_run_service.enqueue_card_chain(
-                db, card=card, column=column, board=board, move=None, rerun=True
+                db,
+                card=card,
+                column=column,
+                board=board,
+                move=None,
+                rerun=True,
+                actor_user_id=uuid.uuid4(),
             )
             # The task must be strongly referenced so the GC cannot drop it mid-run.
             self.assertEqual(result, board_run_service.ENQUEUE_STARTED)
@@ -790,6 +840,7 @@ class TestSyncRecoveredBoardRun(unittest.IsolatedAsyncioTestCase):
             output={},
             error="Server restarted during execution",
             finished_at=datetime.now(timezone.utc),
+            actor_user_id=None,
         )
         history = SimpleNamespace(
             id=execution_id,
@@ -919,3 +970,169 @@ class TestSyncRecoveredBoardRun(unittest.IsolatedAsyncioTestCase):
         )
         advance.assert_not_awaited()
         spawn.assert_not_called()
+
+
+class TestAutoAdvanceAfterAManualMove(unittest.IsolatedAsyncioTestCase):
+    """A card moved by a person while its chain ran is not advanced from its old column."""
+
+    async def test_a_card_moved_away_stays_where_it_was_put(self) -> None:
+        from app.db.models import BoardCard
+
+        development, review = uuid.uuid4(), uuid.uuid4()
+        # The review column has started its own chain on the moved card.
+        card = SimpleNamespace(id=uuid.uuid4(), column_id=review, run_status="running")
+        session = _FakeSession({(BoardCard.__name__, card.id): card})
+        auto_advance_on = MagicMock()
+        auto_advance_on.scalar_one_or_none.return_value = True
+        session.execute = AsyncMock(return_value=auto_advance_on)
+
+        with patch.object(
+            board_run_service, "blocking_card_runs", AsyncMock(return_value=[MagicMock()])
+        ):
+            await board_run_service._auto_advance(
+                card_id=card.id,
+                board_id=uuid.uuid4(),
+                from_column_id=development,
+                actor_user_id=None,
+                session_factory=lambda: session,
+            )
+
+        self.assertEqual(card.column_id, review)
+        self.assertEqual(card.run_status, "running")
+        self.assertEqual(session.added, [])
+
+    async def test_a_card_moved_away_without_active_chain_settles_to_success(self) -> None:
+        from app.db.models import BoardCard
+
+        development, review = uuid.uuid4(), uuid.uuid4()
+        card = SimpleNamespace(id=uuid.uuid4(), column_id=review, run_status="running")
+        session = _FakeSession({(BoardCard.__name__, card.id): card})
+        auto_advance_on = MagicMock()
+        auto_advance_on.scalar_one_or_none.return_value = True
+        session.execute = AsyncMock(return_value=auto_advance_on)
+
+        with patch.object(board_run_service, "blocking_card_runs", AsyncMock(return_value=[])):
+            await board_run_service._auto_advance(
+                card_id=card.id,
+                board_id=uuid.uuid4(),
+                from_column_id=development,
+                actor_user_id=None,
+                session_factory=lambda: session,
+            )
+
+        self.assertEqual(card.column_id, review)
+        self.assertEqual(card.run_status, "success")
+        session.commit.assert_awaited()
+
+    async def test_card_moved_during_empty_column_cascade_is_not_advanced_further(self) -> None:
+        from app.db.models import BoardCard
+
+        backlog, planning, development, staging, qa, done = (uuid.uuid4() for _ in range(6))
+        cols = [
+            SimpleNamespace(id=backlog, name="Backlog", position=0),
+            SimpleNamespace(id=planning, name="Planning", position=1),
+            SimpleNamespace(id=development, name="Development", position=2),
+            SimpleNamespace(id=staging, name="Staging", position=3),
+            SimpleNamespace(id=qa, name="QA", position=4),
+            SimpleNamespace(id=done, name="Done", position=5),
+        ]
+        card = SimpleNamespace(
+            id=uuid.uuid4(), column_id=development, position=0, run_status="success"
+        )
+        session = _FakeSession({(BoardCard.__name__, card.id): card})
+
+        auto_advance_on = MagicMock()
+        auto_advance_on.scalar_one_or_none.return_value = True
+
+        cols_result = MagicMock()
+        cols_result.scalars.return_value.all.return_value = cols
+
+        empty_cards = MagicMock()
+        empty_cards.scalars.return_value.all.return_value = []
+
+        empty_links = MagicMock()
+        empty_links.all.return_value = []
+
+        async def on_commit():
+            if card.column_id == staging:
+                card.column_id = backlog
+
+        session.commit.side_effect = on_commit
+
+        cols_by_id = {c.id: c for c in cols}
+
+        def fake_execute(stmt):
+            sql = str(stmt)
+            if "boards.auto_advance" in sql:
+                return auto_advance_on
+            if "board_columns" in sql and "board_column_workflows" not in sql:
+                if "board_columns.id =" in sql:
+                    params = getattr(stmt.compile(), "params", {})
+                    for val in params.values():
+                        if val in cols_by_id:
+                            res = MagicMock()
+                            res.scalar_one_or_none.return_value = cols_by_id[val]
+                            return res
+                return cols_result
+            if "board_cards" in sql:
+                return empty_cards
+            if "board_column_workflows" in sql:
+                return empty_links
+            return MagicMock()
+
+        session.execute = AsyncMock(side_effect=fake_execute)
+
+        await board_run_service._auto_advance(
+            card_id=card.id,
+            board_id=uuid.uuid4(),
+            from_column_id=development,
+            actor_user_id=None,
+            session_factory=lambda: session,
+        )
+
+        self.assertEqual(card.column_id, backlog)
+
+
+class TestNextLinkIndex(unittest.TestCase):
+    """A chain edited while a card waits on a review continues after the paused link."""
+
+    def _links(self, *workflow_ids: uuid.UUID) -> list[dict]:
+        return [
+            {"workflow_id": wid, "workflow_name": "", "position": i}
+            for i, wid in enumerate(workflow_ids)
+        ]
+
+    def test_removing_an_earlier_link_keeps_the_next_one(self) -> None:
+        triage, approve, notify, archive = (uuid.uuid4() for _ in range(4))
+        run = SimpleNamespace(workflow_id=approve, chain_position=1)
+        links = self._links(approve, notify, archive)  # Triage removed during the review
+
+        self.assertEqual(links[board_run_service._next_link_index(links, run) :], links[1:])
+        self.assertIsNotNone(triage)
+
+    def test_adding_an_earlier_link_does_not_run_the_paused_one_again(self) -> None:
+        intake, approve, notify = (uuid.uuid4() for _ in range(3))
+        run = SimpleNamespace(workflow_id=approve, chain_position=0)
+        links = self._links(intake, approve, notify)
+
+        self.assertEqual(board_run_service._next_link_index(links, run), 2)
+
+    def test_a_repeated_workflow_continues_after_the_occurrence_nearest_the_pause(self) -> None:
+        check, approve = uuid.uuid4(), uuid.uuid4()
+        run = SimpleNamespace(workflow_id=check, chain_position=2)
+        links = self._links(check, approve, check, approve)
+
+        self.assertEqual(board_run_service._next_link_index(links, run), 3)
+
+    def test_a_removed_paused_workflow_continues_with_the_link_now_in_its_slot(self) -> None:
+        triage, notify, archive = (uuid.uuid4() for _ in range(3))
+        run = SimpleNamespace(workflow_id=uuid.uuid4(), chain_position=1)  # Approve, removed
+        links = self._links(triage, notify, archive)
+
+        self.assertEqual(links[board_run_service._next_link_index(links, run) :], links[1:])
+
+    def test_a_removed_last_workflow_leaves_nothing_to_run(self) -> None:
+        run = SimpleNamespace(workflow_id=uuid.uuid4(), chain_position=2)
+        links = self._links(uuid.uuid4(), uuid.uuid4())
+
+        self.assertEqual(links[board_run_service._next_link_index(links, run) :], [])

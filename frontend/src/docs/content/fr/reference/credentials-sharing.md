@@ -107,6 +107,20 @@ Après l'exécution, `mask_sensitive_output()` masque les valeurs d'identifiants
 - [Types de nœuds](./node-types.md) – Nœuds utilisant des identifiants ([LLM](../nodes/llm-node.md), [Agent](../nodes/agent-node.md), [Codex](../nodes/codex-node.md), [Jira](../nodes/jira-node.md), [Linear](../nodes/linear-node.md), [RAG](../nodes/rag-node.md), [Playwright](../nodes/playwright-node.md), [HTTP](../nodes/http-node.md), [Notion](../nodes/notion-node.md), [Sentry](../nodes/sentry-node.md), [Supabase](../nodes/supabase-node.md), [ClickHouse](../nodes/clickhouse-node.md), [Telegram](../nodes/telegram-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [Discord](../nodes/discord-node.md), [Discord Trigger](../nodes/discord-trigger-node.md), [Slack](../nodes/slack-node.md))
 - [Nœud Agent](../nodes/agent-node.md) – Utilise `credentialId` pour le LLM
 
+## Accès à la boîte mail Gmail
+
+Le partage d'un [identifiant Gmail](../nodes/gmail-trigger-node.md) permet aux workflows des personnes avec qui vous le partagez de lire tous les e-mails de la boîte connectée, et de marquer un e-mail comme lu, de l'archiver ou de le déplacer vers la corbeille via l'action post-exécution d'un Gmail Trigger. Il permet aussi à leurs workflows d'envoyer des e-mails en tant que ce compte, et en tant que ses adresses « Send mail as », via [Gmail Send](../nodes/gmail-send-node.md). Il ne permet pas la suppression définitive. Ne le partagez qu'avec des personnes à qui vous laisseriez lire cette boîte et écrire en son nom. Seul le propriétaire de l'identifiant peut reconnecter son autorisation Google.
+
+## Accès à la boîte mail Outlook
+
+Le partage d'un [identifiant Outlook](../nodes/outlook-trigger-node.md) permet aux workflows des personnes avec qui vous le partagez de lire tous les e-mails de la boîte connectée, et de marquer un e-mail comme lu ou de le déplacer vers Archive ou Deleted Items via l'action post-exécution d'un Outlook Trigger. Une fois connecté avec `Mail.Send`, il permet aussi à leurs workflows d'envoyer des e-mails en tant que ce compte via [Outlook Send](../nodes/outlook-send-node.md). Il ne permet pas la suppression définitive. Ne le partagez qu'avec des personnes à qui vous laisseriez lire cette boîte et écrire en son nom. Seul le propriétaire de l'identifiant peut reconnecter son autorisation Microsoft.
+
+Un identifiant Outlook Mail ou Outlook Calendar qui se connecte à un Exchange Server contient le mot de passe Windows de cet utilisateur. Le partager permet aux workflows d'agir en tant que cet utilisateur sur la boîte mail ou l'agenda ; le mot de passe lui-même n'est jamais montré à personne, propriétaire compris, et seul le propriétaire peut le modifier ou pointer l'identifiant vers un autre serveur.
+
+## Autorisations Outlook Calendar
+
+Le partage d'un [identifiant Outlook Calendar](../nodes/outlook-calendar-node.md) permet aux workflows qui l'utilisent de lire les agendas du compte connecté et les disponibilités des personnes que son organisation lui laisse voir, et de créer, modifier ou supprimer des événements en tant que compte Microsoft connecté, y compris l'envoi d'invitations et d'annulations. Il ne donne aucun accès à la boîte mail. Seul le propriétaire de l'identifiant peut reconnecter son autorisation Microsoft.
+
 ## Autorisations d'agenda Google Meet
 
 Le partage d'un [identifiant Google Meet](../nodes/google-meet-node.md) permet aux workflows qui l'utilisent de lire les intervalles libres/occupés des agendas accessibles et de créer, modifier ou supprimer des événements en tant que compte Google connecté, y compris l'envoi d'invitations et d'annulations. L'adresse e-mail de participant du visiteur ne modifie pas le compte qui possède ou autorise l'événement. Seul le propriétaire de l'identifiant peut reconnecter son autorisation Google.

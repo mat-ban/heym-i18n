@@ -16,7 +16,7 @@ Der **Telegram**-Knoten sendet eine Nachricht über die Telegram Bot API. Verwen
 |-----------|------|-------------|
 | `credentialId` | UUID | `telegram`-Anmeldedaten, die das Bot-Token enthalten |
 | `chatId` | expression | Ziel-Chat-, Gruppen- oder Kanal-ID |
-| `message` | expression | Ausgehender Nachrichtentext. Unterstützt [Ausdrücke](../reference/expression-dsl.md). |
+| `message` | expression | Ausgehender Nachrichtentext. Unterstützt [Ausdrücke](../reference/expression-dsl.md). Erforderlich: Eine leere Nachricht lässt den Knoten fehlschlagen. |
 
 ## Einrichtung
 
@@ -44,7 +44,7 @@ Der **Telegram**-Knoten sendet eine Nachricht über die Telegram Bot API. Verwen
 
 | Ausdruck | Beschreibung |
 |------------|-------------|
-| `$nodeLabel.status` | `"sent"` bei Erfolg |
+| `$nodeLabel.status` | HTTP-Statuscode der Telegram-Antwort (`200` bei Erfolg) |
 | `$nodeLabel.ok` | Erfolgs-Flag der Telegram API |
 | `$nodeLabel.result` | Rohes `sendMessage`-Ergebnisobjekt von Telegram |
 | `$nodeLabel.result.message_id` | Telegram-Nachrichten-ID |

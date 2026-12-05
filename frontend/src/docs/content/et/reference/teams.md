@@ -55,7 +55,7 @@ Team'i jagamised ressursi kohta:
 - `GET/POST/DELETE /api/workflows/{id}/team-shares` – POST body aktsepteerib `permission` (`read` või `write`, vaikimisi `write`); olemasoleva team'i uuesti postitamine uuendab selle õigusi
 - `GET/POST/DELETE /api/credentials/{id}/team-shares`
 - `GET/POST/DELETE /api/global-variables/{id}/team-shares`
-- `GET/POST/DELETE /api/vector-stores/{id}/team-shares`
+- `GET/POST/DELETE /api/vector-stores/{id}/team-shares` – POST-keha võtab vastu `permission` (`read` või `write`, vaikimisi `read`); olemasoleva meeskonna uuesti postitamine uuendab selle õigust
 - `PATCH /api/files/{id}/team-sharing`
 
 ## Seotud

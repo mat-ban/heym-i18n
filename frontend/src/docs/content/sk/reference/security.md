@@ -40,6 +40,10 @@ Ak je nakonfigurovaná premenná `REDIS_URL`, limity rýchlosti sú zdieľané m
 
 Všetky API kľúče, webhook URL a bearer tokeny uložené v paneli [Prihlasovacie údaje](../tabs/credentials-tab.md) sú pri uložení šifrované pomocou AES-256 (Fernet) pred zápisom do databázy. Kľúč je odvodený z premennej prostredia `ENCRYPTION_KEY`. Skripty `run.sh` a `deploy.sh` automaticky vygenerujú silnú hodnotu, ak je prázdna; aplikácia odmietne štart, ak je `ENCRYPTION_KEY` prázdny alebo ponechaný na známej zástupnej hodnote.
 
+## Šifrovanie histórie behov
+
+Vlastník workflow môže zapnúť **Encrypt run history**, aby sa vstupy, výstupy a výsledky uzlov nových behov ukladali pomocou AES-256-GCM pod kľúčom vlastníka. Tajomstvo kľúča je zabalené pomocou `ENCRYPTION_KEY`, nikdy neopustí server a je znova zašifrované [rotáciou kľúčov](#rotating-the-key). Zobrazenie šifrovaného behu vyžaduje explicitné, auditované odomknutie. Pozri [Run History Encryption](./run-history-encryption.md).
+
 ## MCP API kľúč
 
 MCP API kľúč sa používa na autentifikáciu externých MCP klientov pripájajúcich sa k endpointu `/api/mcp/sse`. Pri nadviazaní SSE spojenia je vydaný krátkodobý (1-hodinový) session token, ktorý je vložený do URL adresy endpointu správy namiesto skutočného API kľúča, čím sa zabraňuje tomu, aby sa kľúč objavil v prístupových logoch servera. Nastavenie nájdete v [MCP Tab](../tabs/mcp-tab.md).
@@ -116,6 +120,7 @@ Limity sandboxu sú konštanty, nie premenné prostredia — 512 MB pamäte, jed
 - [Uzol Kód](../nodes/code-node.md) – Spúšťanie Pythonu v sandboxe s vlastnými závislosťami
 - [Uzol Agenta](../nodes/agent-node.md) – Vlastné Python nástroje, ktoré bežia v sandboxe
 - [Spúšťacie tokeny](./execution-tokens.md) – Obmedzené JWT na volanie workflowov z externých systémov
+- [Run History Encryption](./run-history-encryption.md): Šifrovaná história behov s auditovaným odomknutím
 - [Guardrails](./guardrails.md) – Blokovanie nebezpečného obsahu v uzloch LLM a Agenta
 - [Nastavenia](./user-settings.md) – Zmena hesla
 - [Karta Prihlasovacie údaje](../tabs/credentials-tab.md) – Správa API kľúčov

@@ -61,7 +61,7 @@ A workflow that writes to the sheet it watches causes its own `updated` events. 
 | `$nodeLabel.sheet_name` | Watched tab |
 | `$nodeLabel.triggered_at` | When the change was seen |
 
-For `deleted`, `row` holds only `rowIndex`, the row number it last had.
+`row` raktai sudaromi taip, kaip Google Sheets mazgo `readRange` sudaro eilutės raktus: kiekvienas pavadinimas laiko savo stulpelio langelį (pasikartojantis pavadinimas — paskutinį tokį stulpelį, tušti pavadinimai — raktą `""`), tada po `rowIndex` langeliai, kurių neapima joks pavadinimas (kiekvienas stulpelis su tuščiu pavadinimu, kuris taip pat išlaiko `""`; ankstesnis stulpelis su pasikartojančiu pavadinimu; stulpelis už antraštės eilutės pabaigos), raktu naudojant stulpelio raidę arba `C_2`, kai tas raktas jau užimtas. Kai `deleted`, `row` turi tik `rowIndex` — paskutinį eilutės numerį.
 
 ## What Heym Stores
 

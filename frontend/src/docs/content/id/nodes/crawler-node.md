@@ -8,7 +8,7 @@ Node **Crawler** melakukan scraping halaman web menggunakan FlareSolverr dengan 
 |----------|-------|
 | Input | 1 |
 | Output | 1 |
-| Output | `$nodeLabel.body` (HTML atau konten yang diekstraksi) |
+| Output | `$nodeLabel.html`, `$nodeLabel.url`, `$nodeLabel.status`, dan `$nodeLabel.extracted` dalam mode `extract` |
 
 ## Parameter
 
@@ -18,8 +18,8 @@ Node **Crawler** melakukan scraping halaman web menggunakan FlareSolverr dengan 
 | `crawlerUrl` | expression | URL yang akan di-scrape (mendukung expression) |
 | `crawlerWaitSeconds` | number | Jumlah detik untuk menunggu sebelum scraping (default: 0) |
 | `crawlerMaxTimeout` | number | Timeout maksimum dalam ms (default: 60000) |
-| `crawlerMode` | string | `"basic"` atau mode lainnya |
-| `crawlerSelectors` | array | CSS selector untuk ekstraksi. Setiap item: `{ selector, attribute? }` |
+| `crawlerMode` | string | `"basic"` mengembalikan HTML halaman; `"extract"` juga menjalankan `crawlerSelectors` (default: `"basic"`) |
+| `crawlerSelectors` | array | Hanya mode `extract`. Masing-masing: `{ name, selector, attributes? }`; selector tanpa `name` dilewati |
 
 ## Contoh
 
@@ -31,13 +31,16 @@ Node **Crawler** melakukan scraping halaman web menggunakan FlareSolverr dengan 
     "credentialId": "flaresolverr-credential-uuid",
     "crawlerUrl": "$userInput.body.url",
     "crawlerWaitSeconds": 2,
+    "crawlerMode": "extract",
     "crawlerSelectors": [
-      { "selector": "h1" },
-      { "selector": ".content", "attribute": "innerHTML" }
+      { "name": "title", "selector": "h1" },
+      { "name": "links", "selector": "a.post-link", "attributes": ["href"] }
     ]
   }
 }
 ```
+
+`$scrapePage.extracted.title` adalah daftar dengan satu objek `{"text": ...}` per elemen yang cocok, dan setiap item `$scrapePage.extracted.links` juga membawa `href`-nya. `$scrapePage.html` berisi HTML halaman di kedua mode.
 
 ## Keamanan Egress
 

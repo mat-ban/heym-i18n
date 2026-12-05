@@ -9,7 +9,7 @@ Węzeł **Google Sheets** odczytuje, zapisuje i zarządza danymi w arkuszach Goo
 | Wejścia | 1 |
 | Wyjścia | 1 |
 | Dane logowania | Google Sheets (OAuth2) |
-| Wyjście | `$nodeLabel.values`, `$nodeLabel.updatedRange`, `$nodeLabel.sheets`, `$nodeLabel.success` |
+| Wyjście | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.updatedRange`, `$nodeLabel.updatedRows`, `$nodeLabel.sheets`, `$nodeLabel.success` |
 
 ## Parametry
 
@@ -23,12 +23,11 @@ Węzeł **Google Sheets** odczytuje, zapisuje i zarządza danymi w arkuszach Goo
 | `gsMaxRows` | expression | Dla `readRange`: maksymalna liczba wierszy danych (0 = wszystkie). |
 | `gsHasHeader` | boolean | Dla `readRange`: gdy true, wiersz 1 jest traktowany jako nazwy kolumn. |
 | `gsUpdateRow` | expression | Tylko dla `updateRange`: numer wiersza arkusza liczony od 1 do aktualizacji (kolumny A–Z); jeśli nie ustawiono, używany jest `gsStartRow`. Nie jest to batchUpdate — pojedyncze żądanie PUT values API. |
-| `gsRange` | expression | Zakres w notacji A1 (np. `A1:D100`). Przykłady legacy; edytor używa pól wierszy do odczytu/aktualizacji. |
 | `gsKeepHeader` | boolean | Tylko dla `clearRange`: gdy true, wiersz 1 jest zachowywany, a wiersze danych poniżej są czyszczone (kolumny A–Z). |
 | `gsAppendPlacement` | `append` \| `prepend` | Tylko dla `appendRows`: **Bottom** dodaje po ostatnim wierszu z danymi; **Top** wstawia nowe wiersze bezpośrednio pod wierszem 1 (przesuwa dane w dół). |
 | `gsValuesInputMode` | `raw` \| `selective` | Dla `appendRows` / `updateRange`: **Raw** = pełna tablica JSON; **Selective** = jeden wiersz arkusza, tylko pola kolumn (bez etykiet A1). |
 | `gsValuesSelectiveCols` | string | Tryb Selective: liczba kolumn (A–Z). |
-| `gsValues` | expression | Tablica 2D wartości w formacie JSON (np. `[["Name","Age"],["Alice",30]]`). Wymagane dla `appendRows`, `updateRange`. |
+| `gsValues` | expression | Tablica 2D wartości w formacie JSON (np. `[["Name","Age"],["Alice",30]]`). Wymagane dla `appendRows`, `updateRange`. Każda komórka jest rozwiązywana osobno, więc wartość zawierająca cudzysłowy lub podziały wiersza, np. treść e-maila, jest zapisywana bez zmian. |
 
 ## ID arkusza kalkulacyjnego
 
@@ -53,27 +52,28 @@ Tokeny odświeżają się automatycznie w tle — ręczne zarządzanie tokenami 
 
 | Operacja | Wymagane pola | Opis |
 |-----------|-----------------|-------------|
-| `readRange` | gsSpreadsheetId, gsSheetName, gsStartRow, gsMaxRows, gsHasHeader | Odczyt wartości komórek (A–Z); opcjonalny `gsRange` w przepływach legacy |
+| `readRange` | gsSpreadsheetId, gsSheetName, gsStartRow, gsMaxRows, gsHasHeader | Odczyt wartości komórek (A–Z) |
 | `appendRows` | gsSpreadsheetId, gsSheetName, gsValues | Dodawanie wierszy na dole (`gsAppendPlacement` append) lub pod wierszem 1 (`prepend`) |
 | `updateRange` | gsSpreadsheetId, gsSheetName, gsUpdateRow, gsValues | Nadpisanie wiersza/wierszy począwszy od `gsUpdateRow` (A–Z); wielowierszowy JSON zapisuje kolejne wiersze |
 | `clearRange` | gsSpreadsheetId, gsSheetName | Czyszczenie wszystkich wartości w kolumnach A–Z dla zakładki; opcjonalny `gsKeepHeader` zachowuje pierwszy wiersz |
-| `getSheetInfo` | gsSpreadsheetId | Pobranie tytułu arkusza kalkulacyjnego i listy zakładek |
+| `getSheetInfo` | gsSpreadsheetId | Pobranie listy zakładek arkusza |
 
 ## Dokumentacja wyjścia
 
 | Operacja | Pole wyjściowe | Typ | Opis |
 |-----------|-------------|------|-------------|
-| `readRange` | `.rows` | array | Obiekty wierszy: klucze kolumn (nazwy nagłówków lub A, B, …) oraz **`rowIndex`** (numer wiersza arkusza liczony od 1) |
+| `readRange` | `.rows` | array | Obiekty wierszy: klucze kolumn (nazwy nagłówków lub A, B, …) oraz **`rowIndex`** (numer wiersza arkusza liczony od 1). Gdy arkusz ma wiersz nagłówka, każdy tytuł przechowuje komórkę swojej kolumny (powtórzony tytuł — ostatnia taka kolumna, puste tytuły — klucz `""`), a po `rowIndex` komórki, których nie obejmuje żaden tytuł (każda kolumna z pustym tytułem, która również zachowuje `""`; wcześniejsza kolumna z powtórzonym tytułem; kolumna po końcu wiersza nagłówka) z kluczem będącym literą kolumny lub `C_2`, gdy ten klucz jest już zajęty |
 | `readRange` | `.total` | number | Liczba zwróconych wierszy danych |
 | `appendRows` | `.updatedRange` | string | Zapisany zakres |
-| `appendRows` | `.updates` | number | Liczba dodanych wierszy |
+| `appendRows` | `.updatedRows` | number | Liczba dodanych wierszy |
+| `appendRows` | `.updatedCells` | number | Liczba zaktualizowanych komórek (gdy `gsAppendPlacement` ma wartość `prepend`) |
 | `updateRange` | `.updatedRange` | string | Zapisany zakres |
 | `updateRange` | `.updatedCells` | number | Liczba zaktualizowanych komórek |
 | `clearRange` | `.clearedRange` | string | Zakres, który został wyczyszczony |
-| `getSheetInfo` | `.title` | string | Tytuł arkusza kalkulacyjnego |
-| `getSheetInfo` | `.sheets` | array | Lista obiektów `{sheetId, title}` |
+| `getSheetInfo` | `.sheets` | array | Lista obiektów zakładek arkusza: `{title, sheetId, index}` (dostęp do tytułu zakładki przez `.sheets[i].title`) |
 
-Wszystkie operacje zwracają w wyjściu `success: true` oraz `operation: "<name>"`.
+Wszystkie operacje zwracają w wyjściu `success: true`.
+
 ## Przykład – Odczyt zakresu
 
 ```json
@@ -85,7 +85,9 @@ Wszystkie operacje zwracają w wyjściu `success: true` oraz `operation: "<name>
     "gsOperation": "readRange",
     "gsSpreadsheetId": "1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms",
     "gsSheetName": "Sheet1",
-    "gsRange": "A1:D100"
+    "gsStartRow": "1",
+    "gsMaxRows": "100",
+    "gsHasHeader": true
   }
 }
 ```
@@ -108,8 +110,11 @@ Dostęp do danych wyjściowych: `$readReport.rows[0]` (obiekt pierwszego wiersza
 }
 ```
 
+Dostęp do danych wyjściowych: `$logEntry.updatedRange` (zapisany zakres), `$logEntry.updatedRows` (liczba dodanych wierszy).
+
 ## Powiązane
 
 - [Typy węzłów](../reference/node-types.md) – Przegląd wszystkich typów węzłów
 - [Karta Dane logowania](../tabs/credentials-tab.md) – Dodawanie danych logowania Google Sheets OAuth2
 - [Integracje zewnętrzne](../reference/integrations.md#google-sheets-oauth2) – Konfiguracja danych logowania Google Sheets
+- [Google Sheets Trigger](./google-sheets-trigger-node.md): Uruchamianie workflow, gdy wiersz się zmieni

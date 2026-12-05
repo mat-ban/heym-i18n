@@ -32,6 +32,7 @@
 | `transport` | `sse` або `streamable_http` |
 | `url` | Повна URL-адреса сервера MCP (наприклад, `https://mcp.example.com/sse`). Підтримує DSL-вирази. |
 | `headers` | JSON-об'єкт HTTP-заголовків (наприклад, `{"Authorization": "Bearer ..."}`) |
+| OAuth Login | **OAuth Login** поруч із **Fetch tools** виконує вхід, коли URL є конкретною адресою `http` або `https`. Облікові дані мають назву `{MCP name} - login`. URL-вираз потрібно перед входом розв'язати до реальної адреси. |
 | `timeoutSeconds` | Час очікування на одне з'єднання в секундах (за замовчуванням: 30) |
 
 ### stdio

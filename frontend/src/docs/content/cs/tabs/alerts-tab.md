@@ -58,7 +58,7 @@ Vytvoření alertu prochází pěti kroky.
 
 Krok Review odpovídá na otázku, která je před uložením skutečně důležitá: *za posledních 24 hodin, jak často by se to spustilo?*
 
-Uvádí počet spuštění a nejvyšší pozorovanou hodnotu vůči vašemu prahu. Pokud uvádí, že by se podmínka spustila 400krát, opravíte práh před uložením, místo abyste byli kontaktováni. Můžete rozšířit zpětné hledání na 3 nebo 7 dní.
+Uvádí počet spuštění a nejvyšší pozorovanou hodnotu vůči vašemu prahu. Při výchozím nastavení opakovaných upozornění se incident, který zasahuje do několika oken, počítá jednou, protože upozornění se spustí, když metrika překročí práh, a čeká na zotavení, než se spustí znovu. S cooldownem se počítá znovu v každém období cooldownu, dokud porušení trvá. Pokud uvádí, že by se podmínka spustila 400krát, opravíte práh před uložením, místo abyste byli kontaktováni. Můžete rozšířit zpětné hledání na 3 nebo 7 dní.
 
 ## AI Drafting
 

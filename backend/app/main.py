@@ -48,6 +48,8 @@ from app.api import (
     files,
     folders,
     global_variables,
+    gmail,
+    gmail_oauth,
     google_drive_oauth,
     google_meet_oauth,
     google_sheets,
@@ -57,10 +59,14 @@ from app.api import (
     llm_pricing,
     logs,
     mcp,
+    mcp_oauth,
     mcp_servers,
     notion_oauth,
     oauth,
     opencode_go,
+    outlook,
+    outlook_calendar_oauth,
+    outlook_oauth,
     page_views,
     playwright,
     plugins,
@@ -88,6 +94,7 @@ from app.http_identity import HEYM_SERVER_AGENT
 from app.middleware.request_body_limit import RequestBodySizeLimitMiddleware
 from app.models.schemas import AppVersionResponse
 from app.observability.tracing import setup_tracing, shutdown_tracing
+from app.services.app_loop import set_app_loop
 from app.services.chat_stream_bus import chat_stream_bus
 from app.services.clickhouse_pool import close_all_clients as close_clickhouse_clients
 from app.services.clickhouse_pool import warm_up_pools as warm_up_clickhouse_pools
@@ -105,6 +112,7 @@ from app.services.execution_cancellation import (
 )
 from app.services.execution_recovery import execution_recovery_service
 from app.services.file_sandbox.chat_workspaces import run_idle_sweeper
+from app.services.gmail_trigger.poller import gmail_trigger_manager
 from app.services.google_triggers.poller import google_trigger_poller
 from app.services.grist_pool import close_all_clients as close_grist_clients
 from app.services.grist_pool import warm_up_pools as warm_up_grist_pools
@@ -119,12 +127,14 @@ from app.services.imap_trigger_service import imap_trigger_manager
 from app.services.k8s_credentials import lifecycle as k8s_credentials_lifecycle
 from app.services.key_rotation import key_rotation_service
 from app.services.notion_service import NotionService
+from app.services.outlook_trigger.poller import outlook_trigger_manager
 from app.services.qdrant_pool import close_all_clients as close_qdrant_clients
 from app.services.qdrant_pool import warm_up_pools as warm_up_qdrant_pools
 from app.services.rabbitmq_consumer import rabbitmq_consumer_manager
 from app.services.rabbitmq_pool import RabbitMQPool
 from app.services.redis_pool import close_all_pools as close_redis_pools
 from app.services.redis_pool import warm_up_pools as warm_up_redis_pools
+from app.services.url_redaction import install_url_redaction_filters, redact_url
 from app.services.version_check import get_version_status
 from app.services.websocket_trigger_service import websocket_trigger_manager
 from app.services.workflow_executor import close_http_client
@@ -134,6 +144,7 @@ logging.basicConfig(
     level=getattr(logging, LOG_LEVEL, logging.INFO),
     format="%(asctime)s %(levelname)s [%(name)s] %(message)s",
 )
+install_url_redaction_filters()
 logger = logging.getLogger("winston")
 
 
@@ -198,6 +209,9 @@ async def _reinstall_plugin_dependencies() -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    install_url_redaction_filters()
+    # Heym node chat turns run here, submitted from executor threads.
+    set_app_loop(asyncio.get_running_loop())
     logger.info("Starting Heym AI Workflow Platform v%s", settings.resolved_version)
     # In cluster mode, only an instance compatible with the cluster may lead.
     lock_service.set_eligibility(cluster_registry.may_lead)
@@ -256,6 +270,8 @@ async def lifespan(app: FastAPI):
     await reconcile_orphaned_board_runs()
     await imap_trigger_manager.start()
     await google_trigger_poller.start()
+    await gmail_trigger_manager.start()
+    await outlook_trigger_manager.start()
     await rabbitmq_consumer_manager.start()
     await websocket_trigger_manager.start()
     await heym_event_dispatcher.start()
@@ -270,6 +286,8 @@ async def lifespan(app: FastAPI):
     await heym_event_dispatcher.stop()
     await websocket_trigger_manager.stop()
     await rabbitmq_consumer_manager.stop()
+    await outlook_trigger_manager.stop()
+    await gmail_trigger_manager.stop()
     await google_trigger_poller.stop()
     await imap_trigger_manager.stop()
     await RabbitMQPool.close_all()
@@ -293,13 +311,15 @@ async def lifespan(app: FastAPI):
     close_clickhouse_clients()
     NotionService.close_shared_client()
     close_http_client()
+    set_app_loop(None)
 
 
 class WinstonLoggingMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next) -> Response:
         start_time = time.time()
         client_ip = get_client_ip(request)
-        logger.info("request %s %s %s", request.method, request.url.path, client_ip)
+        path = redact_url(request.url.path)
+        logger.info("request %s %s %s", request.method, path, client_ip)
         try:
             response = await call_next(request)
         except Exception as exc:
@@ -307,7 +327,7 @@ class WinstonLoggingMiddleware(BaseHTTPMiddleware):
             logger.exception(
                 "error %s %s %sms %s %s",
                 request.method,
-                request.url.path,
+                path,
                 f"{duration:.2f}",
                 client_ip,
                 str(exc),
@@ -317,7 +337,7 @@ class WinstonLoggingMiddleware(BaseHTTPMiddleware):
         logger.info(
             "response %s %s %s %sms %s",
             request.method,
-            request.url.path,
+            path,
             response.status_code,
             f"{duration:.2f}",
             client_ip,
@@ -401,6 +421,21 @@ app.include_router(
     tags=["Google Meet OAuth"],
 )
 app.include_router(
+    gmail_oauth.router,
+    prefix="/api/credentials/gmail/oauth",
+    tags=["Gmail OAuth"],
+)
+app.include_router(
+    outlook_oauth.router,
+    prefix="/api/credentials/outlook/oauth",
+    tags=["Outlook OAuth"],
+)
+app.include_router(
+    outlook_calendar_oauth.router,
+    prefix="/api/credentials/outlook-calendar/oauth",
+    tags=["Outlook Calendar OAuth"],
+)
+app.include_router(
     google_drive_oauth.router,
     prefix="/api/credentials/google-drive/oauth",
     tags=["Google Drive OAuth"],
@@ -433,6 +468,7 @@ app.include_router(ai_assistant.router, prefix="/api/ai", tags=["AI Assistant"])
 app.include_router(skill_builder.router, prefix="/api/ai", tags=["Skill Builder"])
 app.include_router(config.router, prefix="/api/config", tags=["Config"])
 app.include_router(mcp.router, prefix="/api/mcp", tags=["MCP"])
+app.include_router(mcp_oauth.router, prefix="/api/mcp/oauth", tags=["MCP OAuth"])
 app.include_router(mcp_servers.router, prefix="/api/mcp/servers", tags=["MCP Servers"])
 app.include_router(a2a.router, prefix="/api/a2a", tags=["A2A"])
 app.include_router(a2a.well_known_router, tags=["A2A"])
@@ -466,6 +502,8 @@ app.include_router(decisions.router, prefix="/api/decisions", tags=["Decisions"]
 app.include_router(slack.router, prefix="/api/slack", tags=["Slack"])
 app.include_router(slack_bot.router, prefix="/api/slack", tags=["Slack"])
 app.include_router(google_sheets.router, prefix="/api/google-sheets", tags=["Google Sheets"])
+app.include_router(gmail.router, prefix="/api/gmail", tags=["Gmail"])
+app.include_router(outlook.router, prefix="/api/outlook", tags=["Outlook"])
 app.include_router(discord.router, prefix="/api/discord", tags=["Discord"])
 app.include_router(telegram.router, prefix="/api/telegram", tags=["Telegram"])
 app.include_router(schedules.router, prefix="/api/schedules", tags=["Schedules"])

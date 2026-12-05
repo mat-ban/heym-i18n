@@ -9,7 +9,7 @@ O nó **BigQuery** executa consultas SQL e insere linhas em conjuntos de dados d
 | Entradas | 1 |
 | Saídas | 1 |
 | Credencial | BigQuery (OAuth2) |
-| Saída | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.errors` |
+| Saída | `$nodeLabel.rows`, `$nodeLabel.totalRows`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.success` |
 
 ## Parâmetros
 
@@ -53,10 +53,15 @@ Os tokens são atualizados automaticamente em segundo plano — não é necessá
 | Operação | Campo de saída | Tipo | Descrição |
 |-----------|-------------|------|-------------|
 | `query` | `.rows` | array | Array de objetos de linha (nome da coluna → valor) |
-| `query` | `.total` | number | Número de linhas retornadas |
-| `query` | `.schema` | array | Campos do esquema da tabela |
+| `query` | `.totalRows` | number | Número de linhas de todo o resultado da consulta. Pode ser maior que `.rows` quando `bqMaxResults` limita as linhas retornadas. Use `.rows.length()` para o número de linhas retornadas. |
+| `query` | `.schema` | array | Campos do esquema da tabela (`name`, `type`) |
 | `insertRows` | `.insertedCount` | number | Número de linhas inseridas com sucesso |
-| `insertRows` | `.errors` | array | Erros de inserção por linha (vazio em caso de sucesso total) |
+
+Todas as operações retornam `success: true` em caso de sucesso.
+
+### Tratamento de erros
+
+Erros de inserção do BigQuery (como os `insertErrors` retornados pela API de streaming) fazem a execução do nó falhar em vez de retornar um array de erros na saída. Quando um nó falha, os nós downstream conectados pelo handle de erro do nó recebem a mensagem de falha em `$nodeLabel.error`.
 
 ## Exemplo – Executar uma Consulta
 
@@ -74,7 +79,7 @@ Os tokens são atualizados automaticamente em segundo plano — não é necessá
 }
 ```
 
-Acesse a saída: `$getUsers.rows` (array de objetos de linha), `$getUsers.rows[0].email`, `$getUsers.total`.
+Acesse a saída: `$getUsers.rows` (array de objetos de linha), `$getUsers.rows[0].email`, `$getUsers.totalRows` (número total de linhas da consulta), `$getUsers.rows.length()` (número de linhas retornadas).
 
 ## Exemplo – Inserir uma Linha
 
@@ -97,6 +102,8 @@ Acesse a saída: `$getUsers.rows` (array de objetos de linha), `$getUsers.rows[0
   }
 }
 ```
+
+Acesse a saída: `$logEvent.insertedCount` (número de linhas inseridas), `$logEvent.success`.
 
 ## Relacionados
 

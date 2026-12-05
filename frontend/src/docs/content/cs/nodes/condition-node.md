@@ -8,7 +8,7 @@ Uzel **Condition** větví workflow na základě výrazu if/else. Podle výsledk
 |----------|-------|
 | Vstupy | 1 |
 | Výstupy | 2 (true, false) |
-| Výstup | Předává vstup do zvolené větve |
+| Výstup | `$nodeLabel.branch` (`"true"` nebo `"false"`). Vstup se nepředává dál: čtěte pole dřívějšího uzlu podle jeho popisku, např. `$userInput.body.text` |
 
 ## Parametry
 

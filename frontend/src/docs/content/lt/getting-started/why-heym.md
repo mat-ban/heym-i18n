@@ -99,7 +99,7 @@ Heym apima [RAG / Vector Store Node](../nodes/rag-node.md) ir valdomą [Vectorst
 - Pasirinkti savo vektorinį backend: **Qdrant** (išorinis serveris) arba **Postgres (pgvector)**, kuris saugo vektorius Heym pačios duomenų bazėje be papildomos paslaugos
 - Įterpti dokumentus į vektorinę saugyklą tiesiogiai iš workflow mazgo
 - Atlikti semantinę paiešką ir perduoti rezultatus į LLM ar Agent mazgą
-- Nuorodyti rezultatus su išraiškomis kaip `$ragNode.results.map("item.payload.content").join("\n\n")`
+- Nuorodyti rezultatus su išraiškomis kaip `$ragNode.results.map("item.text").join("\n\n")`
 
 Heym RAG yra du mazgai su visišku embedding ir retrieval valdymu.
 
@@ -158,7 +158,7 @@ Nukreipkite antrą Heym egzempliorių į tą pačią PostgreSQL duomenų bazę i
 - **Stulpelių workflow grandinės** – Perkėlus kortelę į stulpelį, paleidžiama to stulpelio workflow grandinė; **Agentic Kanban Model** (Jūsų credential + model) susieja kortelės turinį su workflow įvestimis ir paverčia išvestis atgal į skaitomą tekstą
 - **Kortelių priedai** – Įmeskite failus ant kortelės; dokumentai išgaunami į tekstą, o vaizdai perduodami vision palaikantiems modeliams prieš kiekvieną vykdymą
 - **Tiesioginė vykdymo drobė** – Atidarykite aktyvų vykdymą kortelėje ir stebėkite, kaip jis vykdomas tikroje workflow drobėje, mazgas po mazgo
-- **Komandos bendrinimas** – Bendrinkite lentas su vartotojais ar komandomis su skaitymo/rašymo teisėmis; grandinės bendrinamose lentose vykdomos su savininko credential, todėl bendradarbiams niekada nereikia savų
+- **Komandos bendrinimas** – Bendrinkite lentas su vartotojais ar komandomis su skaitymo/rašymo teisėmis; grandinė vykdoma kaip ją paleidęs vartotojas, su savo credential ir globaliaisiais kintamaisiais, kaip redaktoriuje
 - **Klaidų matomumas** – Nepavykusios kortelės rodo klaidų istorijos indikatorių, o tolesni vykdymai gali pristabdyti laukdami komentarų
 
 Lenta yra natūrali platformos paviršiaus dalis: kortelės, workflow, credential ir tiesioginiai vykdymai visi yra vienoje vietoje.

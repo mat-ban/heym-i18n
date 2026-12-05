@@ -29,6 +29,11 @@ Placering avgörs utifrån workflowens noder innan körningen startar. En körni
 | File Upload-trigger | Uppladdningen landar på mains disk |
 | Send Email | Företags-SMTP-reläer tillåter vanligtvis endast en källadress |
 | Plugin-noder | Ett plugin är installerat på en instans disk |
+| Slack-filoperationer | Nedladdade och skickade filer ligger i Heym Drive |
+| IMAP Trigger med **Download attachments to Drive** på | Bilagorna sparas i Heym Drive under körningen |
+| Gmail Trigger med **Download attachments to Drive** på | Bilagorna sparas i Heym Drive under körningen |
+| Outlook Trigger med **Download attachments to Drive** på | Bilagorna sparas i Heym Drive under körningen |
+| Gmail Send eller Outlook Send med **Attachments** angivet (eller lämnat till en agent) | Bilagorna läses från Heym Drive på mains disk |
 
 **Allt annat distribueras** — inklusive Code-noden, Playwright och Agent Python-verktyg. Varje instans kör samma image med sin egen Docker-socket, så en sandbox är inte ett skäl att behålla en körning på main, och dessa är de mest CPU-krävande noderna i produkten.
 

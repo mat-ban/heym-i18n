@@ -1,6 +1,6 @@
 # Jira
 
-Node **Jira** kết nối workflow với Jira REST API để tự động hóa project, issue, comment, attachment, user, notification và transition. Thao tác mặc định là **Search Issues**.
+Node **Jira** kết nối workflow với Jira REST API để tự động hóa project, issue, comment, attachment, user, notification và transition. Node Jira mới bắt đầu ở **Search Issues**; node không có thao tác sẽ thất bại với "Jira node requires an operation".
 
 ## Tổng quan
 
@@ -86,7 +86,7 @@ Các trường văn bản hỗ trợ biểu thức có thể dùng [expressions]
 | Trường | Được sử dụng bởi | Ghi chú |
 | --- | --- | --- |
 | `credentialId` | Tất cả thao tác | UUID của Jira credential được sở hữu |
-| `jiraOperation` | Tất cả thao tác | Mặc định là `searchIssues` |
+| `jiraOperation` | Tất cả thao tác | Bắt buộc. Trình chỉnh sửa đặt `searchIssues` trên nút mới |
 | `jiraProjectKey` | Create Issue | Project key ví dụ như `ENG` |
 | `jiraIssueKey` | Các thao tác issue, comment, attachment, notification, và transition | Issue key ví dụ như `ENG-123` hoặc ID issue dạng số |
 | `jiraIssueType` | Create Issue | Mặc định là `Task` |

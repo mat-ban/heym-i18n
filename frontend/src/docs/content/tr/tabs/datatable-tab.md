@@ -20,11 +20,13 @@ Her sütun şunlara sahiptir:
 |----------|-------------|
 | Name | Sütun görünen adı |
 | Type | `string`, `number`, `boolean`, `date` veya `json` |
-| Required | Yeni satırların bu sütunu içermesi gerekip gerekmediği |
+| Required | Yeni satırların bu sütunda bir değer içermesi gerekip gerekmediği. `null` ve boş metin eksik sayılır; `0` ve `false` birer değerdir |
 | Unique | Değerlerin satırlar arasında benzersiz olması gerekip gerekmediği |
-| Default Value | Bir satır bu sütunu atladığında otomatik doldurulur |
+| Default Value | Bir satır bu sütunu atladığında veya zorunlu bir sütunu boş bıraktığında otomatik olarak doldurulur |
 
 Tablo detay görünümü başlığından sütun ekleyin, düzenleyin veya kaldırın.
+
+Kurallar satırlar eklenirken, CSV'den içe aktarılırken veya toplu oluşturulurken uygulanır. Bir satırı düzenlemek yalnızca düzenlemenin değiştirdiği değerleri denetler; bu nedenle bir kuralı zaten ihlal eden bir satır (örneğin kural açılmadan önce yazılmış bir satır) düzenlenebilir kalır. Bir sütun için **Unique** seçeneğini açmak veya benzersiz bir sütunun türünü değiştirmek, iki satır bu sütunda aynı değeri paylaştığı sürece reddedilir ve ileti böyle bir değeri belirtir. Karşılaştırma satırların kullandığıdır: `1` ile `1.0` aynı sayıdır; boş değerler ve boolean sütunlar atlanır.
 
 ## Arama
 

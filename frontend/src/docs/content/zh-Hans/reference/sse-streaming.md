@@ -89,7 +89,7 @@ data: {"type":"execution_complete","status":"success","outputs":{"LLM":{"text":"
 - `anonymous`、`jwt` 和 `header_auth` Workflow 的行为与常规 Webhook Endpoint 相同
 - 当配置了 `cache_ttl_seconds` 时，响应缓存仍然生效
 - 当配置了 `rate_limit_requests` 和 `rate_limit_window_seconds` 时，Workflow 速率限制仍然生效
-- `test_run` 会同时绕过缓存和速率限制，与 `/execute` 的行为一致
+- 编辑器自身的测试运行会同时绕过缓存和速率限制，与 `/execute` 的行为一致；来自任何其他调用方的 `test_run=true` 都会作为普通调用运行
 
 ## 相关内容
 

@@ -107,6 +107,20 @@ Pärast täitmist maskeerib `mask_sensitive_output()` mandaadi väärtused välj
 - [Node'i tüübid](./node-types.md) – Node'id, mis kasutavad mandaate ([LLM](../nodes/llm-node.md), [Agent](../nodes/agent-node.md), [Codex](../nodes/codex-node.md), [Jira](../nodes/jira-node.md), [Linear](../nodes/linear-node.md), [RAG](../nodes/rag-node.md), [Playwright](../nodes/playwright-node.md), [HTTP](../nodes/http-node.md), [Notion](../nodes/notion-node.md), [Sentry](../nodes/sentry-node.md), [Supabase](../nodes/supabase-node.md), [ClickHouse](../nodes/clickhouse-node.md), [Telegram](../nodes/telegram-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [Discord](../nodes/discord-node.md), [Discord Trigger](../nodes/discord-trigger-node.md), [Slack](../nodes/slack-node.md))
 - [Agent Node](../nodes/agent-node.md) – Kasutab LLM-i jaoks `credentialId`-d
 
+## Gmaili postkastile juurdepääs
+
+[Gmaili mandaadi](../nodes/gmail-trigger-node.md) jagamine võimaldab nende inimeste töövoogudel, kellega seda jagate, lugeda ühendatud postkasti iga e-kirja ning Gmail Triggeri suoritusjärgse toiminguga märkida e-kiri loetuks, see arhiveerida või prügikasti liigutada. See võimaldab nende töövoogudel ka saata e-kirju selle kontona ja selle Send mail as aadressidena [Gmail Sendi](../nodes/gmail-send-node.md) kaudu. See ei võimalda püsivat kustutamist. Jagage seda ainult inimestega, kellel lubaksite seda postkasti lugeda ja selle nimel kirjutada. Ainult mandaadi omanik saab oma Google'i autoriseerimise uuesti ühendada.
+
+## Outlooki postkastile juurdepääs
+
+[Outlooki mandaadi](../nodes/outlook-trigger-node.md) jagamine võimaldab nende inimeste töövoogudel, kellega seda jagate, lugeda ühendatud postkasti iga e-kirja ning Outlook Triggeri suoritusjärgse toiminguga märkida e-kiri loetuks või liigutada see Archive'i või Deleted Itemsi. Pärast ühendamist `Mail.Send` õigusega võimaldab see nende töövoogudel ka saata e-kirju selle kontona [Outlook Sendi](../nodes/outlook-send-node.md) kaudu. See ei võimalda püsivat kustutamist. Jagage seda ainult inimestega, kellel lubaksite seda postkasti lugeda ja selle nimel kirjutada. Ainult mandaadi omanik saab oma Microsofti autoriseerimise uuesti ühendada.
+
+Outlook Maili või Outlook Calendari mandaat, mis logib sisse Exchange Serverisse, sisaldab selle kasutaja Windowsi parooli. Selle jagamine võimaldab töövoogudel tegutseda selle kasutajana postkastis või kalendris; parooli ennast ei näidata kunagi kellelegi, kaasa arvatud omanikule, ja ainult omanik saab seda muuta või suunata mandaadi teisele serverile.
+
+## Outlook Calendari õigused
+
+[Outlook Calendari mandaadi](../nodes/outlook-calendar-node.md) jagamine võimaldab seda kasutavatel töövoogudel lugeda ühendatud konto kalendreid ja nende inimeste vaba/hõivatud olekut, keda organisatsioon lubab näha, ning luua, muuta või kustutada sündmusi ühendatud Microsofti kontona, sealhulgas saata kutseid ja tühistamisi. See ei anna juurdepääsu postkastile. Ainult mandaadi omanik saab oma Microsofti autoriseerimise uuesti ühendada.
+
 ## Google Meeti kalendri õigused
 
 [Google Meeti mandaadi](../nodes/google-meet-node.md) jagamine võimaldab töövoogudel lugeda kättesaadavate kalendrite vaba/hõivatud intervalle ning luua, muuta või kustutada sündmusi ühendatud Google'i kontona, sealhulgas saata kutseid ja tühistamisi. Külalise osaleja e-post ei muuda seda, milline konto sündmust omab või volitab. Ainult mandaadi omanik saab oma Google'i autoriseerimise uuesti ühendada.

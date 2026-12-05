@@ -22,17 +22,17 @@ Heym Work rulează ca un container separat alături de Heym, cu o licență dist
 
 | Parte | Opțiuni |
 |---|---|
-| **Ce îl pornește** | La cerere, conform unui program, la un mesaj Slack, când se modifică o filă Google Sheets (rânduri adăugate, modificate sau șterse) sau când un e-mail ajunge într-o căsuță poștală. Triggerele de foi și e-mail verifică la fiecare 1, 5, 15 sau 60 de minute. |
+| **Ce îl pornește** | La cerere, conform unui program, la un mesaj Slack, când se modifică o filă Google Sheets (rânduri adăugate, modificate sau șterse) sau când un e-mail ajunge într-un cont Gmail, o căsuță Outlook sau Microsoft 365, sau o căsuță IMAP. Un trigger Gmail poate monitoriza căsuța de e-mail, o filă precum Primary, Important, Starred, Sent, all mail sau o etichetă, poate reacționa doar la adrese alese și poate marca e-mailul ca citit, îl poate arhiva sau îl poate muta în Coș la începutul rulării. Un trigger Outlook poate monitoriza căsuța de e-mail, Focused sau Other, high importance, Sent Items, all mail sau un folder, poate reacționa doar la e-mailurile marcate sau la adresele alese și poate marca e-mailul ca citit, îl poate muta în Archive sau îl poate muta în Deleted Items la începutul rulării. Conexiunea **Email inbox** listează împreună conturile Gmail, căsuțele Outlook și căsuțele IMAP, iar cea aleasă decide ce trigger folosește flow-ul. Flow-urile salvate înainte de Gmail își păstrează căsuța IMAP. Triggerele de foi și e-mail verifică la fiecare 1, 5, 15 sau 60 de minute. |
 | **Schiță AI** (opțională) | Un model și instrucțiuni transformă ceea ce a pornit flow-ul în text pentru pașii următori. Un flow care nu pornește de la o foaie sau e-mail poate citi mai întâi mesaje recente de Slack dintr-un canal sau fir. |
-| **Ce se întâmplă în continuare** | Acțiuni în ordine în oricare dintre cele trei instrumente, indiferent de ce a pornit flow-ul. **Slack:** mesaj pe canal, mesaj direct, formular, mesaj cu butoane, aprobare, răspuns la fir, actualizare mesaj și rezultat final. **Google Sheets:** adăugați un rând sau actualizați rândul modificat. **E-mail:** trimiteți un e-mail. |
+| **Ce se întâmplă în continuare** | Acțiuni în ordine în oricare dintre cele trei instrumente, indiferent de ce a pornit flow-ul. **Slack:** mesaj pe canal, mesaj direct, formular, mesaj cu butoane, aprobare, răspuns la fir, actualizare mesaj și rezultat final. **Google Sheets:** adăugați un rând sau actualizați rândul modificat. **E-mail:** trimiteți un e-mail dintr-un cont Gmail, o căsuță Outlook sau Microsoft 365, sau un server SMTP. Conexiunea **Email sending** le listează pe toate trei împreună, iar cea aleasă decide ce nod trimite. |
 
 - **Răspunsurile continuă rularea.** O aprobare, butoanele sau un formular suspendă rularea până când cineva răspunde în Slack. O aprobare așteaptă de asemenea în Activitate, iar o decizie luată în oricare dintre locuri elimină butoanele din mesajul Slack. Pașii Slack ulteriori rămân în firul primului mesaj.
-- **Un singur card Conexiuni.** Fiecare flow arată spațiul de lucru Slack, contul Google Sheets și căsuțele de e-mail din care citește și trimite. Sunt acreditări Heym: **Slack Bot** (token de bot, `xoxb-…`), **Google Sheets**, **IMAP** și **SMTP**; o acreditare lipsă poate fi adăugată direct din flow.
+- **Un singur card Conexiuni.** Fiecare flow arată spațiul de lucru Slack, contul Google Sheets și căsuțele de e-mail din care citește și trimite. Sunt acreditări Heym: **Slack Bot** (token de bot, `xoxb-…`), **Google Sheets**, **Gmail**, **Outlook**, **IMAP** și **SMTP**; o acreditare lipsă poate fi adăugată direct din flow.
 - **O singură aplicație Slack pentru fiecare flow.** În aplicația Slack, setați URL-ul cererii de interactivitate la `https://<Heym-ul dvs.>/api/slack/interactions/<id acreditare>` și URL-ul cererii de abonamente la evenimente la `https://<Heym-ul dvs.>/api/slack/events/<id acreditare>`. Heym Work le afișează pe ambele pentru conexiunea aleasă. Toate flow-urile de pe acea acreditare le împart.
 - **Triggerele Slack aleg ce ascultă:** mesaje pe canale și mesaje directe, mesaje directe către bot, mențiuni ale botului sau mesaje pe un singur canal. Postările proprii ale botului nu pornesc niciodată un flow.
 - **Cerințe.** Flows necesită Heym 0.0.131 sau o versiune ulterioară.
 
-Pașii construiți de un flow sunt aceleași noduri pe care le puteți utiliza pe canvas: [Slack](../nodes/slack-node.md), [Slack Trigger](../nodes/slack-trigger-node.md), [Google Sheets](../nodes/google-sheets-node.md), [Google Sheets Trigger](../nodes/google-sheets-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Send Email](../nodes/send-email-node.md) și [Cron](../nodes/cron-node.md).
+Pașii construiți de un flow sunt aceleași noduri pe care le puteți utiliza pe canvas: [Slack](../nodes/slack-node.md), [Slack Trigger](../nodes/slack-trigger-node.md), [Google Sheets](../nodes/google-sheets-node.md), [Google Sheets Trigger](../nodes/google-sheets-trigger-node.md), [Gmail Trigger](../nodes/gmail-trigger-node.md), [Outlook Trigger](../nodes/outlook-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md), [Outlook Send](../nodes/outlook-send-node.md), [Send Email](../nodes/send-email-node.md) și [Cron](../nodes/cron-node.md).
 
 ## Conectarea Heym Work
 
@@ -62,6 +62,16 @@ Opțiunea **Rotire cheie** înlocuiește cheia de integrare. Heym Work se opreș
 ### Dezactivarea conexiunii
 
 Dezactivați comutatorul **Activare Heym Work** pentru a întrerupe conexiunea. Heym Work va solicita din nou cheia Heym. Heym va continua să ruleze toate workflow-urile, programările și webhook-urile în ambele situații.
+
+## Chat și MCP
+
+[Fila Chat](../tabs/chat-tab.md#asking-about-heym-work) din Heym, [`heym_chat` prin MCP](../tabs/mcp-tab.md#heym-agent) și [agentul A2A](./a2a.md) pot răspunde la întrebări despre Heym Work: lumea, flow-urile, skills, Discover și documentația Heym Work. Chatul propriu al Heym Work își execută turele în Heym și primește aceleași răspunsuri.
+
+- **Heym întreabă Heym Work.** Pentru fiecare tură de chat, Heym întreabă Heym Work ce instrumente poate folosi persoana autentificată, apoi retransmite fiecare apel. Heym Work decide ce poate vedea fiecare rol, ca pe ecranele sale.
+- **Heym trebuie să atingă adresa Heym Work.** Heym apelează **Adresa Heym Work** din Setări → Heym Work. Când Heym nu o poate atinge, chatul anunță că Heym Work nu răspunde și continuă fără el.
+- **Fiecare apel poartă un token de scurtă durată.** Heym semnează un token pentru persoană, legat de cheia de integrare, valabil cinci minute (35 de minute pentru pornirea unei căutări Discover), și îl trimite într-un header. Heym nu îl stochează, iar acesta nu funcționează fără cheia de integrare. Heym nu urmărește redirecționări cu el.
+- **Skills Heym Work pot citi Drive.** Un skill pe care Heym Work îl trimite cu un mesaj Chat sau îl pune pe un agent cu **Use in Workflow** primește **Drive files** activat, astfel încât Pythonul său poate citi fișierele Drive ale persoanei, cum ar fi cele atașate în Chatul Heym Work. Citește doar ce poate deschide acea persoană.
+- **Fiecare apel este auditat.** Heym scrie o linie `work.assistant_call` în [jurnalul său de audit](./audit.md) pentru fiecare apel, iar Heym Work înregistrează apelul în propriul jurnal.
 
 ## Model de securitate
 

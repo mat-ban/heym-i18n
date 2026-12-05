@@ -9,7 +9,7 @@ El nodo **Google Sheets** lee, escribe y gestiona datos en hojas de cálculo de 
 | Entradas | 1 |
 | Salidas | 1 |
 | Credencial | Google Sheets (OAuth2) |
-| Salida | `$nodeLabel.values`, `$nodeLabel.updatedRange`, `$nodeLabel.sheets`, `$nodeLabel.success` |
+| Salida | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.updatedRange`, `$nodeLabel.updatedRows`, `$nodeLabel.sheets`, `$nodeLabel.success` |
 
 ## Parámetros
 
@@ -23,12 +23,11 @@ El nodo **Google Sheets** lee, escribe y gestiona datos en hojas de cálculo de 
 | `gsMaxRows` | expression | Para `readRange`: máximo de filas de datos (0 = todas). |
 | `gsHasHeader` | boolean | Para `readRange`: tratar la fila 1 como nombres de columna cuando es true. |
 | `gsUpdateRow` | expression | Solo para `updateRange`: número de fila de la hoja con base 1 que se va a actualizar (columnas A–Z); si no se define, se utiliza `gsStartRow`. No es batchUpdate: es un único PUT de la API de values. |
-| `gsRange` | expression | Rango en notación A1 (ej.: `A1:D100`). Ejemplos heredados; el editor utiliza campos de fila para lectura/actualización. |
 | `gsKeepHeader` | boolean | Solo para `clearRange`: cuando es true, se conserva la fila 1 y se borran las filas de datos inferiores (columnas A–Z). |
 | `gsAppendPlacement` | `append` \| `prepend` | Solo para `appendRows`: **Bottom** agrega después de la última fila con datos; **Top** inserta nuevas filas directamente debajo de la fila 1 (desplaza los datos hacia abajo). |
 | `gsValuesInputMode` | `raw` \| `selective` | Para `appendRows` / `updateRange`: **Raw** = array JSON completo; **Selective** = una fila de la hoja, solo campos de columna (sin etiquetas A1). |
 | `gsValuesSelectiveCols` | string | Modo Selective: número de columnas (A–Z). |
-| `gsValues` | expression | Array JSON 2D de valores (ej.: `[["Name","Age"],["Alice",30]]`). Obligatorio para `appendRows`, `updateRange`. |
+| `gsValues` | expression | Array JSON 2D de valores (ej.: `[["Name","Age"],["Alice",30]]`). Obligatorio para `appendRows`, `updateRange`. Cada celda se resuelve por separado, por lo que un valor con comillas o saltos de línea, como el cuerpo de un correo electrónico, se escribe tal cual. |
 
 ## ID de la hoja de cálculo
 
@@ -53,26 +52,27 @@ Los tokens se renuevan automáticamente en segundo plano; no se requiere gestió
 
 | Operación | Campos obligatorios | Descripción |
 |-----------|-----------------|-------------|
-| `readRange` | gsSpreadsheetId, gsSheetName, gsStartRow, gsMaxRows, gsHasHeader | Lee valores de celdas (A–Z); `gsRange` opcional en flujos heredados |
+| `readRange` | gsSpreadsheetId, gsSheetName, gsStartRow, gsMaxRows, gsHasHeader | Lee valores de celdas (A–Z) |
 | `appendRows` | gsSpreadsheetId, gsSheetName, gsValues | Agrega filas al final (`gsAppendPlacement` append) o debajo de la fila 1 (`prepend`) |
 | `updateRange` | gsSpreadsheetId, gsSheetName, gsUpdateRow, gsValues | Sobrescribe fila(s) a partir de `gsUpdateRow` (A–Z); un JSON de varias filas escribe filas consecutivas |
 | `clearRange` | gsSpreadsheetId, gsSheetName | Borra todos los valores de las columnas A–Z de la pestaña; el `gsKeepHeader` opcional conserva la primera fila |
-| `getSheetInfo` | gsSpreadsheetId | Obtiene el título de la hoja de cálculo y la lista de pestañas |
+| `getSheetInfo` | gsSpreadsheetId | Obtiene la lista de pestañas de la hoja |
+
 ## Referencia de salida
 
 | Operación | Campo de salida | Tipo | Descripción |
 |-----------|-------------|------|-------------|
-| `readRange` | `.rows` | array | Objetos de fila: claves de columna (nombres de encabezado o A, B, …) más **`rowIndex`** (fila de la hoja basada en 1) |
+| `readRange` | `.rows` | array | Objetos de fila: claves de columna (nombres de encabezado o A, B, …) más **`rowIndex`** (fila de la hoja basada en 1). Con una fila de encabezado, cada título contiene la celda de su columna (un título repetido, la última de esas columnas; los títulos en blanco, la clave `""`), y después de `rowIndex` las celdas que ningún título contiene (toda columna con título en blanco, que también conserva `""`; una columna anterior con un título repetido; una columna más allá del final de la fila de encabezado) se indexan por la letra de la columna, o `C_2` cuando esa clave ya está ocupada |
 | `readRange` | `.total` | number | Número de filas de datos devueltas |
 | `appendRows` | `.updatedRange` | string | Rango escrito |
-| `appendRows` | `.updates` | number | Número de filas añadidas |
+| `appendRows` | `.updatedRows` | number | Número de filas añadidas |
+| `appendRows` | `.updatedCells` | number | Número de celdas actualizadas (cuando `gsAppendPlacement` es `prepend`) |
 | `updateRange` | `.updatedRange` | string | Rango escrito |
 | `updateRange` | `.updatedCells` | number | Número de celdas actualizadas |
 | `clearRange` | `.clearedRange` | string | Rango que se ha limpiado |
-| `getSheetInfo` | `.title` | string | Título de la hoja de cálculo |
-| `getSheetInfo` | `.sheets` | array | Lista de objetos `{sheetId, title}` |
+| `getSheetInfo` | `.sheets` | array | Lista de objetos de pestaña: `{title, sheetId, index}` (acceda al título de una pestaña mediante `.sheets[i].title`) |
 
-Todas las operaciones incluyen `success: true` y `operation: "<name>"` en la salida.
+Todas las operaciones incluyen `success: true` en la salida.
 
 ## Ejemplo: Leer un rango
 
@@ -85,7 +85,9 @@ Todas las operaciones incluyen `success: true` y `operation: "<name>"` en la sal
     "gsOperation": "readRange",
     "gsSpreadsheetId": "1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms",
     "gsSheetName": "Sheet1",
-    "gsRange": "A1:D100"
+    "gsStartRow": "1",
+    "gsMaxRows": "100",
+    "gsHasHeader": true
   }
 }
 ```
@@ -108,8 +110,11 @@ Acceso a la salida: `$readReport.rows[0]` (primer objeto de fila de datos), `$re
 }
 ```
 
+Acceso a la salida: `$logEntry.updatedRange` (rango escrito), `$logEntry.updatedRows` (número de filas añadidas).
+
 ## Relacionado
 
 - [Tipos de nodo](../reference/node-types.md) – Descripción general de todos los tipos de nodo
 - [Pestaña Credenciales](../tabs/credentials-tab.md) – Añadir credencial OAuth2 de Google Sheets
 - [Integraciones de terceros](../reference/integrations.md#google-sheets-oauth2) – Configuración de credenciales de Google Sheets
+- [Google Sheets Trigger](./google-sheets-trigger-node.md): iniciar un workflow cuando cambia una fila

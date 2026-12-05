@@ -30,8 +30,7 @@
 - **Entity relationships (DB)** (테이블, 필드, PK/FK 키 및 연결)
 - **Bar gauge** (빨강→초록 그라디언트와 값이 있는 행당 하나의 가로 게이지, 예: 여유 디스크 공간)
 - **Text** (markdown 메시지, 예: "Last execution at 19:47"과 같은 상태 메모. markdown이 정적인 경우 [interactive checkboxes](../nodes/chart-output-node.md#interactive-task-lists)를 지원하며, 사용자 지정 또는 내림차순 번호 매기기를 위한 [explicit numbered lists](../nodes/chart-output-node.md#numbered-lists)도 지원합니다)
-- **HTML** (your own HTML, CSS and JavaScript, filled in like the [HTML output mapper](../nodes/html-output-mapper-node.md) node. It runs in a sandboxed frame without network access or your Heym session; see [HTML widgets](#html-widgets))
-
+- **HTML** (샌드박스 프레임에서 실행되는 사용자 고유의 HTML, CSS 및 JavaScript입니다. [Action 출력](../nodes/chart-output-node.md#action-output)을 사용해 버튼 클릭과 JSON 데이터를 Workflow로 보내고 결과로 카드를 업데이트하세요.)
 - **HITL** (대기 중인 human review. 헤더에 `1/n pending`이 표시됩니다. Workflow 이름을 클릭하면 캔버스에서 해당 실행이 열립니다. **Approve**, **Request changes**, **Reject** 로 처리합니다. 위젯 제목 옆의 기록 아이콘은 이 페이지의 기록 대화상자에서 해당 실행을 엽니다. 이 위젯은 업스트림 행을 사용하지 않으며, 각 사용자는 자신의 큐를 봅니다. 대신 해당 Workflow를 열 수 있는 모든 사람을 위해 단일 Workflow의 검토를 표시할 수도 있습니다. [HITL 위젯](#hitl-wi-jes)을 참조하세요)
 
 차트 외에도 **Run a workflow** 위젯은 대시보드에서 바로 사용자의 Workflow 중 하나를 실행합니다. 드롭된 파일, 입력 필드 또는 Run 버튼으로 실행할 수 있습니다([실행 위젯](#run-widgets) 참조).
@@ -77,6 +76,7 @@
 - **레코드 형식.** 레코드는 URL에서 전달되므로 상세 Dashboard가 허용할 형식을 결정합니다. 설정의 **Detail page records**는 ID(문자, 숫자, `-`, `_`, `.` 조합으로 최대 128자, 기본값), 숫자, UUID 또는 이메일 주소 중 하나입니다. 그 외의 값은 위젯이 실행되기 전에 거부되며, 위젯에는 "This page does not accept that record"가 표시됩니다.
 - **여전히 소유자 권한으로 실행.** 상세 페이지에서도 위젯은 Dashboard 소유자 권한으로 실행됩니다. 빌더는 노드가 값을 이스케이프(escape) 처리하는 위치에만 `$page.record`를 전달해야 하며, 쿼리 텍스트에 직접 삽입해서는 안 됩니다.
 - **캐싱.** 각 위젯은 위젯과 동일한 유효 기간(TTL) 동안 레코드별로 차트를 캐시하며, 가장 최근에 사용된 50개의 레코드를 유지합니다.
+- **체크리스트.** 세부 정보 페이지에서 텍스트 위젯의 체크박스를 선택하면 해당 레코드에만 저장됩니다. 다른 레코드와 레코드가 없는 대시보드는 각자의 상태를 유지합니다([대화형 작업 목록](../nodes/chart-output-node.md#interactive-task-lists) 참고).
 
 ## 실행 위젯
 

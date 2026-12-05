@@ -18,9 +18,9 @@ Il nodo **DataTable** legge, scrive e gestisce i dati nelle DataTable di Heym. U
 | `dataTableOperation` | string | Operazione: `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove`, `upsert` |
 | `dataTableRowId` | expression | UUID della riga (per getById, update, remove) |
 | `dataTableData` | JSON string | Valori delle colonne: `{"column_name": "value"}` |
-| `dataTableFilter` | JSON string | Filtro (find/upsert/count). `find` e `count` supportano gli operatori `{"age": {"$gt": 18}}`; `upsert` utilizza la corrispondenza esatta `{"column_name": "value"}` |
+| `dataTableFilter` | JSON string | Filtro (find/upsert/count). `find` e `count` supportano gli operatori `{"age": {"$gt": 18}}`; `upsert` utilizza la corrispondenza esatta `{"column_name": "value"}`. Le colonne booleane usano i valori JSON senza virgolette `true` e `false`. |
 | `dataTableSort` | string | Colonna di ordinamento, prefisso `-` per l'ordine decrescente |
-| `dataTableLimit` | number | Numero massimo di righe restituite (predefinito: 100) |
+| `dataTableLimit` | number | Numero massimo di righe restituite. Un nodo aggiunto dal canvas parte da `100`; vuoto o `0` restituisce tutte le righe corrispondenti |
 
 ## Operazioni
 
@@ -34,6 +34,8 @@ Il nodo **DataTable** legge, scrive e gestisce i dati nelle DataTable di Heym. U
 | `update` | dataTableId, dataTableRowId, dataTableData | Aggiorna la riga (unisce i dati) |
 | `remove` | dataTableId, dataTableRowId | Elimina una riga |
 | `upsert` | dataTableId, dataTableFilter, dataTableData | Aggiorna se viene trovata una corrispondenza, altrimenti inserisce |
+
+`insert`, e `upsert` quando inserisce, compilano i valori predefiniti delle colonne della tabella per le colonne che i dati omettono, come fa la scheda DataTable. Il nodo non rifiuta una riga per una colonna obbligatoria mancante, un valore di un altro tipo o una colonna sconosciuta, così un workflow che scrive, ad esempio, l'output di un modello in una colonna numerica continua a essere eseguito. Le colonne uniche vengono applicate, e `update` e `upsert` controllano solo i valori che modificano.
 
 ## Esempio - Find Rows
 
@@ -95,7 +97,7 @@ In un filtro `find` o `count`, un valore semplice indica uguaglianza; un valore 
 | `$contains` | Corrispondenza di sottostringa senza distinzione tra maiuscole e minuscole |
 | `$in` | Il valore è presente nell'array specificato |
 
-Esempio che ne combina diversi: `{"status": "active", "is_active": true, "age": {"$gte": 18}, "plan": {"$in": ["pro", "team"]}, "name": {"$contains": "jo"}}`. Gli operatori sconosciuti vengono ignorati. I filtri `upsert` utilizzano comunque valori a corrispondenza esatta per individuare la riga da aggiornare.
+Esempio che ne combina diversi: `{"status": "active", "is_active": true, "age": {"$gte": 18}, "plan": {"$in": ["pro", "team"]}, "name": {"$contains": "jo"}}`. Un valore `null` corrisponde a celle nulle o mancanti, e `{"$ne": null}` corrisponde alle celle che contengono un valore. Una cella cancellata nella griglia di Data Tables contiene una stringa vuota, a cui `null` non corrisponde: usare `""` per quella. In un filtro `upsert`, `{"email": null}` trova una riga la cui email è null o mancante e la aggiorna, invece di inserire una nuova riga. Gli operatori sconosciuti vengono ignorati. I filtri `upsert` utilizzano comunque valori a corrispondenza esatta per individuare la riga da aggiornare. Le colonne booleane usano i valori JSON senza virgolette `true` e `false`.
 
 È inoltre possibile filtrare sui metadati della riga — `id`, `table_id`, `created_at`, `updated_at`, `created_by`, `updated_by` — che sono memorizzati come colonne reali anziché all'interno dei dati. Per le date, passare un valore completo per i confronti di intervallo (ad es. `{"created_at": {"$gt": "2026-06-04"}}`) oppure utilizzare `$contains` per una corrispondenza testuale parziale (ad es. `{"created_at": {"$contains": "2026-06-04"}}`). Se una delle proprie colonne ha lo stesso nome di un campo di metadati, prevale la colonna dati.
 

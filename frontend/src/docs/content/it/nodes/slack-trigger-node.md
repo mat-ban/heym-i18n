@@ -8,13 +8,24 @@ Il nodo **Slack Trigger** è un punto di ingresso a zero input che riceve i webh
 |----------|-------|
 | Input | 0 |
 | Output | 1 |
-| Output | `$nodeLabel.event`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id` |
+| Output | `$nodeLabel.event`, `$nodeLabel.headers` |
 
 ## Parametri
 
 | Parametro | Tipo | Descrizione |
 |-----------|------|-------------|
-| `credentialId` | UUID | Credenziale `slack_trigger` contenente il signing secret |
+| `credentialId` | UUID | Credenziale `slack_trigger`, oppure una credenziale `slack_bot` con un signing secret |
+| `slackEventScope` | string | Cosa avvia un'esecuzione: `all` (predefinito, ogni evento), `messages` (il messaggio di una persona in un canale o DM), `directMessages` (DM al bot), `mentions` (il bot viene menzionato), `channel` (messaggi in un canale) |
+| `slackEventChannel` | string | ID del canale per l'ambito `channel`, ad es. `C0123ABCD` |
+| `slackEventFilesOnly` | boolean | **Solo messaggi con file**: un'esecuzione parte solo quando il messaggio contiene file. Aggiungere dopo il trigger un nodo [Slack](./slack-node.md) con **Download files** per salvarli in Heym Drive. |
+
+## Una sola app Slack, molti workflow
+
+Un'app Slack ha una sola Request URL in Event Subscriptions. Usare l'URL degli eventi della credenziale, `<Heym URL>/api/slack/events/<credential id>`, mostrata nel pannello del nodo e nella finestra della credenziale Slack Bot. Ogni Slack Trigger che usa la credenziale riceve gli eventi dell'app, e ciascuno parte solo per il proprio ambito: un workflow può rispondere ai DM mentre un altro controlla `#support`. L'URL webhook del nodo funziona ancora quando solo quel workflow deve ricevere l'app.
+
+## Messaggi diretti
+
+Per partire sui DM, l'app ha bisogno dell'ambito `im:history`, dell'evento bot `message.im` e di **Messages Tab** attivo con «Allow users to send Slash commands and messages from the messages tab». Il manifest di una credenziale Slack Bot imposta tutti e tre. Un DM arriva con `$nodeLabel.event.channel_type` impostato su `im`, e una risposta a `$nodeLabel.event.channel` risponde nello stesso DM.
 
 ## Guida alla configurazione
 
@@ -23,7 +34,7 @@ Il nodo **Slack Trigger** è un punto di ingresso a zero input che riceve i webh
 1. Accedere a **Settings → Credentials → New Credential**
 2. Selezionare il tipo **Slack Trigger (Signing Secret)**
 3. Incollare il **Signing Secret** della propria Slack App:
-   - In Slack: **App settings → Basic Information → App Credentials → Signing Secret**
+   - In Slack: **Impostazioni app → Informazioni generali → Credenziali app → Signing Secret**
 4. Salvare la credenziale
 
 ### 2. Aggiungere il nodo al workflow
@@ -56,9 +67,8 @@ Dopo l'attivazione del nodo, i nodi a valle possono accedere a:
 | `$nodeLabel.event.user` | ID utente Slack che ha generato l'evento |
 | `$nodeLabel.event.channel` | ID del canale |
 | `$nodeLabel.event.ts` | Timestamp dell'evento |
+| `$nodeLabel.event.files` | File condivisi con il messaggio, se presenti |
 | `$nodeLabel.headers` | Header HTTP sanitizzati provenienti da Slack |
-| `$nodeLabel.triggered_by` | Etichetta dell'origine del Trigger (`"Slack"`) |
-| `$nodeLabel.trigger_node_id` | ID del nodo sul canvas che ha ricevuto l'evento Slack |
 
 ## Workflow di esempio
 
@@ -84,5 +94,3 @@ slackTrigger → llm → slack
 - Heym risponde immediatamente con `200 OK` ed esegue il workflow in background — ciò soddisfa il requisito di risposta entro 3 secondi di Slack
 - Il webhook URL deriva dall'ID del nodo e non cambia mai, nemmeno dopo la rinomina del workflow
 - È sufficiente un solo nodo `slackTrigger` per workflow; utilizzare i nodi **Switch** o **Condition** a valle per instradare i diversi tipi di evento
-
-When messages contain file attachments, attachment metadata is provided in the trigger payload for downstream nodes to download or analyze.

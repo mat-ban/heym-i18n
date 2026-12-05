@@ -47,11 +47,27 @@ De **HTTP**-node voert HTTP-verzoeken uit met behulp van cURL-syntaxis. Deze kan
 }
 ```
 
-Gebruik cURL-syntaxis met `-H` voor headers, `-d` voor POST-body, enz. Expressies kunnen overal in de curl-string worden gebruikt, inclusief de URL, een header of een volledige headerregel. Een [Header-referentie](../reference/credentials.md) wordt omgezet naar `key: value`, dus `-H "$credentials.MyApiKey"` verzendt de volledige header:
+Gebruik cURL-syntaxis met `-H` voor headers, `-d` voor POST-body, enz. Net als in curl wordt `-XDELETE` gelezen als `-X DELETE`, en korte opties combineren: `-fsSL` volgt redirects en `-sXPOST` is `-s -X POST`. Een redirect die met `-L` naar een ander schema, andere host of andere poort wordt gevolgd, draagt alleen de `Accept`-, `Content-Type`- en `User-Agent`-headers van het commando; headers van `-H`, `-b`, `-u` of een referentie blijven bij de eerste origin. Een redirect naar de eerste origin behoudt ze allemaal, inclusief een http-naar-https-upgrade op dezelfde host en een redirect die terugkomt na een bezoek aan een andere origin, en hij stuurt de cookies die de server tijdens de run heeft gezet samen met de `-b`-cookie. `--location-trusted` volgt redirects en stuurt de headers van het commando naar elke host, zoals curl doet; gebruik het alleen voor hosts die u met die referenties vertrouwt. Een 307- of 308-redirect stuurt dezelfde methode en body naar de nieuwe locatie, ook naar een andere origin; 301, 302 en 303 veranderen een POST in een GET zonder de body. Expressies kunnen overal in de curl-string worden gebruikt, inclusief de URL, een header of een volledige headerregel. Een [Header-referentie](../reference/credentials.md) wordt omgezet naar `key: value`, dus `-H "$credentials.MyApiKey"` verzendt de volledige header:
 
 ```
 curl -X GET "https://api.example.com/search?q=$query.body.text.urlEncode()" -H "$credentials.MyApiKey"
 ```
+
+`-u user:password` (zoals Stripe, Twilio en Mailgun hun API's documenteren) verzendt HTTP Basic-authenticatie; een expliciete `-H "Authorization: ..."` heeft voorrang, en de uitvoer toont een Basic-header als `Basic **`. `--json '{...}'` verstuurt een JSON-body en stelt `Content-Type` en `Accept` in op `application/json`, tenzij het commando ze instelt. Een JSON-body (`application/json` of elk type `application/*+json`) verwerkt expressies JSON-veilig, zodat een waarde met aanhalingstekens of regeleinden geldige JSON blijft. Voor de `+json`-typen wordt een tekstwaarde buiten aanhalingstekens die zelf JSON is, ongewijzigd ingevoegd, zodat `-d '$json'` nog steeds een kant-en-klaar JSON-document kan doorgeven:
+
+```
+curl https://api.stripe.com/v1/customers -u "$credentials.Stripe:"
+curl https://api.example.com/users --json '{"name": "$input.body.name"}'
+```
+
+Herhaalde `-d`-opties worden samengevoegd met `&`, zoals curl doet, dus `-d name=$input.body.name -d email=$input.body.email` verstuurt beide velden. `--data-urlencode "name=value"` percent-codeert het deel na de eerste `=` zodra de expressies zijn ingevuld, zodat een `+`, `&` of `#` in een waarde in die waarde blijft. `-G` verstuurt de gegevens als querystring van de URL van een GET in plaats van een body, zoals Stripe zijn lijst-endpoints documenteert; een expliciete `-X` stelt nog steeds de methode in. `-A`, `-b 'name=value'` en `-e` stellen `User-Agent`, `Cookie` en `Referer` in, en dezelfde header via `-H` heeft voorrang:
+
+```
+curl -G https://api.stripe.com/v1/customers -u "$credentials.Stripe:" -d limit=3
+curl -G "https://quickbooks.api.intuit.com/v3/company/$input.body.realm/query" --data-urlencode "query=SELECT * FROM Customer WHERE PrimaryEmailAddr = '$input.body.email'"
+```
+
+`-I` (`--head`) verstuurt een `HEAD`-verzoek tenzij `-X` de methode instelt; net als curl weigert het `-d`, `--data` of `--json` (met `-G` gaan de gegevens in de querystring). `-x` (`--proxy`, `--proxy1.0`) wordt niet gebruikt: de node verbindt rechtstreeks met de URL.
 
 Aanhalingstekens en spaties binnen een expressie behoren tot de expressie, niet tot het cURL-commando, dus methoden die string-argumenten aannemen werken inline:
 

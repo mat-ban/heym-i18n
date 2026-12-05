@@ -33,6 +33,12 @@ Nodul **Execute** apelează un alt workflow (sub-workflow) și transmite date de
 }
 ```
 
+## Gestionarea erorilor
+
+Când sub-workflow-ul executat eșuează, nodul Execute eșuează cu mesajul de eroare al sub-workflow-ului, marcând rularea apelantă ca eșuată (`status: "error"`). Pentru a gestiona eșecurile sub-workflow-ului fără a face să eșueze workflow-ul părinte, activați **On Error** (`onErrorEnabled`) în setările nodului pentru a direcționa execuția pe ramura de eroare.
+
+> **Notă despre reîncercări:** cu **Retry on failure** activat pe nodul Execute, fiecare încercare rulează din nou întregul sub-workflow de la început. Pașii cu efecte secundare (cum ar fi crearea de rânduri în tabel, scrierea fișierelor sau trimiterea de notificări externe) executați înainte ca sub-workflow-ul să eșueze vor fi executați din nou la fiecare încercare.
+
 ## Fără așteptare
 
 Când `executeDoNotWait: true`, nodul trimite sub-workflow-ul către un thread de fundal și returnează imediat:

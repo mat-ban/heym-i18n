@@ -29,6 +29,9 @@ Nekatera vozlišča integracij **ne** zahtevajo poverilnic. [WebSocket Trigger](
 | **Google Sheets** | [Google Sheets vozlišče](../nodes/google-sheets-node.md) | `client_id`, `client_secret` + soglasje OAuth2 |
 | **Google Drive** | [Google Drive vozlišče](../nodes/google-drive-node.md) | `client_id`, `client_secret` + soglasje OAuth2 (polno obseg Drive) |
 | **Google Meet** | [Google Meet node](../nodes/google-meet-node.md) | `client_id`, `client_secret` + OAuth2 consent |
+| **Gmail** | [Gmail Trigger](../nodes/gmail-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md) | `client_id`, `client_secret` + soglasje Google OAuth (`gmail.modify`) |
+| **Outlook Mail** | [Outlook Trigger](../nodes/outlook-trigger-node.md), [Outlook Send](../nodes/outlook-send-node.md) | `client_id`, `client_secret`, `tenant` + soglasje Microsoft OAuth (`Mail.ReadWrite`, `Mail.Send`, `User.Read`, `offline_access`) |
+| **Outlook Calendar** | [Outlook Calendar vozlišče](../nodes/outlook-calendar-node.md) | `client_id`, `client_secret`, `tenant` + soglasje Microsoft OAuth (`Calendars.ReadWrite`, `User.Read`, `offline_access`) |
 | **BigQuery** | [BigQuery vozlišče](../nodes/bigquery-node.md) | `client_id`, `client_secret` + soglasje OAuth2 |
 | **Supabase** | [Supabase vozlišče](../nodes/supabase-node.md) | `supabase_url`, `supabase_key`, opcijsko `supabase_schema` |
 | **ClickHouse** | [ClickHouse vozlišče](../nodes/clickhouse-node.md) | `host`, `port`, `username`, `password`, `database`, `secure` |
@@ -594,8 +597,8 @@ Poverilnica SMTP shranjuje podrobnosti o povezavi z e-poštnim strežnikom za po
 
 | Ponudnik | Gostitelj | Vrata | Opombe |
 |----------|------|------|-------|
-| Gmail | `smtp.gmail.com` | `587` | Zahteva [geslo aplikacije](https://support.google.com/accounts/answer/185833) (2FA mora biti omogočen) |
-| Outlook / Office 365 | `smtp.office365.com` | `587` | Uporabite poverilnice svojega Microsoftovega računa |
+| Gmail | `smtp.gmail.com` | `587` | Zahteva [geslo aplikacije](https://support.google.com/accounts/answer/185833) (2FA mora biti omogočen). [Gmail Send](../nodes/gmail-send-node.md) ne potrebuje gesla aplikacije |
+| Outlook / Office 365 | `smtp.office365.com` | `587` | Uporabite poverilnice svojega Microsoftovega računa. [Outlook Send](../nodes/outlook-send-node.md) se namesto tega prijavi z OAuth |
 | Mailgun | `smtp.mailgun.org` | `587` | Uporabite Mailgun SMTP poverilnice iz nastavitev domene |
 | SendGrid | `smtp.sendgrid.net` | `587` | Uporabite `apikey` kot uporabniško ime in API ključ kot geslo |
 | Po meri / Samostojno gostovanje | vaša domena | `587` / `465` | Postfix, Exim itd. |
@@ -880,6 +883,103 @@ Usmerja vsako zahtevo na eno od vaših obstoječih poverilnic modela, pri čemer
 ### Opombe
 
 Imena možnosti so tiste, med katerimi se odloča odločilni model, zato morajo biti edinstvena. Možnost ne more kazati na drugega Model Router.
+
+## Gmail (OAuth2)
+
+Poverilnica Gmail poveže [Gmail Trigger](../nodes/gmail-trigger-node.md) in [Gmail Send](../nodes/gmail-send-node.md) z Gmail API-jem po istem modelu "Prinesite svojo aplikacijo" kot druge Google poverilnice.
+
+### Nastavitev
+
+1. V [Google Cloud Console](https://console.cloud.google.com) omogočite **Gmail API**.
+2. Ustvarite OAuth odjemalca vrste **Web application** in registrirajte `https://your-heym-domain/api/credentials/gmail/oauth/callback` kot pooblaščeni preusmeritveni URI.
+3. V Heym Dashboardu, **Credentials → New → Gmail (OAuth2)**, vnesite ime, Client ID in Client Secret, nato kliknite **Connect** in se prijavite z računom Gmail, ki ga želite spremljati.
+
+### Opombe
+
+- Obseg je `https://www.googleapis.com/auth/gmail.modify`: branje in pošiljanje pošte, spreminjanje oznak, premik v Trash. Pošte ne more trajno izbrisati.
+- Po povezavi poverilnica prikaže povezani naslov. Žetoni so šifrirani in samodejno osveženi.
+- Povezava ne uspe z "enable the Gmail API", ko ima projekt OAuth odjemalca Gmail API izklopljen.
+- Za račun Gmail raje uporabite to poverilnico kot IMAP ali SMTP z geslom aplikacije: ne potrebuje gesla aplikacije, sprožilcu da zavihke, oznake, vzdevke in dejanja po izvajanju ter pošilja prek Gmail Send.
+
+### Uporablja
+
+- [Gmail Trigger vozlišče](../nodes/gmail-trigger-node.md)
+- [Gmail Send vozlišče](../nodes/gmail-send-node.md)
+- [HTTP vozlišče](../nodes/http-node.md) prek `$credentials.<name>`, kar se razreši v svež dostopni žeton za klice Gmail API, ki jih vozlišča ne izvedejo
+
+## Outlook Mail (OAuth2)
+
+Poverilnica Outlook Mail poveže [Outlook Trigger](../nodes/outlook-trigger-node.md) in [Outlook Send](../nodes/outlook-send-node.md) z Microsoft Graph (ali, za lastni Exchange Server organizacije, z Exchange Web Services) z lastno registracijo aplikacije, po istem modelu "Prinesite svojo aplikacijo" kot Google poverilnice. Deluje za račune Outlook.com, Hotmail in Live ter za Microsoft 365 delovne ali šolske nabiralnike.
+
+### Nastavitev
+
+1. V [Microsoft Entra admin center](https://entra.microsoft.com), **App registrations → New registration**. Izberite podprte vrste računov, ki ustrezajo tistim, ki se bodo povezali.
+2. Dodajte **Web** preusmeritveni URI `https://your-heym-domain/api/credentials/outlook/oauth/callback`.
+3. Pod **API permissions** dodajte delegirana dovoljenja Microsoft Graph `Mail.ReadWrite`, `Mail.Send`, `User.Read` in `offline_access`. Odobrite skrbniško soglasje, ko ga vaša organizacija zahteva.
+4. Pod **Certificates & secrets** ustvarite skrivnost odjemalca in kopirajte njeno **Value**.
+5. V Heym Dashboardu, **Credentials → New → Outlook Mail (OAuth2)**, vnesite ime, Application (client) ID, skrivnost odjemalca in tenant, nato kliknite **Connect** in se prijavite z nabiralnikom, ki ga želite spremljati.
+
+### Opombe
+
+- **Tenant** je privzeto `common` (delovni, šolski in osebni računi). Uporabite `organizations`, `consumers` ali ID najemnika oziroma domeno svoje organizacije, da zožite, kdo se lahko poveže.
+- `Mail.ReadWrite` omogoča Heymu branje pošte, označevanje kot prebrano in premikanje med mapami. `Mail.Send` omogoča Outlook Send pošiljanje kot račun. Heym pošte nikoli trajno ne izbriše.
+- Poverilnica, povezana pred Outlook Send, ima samo `Mail.ReadWrite`. Njeni sprožilci delujejo naprej; za pošiljanje dodajte `Mail.Send` aplikaciji in znova kliknite **Connect** na poverilnici.
+- Po povezavi poverilnica prikaže povezani naslov. Žetoni so šifrirani in samodejno osveženi; Microsoft obrača osvežitvene žetone, Heym pa ohrani najnovejšega.
+- Povezava ne uspe z "Allow Heym to read and organize your Outlook mail", ko `Mail.ReadWrite` ni bil odobren. Organizacije, ki blokirajo soglasje uporabnikov, potrebujejo skrbnika, ki najprej odobri soglasje za aplikacijo.
+- Za Microsoft 365 raje uporabite to poverilnico kot IMAP in SMTP: Exchange Online prek IMAP ne sprejema več gesel, za SMTP pa jih opušča.
+
+### Exchange Server (on-premises)
+
+Organizacije, ki namesto Microsoft 365 uporabljajo lastni Exchange Server (2013 ali novejši), se prijavijo brez registracije aplikacije. V poverilnici izberite **Sign in with → Exchange Server (on-premises)** in vnesite:
+
+- **Email Address**: nabiralnik, iz katerega Heym bere in pošilja.
+- **User Name** (neobvezno): če ostane prazno, se Heym prijavi z e-poštnim naslovom, kot Outlook v spletu. Vnesite `CONTOSO\jane` le, če se organizacija prijavlja z domenskim uporabniškim imenom.
+- **Password**: uporabnikovo geslo Windows, isto kot za Outlook.
+- **Server** (neobvezno): gostitelj Outlooka v spletu brez `/owa`, na primer `mail.contoso.com`. Če ostane prazno, Heym prebere SRV zapis `_autodiscover._tcp` domene.
+
+Kliknite **Test Connection**, da se prijavite in odprete nabiralnik pred shranjevanjem. Heym se poveže na `https://<server>/EWS/Exchange.asmx` (Exchange Web Services) z NTLM ali Basic, kadar strežnik ponuja le to, prek HTTPS s preverjenim potrdilom. Naslov strežnika prestane isto preverjanje zasebnega omrežja kot vozlišče HTTP.
+
+- Geslo je shranjeno šifrirano in nikoli več prikazano. Urejanje poverilnice ga ohrani, ko uporabniško ime in strežnik ostaneta enaka; sprememba katerega koli od njiju ga znova zahteva.
+- Ko Exchange zavrne geslo, Outlook Trigger preneha poizvedovati, dokler poverilnica ni posodobljena, tako da spremenjeno geslo nikoli ne zaklene domenskega računa.
+- Exchange Server nima Focused Inbox, zato sprožilčeva nabiralnika **Focused** in **Other** nista na voljo. **Move to Archive** uporabi mapo Archive nabiralnika, najdeno po imenu.
+- `$credentials.<name>` za prijavo v Exchange Server nima vrednosti; žetona ni mogoče izročiti.
+- Microsoft 365 nabiralniki uporabijo možnost Microsoft računa: Microsoft v Exchange Online ukinja Exchange Web Services.
+
+### Uporablja
+
+- [Outlook Trigger vozlišče](../nodes/outlook-trigger-node.md)
+- [Outlook Send vozlišče](../nodes/outlook-send-node.md)
+- [HTTP vozlišče](../nodes/http-node.md) prek `$credentials.<name>`, kar se razreši v svež dostopni žeton za klice pošte Microsoft Graph, ki jih vozlišča ne izvedejo
+
+## Outlook Calendar (OAuth2)
+
+Poverilnica Outlook Calendar poveže [Outlook Calendar vozlišče](../nodes/outlook-calendar-node.md) z Microsoft Graph z lastno registracijo aplikacije ali z lokalnim Exchange Server. Deluje za račune Outlook.com, Hotmail in Live ter za Microsoft 365 delovne ali šolske koledarje. Je ločena poverilnica od Outlook Mail, vendar lahko ista registracija aplikacije služi obema.
+
+### Nastavitev
+
+1. V [Microsoft Entra admin center](https://entra.microsoft.com) odprite **App registrations** in izberite svojo aplikacijo Outlook Mail ali ustvarite novo registracijo.
+2. Dodajte **Web** preusmeritveni URI `https://your-heym-domain/api/credentials/outlook-calendar/oauth/callback`.
+3. Pod **API permissions** dodajte delegirana dovoljenja Microsoft Graph `Calendars.ReadWrite`, `User.Read` in `offline_access`. Odobrite skrbniško soglasje, ko ga vaša organizacija zahteva.
+4. Pod **Certificates & secrets** ustvarite skrivnost odjemalca in kopirajte njeno **Value**.
+5. V Heym Dashboardu, **Credentials → New → Outlook Calendar (OAuth2)**, vnesite ime, Application (client) ID, skrivnost odjemalca in tenant, nato kliknite **Connect** in se prijavite z računom koledarja.
+
+### Opombe
+
+- **Tenant** je privzeto `common` (delovni, šolski in osebni računi). Uporabite `organizations`, `consumers` ali ID najemnika oziroma domeno svoje organizacije, da zožite, kdo se lahko poveže.
+- `Calendars.ReadWrite` omogoča Heymu branje vaših koledarjev, branje proste/zasedene razpoložljivosti ljudi, s katerimi jih vaša organizacija deli, ter ustvarjanje, posodabljanje ali brisanje dogodkov v vaših koledarjih. Ne sega v nabiralnik ali tuje koledarje za pisanje.
+- Povezave Teams potrebujejo delovni ali šolski račun; osebni računi ustvarijo dogodke brez njih.
+- Povezava ne uspe z "Allow Heym to read and edit your Outlook calendar", ko `Calendars.ReadWrite` ni bil odobren.
+- Po povezavi poverilnica prikaže povezani naslov. Žetoni so šifrirani in samodejno osveženi; Microsoft obrača osvežitvene žetone, Heym pa ohrani najnovejšega.
+
+### Exchange Server (on-premises)
+
+Izberite **Sign in with → Exchange Server (on-premises)** in vnesite e-poštni naslov nabiralnika, geslo Windows ter neobvezno uporabniško ime in strežnik, kot pri [Outlook Mail](#exchange-server-on-premises). **Test Connection** odpre koledar. Vsaka operacija deluje: prosti čas pride iz koledarja, sodelavčeva prosta/zasedena razpoložljivost iz razpoložljivosti Exchange, vabila in preklice pa pošlje Exchange. Exchange Server nima sestankov Teams, zato se dogodki ustvarijo brez povezave in `teams_status` je `unavailable`, ko je **Add Teams meeting** vklopljen.
+
+### Uporablja
+
+- [Outlook Calendar vozlišče](../nodes/outlook-calendar-node.md)
+- [HTTP vozlišče](../nodes/http-node.md) prek `$credentials.<name>`, kar se razreši v svež dostopni žeton za klice koledarja Microsoft Graph, ki jih vozlišče ne izvede
+
 ## Google Meet
 
 Read availability and create, update or delete calendar meetings with Google Meet conferences through OAuth2. Tokens refresh automatically. See the [Google Meet node](../nodes/google-meet-node.md) for full configuration and calendar permission requirements.

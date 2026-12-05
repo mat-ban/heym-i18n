@@ -15,7 +15,8 @@ El node **Slack** envia un missatge a un canal de Slack mitjançant un Incoming 
 | Paràmetre | Tipus | Descripció |
 |-----------|------|-------------|
 | `credentialId` | UUID | Credencial de Slack (URL del webhook) des de [Credencials](../tabs/credentials-tab.md) |
-| `message` | expressió | Text del missatge. Admet [expressions](../reference/expression-dsl.md). |
+| `message` | expressió | Text del missatge. Admet [expressions](../reference/expression-dsl.md). Amb una credencial Webhook, un missatge buit fa fallar el node, igual que a les operacions de Bot que necessiten un missatge. |
+| `slackAllowedUsers` | expressió | Qui pot respondre a una aprovació, botons o un formulari: ids d'usuari o correus electrònics (separats per comes, una expressió o una llista). Buit permet respondre a qualsevol persona del canal; una expressió que no resol a ningú fa fallar el pas. |
 
 ## Configuració
 
@@ -38,7 +39,7 @@ El node **Slack** envia un missatge a un canal de Slack mitjançant un Incoming 
 
 Utilitzeu-lo amb [Error Handler](./error-handler-node.md) per a notificacions de fallada:
 ```json
-"message": "Error in $errorHandler.errorNode: $errorHandler.error"
+"message": "Error in $errorHandler.error.node_label: $errorHandler.error.message"
 ```
 
 ## Seguretat de sortida

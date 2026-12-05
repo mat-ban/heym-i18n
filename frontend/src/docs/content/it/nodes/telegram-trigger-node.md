@@ -8,7 +8,7 @@ Il nodo **Telegram Trigger** è un punto di ingresso a zero input che avvia un w
 |----------|-------|
 | Input | 0 |
 | Output | 1 |
-| Output | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Output | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Parametri
 
@@ -63,8 +63,6 @@ Dopo l'attivazione del nodo, i nodi a valle possono accedere a:
 | `$nodeLabel.message.from.id` | ID utente Telegram |
 | `$nodeLabel.callback_query` | Payload di callback quando l'aggiornamento proviene da una tastiera inline |
 | `$nodeLabel.headers` | Header del webhook sanitizzati |
-| `$nodeLabel.triggered_by` | Etichetta dell'origine del Trigger (`"telegram"`) |
-| `$nodeLabel.trigger_node_id` | ID del nodo sul canvas che ha ricevuto l'aggiornamento Telegram |
 | `$nodeLabel.triggered_at` | Timestamp ISO per questa esecuzione del workflow |
 
 ## Workflow di esempio

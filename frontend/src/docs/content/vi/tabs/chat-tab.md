@@ -28,10 +28,13 @@ Bạn cũng có thể bắt đầu cuộc trò chuyện từ ô chat trên [tab 
 - **Credentials** – Khi workflow mà Chat tạo hoặc chỉnh sửa cần một credential, Chat hỏi bạn muốn dùng credential nào, đề nghị tạo credential mới ngay trong cuộc trò chuyện, hoặc cho phép bạn tiếp tục mà không cần. Bạn cũng có thể yêu cầu Chat tạo credential hoặc cập nhật credential bạn sở hữu; nó mở form credential trong cuộc trò chuyện. Model chỉ thấy tên và loại của credential, không bao giờ thấy giá trị, đối với cả credential bạn sở hữu và credential được chia sẻ với bạn. Các node LLM và Agent do Chat thêm vào sẽ chạy trên credential và model đã chọn cho chat, bao gồm cả credential được chia sẻ; khi Chat chỉnh sửa workflow, các node LLM và Agent hiện có sẽ giữ nguyên credential và model của chúng. Xem [AI Assistant › Credentials](../reference/ai-assistant.md#credentials)
 - **Dashboards** – Hỏi bạn có những [dashboards](./dashboard-tab.md) nào, những gì có trên một bảng điều khiển, hoặc một workflow nằm trên bảng điều khiển nào. Yêu cầu Chat thêm một tiện ích mới vào bảng điều khiển (nó đặt một tiện ích trống ở đó, sau đó xây dựng và kiểm thử workflow của nó), đặt một workflow hiện có lên bảng điều khiển dưới dạng tiện ích, đổi tên hoặc xóa tiện ích, hoặc sắp xếp gọn gàng bố cục bảng điều khiển. Heym Work hiển thị các bảng điều khiển này dưới dạng các trang của nó. Xem [Dashboard › Từ Chat và MCP](./dashboard-tab.md#từ-chat-và-mcp)
 - **Bảng dữ liệu** – Khi một workflow do Chat tạo hoặc chỉnh sửa lưu trữ các bản ghi, Chat sẽ hỏi nên sử dụng [bảng dữ liệu](./datatable-tab.md) nào hoặc đề nghị tạo một bảng mới với các cột cần thiết. Nó cũng có thể kiểm tra các hàng, thêm hoặc xóa cột và chèn, cập nhật hoặc xóa hàng trực tiếp trên các bảng bạn sở hữu hoặc có thể chỉnh sửa. Cung cấp cho nó tên bảng hoặc liên kết DataTable. Việc xóa cột và xóa tất cả các hàng đều yêu cầu xác nhận; việc thêm cột giữ nguyên dữ liệu hiện có. Xem [Trợ lý AI › Bảng dữ liệu](../reference/ai-assistant.md#data-tables)
+- **Bộ nhớ agent** – Yêu cầu Chat thêm ghi chú, sự kiện hoặc một tài liệu vào bộ nhớ của agent, chẳng hạn "thêm các sự kiện sản phẩm này vào bộ nhớ của agent hỗ trợ". Mô hình của chính agent trích xuất thực thể và quan hệ vào [đồ thị bộ nhớ liên tục](../reference/agent-persistent-memory.md#từ-chat-và-mcp) của nó, tối đa 24.000 ký tự mỗi lần chèn. Nếu bạn yêu cầu mà không cung cấp văn bản, Chat sẽ hỏi trong một câu hỏi văn bản tự do. Nếu bộ nhớ liên tục của agent đang tắt, thao tác chèn sẽ bật nó như một lần lưu thông thường
+- **Cơ sở tri thức** – Đặt một câu hỏi mà tài liệu của bạn trả lời, chẳng hạn "chính sách hoàn tiền của chúng ta nói gì về hàng kỹ thuật số?", và Chat trước khi chạy workflow sẽ tìm các [vector store](./vectorstores-tab.md#từ-chat-và-mcp) có tên hoặc mô tả phù hợp, rồi trả lời từ các đoạn khớp và nêu tên tài liệu đã dùng. Nó tìm trong các store bạn sở hữu và những store được chia sẻ với bạn trực tiếp hoặc qua một nhóm, giống như tìm kiếm của tab Vector Stores. Bạn cũng có thể hỏi mình có những cơ sở tri thức nào hoặc có những tài liệu nào trong một cơ sở. Mô tả tốt trên mỗi store giúp Chat chọn đúng. Xem [Vector Stores › Từ Chat và MCP](./vectorstores-tab.md#từ-chat-và-mcp)
 - **Phản hồi streaming** – Xem đầu ra của model khi nó streaming
 - **Dừng phản hồi** – Ngắt câu trả lời đang streaming bất cứ lúc nào; việc dừng cũng xóa các tin nhắn trong hàng đợi của cuộc trò chuyện đó
 - **Hiển thị Markdown** – Phản hồi hỗ trợ định dạng markdown, bao gồm hình ảnh inline
 - **Hiển thị hình ảnh** – Hình ảnh được nhúng trong phản hồi (ví dụ: từ tính năng tạo ảnh của LLM) hiển thị inline; nhấp vào bất kỳ hình ảnh nào để xem toàn màn hình. Nhấn **Esc** hoặc nút quay lại (trên di động) để đóng chế độ xem toàn màn hình
+- **Thời gian tin nhắn** – Dưới mỗi tin nhắn là thời gian bạn gửi hoặc lúc câu trả lời đến, theo múi giờ và ngôn ngữ của trình duyệt, chẳng hạn `14:32`, `Hôm qua 14:32` hoặc `27 thg 11 14:32`. Câu trả lời cũng hiển thị thời gian nó mất sau tin nhắn của bạn, chẳng hạn `14:33 · 48s`. Di chuột qua thời gian để xem ngày đầy đủ với giây và múi giờ. Chat của Heym Work hiển thị cùng thời gian
 - **Sao chép tin nhắn** – Sao chép bất kỳ tin nhắn nào vào clipboard
 - **Xóa chat** – Bắt đầu cuộc trò chuyện mới
 - **Nhập bằng giọng nói** – Sử dụng nút microphone để chuyển giọng nói thành văn bản (được trình duyệt hỗ trợ). Khi dừng ghi âm, Heym có thể tinh chỉnh nhẹ bản ghi trước khi bạn gửi
@@ -44,13 +47,17 @@ Bạn cũng có thể bắt đầu cuộc trò chuyện từ ô chat trên [tab 
 
 ## Sử dụng Chat từ một MCP Client
 
-Công cụ Chat cũng có thể được truy cập từ bên ngoài trình duyệt. Bật **Heym Agent** trong [tab MCP / A2A](./mcp-tab.md) và các máy khách MCP (Claude, Cursor và bất kỳ công cụ nào khác hỗ trợ MCP) sẽ nhận được một công cụ `heym_chat` duy nhất chạy chính công cụ này với tất cả các khả năng của nó. Đánh dấu chọn **Bật A2A** để các agent khác có thể gửi tác vụ cho nó qua [A2A](../reference/a2a.md); các cuộc trò chuyện đó hiển thị biểu tượng mạng trong danh sách.
+Công cụ Chat cũng có thể được truy cập từ bên ngoài trình duyệt. Bật **Heym Agent** trong [tab MCP / A2A](./mcp-tab.md) và các máy khách MCP (Claude, Cursor và bất kỳ công cụ nào khác hỗ trợ MCP) sẽ nhận được một công cụ `heym_chat` duy nhất chạy chính công cụ này với tất cả các khả năng của nó. Đánh dấu chọn **Bật A2A** để các agent khác có thể gửi tác vụ cho nó qua [A2A](../reference/a2a.md); các cuộc trò chuyện đó hiển thị biểu tượng mạng trong danh sách. Một workflow cũng có thể gửi tin nhắn đến engine này qua thao tác **Send Chat Message** của [node Heym](../nodes/heym-node.md); những cuộc trò chuyện đó hiển thị biểu tượng workflow.
 
 Những cuộc hội thoại đó sẽ xuất hiện trong lịch sử của tab này, được đánh dấu bằng biểu tượng phích cắm trong danh sách hội thoại. Mở một cuộc hội thoại để đọc nội dung client đã hỏi, xem các tool card mà nó đã kích hoạt, và tự mình tiếp tục mạch hội thoại. Việc trả lời một câu hỏi làm rõ diễn ra giống nhau dù lượt đó bắt đầu từ đây hay từ một MCP client.
 
 Qua MCP, Chat không liệt kê, chọn hay tạo credentials. Các Workflow mà nó tạo ra sẽ để trống các trường credential, và phần trả lời sẽ nêu tên các node cần credential để bạn có thể thiết lập chúng trong editor.
 
 Các bảng dữ liệu cũng hoạt động qua MCP: Chat có thể trực tiếp chỉnh sửa các cột và hàng, tạo bảng và liên kết chúng vào các workflow. Các câu hỏi về bảng và xác nhận xóa xuất hiện dưới dạng văn bản trong kết quả; trả lời bằng cùng một `conversation_id`.
+
+Cơ sở tri thức cũng hoạt động qua MCP: đặt cho `heym_chat` một câu hỏi mà tài liệu của bạn trả lời, và nó tìm các cơ sở tri thức phù hợp rồi trả lời kèm tài liệu nguồn.
+
+Bộ nhớ agent cũng hoạt động qua MCP. Khi thiếu văn bản cần chèn, một client hỗ trợ MCP form elicitation sẽ hỏi trong trường văn bản tự do; các client khác nhận câu hỏi trong kết quả. Xem [Tab MCP › Bộ nhớ agent](./mcp-tab.md#bộ-nhớ-agent).
 
 ## Giới hạn ngữ cảnh
 
@@ -73,6 +80,20 @@ mô tả trong cùng yêu cầu. Chat luôn tạo card trong cột đầu tiên 
 Nếu workspace của bạn có nhiều board và bạn không chỉ định board nào, Chat sẽ tạm dừng với
 bộ chọn board một lựa chọn. Chọn một board để hoàn tất việc tạo card. Không cần slash command
 hay định dạng tin nhắn đặc biệt nào.
+
+## Hỏi về Heym Work
+
+Khi [Heym Work](../reference/heym-work.md) được kết nối, Chat có thể trả lời từ đó với tư cách của bạn. Hãy hỏi bằng ngôn ngữ thông thường, chẳng hạn "tôi có bao nhiêu flow và chúng chạy lần cuối thế nào?", "góc Orders trong thế giới của tôi có gì?", "tôi có bao nhiêu skill và những skill nào được chia sẻ với tôi?", "lần tìm kiếm Discover gần nhất của tôi tìm thấy gì?" hoặc "bắt đầu tìm kiếm Discover cho một skill đọc hóa đơn".
+
+| Bạn hỏi về | Chat trả lời bằng |
+|---------------|-------------------|
+| **World** | Các góc trong thế giới ngành của bạn, cùng bảng dữ liệu hoặc workflow đứng sau mỗi góc. Để đọc các hàng trong bảng của một góc, Chat đọc [bảng dữ liệu](./datatable-tab.md) đó trong Heym, nên Heym kiểm tra lại quyền truy cập của bạn. |
+| **Flows** | Số flow bạn có (tất cả đều tính là đang hoạt động vì trigger của mỗi flow đang chạy), trigger, các bước và lần chạy cuối của từng flow. Với flow đang chạy, Chat hỏi [những gì đang chạy](#hỏi-về-những-gì-đang-chạy). |
+| **Skills** | Số skill bạn có, bao nhiêu là của bạn và bao nhiêu được chia sẻ với bạn, số lượng theo thư mục và chi tiết một skill: `SKILL.md`, các tệp và những gì Discover nói về nó. |
+| **Discover** | Các tìm kiếm gần đây của bạn và những gì mỗi lần tìm thấy, cùng một tìm kiếm mới từ liên kết hoặc mô tả. Tìm kiếm chạy nền trong Heym Work; hỏi lại để đọc kết quả và nhập một kết quả trên màn hình Discover của Heym Work. |
+| **Documentation** | Các bài viết riêng của Heym Work, kèm liên kết vào Heym Work. |
+
+Heym Work áp dụng vai trò Heym Work của bạn, giống như trên các màn hình của nó: Viewer có thể hỏi về thế giới và tài liệu, còn Flows, Skills và Discover cần Editor hoặc Owner. Người không phải thành viên Heym Work, hoặc bản cài đặt có giấy phép không hoạt động, chỉ có thể tìm kiếm tài liệu của Heym Work. Tài khoản Heym đã vô hiệu hóa không nhận được gì. Nếu Heym Work không trả lời, Chat nói vậy thay vì đoán.
 
 ## Hỏi về những gì đang chạy
 

@@ -20,10 +20,10 @@ Vozlišče **Grist** bere, piše in upravlja podatke v Grist preglednicah. Upora
 | `gristTableId` | izraz | ID tabele |
 | `gristRecordId` | izraz | ID zapisa (operacije z enim zapisom) |
 | `gristRecordData` | JSON niz | Vrednosti polj za ustvarjanje/posodobitev. Uporabite **ID-je stolpcev** (npr. `User_Name`), ne oznak. |
-| `gristRecordsData` | JSON niz | Množica zapisov za serijske operacije |
+| `gristRecordsData` | JSON niz | Polje zapisov za paketne operacije. Pri `updateRecords` je vsak zapis `{"id": 1, "fields": {"Status": "Done"}}` ali ploska oblika `{"id": 1, "Status": "Done"}`, kjer je vsak ključ razen `id` stolpec |
 | `gristFilter` | JSON niz | Filter: `{"Column_ID": [values]}` |
 | `gristSort` | niz | Razvrščanje: `Column_ID` ali `-Column_ID` (padajoče) |
-| `gristLimit` | število | Maksimalno število zapisov (privzeto: 100) |
+| `gristLimit` | število | Največje število zapisov. Vozlišče, dodano s platna, se začne pri `100`; prazno vrne vse zapise |
 
 ## ID-ji stolpcev proti oznakam
 

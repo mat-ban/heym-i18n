@@ -17,6 +17,29 @@ Agent düğümü özelliklerinde (**Kalıcı bellek (grafik)**) etkinleştirin. 
 
 İletişim kutusu varlıkları animasyonlu, kuvvet yönlendirmeli bir grafik olarak işler — bağlantı sayısına göre boyutlandırılmış ve varlık türüne göre kümelenmiş renkli daireler — ayrıca düzenleme ve gezinme (görünümü sığdır, düzeni toparla, klavye kısayolları) sunar. Düğümleri ve kenarları **manuel olarak ekleyebilir, düzenleyebilir veya silebilirsiniz**; Kaynak/Hedef ilişki seçicileri çok sayıda varlık içeren grafikler için aranabilir. Bir düğüm seçildiğinde, o düğüme atlamak için her biri tıklanabilir olan giden ve gelen bağlantıları gösterilir. Değişiklikler yalnızca **bu** ajanın grafiğine uygulanır (beyinini açtığınız canvas düğümünün grafiği).
 
+### AI ile ekleme ve Tümünü temizle
+
+İletişim kutusunun sağ üst köşesinde, **Yeniden yükle** düğmesinin yanında iki düğme bulunur:
+
+| Düğme | Ne yapar |
+|--------|--------------|
+| **AI ile ekleme** (parıltılar) | Bir metin alanı açar. Notları, bir e-postayı veya bir belgeyi yapıştırın ve **Ekle** (Cmd/Ctrl+Enter) düğmesine basın. Agent'ın credential'ı ve modeli metni okur ve varlıkları, ilişkileri çıkarır; bunlar bu grafiğe bir çalıştırmadan sonraki çıkarımla aynı şekilde birleştirilir: zaten var olan bir varlık (aynı ad, büyük/küçük harften bağımsız) yeni özellikleri alır ve yeni bir işveren veya konum eski bağlantının yerini alır. AI ile ekleme bir varlığı asla silmez. Metin en fazla 24.000 karakter olabilir. |
+| **Tümünü temizle** (çöp kutusu) | Onaydan sonra bu agent'ın grafiğindeki her varlığı ve ilişkiyi siler. Peer'lerin grafikleri etkilenmez. Bu geri alınamaz. |
+
+AI ile ekleme, agent düğümünde hem bir **credential** hem de bir **model** seçilene kadar devre dışıdır; nedenini görmek için düğmenin üzerine gelin. Tümünü temizle, grafik boş olduğu sürece devre dışıdır. İki eylemden hiçbiri iletişim kutusunun Ctrl+Z geçmişine girmez ve her ikisi de onu temizler, çünkü önceki adımlar artık geçerli olmayabilir. İkisi de workflow'a yazma erişimi gerektirir.
+
+### Chat ve MCP'den
+
+[Chat](../tabs/chat-tab.md) ve `heym_chat` MCP aracı aynı AI ile eklemeyi yapabilir. Örneğin: "Bu ürün bilgilerini destek agent'ının belleğine ekle: …". Asistan agent'ı bulur (workflow'da birden fazlaysa hangisini kastettiğinizi sorar) ve mesajınızdaki metni ekler. Metni vermeden sorduğunuzda, örneğin "Destek agent'ının belleğini aç, böylece doldurabilirim", neyi ekleyeceğini sorar:
+
+| Nerede | Metni nasıl verirsiniz |
+|-------|-----------------------|
+| Chat sekmesi, Heym Work Chat | Konuşmada serbest metinli bir soru kartı |
+| Form elicitation destekli MCP istemcisi | İstemcinin kendi serbest metin alanı; çağrı beş dakikaya kadar bekler |
+| Diğer MCP istemcileri | Sonuçta bir soru; metinle ve aynı `conversation_id` ile yanıtlayın |
+
+Agent'ın credential'ı ve modeli metni (ekleme başına en fazla 24.000 karakter) bu grafiğe çıkarır. `persistentMemoryEnabled` kapalıysa, aynı adım onu açar; bir düzenleyici kaydı olarak kaydedilir ve önceki sürüm Düzenleme Geçmişi'nde korunur. Başarısız bir ekleme hiçbir şeyi değiştirmez. Ekleme, workflow'a yazma erişimi gerektirir.
+
 ## Diğer ajanlarla paylaşma
 
 Bellek grafiği iletişim kutusunda, **Belleği diğer ajanlarla paylaş**, çalışma zamanında bu grafiği tüketebilecek **eşleri** eklemenize olanak tanır:

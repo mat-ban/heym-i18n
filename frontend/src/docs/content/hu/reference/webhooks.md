@@ -20,7 +20,7 @@ HTTP/1.1 405 Method Not Allowed
 Allow: GET
 ```
 
-Egy kivétel: a `?test_run=true` paramétert tartalmazó kérések kihagyják az ellenőrzést. Ezt küldi a szerkesztő **Run** gombja és a debug panel, így a `GET`-re beállított workflow a terméken belülről tesztelhető marad.
+Egy kivétel: a szerkesztő saját tesztfutásai kihagyják az ellenőrzést. A **Run** gomb és a debug panel `?test_run=true` paramétert küld egy bejelentkezett munkamenetből, amely meg tudja nyitni a workflow-t, így a `GET`-re beállított workflow a terméken belülről továbbra is tesztelhető. Minden más hívónál a `test_run=true` ellenőrzése a normál hívásokkal azonos módon történik.
 
 ### Törzs nélküli metódusok
 
@@ -46,8 +46,10 @@ A kérési törzs `body` néven kerül átadásra az [Input](../nodes/input-node
 
 - **Nyers JSON** – pl. `{"userId": "123", "action": "create"}`
 - **Csomagolt formátum** – `{"inputs": {...}, "test_run": false}`
+- **Form-encoded** – `application/x-www-form-urlencoded`, ahogy a Twilio, a Slack slash parancsai és a Mailgun küldik. A mezők objektumként érkeznek (`$input.body.From`, `$input.body.Body`); egy többször elküldött mező lista.
 
-A csomagolt formátum használatakor az `inputs` kinyerésre és `body` néven átadásra kerül. A `test_run` megkerüli a rate limitinget és a válasz gyorsítótárazást. Nyers JSON küldésekor a `?test_run=true` query paraméterként is megadható.
+
+A csomagolt formátum használatakor az `inputs` kinyerésre és `body` néven átadásra kerül. A `test_run` a szerkesztő saját tesztfutását jelöli, amely megkerüli a rate limitinget és a válasz-gyorsítótárazást, és a rögzített csomópont-kimeneteket használja. Csak bejelentkezett, a workflow-t megnyitni képes munkamenetből számít; minden más hívónál a kérés normál éles hívásként fut. Nyers JSON küldésekor a `?test_run=true` paramétert query paraméterként is elküldheti.
 
 ## Kérési törzs módok
 
@@ -90,7 +92,7 @@ Workflow-nként konfigurálható a `cache_ttl_seconds`. Ha be van állítva és 
 | `cache_ttl_seconds` = 0 vagy null | Gyorsítótárazás letiltva |
 | `cache_ttl_seconds` > 0 | A válaszok ennyi másodpercig gyorsítótárazódnak |
 
-A `test_run` kérések megkerülik a cache-t (nincs olvasás, nincs írás).
+A szerkesztő saját tesztfutásai megkerülik a cache-t (nincs olvasás, nincs írás). Bármely más hívótól érkező `test_run=true` normál hívásként olvassa és írja azt.
 
 Ha a válasz gyorsítótárazás engedélyezett a cURL párbeszédpanelen, a **Clear cache** azonnal törli az aktuális workflow gyorsítótárazott válaszait.
 
@@ -107,12 +109,12 @@ Workflow-nként konfigurálható: `rate_limit_requests` és `rate_limit_window_s
 | `rate_limit_requests` | Az ablakban engedélyezett maximális kérésszám |
 | `rate_limit_window_seconds` | Az ablak hossza másodpercben |
 
-A `test_run` kérések megkerülik a rate limitinget.
+A szerkesztő saját tesztfutásai megkerülik a rate limitinget. A `test_run=true`, amelyet nem bejelentkezett, a workflow-t megnyitni képes munkamenetből küldtek, ugyanúgy rate limiting alá esik, mint bármely más hívás.
 <a id="concurrency-limit-and-queued-runs"></a>
 
 ## Konkurencialimit és sorba állított futások
 
-A workflow korlátozhatja az egyszerre végrehajtható éles futások számát. Kapcsolja be a **Konkurencialimit** opciót a workflow szintű **Properties** panelen, és állítsa be a **Max. egyidejű futások** értékét. A tulajdonosok és szerkesztési jogosultsággal rendelkező közreműködők módosíthatják. A limit alapértelmezés szerint ki van kapcsolva.
+A workflow korlátozhatja az egyszerre végrehajtható éles futások számát. Kapcsolja be a **Konkurencialimit** opciót a workflow szintű **Properties** panelen, és állítsa be a **Max. egyidejű futások** értékét. Csak a workflow tulajdonosa módosíthatja; a közreműködők csak olvashatóként látják. A limit alapértelmezés szerint ki van kapcsolva.
 
 Amikor a limit elérésre kerül, az új futások egy FIFO (first-in, first-out) sorban várakoznak. Ez minden éles belépési pontra érvényes: erre az endpointra, a [streaming endpointra](./sse-streaming.md), a [Portalra](./portal.md), a [Quick Drawerre](./quick-drawer.md), az [MCP-re](../tabs/mcp-tab.md) és minden [triggerre](./triggers.md). A szerkesztő saját tesztfutásai mindig azonnal elindulnak, és nem foglalnak slotot. A `test_run=true` küldése olyan bejelentkezett munkamenet nélkül, amely megnyithatja a workflow-t, nem kerüli meg a sort.
 
@@ -142,11 +144,13 @@ Az azonnal elinduló hívás pontosan úgy viselkedik, ahogy a Válaszformátum 
 | `queue.size` | Jelenleg várakozó futások |
 | `queue.running` | Jelenleg slotot foglaló futások |
 | `queue.limit` | A workflow konkurencialimitje |
-| `status_token` | Csak névtelen workflow-k esetén. Egyszer kerül visszaadásra ebben a válaszban |
+| `status_token` | Névtelen workflow-k és [titkosított futási előzményekkel](./run-history-encryption.md) rendelkező workflow-k. Egyszer kerül visszaadásra, ebben a válaszban |
 
 ### Status URL
 
 A `GET /api/workflows/{workflow_id}/executions/{execution_id}/status` végpont a futás állapotával válaszol. Hívja meg ugyanazokkal a hitelesítő adatokkal, amelyekkel a futást elindította: munkamenettel vagy JWT-vel, egy [futtatási tokennel](./execution-tokens.md) vagy a workflow egyéni fejlécével. A névtelen workflow-k nem rendelkeznek ellenőrizendő hitelesítő adatokkal, ezért a 202-es válaszból származó `status_token` értéket küldje az `X-Heym-Run-Token` fejlécben. A tokent a rendszer soha nem olvassa be a lekérdezési karakterláncból. A hibás vagy hiányzó token `404` hibát eredményez, akárcsak egy ismeretlen futás.
+
+A [titkosított futási előzményekkel](./run-history-encryption.md) rendelkező workflow esetében a kimenetek csak akkor kerülnek visszaadásra, ha a kérés a használt hitelesítő adatoktól függetlenül tartalmazza a futás `status_token` értékét az `X-Heym-Run-Token` fejlécben. Enélkül a választörzs a státuszt, a `encrypted: true` és a `outputs: null` értéket tartalmazza.
 
 ```json
 {

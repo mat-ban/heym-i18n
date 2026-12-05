@@ -8,7 +8,7 @@ A **Crawler** csomópont weboldalakat scrape-el a FlareSolverr segítségével, 
 |----------|-------|
 | Bemenetek | 1 |
 | Kimenetek | 1 |
-| Kimenet | `$nodeLabel.body` (HTML vagy kinyert tartalom) |
+| Kimenet | `$nodeLabel.html`, `$nodeLabel.url`, `$nodeLabel.status`, valamint `$nodeLabel.extracted` `extract` módban |
 
 ## Paraméterek
 
@@ -18,8 +18,8 @@ A **Crawler** csomópont weboldalakat scrape-el a FlareSolverr segítségével, 
 | `crawlerUrl` | expression | A scrape-elendő URL (támogatja a kifejezéseket) |
 | `crawlerWaitSeconds` | number | A scrape-elés előtti várakozás másodpercben (alapértelmezett: 0) |
 | `crawlerMaxTimeout` | number | Maximális időtúllépés ms-ban (alapértelmezett: 60000) |
-| `crawlerMode` | string | `"basic"` vagy egyéb módok |
-| `crawlerSelectors` | array | CSS-szelektorok a kinyeréshez. Mindegyik: `{ selector, attribute? }` |
+| `crawlerMode` | string | `"basic"` az oldal HTML-jét adja vissza; `"extract"` a `crawlerSelectors` beállítást is futtatja (alapértelmezés: `"basic"`) |
+| `crawlerSelectors` | array | Csak `extract` módban. Mindegyik: `{ name, selector, attributes? }`; a `name` nélküli selector kimarad |
 
 ## Példa
 
@@ -31,13 +31,16 @@ A **Crawler** csomópont weboldalakat scrape-el a FlareSolverr segítségével, 
     "credentialId": "flaresolverr-credential-uuid",
     "crawlerUrl": "$userInput.body.url",
     "crawlerWaitSeconds": 2,
+    "crawlerMode": "extract",
     "crawlerSelectors": [
-      { "selector": "h1" },
-      { "selector": ".content", "attribute": "innerHTML" }
+      { "name": "title", "selector": "h1" },
+      { "name": "links", "selector": "a.post-link", "attributes": ["href"] }
     ]
   }
 }
 ```
+
+A `$scrapePage.extracted.title` egy lista, minden egyező elemhez egy `{"text": ...}` objektummal, és a `$scrapePage.extracted.links` minden eleme a saját `href` értékét is tartalmazza. A `$scrapePage.html` mindkét módban az oldal HTML-jét tartalmazza.
 
 ## Egress-biztonság
 

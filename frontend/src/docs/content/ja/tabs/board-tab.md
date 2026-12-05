@@ -23,7 +23,15 @@
 - **write** — ボードを完全に使用できます：カード、移動、コメント、実行。
 - 歯車と削除ボタンが表示されるのは**オーナー**のみで、ボードの設定、Agentic Kanban Model、共有を変更できるのもオーナーだけです。
 
-共有ボード上のチェーンは常に**オーナー**のcredentialとAgentic Kanban Modelで実行されるため、コラボレーターが自身のものを用意する必要はありません。
+### 実行が使用する認証情報
+
+チェーンは、それを**開始した**ユーザーとして実行されます。カードを移動した人、**Run** を押した人、または計画ステップで待機中のカードに回答した人です。その Workflow は、そのユーザーの認証情報とグローバル変数を使用します。エディターから開始した実行と同じであり、ボードの所有者や、その Workflow を列に追加した人が誰であっても変わりません。Workflow が書き込むグローバル変数も、そのユーザーに保存されます。
+
+- 自動進行では同じユーザーが維持されます。ある人が移動したカードは、後続の各列のチェーンをその人として実行します。
+- [レビューまたは Codex の質問](#human-in-the-loop-and-codex-questions)に回答した後も、チェーンの残りは、回答した人ではなく、それを開始したユーザーとして実行されます。
+- チェーン内の Workflow は、実行を開始したユーザーに**共有されている**必要があります（またはそのユーザーが所有している必要があります）。共有されていない場合、そのステップは実行されず、カードに「*Workflow* did not run: it is not shared with the user who started the run」と表示されて赤くなり、残りのステップはスキップされます。
+- `$credentials.<name>` を読み取る Workflow、またはノードで選択した認証情報を使用する Workflow は、その認証情報を使用できる共同作業者に対してのみ機能します。共同作業者に共有するか、各共同作業者が同じ名前の自分の認証情報を追加してください。
+- Agentic Kanban Model は引き続きボード設定です。カードのマッピングと出力の要約は、全員に対して所有者のモデルを使用します。
 
 ## カードの添付ファイル
 
@@ -110,6 +118,8 @@ Workflowはこれらを`$input.card.attachments`で読み取ります（また�
 ## Card details
 
 Card details open in a wide dialog on desktop and fit the viewport on phones.
+
+カードを開くと、アドレスが `/b/<board-id>/cards/<card-id>` に更新されます。この URL をコピーすると、カードに戻ったり、ボードへのアクセス権を持つ人に共有したりできます。最後のセグメントは、[Heym ノード](../nodes/heym-node.md#board-reads)が **Get Board Card by ID** で使用する UUID です。
 Use **Preview** beside **Description** to view Markdown formatting, including unsaved
 edits. Choose **Edit** to return to the source text, then **Save description** to keep
 your changes. Label chips use brighter text in dark mode; hover over a shortened label

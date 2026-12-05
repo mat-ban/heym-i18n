@@ -47,11 +47,27 @@
 }
 ```
 
-Başlıklar için `-H`, POST gövdesi için `-d` vb. ile cURL sözdizimini kullanın. İfadeler curl string'inin herhangi bir yerinde kullanılabilir; URL, bir başlık veya tam bir başlık satırı dahil. Bir [Header credential](../reference/credentials.md) `key: value` biçimine çözümlenir, böylece `-H "$credentials.MyApiKey"` tam başlığı gönderir:
+Başlıklar için `-H`, POST gövdesi için `-d` vb. ile cURL sözdizimini kullanın. curl'de olduğu gibi `-XDELETE`, `-X DELETE` olarak okunur ve kısa seçenekler birleşir: `-fsSL` yönlendirmeleri izler ve `-sXPOST`, `-s -X POST` anlamına gelir. `-L` ile başka bir şemaya, ana bilgisayara veya bağlantı noktasına izlenen bir yönlendirme yalnızca komutun `Accept`, `Content-Type` ve `User-Agent` başlıklarını taşır; `-H`, `-b`, `-u` veya bir credential'dan gelen başlıklar ilk origin'de kalır. İlk origin'e yapılan yönlendirme hepsini korur; aynı ana bilgisayarda http'den https'ye yükseltme ve başka bir origin'i ziyaret ettikten sonra geri dönen yönlendirme dahil olmak üzere, sunucunun çalıştırma sırasında ayarladığı çerezleri `-b` çereziyle birlikte gönderir. `--location-trusted` yönlendirmeleri izler ve komutun başlıklarını curl'ün yaptığı gibi her ana bilgisayara gönderir; yalnızca bu kimlik bilgilerine güvendiğiniz ana bilgisayarlar için kullanın. 307 veya 308 yönlendirmesi aynı yöntemi ve gövdeyi yeni konuma, başka bir origin dahil gönderir; 301, 302 ve 303 bir POST'u gövdesiz olarak GET'e dönüştürür. İfadeler curl string'inin herhangi bir yerinde kullanılabilir; URL, bir başlık veya tam bir başlık satırı dahil. Bir [Header credential](../reference/credentials.md) `key: value` biçimine çözümlenir, böylece `-H "$credentials.MyApiKey"` tam başlığı gönderir:
 
 ```
 curl -X GET "https://api.example.com/search?q=$query.body.text.urlEncode()" -H "$credentials.MyApiKey"
 ```
+
+`-u user:password` (Stripe, Twilio ve Mailgun'un API'lerini belgelediği şekilde) HTTP Basic kimlik doğrulaması gönderir; açık bir `-H "Authorization: ..."` önceliklidir ve çıktı bir Basic başlığını `Basic **` olarak gösterir. `--json '{...}'` bir JSON gövdesi gönderir ve komut bunları ayarlamadıkça `Content-Type` ile `Accept` başlıklarını `application/json` olarak ayarlar. Bir JSON gövdesi (`application/json` veya herhangi bir `application/*+json` türü), ifadeleri JSON açısından güvenli biçimde işler; böylece tırnak veya satır sonu içeren bir değer geçerli JSON olarak kalır. `+json` türlerinde, tırnak dışındaki ve kendisi JSON olan bir metin değeri olduğu gibi eklenir; böylece `-d '$json'` hazır bir JSON belgesini yine de iletebilir:
+
+```
+curl https://api.stripe.com/v1/customers -u "$credentials.Stripe:"
+curl https://api.example.com/users --json '{"name": "$input.body.name"}'
+```
+
+Tekrarlanan `-d` seçenekleri curl'ün yaptığı gibi `&` ile birleştirilir; böylece `-d name=$input.body.name -d email=$input.body.email` her iki alanı da gönderir. `--data-urlencode "name=value"` ifadeleri doldurulduktan sonra ilk `=` sonrasındaki kısmı yüzde kodlamasıyla kodlar; böylece bir değerdeki `+`, `&` veya `#` o değerde kalır. `-G` verileri gövde yerine bir GET isteğinin URL sorgu dizesi olarak gönderir, tıpkı Stripe'ın liste endpoint'lerini belgelediği gibi; açık bir `-X` yine de yöntemi ayarlar. `-A`, `-b 'name=value'` ve `-e` `User-Agent`, `Cookie` ve `Referer` başlıklarını ayarlar ve `-H` ile verilen aynı başlık önceliklidir:
+
+```
+curl -G https://api.stripe.com/v1/customers -u "$credentials.Stripe:" -d limit=3
+curl -G "https://quickbooks.api.intuit.com/v3/company/$input.body.realm/query" --data-urlencode "query=SELECT * FROM Customer WHERE PrimaryEmailAddr = '$input.body.email'"
+```
+
+`-I` (`--head`), `-X` yöntemi ayarlamadıkça bir `HEAD` isteği gönderir; curl gibi `-d`, `--data` veya `--json` seçeneklerini reddeder (`-G` ile veriler sorgu dizesine girer). `-x` (`--proxy`, `--proxy1.0`) kullanılmaz: düğüm URL'ye doğrudan bağlanır.
 
 Bir ifade içindeki tırnak işaretleri ve boşluklar cURL komutuna değil, ifadeye aittir; bu nedenle string argüman alan metotlar satır içinde çalışır:
 

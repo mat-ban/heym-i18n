@@ -43,7 +43,7 @@ Begge handlinger **kører først workflowet** (når det er gyldigt og kørbart) 
 
 Den genererede rapport dækker tre sektioner i rækkefølge: **Forbedringsområder** (konkrete forslag, inklusive en **sikkerhedsvinkel**, når workflowet håndterer legitimationsoplysninger, brugerinput, eksterne anmodninger eller dataeksponering), workflowets **Formål** og **Hvad det gør** (en trin-for-trin gennemgang af noderne).
 
-Sektionen **Forbedringsområder** indeholder altid fem eksplicitte kontroller:
+Sektionen **Forbedringsområder** indeholder altid seks eksplicitte kontroller:
 
 1. **Fejldækning** – hvis canvas ikke har en [Error Handler](../nodes/error-handler-node.md)-node og intet fejlworkflow er konfigureret, påpeges dette, og der anbefales at tilføje fejlhåndtering.
 2. **Tid sparet** – hvis der ikke er angivet en estimeret tid sparet pr. kørsel, anbefales det at konfigurere dette, så [Analytics](../tabs/analytics-tab.md)-målet **Tid sparet** kan udfyldes.
@@ -51,6 +51,7 @@ Sektionen **Forbedringsområder** indeholder altid fem eksplicitte kontroller:
 4. **Advarsler** – når der ikke er konfigureret [advarsler](../tabs/alerts-tab.md) for workflowet, anbefales det at opsætte advarsler før produktionssætning.
 
 5. **Evals**: når workflowet indeholder en [Agent](../nodes/agent-node.md)-node uden en agentsuite, anbefaler rapporten en **Agent Suite** (eller en **Prompt Suite**) i [Evals](../tabs/evals-tab.md#agent-suites); når det har en [LLM](../nodes/llm-node.md)-node, anbefaler den en **Prompt Suite** til at teste dette prompt på tværs af modeller.
+6. **Run history encryption**: når workflowet ser ud til at behandle personoplysninger, eller deles med andre personer, og [kryptering af kørselshistorikken](./run-history-encryption.md) er slået fra, foreslår rapporten at slå den til, så produktionskørsler gemmes krypteret og kun åbnes via en revideret oplåsning.
 
 ### Kør analysator fra Egenskaber
 

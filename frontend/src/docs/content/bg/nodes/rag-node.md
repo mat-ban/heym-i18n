@@ -30,18 +30,20 @@
 | `vectorStoreId` | UUID | Векторно хранилище от раздела [Vectorstores](../tabs/vectorstores-tab.md) |
 | `ragOperation` | `"insert"` \| `"upsert"` \| `"delete"` \| `"search"` | Тип операция (също `operation`) |
 | `documentContent` | expression | Текст на документа за съхранение (insert, upsert) |
-| `documentMetadata` | JSON string | Метаданни за съхраняваните документи (insert, upsert); стойностите поддържат expressions |
+| `documentMetadata` | JSON string | Метаданни за съхраняваните документи (insert, upsert); стойностите поддържат изрази или цялото поле може да бъде един израз, например `$start.meta`. Текст, който не е валиден JSON, или стойност, която не е обект, води до неуспех на възела, вместо документът да бъде съхранен без метаданни |
 | `documentIdField` | string | Payload поле, съдържащо уникалния id (upsert, delete; по подразбиране `doc_id`) |
 | `documentId` | expression | Стойност на уникалния id (upsert, delete) |
 | `queryText` | expression | Заявка за търсене (само search) |
 | `searchLimit` | number | Максимален брой резултати (по подразбиране: 5) |
-| `metadataFilters` | JSON string | Филтри по метаданни за търсене (стойностите поддържат expressions) |
+| `metadataFilters` | JSON string | Филтри за метаданни при търсене (стойностите поддържат изрази или цялото поле може да бъде един израз, например `$start.filter`). Текст, който не е валиден JSON, или стойност, която не е обект, води до неуспех на възела, вместо да се търси без филтър |
 | `hybridSearch` | boolean | Комбиниране на векторно търсене с BM25 търсене по ключови думи (само search; по подразбиране: изключено) |
 | `enableReranker` | boolean | Използване на Cohere за reranking на резултатите от търсенето |
 | `rerankerCredentialId` | UUID | Cohere удостоверение за reranking |
 | `rerankerTopN` | number | Брой топ резултати, които да се запазят след reranking |
 
 ## Операции
+
+В хранилище, споделено с вас, **Search** изисква споделяне за четене. **Insert**, **Upsert** и **Delete** изискват споделяне за запис; при споделяне за четене възелът се проваля с „Write access required for this operation“. Вижте [Vectorstores › Sharing](../tabs/vectorstores-tab.md#sharing).
 
 ### Insert
 
@@ -52,7 +54,7 @@
 | `documentContent` | да | Текст за embedding и съхранение |
 | `documentMetadata` | не | JSON обект, напр. `{"source": "user", "category": "general"}` |
 
-**Изход:** `$nodeLabel.status`, `$nodeLabel.inserted_ids`
+**Изход:** `$nodeLabel.success`, `$nodeLabel.point_id` (id на съхранената точка)
 
 ### Expressions в метаданните
 
@@ -71,6 +73,10 @@ Expressions се разрешават след парсването на JSON-а
 Същото важи за `upsert` и за `metadataFilters` при търсене: първо се парсва, а стойностите му се
 разрешават след това, по същите правила. Така филтър, записан като `{"count": "$start.count"}`,
 съвпада с числото, което insert е съхранил, а не с низа `"7"`.
+
+Цялото поле може също да бъде един израз, например `$start.meta`, който взема обекта от изпълнението. Той се разрешава веднъж: обект или текст, съдържащ JSON обект, се използва както е. Стойностите му вече идват от изпълнението, затова `$` в тях се запазва като текст, а числата остават числа.
+
+Празно, `{}` и `null` не съхраняват собствени метаданни (и търсят без филтър). Всичко друго, което не е JSON обект, води до неуспех на възела: текст, който не е валиден JSON, масив или стойност и израз, който не се разрешава до обект. Съхраняването на документа без неговите метаданни би го оставило извън всяко търсене, филтрирано по тези метаданни.
 
 ### Кой workflow е съхранил даден документ
 

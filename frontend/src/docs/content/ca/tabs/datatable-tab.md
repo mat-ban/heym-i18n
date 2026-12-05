@@ -20,11 +20,13 @@ Cada columna té:
 |----------|-------------|
 | Name | Nom de visualització de la columna |
 | Type | `string`, `number`, `boolean`, `date` o `json` |
-| Required | Si les files noves han d'incloure aquesta columna |
+| Required | Indica si les files noves han de tenir un valor en aquesta columna. `null` i un text buit compten com a absents; `0` i `false` són valors |
 | Unique | Si els valors han de ser únics entre files |
-| Default Value | S'omple automàticament quan una fila omet aquesta columna |
+| Default Value | S'omple automàticament quan una fila omet aquesta columna o deixa buida una columna obligatòria |
 
 Afegiu, editeu o elimineu columnes des de la capçalera de la vista de detall de la taula.
+
+Les regles s'apliquen quan s'afegeixen files, s'importen des de CSV o es creen en massa. En editar una fila només es comproven els valors que canvia l'edició, de manera que una fila que ja incompleix una regla (per exemple, escrita abans d'activar la regla) continua sent editable. Activar **Unique** en una columna, o canviar el tipus d'una columna única, es rebutja mentre dues files comparteixin un valor, i el missatge n'anomena un. La comparació és la que fan servir les files: `1` i `1.0` són un mateix nombre, i els valors buits i les columnes booleanes s'ometen.
 
 ## Generar columnes amb IA
 

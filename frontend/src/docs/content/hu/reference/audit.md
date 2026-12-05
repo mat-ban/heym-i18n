@@ -80,7 +80,7 @@ A böngésző jelenti az útvonalat, így a `page.view` sor azt mutatja, hogy a 
 
 ### Workflow-k
 
-`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_clear` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
+`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_unlock` · `workflow.live_run_unlock` · `workflow.history_clear` · `workflow.history_delete` · `workflow.run_history_encryption` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
 
 A `workflow.run` akkor kerül naplózásra, amikor egy futtatást az API-n keresztül indítanak: a szerkesztő Futtatás gombja, az execute végpont munkamenettel, API-kulccsal vagy webhookkal, a chat portál és az MCP-eszközök. Rögzíti, hogy ki indította, hogyan és miként fejeződött be:
 
@@ -92,10 +92,16 @@ Az `execution_id` összekapcsolja a sort a futtatással a Futtatási előzménye
 
 Az ütemezés, trigger csomópont, sor vagy esemény által indított futtatások nem minősülnek audit soroknak. Azon a példányon futnak, amely lefoglalta őket, és a Futtatási előzményekben kerülnek rögzítésre a trigger forrásukkal és a futtató példánnyal együtt.
 
+`workflow.history_delete` akkor íródik, amikor valaki töröl egy futtatást az előzményekből. Tartalmazza az `execution_id`-t, workflow-futtatás esetén pedig az `encrypted` mezőt; a próbálkozó munkatárs `outcome=denied` választ kap `reason=not_owner` értékkel. A saját chatfuttatás törlése `run_type=chat` értékkel íródik.
+
 A `workflow.history_view` akkor kerül feljegyzésre, amikor valaki megnyitja egy workflow futtatási előzményeit. A vásznon vagy egy listában a legutóbbi futtatást megjelenítő gyors keresés nem képez auditot.
 
 
 A `workflow.history_view` `owned=false` értéket rögzít, amikor egy munkatárs másvalaki futtatási előzményeit olvassa. A `workflow.delete` `outcome=denied` értéket rögzít a `reason=not_owner` okkal, amikor egy munkatárs megpróbálja törölni.
+
+`workflow.history_unlock` minden alkalommal íródik, amikor valaki felold egy [titkosított futtatást](./run-history-encryption.md), bárki is legyen az: a tulajdonos, egy munkatárs vagy egy példányadminisztrátor. Tartalmazza az `execution_id`, `owned`, `permission` (`write` vagy `read`) és `admin` mezőket. A workflow-hoz hozzáféréssel nem rendelkező felhasználó `outcome=denied` választ kap, és egy már nem visszafejthető futtatás `outcome=failure` választ kap `reason=undecryptable` értékkel. `workflow.live_run_unlock` akkor íródik, amikor valaki megerősíti, hogy figyeli a még futó titkosított futtatást a canvasen, ugyanazokkal a mezőkkel. `workflow.run_history_encryption` akkor íródik, amikor a tulajdonos be- vagy kikapcsolja a titkosítást, `enabled` és `previous` mezőkkel; a próbálkozó munkatárs `outcome=denied` választ kap `reason=not_owner` értékkel.
+
+[winston.audit] audit action=workflow.history_unlock outcome=success actor_id=8f2c1b04-3d5a-4f21-9c7e-1a2b3c4d5e6f actor_email=alex@example.com target=workflow:3a91d7e2-55c8-4b19-b0a1-9e8d7c6b5a43 target_name="Payroll intake" execution_id=c1d2e3f4-0a1b-4c2d-8e3f-5a6b7c8d9e0f owned=false permission=read admin=false
 
 ### Hitelesítési adatok
 
@@ -107,7 +113,7 @@ A `credential.detail_view` azért képezi audit tárgyát, mert egy hitelesíté
 | Erőforrás | Műveletek |
 |----------|---------|
 | Változók | `variable.create` · `update` · `delete` · `bulk_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
-| Vektortárolók | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
+| Vektortárolók | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_update` · `share_remove` · `team_share_add` · `team_share_update` · `team_share_remove` |
 | Riasztások | `alert.create` · `update` · `delete` · `event_acknowledge` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` · `disable_on_access_revoke` |
 | Adattáblák | `data_table.create` · `update` · `delete` · `clone` · `row_create` · `row_update` · `row_delete` · `rows_clear` · `rows_bulk_create` · `import_csv` · `export_csv` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
 | Irányítópultok | `dashboard.create` · `update` · `delete` · `widget_create` · `widget_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |

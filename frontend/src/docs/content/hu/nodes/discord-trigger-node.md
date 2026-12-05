@@ -8,7 +8,7 @@ A **Discord Trigger** csomópont egy nulla bemenettel rendelkező belépési pon
 |----------|-------|
 | Bemenetek | 0 |
 | Kimenetek | 1 |
-| Kimenet | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Kimenet | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Paraméterek
 
@@ -54,8 +54,6 @@ Miután a csomópont aktiválódott, a downstream csomópontok a következőkhö
 | `$nodeLabel.data.name` | Slash parancs neve, ha alkalmazható |
 | `$nodeLabel.data.options` | Slash parancs opciók tömbje |
 | `$nodeLabel.headers` | Tisztított webhook fejlécek |
-| `$nodeLabel.triggered_by` | Trigger forrás címkéje (`"Discord"`) |
-| `$nodeLabel.trigger_node_id` | A Discord interakciót fogadó vászon csomópont azonosítója |
 | `$nodeLabel.triggered_at` | ISO időbélyeg ehhez a workflow futtatáshoz |
 
 ## Példa workflow

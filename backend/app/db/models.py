@@ -26,7 +26,14 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSON, JSONB, UUID
 from sqlalchemy.engine import Connection
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, validates
+from sqlalchemy.orm import (
+    DeclarativeBase,
+    Mapped,
+    Session,
+    mapped_column,
+    relationship,
+    validates,
+)
 from sqlalchemy.sql.elements import ColumnElement
 
 
@@ -70,9 +77,13 @@ class CredentialType(str, PyEnum):
     opencode = "opencode"
     google_drive = "google_drive"
     google_meet = "google_meet"
+    gmail = "gmail"
+    outlook = "outlook"
+    outlook_calendar = "outlook_calendar"
     rag = "rag"
     decision = "decision"
     model_router = "model_router"
+    agent_mcp_login = "agent_mcp_login"
 
 
 # Every credential that can serve a model request. `model_router` belongs here because
@@ -113,6 +124,7 @@ class User(Base):
     mcp_api_key: Mapped[str | None] = mapped_column(
         String(64), nullable=True, unique=True, index=True
     )
+    mcp_api_key_version: Mapped[str | None] = mapped_column(String(36), nullable=True)
     tts_credential_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("credentials.id", ondelete="SET NULL"),
@@ -218,6 +230,7 @@ class MCPServer(Base):
     )
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     api_key: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True)
+    api_key_version: Mapped[str | None] = mapped_column(String(36), nullable=True)
     # Exposes the dashboard chat engine as the `heym_chat` tool on this named server.
     chat_enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     chat_credential_id: Mapped[uuid.UUID | None] = mapped_column(
@@ -376,6 +389,10 @@ class Workflow(Base):
     concurrency_limit: Mapped[int | None] = mapped_column(Integer, nullable=True)
     concurrency_max_queue: Mapped[int | None] = mapped_column(Integer, nullable=True)
     concurrency_max_wait_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Runs written while this is on keep their inputs, outputs and node results encrypted.
+    encrypt_run_history: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false", nullable=False
+    )
     scheduled_for_deletion: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True, index=True
     )
@@ -721,6 +738,20 @@ class ExecutionHistory(Base):
     # True until the node analytics rollup has counted this run (see
     # app/services/node_analytics_rollup.py). Rows written before migration 148 read false.
     node_analytics_pending: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    # An encrypted run keeps placeholders in inputs/outputs/node_results and the real values
+    # in encrypted_payload, under the key of encryption_key_user_id
+    # (app/services/run_history_encryption.py).
+    encrypted: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
+    encrypted_payload: Mapped[str | None] = mapped_column(Text, nullable=True)
+    encryption_key_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), nullable=True
+    )
+    # The signed-in user who started the run. Null for triggers and for rows that predate it.
+    executed_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
 
     workflow: Mapped["Workflow"] = relationship("Workflow", back_populates="executions")
     hitl_requests: Mapped[list["HITLRequest"]] = relationship(
@@ -729,6 +760,34 @@ class ExecutionHistory(Base):
     codex_followup_requests: Mapped[list["CodexFollowupRequest"]] = relationship(
         "CodexFollowupRequest", back_populates="execution_history", cascade="all, delete-orphan"
     )
+
+
+class UserHistoryKey(Base):
+    """A user's run history key: random, Fernet-wrapped under ENCRYPTION_KEY.
+
+    It stands in for the user id, which other users see through shares and teams. No API
+    schema carries it; it is read only to encrypt and decrypt run history.
+    """
+
+    __tablename__ = "user_history_keys"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    wrapped_key: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+@event.listens_for(Session, "before_flush")
+def seal_encrypted_run_history(
+    session: Session, _flush_context: object, _instances: object
+) -> None:
+    """Encrypt every run history row of a workflow with run history encryption on."""
+    if not any(isinstance(obj, ExecutionHistory) for obj in (*session.new, *session.dirty)):
+        return
+    from app.services.run_history_encryption import seal_session_rows
+
+    seal_session_rows(session)
 
 
 @event.listens_for(ExecutionHistory, "before_insert")
@@ -833,6 +892,9 @@ class ActiveWorkflowExecution(Base):
     running_node_ids: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
     running_node_started_at_ms: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
     node_results: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    # For a workflow with run history encryption, node_results holds a skeleton and the
+    # real results are sealed here; inputs are a sealed envelope.
+    encrypted_node_results: Mapped[str | None] = mapped_column(Text, nullable=True)
     trigger_source: Mapped[str | None] = mapped_column(String(50), nullable=True)
     actor_user_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     attempt: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
@@ -1293,6 +1355,7 @@ class VectorStoreShare(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
+    permission: Mapped[str] = mapped_column(String(10), nullable=False, default="read")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     vector_store: Mapped["VectorStore"] = relationship("VectorStore", back_populates="shares")
@@ -1353,6 +1416,7 @@ class VectorStoreTeamShare(Base):
         nullable=False,
         index=True,
     )
+    permission: Mapped[str] = mapped_column(String(10), nullable=False, default="read")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -2325,7 +2389,8 @@ class DashboardConversation(Base):
     )
     title: Mapped[str] = mapped_column(String(255), nullable=False, default="New Chat")
     # Where the conversation originated: "chat" (the Chat tab), "mcp" (the heym_chat MCP
-    # tool) or "a2a" (an A2A client).
+    # tool), "a2a" (an A2A client), "workflow" (a Heym node's Send Chat Message) or
+    # "workflow_temp" (the same without chat history: never listed, deleted after its turn).
     source: Mapped[str] = mapped_column(String(20), nullable=False, default="chat")
     is_pinned: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     is_running: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
@@ -2678,6 +2743,10 @@ class BoardCardRun(Base):
     active_execution_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), nullable=True, index=True
     )
+    # The user whose credentials, global variables and access the run used: whoever moved,
+    # ran or answered the card, carried through auto-advance, review resumes and recovery.
+    # Null only on rows written before the column existed; those keep the board owner.
+    actor_user_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     output: Mapped[dict] = mapped_column(JSON, default=dict)
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

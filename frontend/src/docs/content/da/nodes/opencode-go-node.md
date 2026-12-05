@@ -22,7 +22,7 @@ Noden kræver også **GitHub**-legitimationsoplysninger for at klone private rep
 Eksekveringsisolation vælges via `HEYM_OPENCODE_CLI_COMMAND`, præcis som med Codex-noden:
 
 - **Lokal udvikling (`run.sh`)** lader den være standard `opencode`, så OpenCode kører som en subproces på værten mod den klonede arbejdsmappe – ingen Docker nødvendig, ingen ekstra flag.
-- **Docker-deployment (`deploy.sh` og det enkelte GHCR-image)** sætter den til `/usr/local/bin/heym-opencode-docker`, en wrapper der kører `opencode run` i en **hærdet, engangsbrugbar sibling-container** der deler OpenCode-arbejdsmappens navngivne volumen. On [Kubernetes](../getting-started/kubernetes.md) the same wrapper runs it as a restricted pod.
+- **Docker-deployment (`deploy.sh` og det enkelte GHCR-image)** sætter den til `/usr/local/bin/heym-opencode-docker`, en wrapper der kører `opencode run` i en **hærdet, engangsbrugbar sibling-container** der deler OpenCode-arbejdsmappens navngivne volumen. I [Kubernetes](../getting-started/kubernetes.md) kører samme wrapper den som en begrænset pod. Kun denne kørsels arbejdsområde og dets `.oc-home`-mappe monteres fra OpenCode-arbejdsområdevolumenet.
 
 Den hærdede runner-container dropper alle Linux-capabilities, sætter `no-new-privileges`, bruger en read-only root med en tmpfs `/tmp`, og anvender pid/hukommelse/CPU-begrænsninger. Netværksegress er tilladt (OpenCode skal kunne nå model-gatewayen). **GitHub-tokenet placeres aldrig i containeren** – alle git- og GitHub-operationer kører på værtsiden, så kun OpenCode API-nøglen og repository-filerne nogensinde er inde i containeren.
 
@@ -41,7 +41,7 @@ OpenCode Go's modeludvalg ændrer sig ofte, så **Model**-feltet udfyldes live f
 | Repository-URL | HTTPS GitHub repository-URL; understøtter udtryk |
 | Base Branch | Gren der klones før OpenCode kører, standard `main` |
 | Model | OpenCode Go-model (live søgbar dropdown, `opencode-go/<model>`); tom bruger runner-standard |
-| Reasoning Variant | Valgfri; mapper til `opencode run --variant` for modeller der understøtter reasoning-effort |
+| Reasoning Variant | Valgfri; sendes som `--model provider/model#variant`. En model uden den variant kører med sin standardværdi |
 | Task Prompt | Kodningsopgave til OpenCode; understøtter udtryk som `$input.text` |
 | Publish Mode | Hvordan ændringer leveres (se tabel nedenfor) |
 | Branch Name | Arbejdsgren for PR/commit-tilstande, standard `opencode/$executionId` |

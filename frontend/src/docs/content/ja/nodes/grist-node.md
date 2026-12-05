@@ -20,10 +20,10 @@
 | `gristTableId` | expression | テーブル ID |
 | `gristRecordId` | expression | レコード ID（単一レコード操作） |
 | `gristRecordData` | JSON string | 作成／更新時のフィールド値。ラベルではなく**カラム ID**（例: `User_Name`）を使用してください。 |
-| `gristRecordsData` | JSON string | バッチ操作用のレコード配列 |
+| `gristRecordsData` | JSON string | バッチ操作用のレコード配列。`updateRecords` では、各レコードは `{"id": 1, "fields": {"Status": "Done"}}` またはフラットな `{"id": 1, "Status": "Done"}` 形式で、`id` 以外の各キーが列です |
 | `gristFilter` | JSON string | フィルター: `{"Column_ID": [values]}` |
 | `gristSort` | string | ソート: `Column_ID` または `-Column_ID`（降順） |
-| `gristLimit` | number | 最大レコード数（デフォルト: 100） |
+| `gristLimit` | number | 最大レコード数。キャンバスから追加したノードは `100` から始まります。空の場合はすべてのレコードを返します |
 
 ## カラム ID とラベル
 

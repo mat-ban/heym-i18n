@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, watch } from "vue";
 import { Handle, Position, useVueFlow } from "@vue-flow/core";
 import {
   AlertCircle,
@@ -14,14 +14,17 @@ import {
 import type { NodeData, NodeType } from "@/types/workflow";
 
 import PluginIcon from "@/components/Panels/PluginIcon.vue";
+import { hasHeymQuestionOutput } from "@/lib/heymOperations";
 import { isTileFillingIcon, nodeIconColorClass, nodeIcons } from "@/lib/nodeIcons";
 import { cn } from "@/lib/utils";
+import { CHART_ACTION_HANDLE } from "@/lib/workflowEdges";
 
 interface Props {
   id: string;
   type: NodeType;
   data: NodeData;
   selected?: boolean;
+  chartActionResult?: boolean;
 }
 
 const props = defineProps<Props>();
@@ -61,9 +64,13 @@ const nodeColorMap = {
   discord: "node-discord",
   discordTrigger: "node-discord",
   imapTrigger: "node-email",
+  gmailTrigger: "node-gmail",
+  outlookTrigger: "node-outlook",
   heym: "node-heym",
   heymTrigger: "node-heym",
   sendEmail: "node-email",
+  gmailSend: "node-gmail",
+  outlookSend: "node-outlook",
   errorHandler: "node-error",
   variable: "node-variable",
   loop: "node-loop",
@@ -78,6 +85,7 @@ const nodeColorMap = {
   linear: "node-linear",
   googleSheets: "node-google-sheets",
   googleMeet: "node-google-meet",
+  outlookCalendar: "node-outlook",
   googleDrive: "node-google-drive",
   googleDriveTrigger: "node-google-drive",
   googleSheetsTrigger: "node-google-sheets",
@@ -107,7 +115,7 @@ const previewAttachments = computed((): string => {
   return typeof value === "string" ? value.trim() : "";
 });
 
-const { getEdges } = useVueFlow();
+const { getEdges, updateNodeInternals } = useVueFlow();
 const isToolNode = computed(
   () => getEdges.value.some((e) => e.source === props.id && e.targetHandle === "tool-input"),
 );
@@ -126,6 +134,8 @@ const hasInput = computed(
     && props.type !== "slackTrigger"
     && props.type !== "discordTrigger"
     && props.type !== "imapTrigger"
+    && props.type !== "gmailTrigger"
+    && props.type !== "outlookTrigger"
     && props.type !== "googleDriveTrigger"
     && props.type !== "googleSheetsTrigger"
     && props.type !== "heymTrigger"
@@ -145,8 +155,16 @@ const hasOutput = computed(() => {
     && props.type !== "throwError"
     && props.type !== "jsonOutputMapper"
     && props.type !== "htmlOutputMapper"
+    && props.type !== "chartOutput"
   );
 });
+const hasChartAction = computed(() =>
+  props.type === "chartOutput" && props.data.chartType === "html" && !props.chartActionResult && !isToolNode.value,
+);
+const chartActionConnected = computed(() =>
+  getEdges.value.some((edge) => edge.source === props.id && edge.sourceHandle === CHART_ACTION_HANDLE),
+);
+watch(hasChartAction, () => updateNodeInternals([props.id]), { flush: "post" });
 const hasSecondOutput = computed(() => props.type === "condition");
 const hasLoopOutput = computed(() => props.type === "loop");
 const hasMultiOutput = computed(() => props.type === "switch");
@@ -155,6 +173,14 @@ const hasHitlOutput = computed(
 );
 const hasCodexQuestionOutput = computed(
   () => !isToolNode.value && !isSubAgentNode.value && props.type === "codex"
+);
+const hasHeymChatQuestionOutput = computed(
+  () => !isToolNode.value && !isSubAgentNode.value && hasHeymQuestionOutput(props.type, props.data)
+);
+/** Codex and the Heym node's chat operation leave through QUESTION when a person must answer. */
+const hasQuestionOutput = computed(() => hasCodexQuestionOutput.value || hasHeymChatQuestionOutput.value);
+const questionBadgeClass = computed((): string =>
+  hasHeymChatQuestionOutput.value ? "text-node-heym bg-node-heym/12" : "text-node-codex bg-node-codex/12",
 );
 const hasBatchStatusOutput = computed(
   () => !isToolNode.value && !isSubAgentNode.value && props.type === "llm" && props.data.batchModeEnabled === true,
@@ -170,18 +196,19 @@ const hasErrorOutput = computed(() => {
     "output",
     "throwError",
     "telegramTrigger",
+    "chartOutput",
   ];
   if (excludedTypes.includes(props.type)) return false;
   return props.data.onErrorEnabled === true;
 });
 const specialOutputCount = computed(
-  () => Number(hasHitlOutput.value) + Number(hasCodexQuestionOutput.value) + Number(hasBatchStatusOutput.value) + Number(hasErrorOutput.value),
+  () => Number(hasHitlOutput.value) + Number(hasQuestionOutput.value) + Number(hasBatchStatusOutput.value) + Number(hasErrorOutput.value),
 );
 const outputStackPaddingClass = computed(() => {
   if (specialOutputCount.value >= 3) return "pr-32";
   if (specialOutputCount.value === 2) return "pr-28";
   if (hasBatchStatusOutput.value) return "pr-28";
-  if (hasCodexQuestionOutput.value) return "pr-28";
+  if (hasQuestionOutput.value) return "pr-28";
   if (hasHitlOutput.value) return "pr-24";
   if (hasErrorOutput.value) return "pr-16";
   return "";
@@ -431,7 +458,7 @@ const hasThrowErrorWarning = computed(() => {
       </div>
     </template>
 
-    <template v-if="isToolNode">
+    <template v-if="isToolNode && !chartActionResult">
       <Handle
         id="tool-output"
         type="source"
@@ -538,6 +565,10 @@ const hasThrowErrorWarning = computed(() => {
             v-if="type === 'agent' && data.isSubAgent && !isInactive"
             class="text-[10px] text-muted-foreground font-medium px-1.5 py-0.5 bg-muted/50 rounded border border-dashed border-muted-foreground/40"
           >sub-agent</span>
+          <span
+            v-if="hasChartAction"
+            class="shrink-0 rounded bg-muted/60 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.16em] text-muted-foreground"
+          >Action</span>
         </div>
         <div
           v-if="type === 'llm' && data.model"
@@ -678,7 +709,20 @@ const hasThrowErrorWarning = computed(() => {
     </div>
 
     <div
-      v-if="hasOutput && !hasSecondOutput && !hasErrorOutput && !hasHitlOutput && !hasBatchStatusOutput && !hasCodexQuestionOutput"
+      v-if="hasChartAction"
+      class="absolute right-0 top-1/2 -translate-y-1/2"
+    >
+      <Handle
+        :id="CHART_ACTION_HANDLE"
+        type="source"
+        :position="Position.Right"
+        :connectable="!chartActionConnected"
+        class="!h-3.5 !w-3.5"
+      />
+    </div>
+
+    <div
+      v-if="hasOutput && !hasSecondOutput && !hasErrorOutput && !hasHitlOutput && !hasBatchStatusOutput && !hasQuestionOutput"
       class="absolute right-0 top-1/2 -translate-y-1/2"
     >
       <Handle
@@ -690,7 +734,7 @@ const hasThrowErrorWarning = computed(() => {
     </div>
 
     <div
-      v-if="hasOutput && !hasSecondOutput && (hasErrorOutput || hasHitlOutput || hasBatchStatusOutput || hasCodexQuestionOutput)"
+      v-if="hasOutput && !hasSecondOutput && (hasErrorOutput || hasHitlOutput || hasBatchStatusOutput || hasQuestionOutput)"
       class="absolute -right-1 top-1/2 -translate-y-1/2 flex flex-col items-end gap-2.5"
     >
       <div class="flex items-center">
@@ -727,10 +771,13 @@ const hasThrowErrorWarning = computed(() => {
         />
       </div>
       <div
-        v-if="hasCodexQuestionOutput"
+        v-if="hasQuestionOutput"
         class="flex items-center"
       >
-        <span class="text-[9px] uppercase tracking-[0.16em] text-node-codex font-semibold mr-1.5 px-1.5 py-0.5 rounded bg-node-codex/12">QUESTION</span>
+        <span
+          class="text-[9px] uppercase tracking-[0.16em] font-semibold mr-1.5 px-1.5 py-0.5 rounded"
+          :class="questionBadgeClass"
+        >QUESTION</span>
         <Handle
           id="question"
           type="source"

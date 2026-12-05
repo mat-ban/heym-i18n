@@ -12,6 +12,8 @@ Heym は Workflow を構築するためのさまざまなノードタイプを�
 | [Slack Trigger](../nodes/slack-trigger-node.md) | Slack が Events API の Webhook を送信したときに Trigger | 1 |
 | [Discord Trigger](../nodes/discord-trigger-node.md) | Discord がアプリケーションインタラクションの Webhook を送信したときに Trigger | 1 |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | IMAP メールボックスに新しいメールが到着したときに Trigger | 1 |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md) | Gmail のメールボックス、タブ、ラベルに新しいメールが届くと開始します。既読にする、アーカイブする、ゴミ箱に移動することができます | 1 |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md) | Outlook または Microsoft 365 のメールボックス、優先受信トレイ、フォルダーに新着メールまたはフラグ付きメールが届くと開始します。既読にする、アーカイブする、削除済みアイテムに移動することができます | 1 |
 | [Heym Trigger](../nodes/heym-trigger-node.md) | Heym がプラットフォームイベントを発行したときに Trigger（バッチ配列） | 1 |
 | [WebSocket Trigger](../nodes/websocket-trigger-node.md) | 外部 WebSocket サーバーへのアウトバウンド接続から Trigger | 1 |
 | [File Upload Trigger](../nodes/file-upload-trigger-node.md) | 単一使用のアップロードリンクを発行し、大きなファイルがアップロードされたときに開始 | 1 |
@@ -50,7 +52,7 @@ Heym は Workflow を構築するためのさまざまなノードタイプを�
 | [Code](../nodes/code-node.md) | 独自の requirements.txt を持つ、使い捨てのネットワーク分離サンドボックスで Python を実行 | 1 | 1 |
 | [Variable](../nodes/variable-node.md) | 変数の設定または取得（Workflow ローカルまたは[グローバル](./global-variables.md)） | 1 | 1 |
 | [Execute](../nodes/execute-node.md) | 別の Workflow を呼び出し | 1 | 1 |
-| [Heym](../nodes/heym-node.md) | Heym の Workflow と実行履歴を読み取り | 1 | 1 |
+| [Heym](../nodes/heym-node.md) | Heym workflow、実行履歴、かんばんボードを読み取るか、Heym Chat にメッセージを送信します | 1 | 1（Send Chat Message 使用時は 2） |
 
 ## 統合ノード
 
@@ -62,6 +64,8 @@ Heym は Workflow を構築するためのさまざまなノードタイプを�
 | [Slack](../nodes/slack-node.md) | Slackメッセージを送信します | 1 | 1 |
 | [Discord](../nodes/discord-node.md) | Discord Webhookメッセージを送信します | 1 | 1 |
 | [Send Email](../nodes/send-email-node.md) | SMTP経由でメールを送信します | 1 | 1 |
+| [Gmail Send](../nodes/gmail-send-node.md) | Gmail アカウントからメールを送信します。オプションでその Send mail as アドレスの 1 つとして送信できます | 1 | 1 |
+| [Outlook Send](../nodes/outlook-send-node.md) | Outlook または Microsoft 365 のメールボックスからメールを送信します。オプションでエイリアスまたは共有メールボックスとして送信できます | 1 | 1 |
 | [Redis](../nodes/redis-node.md) | Redis操作（set、get、hasKey、deleteKey）を実行します | 1 | 1 |
 | [Grist](../nodes/grist-node.md) | Gristスプレッドシートの読み書きを行います | 1 | 1 |
 | [GitHub](../nodes/github-node.md) | GitHub REST APIを通じて、リポジトリ、ユーザー、Issue、プルリクエスト、レビュー、リリース、Actions Workflow、ファイルを管理します | 1 | 1 |
@@ -70,6 +74,7 @@ Heym は Workflow を構築するためのさまざまなノードタイプを�
 | [Google Sheets](../nodes/google-sheets-node.md) | OAuth2経由でGoogle Sheetsの読み書きを行います | 1 | 1 |
 | [Google Drive](../nodes/google-drive-node.md) | OAuth2経由でGoogle Driveファイルの一覧表示、ダウンロード、更新、削除を行います | 1 | 1 |
 | [Google Meet](../nodes/google-meet-node.md) | 空き情報を読み取り、Meet 招待を作成、更新、削除 | 1 | 1 |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Outlook または Microsoft 365 の空き時間を読み取り、Teams リンク付きの招待を作成、更新、削除します | 1 | 1 |
 | [BigQuery](../nodes/bigquery-node.md) | BigQueryでSQLクエリを実行し、行を挿入します | 1 | 1 |
 | [Supabase](../nodes/supabase-node.md) | PostgRESTを通じてSupabaseテーブルのクエリと変更を行います | 1 | 1 |
 | [ClickHouse](../nodes/clickhouse-node.md) | ClickHouseに対してSQL、CRUD、カウント操作を実行します | 1 | 1 |

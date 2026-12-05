@@ -65,11 +65,15 @@ Autentisering är anledningen till att blocket är ägarspecifikt: `Anonymous` l
 
 **Vid fel, kör workflow** (`error_workflow_id`) i workflow-nivåns **Egenskaper**-panel är ägarspecifik av samma anledning: [felworkflowen](./features.md#error-workflow) körs med den misslyckade körningens autentiseringsuppgifter och globala variabler, vilka tillhör ägaren för utlösta och anonyma körningar. Medarbetare ser inställningen som skrivskyddad, och att lägga till, ersätta eller rensa den som icke-ägare avvisas med `403`.
 
+De övriga körningsinställningarna i panelen är också endast för ägaren, eftersom de formar varje produktionskörning och ägarens analys: **Time saved per run** (`minutes_saved_per_run`), **Workflow timeout** (`workflow_timeout_seconds`), **Concurrency limit** (`concurrency_limit`, `concurrency_max_queue`, `concurrency_max_wait_seconds`), **Encrypt run history** och **Auto-recover runs** (`auto_recover_runs`). Medarbetare ser dem skrivskyddade, och API:t avvisar en icke-ägares ändring med `403`, oavsett vilken klient som skickar den. En begäran som upprepar de lagrade värdena sparas ändå.
+
 Redigering av canvasen, namnet och beskrivningen påverkas inte.
 
 ### Körningstoken
 
 En medarbetare kan skapa en körningstoken för en workflow som delats med dem. Körningen tillskrivs **den som skapade token**, så den använder den användarens autentiseringsuppgifter och globala variabler, inte ägarens. Endast ett genuint anonymt anrop — `auth_type: anonymous` utan anropare — körs i ägarens kontext.
+
+[Heym-noden](../nodes/heym-node.md#access-scope) följer samma regel. När en medarbetare kör workflowet läser den de workflow och den körningshistorik som den medarbetaren kan nå. En Cron-körning eller annan utlöst körning har ingen anropare, så den läser med ägarens räckvidd, och en **Write**-medarbetare kan lägga till en sådan trigger. Dela **Read** med personer som inte bör nå det du kan nå.
 
 ## Schemalagd för borttagning
 

@@ -8,7 +8,7 @@ Noden **Discord Trigger** är en ingångspunkt utan indata som tar emot webhooks
 |----------|-------|
 | Indata | 0 |
 | Utdata | 1 |
-| Utdata | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Utdata | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Parametrar
 
@@ -54,8 +54,6 @@ När noden har triggats kan efterföljande noder komma åt:
 | `$nodeLabel.data.name` | Namn på slash-kommando, när tillämpligt |
 | `$nodeLabel.data.options` | Array med alternativ för slash-kommando |
 | `$nodeLabel.headers` | Sanerade webhook-headers |
-| `$nodeLabel.triggered_by` | Etikett för triggerkälla (`"Discord"`) |
-| `$nodeLabel.trigger_node_id` | Canvas-nodens ID som tog emot Discord-interaktionen |
 | `$nodeLabel.triggered_at` | ISO-tidsstämpel för denna workflow-körning |
 
 ## Exempel på workflow

@@ -80,7 +80,7 @@ Browseren rapporterer stien, så en `page.view`-linje viser, hvor brugeren oplys
 
 ### Workflows
 
-`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_clear` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
+`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_unlock` · `workflow.live_run_unlock` · `workflow.history_clear` · `workflow.history_delete` · `workflow.run_history_encryption` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
 
 `workflow.run` skrives, når en kørsel startes via API'et: editorens Kør-knap, execute-slutpunktet med en session, API-nøgle eller webhook, chatportalen og MCP-værktøjer. Det registrerer, hvem der startede den, hvordan, og hvordan den sluttede:
 
@@ -92,10 +92,16 @@ Browseren rapporterer stien, så en `page.view`-linje viser, hvor brugeren oplys
 
 Kørsler startet af en tidsplan, en triggernode, en kø eller en hændelse er ikke auditlinjer. De udføres på den instans, der overtog dem, og registreres i Kørselshistorikken med deres triggerkilde og den instans, der kørte dem.
 
+`workflow.history_delete` skrives, når nogen sletter én kørsel fra historikken. Den indeholder `execution_id` og `encrypted` for en workflowkørsel; en medarbejder, der forsøger, får `outcome=denied` med `reason=not_owner`. Sletning af din egen chatkørsel skrives med `run_type=chat`.
+
 `workflow.history_view` skrives, når nogen åbner en arbejdsgangs kørselshistorik. Det lille opslag, der viser en arbejdsgangs seneste kørsel på canvas eller i en liste, auditeres ikke.
 
 
 `workflow.history_view` registrerer `owned=false`, når en samarbejdspartner læser en andens kørselshistorik. `workflow.delete` registrerer `outcome=denied` med `reason=not_owner`, når en samarbejdspartner forsøger at slette.
+
+`workflow.history_unlock` skrives, hver gang nogen låser en [krypteret kørsel](./run-history-encryption.md) op, hvem det end er: ejeren, en medarbejder eller en instansadministrator. Den indeholder `execution_id`, `owned`, `permission` (`write` eller `read`) og `admin`. En bruger uden adgang til workflowet får `outcome=denied`, og en kørsel, der ikke længere kan dekrypteres, får `outcome=failure` med `reason=undecryptable`. `workflow.live_run_unlock` skrives, når nogen bekræfter at se en stadig kørende krypteret kørsel på canvas, med de samme felter. `workflow.run_history_encryption` skrives, når ejeren slår kryptering til eller fra, med `enabled` og `previous`; en medarbejder, der forsøger, får `outcome=denied` med `reason=not_owner`.
+
+[winston.audit] audit action=workflow.history_unlock outcome=success actor_id=8f2c1b04-3d5a-4f21-9c7e-1a2b3c4d5e6f actor_email=alex@example.com target=workflow:3a91d7e2-55c8-4b19-b0a1-9e8d7c6b5a43 target_name="Payroll intake" execution_id=c1d2e3f4-0a1b-4c2d-8e3f-5a6b7c8d9e0f owned=false permission=read admin=false
 
 ### Legitimationsoplysninger
 
@@ -107,7 +113,7 @@ Kørsler startet af en tidsplan, en triggernode, en kø eller en hændelse er ik
 | Ressource | Handlinger |
 |----------|---------|
 | Variabler | `variable.create` · `update` · `delete` · `bulk_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
-| Vektorlagre | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
+| Vektorlagre | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_update` · `share_remove` · `team_share_add` · `team_share_update` · `team_share_remove` |
 | Advarsler | `alert.create` · `update` · `delete` · `event_acknowledge` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` · `disable_on_access_revoke` |
 | Datatabeller | `data_table.create` · `update` · `delete` · `clone` · `row_create` · `row_update` · `row_delete` · `rows_clear` · `rows_bulk_create` · `import_csv` · `export_csv` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
 | Dashboards | `dashboard.create` · `update` · `delete` · `widget_create` · `widget_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |

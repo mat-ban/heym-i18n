@@ -215,6 +215,7 @@ item.value
 - `join(separator, list)` - Συνένωση λίστας
 - `replace(text, old, new)` - Αντικατάσταση κειμένου
 - `regexReplace(text, pattern, replacement)` - Αντικατάσταση με μοτίβο regex
+- `hash(text)` - Hash MD5 του κειμένου
 - `base64Encode(text)` - Κωδικοποίηση κειμένου UTF-8 ως τυπικό Base64
 - `base64Decode(text)` - Αποκωδικοποίηση τυπικού Base64 σε κείμενο UTF-8
 - `toJson(text)` - Ανάλυση string JSON σε αντικείμενο, πίνακα ή τιμή
@@ -230,7 +231,7 @@ item.value
 - `.contains(text)` - Έλεγχος αν περιέχει υποσυμβολοσειρά
 - `.startswith(prefix)` / `.endswith(suffix)` - Έλεγχος προθέματος/καταλήξεως
 - `.indexOf(text)` - Εύρεση θέσης (επιστρέφει -1 αν δεν βρεθεί)
-- `.replace(old, new)` - Αντικατάσταση πρώτης εμφάνισης
+- `.replace(old, new)` - Αντικατάσταση όλων των εμφανίσεων (το ίδιο όπως `.replaceAll`)
 - `.replaceAll(old, new)` - Αντικατάσταση όλων των εμφανίσεων
 - `.regexReplace(pattern, replacement)` - Αντικατάσταση με μοτίβο regex
 - `.hash()` - Hash MD5 του string

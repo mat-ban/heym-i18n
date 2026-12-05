@@ -43,7 +43,7 @@ Obe akciji najprej **izvedejo workflow** (ko je veljaven in izvedljiv) in vklju�
 
 Ustvarjeno poročilo pokriva tri odseke, v tem vrstnem redu: **Področja izboljšav** (konkretni predlogi, vključno z **varnostnim** vidikom, kadar workflow obravnava poverilnice, uporabniške vnose, zunanje zahteve ali izpostavljenost podatkov), **Namen** workflowa in **Kaj počne** (korak za korakom skozi vozlišča).
 
-Odsek **Področja izboljšav** vedno izvede štiri eksplicitne preglede:
+Odsek **Področja izboljšav** vedno izvede šest eksplicitne preglede:
 
 1. **Pokritost napak** — če platno nima vozlišča [Obravnava napak](../nodes/error-handler-node.md) in ni konfiguriranega workflowa za napake, to poročilo izpostavi in priporoča dodajanje obravnave napak.
 2. **Prihranjen čas** — če ni nastavljenega ocenjenega prihranka časa na izvedbo, poročilo priporoča, da ga konfigurirate, da se lahko metrika [Analitika](../tabs/analytics-tab.md) **Prihranjen čas** napolni.
@@ -51,6 +51,7 @@ Odsek **Področja izboljšav** vedno izvede štiri eksplicitne preglede:
 4. **Opozorila** — ko za workflow niso konfigurirana [opozorila](../tabs/alerts-tab.md), poročilo priporoča nastavitev opozoril pred prehodom v produkcijo.
 
 5. **Evals**: ko ima workflow vozel [Agent](../nodes/agent-node.md) brez zbirke agenta, poročilo priporoča **Agent Suite** (ali **Prompt Suite**) v [Evals](../tabs/evals-tab.md#agent-suites); kadar ima vozel [LLM](../nodes/llm-node.md), priporoča **Prompt Suite** za preizkus poziva v različnih modelih.
+6. **Run history encryption**: kadar se zdi, da workflow obdeluje osebne podatke ali je deljen z drugimi ljudmi, in je [šifriranje zgodovine izvajanj](./run-history-encryption.md) izklopljeno, poročilo predlaga vklop, da se produkcijska izvajanja shranjujejo šifrirano in odpirajo le prek revidiranega odklepanja.
 
 ### Zagon analize iz lastnosti
 

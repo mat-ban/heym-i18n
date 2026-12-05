@@ -215,6 +215,7 @@ Sukurkite objektus/žodynus naudodami skliaustų sintaksę su bet kokiais eilut�
 - `join(separator, list)` - Sujungti sąrašą
 - `replace(text, old, new)` - Pakeisti tekstą
 - `regexReplace(text, pattern, replacement)` - Pakeisti pagal regex modelį
+- `hash(text)` - Teksto MD5 hash
 - `base64Encode(text)` - Užkoduoti UTF-8 tekstą kaip standartinį Base64
 - `base64Decode(text)` - Iššifruoti standartinį Base64 į UTF-8 tekstą
 - `toJson(text)` - Išanalizuoti JSON eilutę į objektą, masyvą ar reikšmę
@@ -230,7 +231,7 @@ Sukurkite objektus/žodynus naudodami skliaustų sintaksę su bet kokiais eilut�
 - `.contains(text)` - Patikrinti, ar yra dalinė eilutė
 - `.startswith(prefix)` / `.endswith(suffix)` - Patikrinti prefiksą/sufiksą
 - `.indexOf(text)` - Rasti poziciją (grąžina -1, jei nerasta)
-- `.replace(old, new)` - Pakeisti pirmą pasikartojimą
+- `.replace(old, new)` - Pakeisti visus pasikartojimus (taip pat kaip `.replaceAll`)
 - `.replaceAll(old, new)` - Pakeisti visus pasikartojimus
 - `.regexReplace(pattern, replacement)` - Pakeisti pagal regex modelį
 - `.hash()` - MD5 hash eilutės

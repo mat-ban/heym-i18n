@@ -38,9 +38,15 @@ Board ayarları ayrıca board'u **kullanıcılarla** (e-posta ile) ve **takımla
 - Dişli ve silme düğmelerini yalnızca **owner** görür ve board'un ayarlarını, Agentic
   Kanban Model'ini veya paylaşımlarını yalnızca owner değiştirebilir.
 
-Paylaşılan bir board'daki chain'ler her zaman **owner'ın** credential'ları ve Agentic
-Kanban Model'i ile çalışır, böylece işbirlikçilerin kendi credential'larına hiç ihtiyacı
-olmaz.
+### Bir çalıştırma hangi kimlik bilgilerini kullanır
+
+Bir chain, onu **başlatan** kullanıcı olarak çalışır: kartı taşıyan, **Run** düğmesine basan veya planlama adımında bekleyen bir kartı yanıtlayan kişi. Chain'in workflow'ları, board'un sahibi veya workflow'u sütuna ekleyen kişi kim olursa olsun, o kullanıcının kimlik bilgilerini ve genel değişkenlerini kullanır; tıpkı editörden başlattığı bir çalıştırma gibi. Bir workflow'un yazdığı genel değişkenler de o kullanıcı için kaydedilir.
+
+- Otomatik ilerleme aynı kullanıcıyı korur: bir kişinin taşıdığı kart, sonraki her sütunun chain'ini o kişi olarak çalıştırır.
+- Bir [inceleme veya Codex sorusu](#human-in-the-loop-and-codex-questions) yanıtlandıktan sonra chain'in geri kalanı hâlâ onu başlatan kullanıcı olarak çalışır, yanıtlayan kişi olarak değil.
+- Chain'deki bir workflow, çalıştırmayı başlatan kullanıcıyla **paylaşılmış** olmalıdır (veya ona ait olmalıdır). Değilse o adım çalışmaz: kart „*Workflow* did not run: it is not shared with the user who started the run“ mesajını gösterir, kırmızıya döner ve kalan adımlar atlanır.
+- `$credentials.<name>` okuyan veya bir düğümde seçilen kimlik bilgisini kullanan bir workflow yalnızca bu kimlik bilgisini kullanabilen iş arkadaşları için çalışır: bunu onlarla paylaşın veya her iş arkadaşı aynı adla kendi kimlik bilgisini eklesin.
+- Agentic Kanban Model bir board ayarı olarak kalır: kart eşleme ve çıktı özetleri herkes için sahibin modelini kullanır.
 
 ## Kart ekleri
 
@@ -162,6 +168,8 @@ Devam eden çalıştırma başarısız olursa kart kırmızıya döner ve kalan 
 ## Card details
 
 Card details open in a wide dialog on desktop and fit the viewport on phones.
+
+Bir kartı açmak adresi `/b/<board-id>/cards/<card-id>` olarak günceller. Karta dönmek veya board'a erişimi olan biriyle paylaşmak için bu URL'yi kopyalayın. Son segment, [Heym düğümünün](../nodes/heym-node.md#board-reads) **Get Board Card by ID** işleminde aldığı UUID'dir.
 Use **Preview** beside **Description** to view Markdown formatting, including unsaved
 edits. Choose **Edit** to return to the source text, then **Save description** to keep
 your changes. Label chips use brighter text in dark mode; hover over a shortened label

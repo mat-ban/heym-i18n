@@ -20,11 +20,13 @@ Mỗi cột có:
 |----------|-------------|
 | Name | Tên hiển thị của cột |
 | Type | `string`, `number`, `boolean`, `date`, hoặc `json` |
-| Required | Liệu các hàng mới có bắt buộc phải bao gồm cột này không |
+| Required | Các hàng mới có bắt buộc phải có giá trị trong cột này hay không. `null` và văn bản trống được coi là thiếu; `0` và `false` là giá trị |
 | Unique | Liệu các giá trị có phải là duy nhất trên các hàng không |
-| Default Value | Tự động điền khi một hàng bỏ qua cột này |
+| Default Value | Tự động điền khi một hàng bỏ qua cột này hoặc để trống một cột bắt buộc |
 
 Thêm, chỉnh sửa hoặc xóa các cột từ tiêu đề chế độ xem chi tiết bảng.
+
+Các quy tắc áp dụng khi thêm hàng, nhập từ CSV hoặc tạo hàng loạt. Chỉnh sửa một hàng chỉ kiểm tra các giá trị mà thao tác chỉnh sửa thay đổi, nên một hàng đã vi phạm quy tắc (ví dụ được ghi trước khi bật quy tắc) vẫn có thể chỉnh sửa. Bật **Unique** cho một cột, hoặc thay đổi kiểu của cột duy nhất, bị từ chối khi hai hàng có cùng một giá trị trong cột đó, và thông báo nêu tên một giá trị như vậy. Cách so sánh giống như các hàng: `1` và `1.0` là cùng một số, còn giá trị trống và cột boolean được bỏ qua.
 
 ## Tạo cột bằng AI
 

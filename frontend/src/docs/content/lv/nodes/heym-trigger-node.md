@@ -24,7 +24,7 @@
 | `heym.started` | Heym platforma tiek palaista | Visai instancei: katrs abonents to saņem |
 | `workflow.created` | Tiek izveidots workflow | Tikai workflow īpašnieka abonenti |
 | `workflow.updated` | Workflow tiek saglabāts | Tikai workflow īpašnieka abonenti |
-| `workflow.deleted` | Workflow tiek dzēsts | Tikai workflow īpašnieka abonenti |
+| `workflow.deleted` | Workflow tiek dzēsts nekavējoties vai tad, kad tiek izpildīta tā plānotā dzēšana | Tikai workflow īpašnieka abonenti |
 
 Informācijas paneļa logrīki iekšēji tiek glabāti kā workflow, taču tie nekad neģenerē `workflow.*` notikumus.
 
@@ -82,7 +82,7 @@ Notikumi tiek glabāti **7 dienas** un pēc tam tiek dzēsti.
 { "version": "1.4.2", "started_at": "2026-08-11T09:30:00+00:00" }
 ```
 
-`workflow.deleted` satur nosaukumu, kas tika fiksēts tieši pirms dzēšanas, jo workflow ieraksts jau ir pazudis brīdī, kad Jūs nolasāt notikumu.
+`workflow.deleted` satur nosaukumu, kas tika fiksēts tieši pirms dzēšanas, jo workflow ieraksts jau ir pazudis brīdī, kad Jūs nolasāt notikumu. Ja dzēšana ir plānota un to veic nakts tīrīšana, nevis persona, `actor_user_id` ir `null`; izmantojiet `owner_id`, lai redzētu, kam workflow piederēja.
 
 ## Workflow piemērs
 

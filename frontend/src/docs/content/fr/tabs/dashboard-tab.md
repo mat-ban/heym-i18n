@@ -30,8 +30,7 @@ Un widget est un graphique unique sur la grille. Types de graphiques pris en cha
 - **Entity relationships (DB)** (tables, champs, clés PK/FK et liaisons)
 - **Jauge à barres** (une jauge horizontale par ligne avec un dégradé rouge→vert et une valeur, par exemple l'espace disque libre)
 - **Texte** (un message markdown, par exemple une note de statut telle que « Dernière exécution à 19:47 » ; prend en charge les [cases à cocher interactives](../nodes/chart-output-node.md#interactive-task-lists) lorsque le markdown est statique, ainsi que les [listes numérotées explicites](../nodes/chart-output-node.md#numbered-lists) pour une numérotation personnalisée ou décroissante)
-- **HTML** (your own HTML, CSS and JavaScript, filled in like the [HTML output mapper](../nodes/html-output-mapper-node.md) node. It runs in a sandboxed frame without network access or your Heym session; see [HTML widgets](#html-widgets))
-
+- **HTML** (votre propre HTML, CSS et JavaScript dans une iframe sandboxée. Utilisez la [sortie Action](../nodes/chart-output-node.md#action-output) pour envoyer un clic de bouton et des données JSON au workflow et mettre à jour la carte avec le résultat.)
 - **HITL** (vos revues humaines en attente. L'en-tête affiche `1/n pending`. Le nom du workflow ouvre cette exécution sur le canvas. **Approve**, **Request changes** et **Reject** permettent de la résoudre. L'icône d'historique à côté du titre du widget ouvre cette exécution dans la boîte de dialogue d'historique de cette page. Le widget n'utilise pas les lignes en amont, et chaque personne voit sa propre file d'attente. Il peut afficher à la place les validations d'un seul Workflow, pour toutes les personnes pouvant ouvrir ce Workflow ; voir [Widgets HITL](#widgets-hitl))
 
 Outre les graphiques, un widget **Run a workflow** exécute l'un de vos workflows depuis le tableau de bord : sur un fichier déposé, avec ses champs de saisie ou avec un bouton Run ; voir [Widgets d'exécution](#run-widgets).
@@ -77,6 +76,7 @@ Sur le tableau de bord de détail, chaque workflow de widget lit la valeur sous 
 - **Format de l'enregistrement.** L'enregistrement provient de l'URL ; le tableau de bord de détail décide donc de ce qu'il accepte. Dans ses paramètres, **Detail page records** correspond à l'un des formats suivants : ID (lettres, chiffres, `-`, `_` et `.`, jusqu'à 128 caractères ; valeur par défaut), nombres, UUID ou adresses e-mail. Toute autre valeur est refusée avant l'exécution d'un widget, et les widgets affichent « This page does not accept that record ».
 - **Toujours exécuté en tant que propriétaire.** Les widgets s'exécutent également en tant que propriétaire du tableau de bord sur une page de détail. Les concepteurs ne doivent transmettre `$page.record` que là où un nœud l'échappe, jamais directement dans le texte d'une requête.
 - **Mise en cache.** Chaque widget met en cache son graphique par enregistrement, pour la même durée de vie (TTL) que le widget, et conserve les 50 enregistrements les plus récemment utilisés.
+- **Listes de contrôle.** Cocher une case dans un widget Texte sur une page de détail l'enregistre pour cet enregistrement uniquement ; les autres enregistrements et le tableau de bord sans enregistrement conservent le leur (voir [Listes de tâches interactives](../nodes/chart-output-node.md#interactive-task-lists)).
 
 ## Widgets d'exécution
 

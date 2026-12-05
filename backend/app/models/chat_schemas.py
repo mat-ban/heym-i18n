@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, StringConstraints, field_validator
 
 from app.services.chat_attachments import MAX_CHAT_ATTACHMENTS
 
@@ -13,8 +13,14 @@ class ConversationCreate(BaseModel):
     title: str = "New Chat"
 
 
+# dashboard_conversations.title is String(255).
+ConversationTitle = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)
+]
+
+
 class ConversationUpdate(BaseModel):
-    title: str | None = None
+    title: ConversationTitle | None = None
     is_pinned: bool | None = None
 
 
@@ -109,6 +115,10 @@ class ChatFileAttachment(BaseModel):
     file_id: uuid.UUID | None = None
     size: int | None = None
     mime: str | None = None
+    skill_drive_files: bool = Field(
+        default=False,
+        description="kind zip: the skills in this zip may read the user's Drive files once Chat puts them on an agent (driveFilesEnabled).",
+    )
 
 
 class MessageCreate(BaseModel):
@@ -179,7 +189,6 @@ class QuickPromptsUpdate(BaseModel):
 
 class ContextBreakdown(BaseModel):
     system: int
-    agents_md: int
     workflows: int
     user_rules: int
     history: int

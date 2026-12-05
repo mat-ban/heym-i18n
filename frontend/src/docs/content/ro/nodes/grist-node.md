@@ -20,10 +20,10 @@ Nodul **Grist** citește, scrie și gestionează date în foi de calcul Grist. U
 | `gristTableId` | expression | ID tabel |
 | `gristRecordId` | expression | ID înregistrare (operațiuni pe o singură înregistrare) |
 | `gristRecordData` | JSON string | Valorile câmpurilor pentru creare/actualizare. Utilizați **ID-urile coloanelor** (de ex. `User_Name`), nu etichetele. |
-| `gristRecordsData` | JSON string | Matrice de înregistrări pentru operațiuni în lot |
+| `gristRecordsData` | JSON string | Matrice de înregistrări pentru operații în lot. Pentru `updateRecords`, fiecare înregistrare este `{"id": 1, "fields": {"Status": "Done"}}` sau forma plată `{"id": 1, "Status": "Done"}`, unde fiecare cheie în afară de `id` este o coloană |
 | `gristFilter` | JSON string | Filtru: `{"Column_ID": [values]}` |
 | `gristSort` | string | Sortare: `Column_ID` sau `-Column_ID` (descendent) |
-| `gristLimit` | number | Număr maxim de înregistrări (implicit: 100) |
+| `gristLimit` | number | Număr maxim de înregistrări. Un nod adăugat din canvas pornește de la `100`; gol returnează toate înregistrările |
 
 ## ID-uri de coloane vs etichete
 

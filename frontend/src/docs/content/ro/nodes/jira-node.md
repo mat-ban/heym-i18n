@@ -1,6 +1,6 @@
 # Nodul Jira
 
-Nodul **Jira** conectează workflow-urile la API-ul REST Jira pentru automatizarea proiectelor, tichetelor, comentariilor, atașamentelor, utilizatorilor, notificărilor și tranzițiilor. Operația implicită este **Căutare tichete**.
+Nodul **Jira** conectează workflow-urile la API-ul REST Jira pentru automatizarea proiectelor, tichetelor, comentariilor, atașamentelor, utilizatorilor, notificărilor și tranzițiilor. Un nod Jira nou pornește pe **Căutare tichete**; un nod fără operație eșuează cu „Jira node requires an operation”.
 
 ## Prezentare generală
 
@@ -84,7 +84,7 @@ Câmpurile text care acceptă expresii suportă [expresii](../reference/expressi
 | Câmp | Utilizat de | Note |
 | --- | --- | --- |
 | `credentialId` | Toate operațiunile | UUID-ul acreditării Jira deținute |
-| `jiraOperation` | Toate operațiunile | Valoarea implicită este `searchIssues` |
+| `jiraOperation` | Toate operațiunile | Obligatoriu. Editorul setează `searchIssues` pe un nod nou |
 | `jiraProjectKey` | Create Issue | Cheia proiectului, precum `ENG` |
 | `jiraIssueKey` | Operațiunile pentru issue, comentarii, atașamente, notificări și tranziții | Cheia issue-ului, precum `ENG-123`, sau ID-ul numeric al issue-ului |
 | `jiraIssueType` | Create Issue | Valoarea implicită este `Task` |

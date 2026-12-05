@@ -17,6 +17,29 @@ Bật nó trong thuộc tính của node Agent (**Persistent memory (graph)**). 
 
 Hộp thoại hiển thị các thực thể dưới dạng một đồ thị lực đẩy động — các vòng tròn được tô màu với kích thước theo số lượng kết nối và được nhóm theo loại thực thể — cùng với các tính năng chỉnh sửa và điều hướng (fit view, sắp xếp gọn gàng, phím tắt). Bạn có thể **thêm, chỉnh sửa hoặc xóa** các node và cạnh theo cách thủ công; các bộ chọn mối quan hệ Source/Target có thể tìm kiếm được đối với các đồ thị có nhiều thực thể. Chọn một node sẽ hiển thị các kết nối đi ra và đi vào của nó, mỗi kết nối có thể nhấp để nhảy đến node đó. Các thay đổi chỉ áp dụng cho đồ thị của agent **này** (đồ thị của node canvas mà bạn đã mở brain).
 
+### Chèn bằng AI và Xóa tất cả
+
+Hai nút nằm ở góc trên bên phải hộp thoại, bên cạnh **Tải lại**:
+
+| Nút | Chức năng |
+|--------|--------------|
+| **Chèn bằng AI** (tia sáng) | Mở ô văn bản. Dán ghi chú, email hoặc tài liệu rồi nhấn **Chèn** (Cmd/Ctrl+Enter). Credential và model của agent đọc văn bản và trích xuất thực thể cùng quan hệ, được hợp nhất vào đồ thị này giống như cách trích xuất sau một lần chạy: thực thể đã tồn tại (cùng tên, không phân biệt chữ hoa chữ thường) nhận các thuộc tính mới, còn nhà tuyển dụng hoặc địa điểm mới thay thế liên kết cũ. Chèn bằng AI không bao giờ xóa thực thể. Văn bản có thể dài tối đa 24.000 ký tự. |
+| **Xóa tất cả** (thùng rác) | Sau khi xác nhận, xóa mọi thực thể và quan hệ trong đồ thị của agent này. Đồ thị của các peer không bị ảnh hưởng. Không thể hoàn tác thao tác này. |
+
+Chèn bằng AI bị tắt cho đến khi nút agent có cả **credential** và **model** được chọn; di chuột lên nút để xem lý do. Xóa tất cả bị tắt khi đồ thị trống. Không thao tác nào vào lịch sử Ctrl+Z của hộp thoại, và cả hai đều xóa lịch sử đó vì các bước trước có thể không còn áp dụng. Cả hai đều yêu cầu quyền ghi vào workflow.
+
+### Từ Chat và MCP
+
+[Chat](../tabs/chat-tab.md) và công cụ MCP `heym_chat` có thể thực hiện cùng thao tác chèn bằng AI. Ví dụ: "Thêm những thông tin sản phẩm này vào bộ nhớ của agent hỗ trợ: …". Trợ lý tìm agent đó (hỏi bạn chọn agent nào nếu workflow có nhiều agent) và chèn văn bản từ tin nhắn của bạn. Khi bạn hỏi mà không cung cấp văn bản, ví dụ "Bật bộ nhớ của agent hỗ trợ để tôi có thể điền vào", trợ lý sẽ hỏi cần chèn gì:
+
+| Ở đâu | Cách bạn cung cấp văn bản |
+|-------|-----------------------|
+| Tab Chat, Heym Work Chat | Thẻ câu hỏi văn bản tự do trong cuộc trò chuyện |
+| Ứng dụng khách MCP có elicitation biểu mẫu | Ô văn bản tự do riêng của ứng dụng khách; lệnh gọi chờ tối đa năm phút |
+| Ứng dụng khách MCP khác | Câu hỏi trong kết quả; trả lời bằng văn bản và cùng `conversation_id` |
+
+Credential và model của agent trích xuất văn bản (tối đa 24.000 ký tự mỗi lần chèn) vào đồ thị này. Khi `persistentMemoryEnabled` tắt, cùng bước đó sẽ bật nó, được lưu như một lần lưu của trình chỉnh sửa, với phiên bản trước được giữ trong Lịch sử chỉnh sửa. Một lần chèn thất bại không thay đổi gì. Chèn yêu cầu quyền ghi vào workflow.
+
 ## Chia sẻ với các agent khác
 
 Trong hộp thoại đồ thị bộ nhớ, **Share memory with other agents** cho phép bạn đính kèm các **peer** có thể sử dụng đồ thị này tại thời điểm chạy:

@@ -27,18 +27,20 @@
 | `vectorStoreId` | UUID | 来自 [Vectorstores](../tabs/vectorstores-tab.md) 标签页的向量存储 |
 | `ragOperation` | `"insert"` \| `"upsert"` \| `"delete"` \| `"search"` | 操作类型（也可写作 `operation`） |
 | `documentContent` | expression | 要存储的文档文本（插入、更新插入） |
-| `documentMetadata` | JSON string | 存储文档的元数据（插入、更新插入）；值支持表达式 |
+| `documentMetadata` | JSON string | 存储文档的元数据（insert、upsert）；值支持表达式，或整个字段可以是一个表达式，例如 `$start.meta`。不是有效 JSON 的文本，或不是对象的值，会导致节点失败，而不是在没有元数据的情况下存储文档 |
 | `documentIdField` | string | 存放唯一 id 的 Payload 字段（更新插入、删除；默认 `doc_id`） |
 | `documentId` | expression | 唯一 id 的值（更新插入、删除） |
 | `queryText` | expression | 搜索查询（仅搜索） |
 | `searchLimit` | number | 最大结果数（默认：5） |
-| `metadataFilters` | JSON string | 搜索的元数据过滤器（值支持表达式） |
+| `metadataFilters` | JSON string | 用于搜索的元数据筛选条件（值支持表达式，或整个字段可以是一个表达式，例如 `$start.filter`）。不是有效 JSON 的文本，或不是对象的值，会导致节点失败，而不是在没有筛选条件的情况下搜索 |
 | `hybridSearch` | boolean | 将向量搜索与 BM25 关键词搜索结合（仅 search；默认：关闭） |
 | `enableReranker` | boolean | 使用 Cohere 对搜索结果进行重排序 |
 | `rerankerCredentialId` | UUID | 用于重排序的 Cohere 凭证 |
 | `rerankerTopN` | number | 重排序后保留的顶部结果数量 |
 
 ## 操作
+
+在与您共享的存储中，**Search** 需要读取共享。**Insert**、**Upsert** 和 **Delete** 需要写入共享；只有读取共享时，节点会失败并显示“Write access required for this operation”。请参阅 [Vectorstores › Sharing](../tabs/vectorstores-tab.md#sharing)。
 
 ### 插入
 
@@ -49,7 +51,7 @@
 | `documentContent` | 是 | 要嵌入并存储的文本 |
 | `documentMetadata` | 否 | JSON 对象，例如 `{"source": "user", "category": "general"}` |
 
-**输出：** `$nodeLabel.status`、`$nodeLabel.inserted_ids`
+**输出：** `$nodeLabel.success`、`$nodeLabel.point_id` （存储的 point id）
 
 ### 元数据表达式
 
@@ -62,6 +64,10 @@
 表达式在 JSON 解析完成之后才被解析，而不是通过将文本替换进 JSON 中，因此包含引号或换行的值不会破坏对象结构。若某个值整体是一个表达式，则保留其解析后的类型 —— `{"count": "$start.count"}` 存储的是数字，而不是 `"7"` —— 这一点很重要，因为搜索的 `metadataFilters` 按精确类型进行匹配。混合文本（如 `"page $start.count"`）会解析为字符串，嵌套对象和数组也会被遍历。
 
 同样的规则适用于 `upsert` 以及搜索的 `metadataFilters`：先解析 JSON，再按相同规则解析其值。因此，写成 `{"count": "$start.count"}` 的过滤器会匹配插入时存储的数字，而不是字符串 `"7"`。
+
+整个字段也可以是一个表达式，例如 `$start.meta`，从运行中获取对象。它只解析一次：对象或包含 JSON 对象的文本会按原样使用。其中的值已经来自运行，因此其中的 `$` 会保留为文本，数字仍然是数字。
+
+空白、`{}` 和 `null` 不会存储您自己的元数据（并且搜索时不带筛选条件）。任何其他不是 JSON 对象的内容都会导致节点失败：不是有效 JSON 的文本、数组或值，以及未解析为对象的表达式。不存储文档的元数据会使它被排除在按该元数据筛选的每次搜索之外。
 
 ### 哪个 Workflow 存储了文档
 

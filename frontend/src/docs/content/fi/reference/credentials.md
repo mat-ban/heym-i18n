@@ -18,6 +18,7 @@ Tunnistetiedot tallentavat API-avaimia ja salaisuuksia, joita workflow-solmut k�
 | [Codex](../nodes/codex-node.md) | OpenAI Codex + GitHub | ChatGPT-tilauksen kirjautuminen (OAuth) tai Codex-käyttöoikeustunnus suorittimelle sekä GitHub PAT -tunnus repository-toimintoja varten |
 | [OpenCode Go](../nodes/opencode-go-node.md) | OpenCode Go + GitHub | OpenCode Go -yhdyskäytävän API-avain (valinnainen perusosoite) suorittimelle sekä GitHub PAT -tunnus repository-toimintoja varten |
 | [Agentti](../nodes/agent-node.md), [HTTP](../nodes/http-node.md), [GitHub](../nodes/github-node.md) | GitHub | GitHubin henkilökohtainen käyttöoikeustunnus (PAT) GitHub API -kutsuille, GitHub-solmun toiminnoille ja MCP-integraatioille |
+| [Agent](../nodes/agent-node.md), [MCP Call](../nodes/mcp-call-node.md) | MCP OAuth Login | Luodaan **OAuth Login** -toiminnolla yhdelle etä-MCP-palvelimelle. Nimetään `{agent} - {mcp}` agentissa tai `{mcp} - login` MCP Callissa. Ei luoda käsin, jaetaan kuten mikä tahansa muu credential, eikä ole saatavilla muodossa `$credentials`. |
 | [Jira](../nodes/jira-node.md) | Jira | Pilvipuhelin/sähköposti/API-tunnus, Data Center -käyttäjätunnus/salasana tai henkilökohtainen pääsytoken, Jira-sivuston perusosoite, käyttöönoton tila ja valinnainen REST API -versio |
 | [Linear](../nodes/linear-node.md) | Linear | Henkilökohtainen API-avain tai OAuth2 tiimeille, projekteille, asioille ja kommenteille |
 | [HTTP](../nodes/http-node.md) | Bearer, Otsake | Pyyntöjen todennus |
@@ -27,12 +28,15 @@ Tunnistetiedot tallentavat API-avaimia ja salaisuuksia, joita workflow-solmut k�
 | [RAG](../nodes/rag-node.md) | RAG: Qdrant + OpenAI, RAG: Psql + OpenAI, RAG: Mukautetut upotukset | Vektorivaraston yhteys (ulkoinen Qdrant tai Heymin oma Postgres pgvectorin kautta), OpenAI:n tai minkä tahansa OpenAI-yhteensopivan upotusendpointin kanssa |
 | [Slack](../nodes/slack-node.md) | Slack | Webhook tai API-tunnus |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | IMAP | Saapuvan postin yhteys |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md) | Gmail (OAuth2) | Asiakas-ID + Asiakassalaisuus + OAuth2-suostumus |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md), [Outlook Send](../nodes/outlook-send-node.md) | Outlook Mail (OAuth2) | Sovelluksen (asiakkaan) ID + Client Secret + Tenant + OAuth2-suostumus (`Mail.Send` lähettämiseen) tai [Exchange Server -kirjautuminen](./integrations.md#exchange-server-on-premises): sähköposti, `DOMAIN\user` ja salasana |
 | [Sähköpostin lähetys](../nodes/send-email-node.md) | SMTP | Postipalvelin |
 | [Redis](../nodes/redis-node.md) | Redis | Yhteys |
 | [Grist](../nodes/grist-node.md) | Grist | API-avain + palvelimen URL-osoite |
 | [Google Sheets](../nodes/google-sheets-node.md) | Google Sheets (OAuth2) | Asiakas-ID + Asiakassalaisuus + OAuth2-suostumus |
 | [Google Drive](../nodes/google-drive-node.md) | Google Drive (OAuth2) | Asiakas-ID + Asiakassalaisuus + OAuth2-suostumus |
 | [Google Meet](../nodes/google-meet-node.md) | `google_meet` | OAuth2 (`client_id`, `client_secret`) |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Outlook Calendar (OAuth2) | Exchange Server -kirjautuminen (sähköposti, `DOMAIN\user`, salasana) tai sovelluksen (asiakkaan) ID + Client Secret + Tenant + OAuth2-suostumus |
 | [BigQuery](../nodes/bigquery-node.md) | BigQuery (OAuth2) | Asiakas-ID + Asiakassalaisuus + OAuth2-suostumus |
 | [Supabase](../nodes/supabase-node.md) | Supabase | Projektin URL-osoite + API-avain (+ valinnainen oletusskeema) |
 | [ClickHouse](../nodes/clickhouse-node.md) | ClickHouse | Isäntä + portti + käyttäjätunnus/salasana + tietokanta (+ suojattu) |

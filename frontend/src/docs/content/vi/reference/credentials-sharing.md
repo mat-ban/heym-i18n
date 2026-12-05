@@ -107,6 +107,20 @@ Sau khi thực thi, `mask_sensitive_output()` che giấu các giá trị credent
 - [Các Loại Node](./node-types.md) – Các node sử dụng credentials ([LLM](../nodes/llm-node.md), [Agent](../nodes/agent-node.md), [Codex](../nodes/codex-node.md), [Jira](../nodes/jira-node.md), [Linear](../nodes/linear-node.md), [RAG](../nodes/rag-node.md), [Playwright](../nodes/playwright-node.md), [HTTP](../nodes/http-node.md), [Notion](../nodes/notion-node.md), [Sentry](../nodes/sentry-node.md), [Supabase](../nodes/supabase-node.md), [ClickHouse](../nodes/clickhouse-node.md), [Telegram](../nodes/telegram-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [Discord](../nodes/discord-node.md), [Discord Trigger](../nodes/discord-trigger-node.md), [Slack](../nodes/slack-node.md))
 - [Node Agent](../nodes/agent-node.md) – Sử dụng `credentialId` cho LLM
 
+## Quyền truy cập hộp thư Gmail
+
+Chia sẻ [thông tin xác thực Gmail](../nodes/gmail-trigger-node.md) cho phép workflow của những người bạn chia sẻ đọc mọi email trong hộp thư đã kết nối, đồng thời đánh dấu email là đã đọc, lưu trữ hoặc chuyển vào Thùng rác thông qua hành động sau khi chạy của Gmail Trigger. Nó cũng cho phép workflow của họ gửi email với tư cách tài khoản đó và với tư cách các địa chỉ Send mail as của tài khoản, thông qua [Gmail Send](../nodes/gmail-send-node.md). Nó không cho phép xóa vĩnh viễn. Chỉ chia sẻ với những người mà bạn sẽ cho phép đọc hộp thư đó và viết nhân danh nó. Chỉ chủ sở hữu thông tin xác thực mới có thể kết nối lại ủy quyền Google của mình.
+
+## Quyền truy cập hộp thư Outlook
+
+Chia sẻ [thông tin xác thực Outlook](../nodes/outlook-trigger-node.md) cho phép workflow của những người bạn chia sẻ đọc mọi email trong hộp thư đã kết nối, đồng thời đánh dấu email là đã đọc hoặc chuyển vào Archive hay Deleted Items thông qua hành động sau khi chạy của Outlook Trigger. Sau khi được kết nối với `Mail.Send`, nó cũng cho phép workflow của họ gửi email với tư cách tài khoản đó thông qua [Outlook Send](../nodes/outlook-send-node.md). Nó không cho phép xóa vĩnh viễn. Chỉ chia sẻ với những người mà bạn sẽ cho phép đọc hộp thư đó và viết nhân danh nó. Chỉ chủ sở hữu thông tin xác thực mới có thể kết nối lại ủy quyền Microsoft của mình.
+
+Thông tin xác thực Outlook Mail hoặc Outlook Calendar đăng nhập vào Exchange Server chứa mật khẩu Windows của người dùng đó. Việc chia sẻ nó cho phép workflow hành động với tư cách người dùng đó trên hộp thư hoặc lịch; bản thân mật khẩu không bao giờ được hiển thị cho bất kỳ ai, kể cả chủ sở hữu, và chỉ chủ sở hữu mới có thể thay đổi hoặc trỏ thông tin xác thực sang máy chủ khác.
+
+## Quyền Outlook Calendar
+
+Chia sẻ [thông tin xác thực Outlook Calendar](../nodes/outlook-calendar-node.md) cho phép các workflow sử dụng nó đọc lịch của tài khoản đã kết nối và tình trạng rảnh/bận của những người mà tổ chức của tài khoản cho phép xem, đồng thời tạo, thay đổi hoặc xóa sự kiện với tư cách tài khoản Microsoft đã kết nối, bao gồm gửi lời mời và hủy bỏ. Nó không cấp quyền truy cập vào hộp thư. Chỉ chủ sở hữu thông tin xác thực mới có thể kết nối lại ủy quyền Microsoft của mình.
+
 ## Quyền lịch Google Meet
 
 Chia sẻ [thông tin xác thực Google Meet](../nodes/google-meet-node.md) cho phép các workflow đọc các khoảng thời gian rảnh/bận của lịch có thể truy cập và tạo, thay đổi hoặc xóa các sự kiện dưới dạng tài khoản Google đã kết nối, bao gồm gửi lời mời và hủy bỏ. Email người tham dự của khách truy cập không thay đổi tài khoản nào sở hữu hoặc ủy quyền cho sự kiện. Chỉ chủ sở hữu thông tin xác thực mới có thể kết nối lại ủy quyền Google của mình.

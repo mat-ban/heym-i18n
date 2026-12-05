@@ -18,6 +18,7 @@ Legitimationsoplysninger lagrer API-nøgler og hemmeligheder, der bruges af work
 | [Codex](../nodes/codex-node.md) | OpenAI Codex + GitHub | ChatGPT-abonnementslogin (OAuth) eller en Codex-adgangstoken til kørslen, plus en GitHub PAT til repository-operationer |
 | [OpenCode Go](../nodes/opencode-go-node.md) | OpenCode Go + GitHub | En OpenCode Go gateway API-nøgle (valgfri basis-URL) til kørslen, plus en GitHub PAT til repository-operationer |
 | [Agent](../nodes/agent-node.md), [HTTP](../nodes/http-node.md), [GitHub](../nodes/github-node.md) | GitHub | GitHub personal access token (PAT) til GitHub API-kald, GitHub-nodeoperationer og MCP-integrationer |
+| [Agent](../nodes/agent-node.md), [MCP Call](../nodes/mcp-call-node.md) | MCP OAuth Login | Oprettes af **OAuth Login** til én ekstern MCP-server. Navngives `{agent} - {mcp}` på en agent, eller `{mcp} - login` på MCP Call. Oprettes ikke manuelt, deles som enhver anden credential og er ikke tilgængelig som `$credentials`. |
 | [Jira](../nodes/jira-node.md) | Jira | Cloud-e-mail/API-token, Data Center brugernavn/adgangskode eller personlig adgangstoken, Jira-site basis-URL, implementeringstilstand og valgfri REST API-version |
 | [Linear](../nodes/linear-node.md) | Linear | Personlig API-nøgle eller OAuth2 til teams, projekter, issues og kommentarer |
 | [HTTP](../nodes/http-node.md) | Bearer, Header | Godkendelse til anmodninger |
@@ -27,12 +28,15 @@ Legitimationsoplysninger lagrer API-nøgler og hemmeligheder, der bruges af work
 | [RAG](../nodes/rag-node.md) | RAG: Qdrant + OpenAI, RAG: Psql + OpenAI, RAG: Custom Embeddings | Vektorlagerforbindelse (ekstern Qdrant, eller Heyms egen Postgres via pgvector), med OpenAI eller ethvert OpenAI-kompatibelt embedding-endpoint |
 | [Slack](../nodes/slack-node.md) | Slack | Webhook eller API-token |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | IMAP | Indgående mailboksforbindelse |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md) | Gmail (OAuth2) | Client ID + Client Secret + OAuth2-samtykke |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md), [Outlook Send](../nodes/outlook-send-node.md) | Outlook Mail (OAuth2) | Applikations-(klient-)ID + Client Secret + Tenant + OAuth2-samtykke (`Mail.Send` til afsendelse), eller en [Exchange Server-login](./integrations.md#exchange-server-on-premises): e-mail, `DOMAIN\user` og adgangskode |
 | [Send Email](../nodes/send-email-node.md) | SMTP | Mailserver |
 | [Redis](../nodes/redis-node.md) | Redis | Forbindelse |
 | [Grist](../nodes/grist-node.md) | Grist | API-nøgle + server-URL |
 | [Google Sheets](../nodes/google-sheets-node.md) | Google Sheets (OAuth2) | Client ID + Client Secret + OAuth2-samtykke |
 | [Google Drive](../nodes/google-drive-node.md) | Google Drive (OAuth2) | Client ID + Client Secret + OAuth2-samtykke |
 | [Google Meet](../nodes/google-meet-node.md) | `google_meet` | OAuth2 (`client_id`, `client_secret`) |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Outlook Calendar (OAuth2) | Exchange Server-login (e-mail, `DOMAIN\user`, adgangskode), eller Applikations-(klient-)ID + Client Secret + Tenant + OAuth2-samtykke |
 | [BigQuery](../nodes/bigquery-node.md) | BigQuery (OAuth2) | Client ID + Client Secret + OAuth2-samtykke |
 | [Supabase](../nodes/supabase-node.md) | Supabase | Projekt-URL + API-nøgle (+ valgfri standardskema) |
 | [ClickHouse](../nodes/clickhouse-node.md) | ClickHouse | Vært + port + brugernavn/adgangskode + database (+ sikker) |

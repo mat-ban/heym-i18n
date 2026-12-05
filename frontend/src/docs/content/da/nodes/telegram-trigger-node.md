@@ -8,7 +8,7 @@
 |----------|-------|
 | Inputs | 0 |
 | Outputs | 1 |
-| Output | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Output | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Parametre
 
@@ -63,8 +63,6 @@ Efter noden er udløst, kan efterfølgende noder tilgå:
 | `$nodeLabel.message.from.id` | Telegram bruger-ID |
 | `$nodeLabel.callback_query` | Callback-payload ved opdateringer fra inline-tastatur |
 | `$nodeLabel.headers` | Renset webhook-headers |
-| `$nodeLabel.triggered_by` | Triggerkilde (`"telegram"`) |
-| `$nodeLabel.trigger_node_id` | Canvas-node-ID, der modtog Telegram-opdateringen |
 | `$nodeLabel.triggered_at` | ISO-tidsstempel for kørslen |
 
 ## Eksempel-workflow
@@ -76,7 +74,7 @@ telegramTrigger → llm → telegram
 ```
 
 - **Telegram Trigger** label: `telegramEvent`
-- **LLM** brugerbesked: `"Svar kort på denne brugerbesked: $telegramEvent.message.text"`
+- **LLM** brugerbesked: `"Reply briefly to this user message: $telegramEvent.message.text"`
 - **Telegram** chatId: `$telegramEvent.message.chat.id`
 
 ## Sikkerhed

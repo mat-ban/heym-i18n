@@ -28,10 +28,13 @@ Keskustelun voi aloittaa myös [Workflowt-välilehden](./workflows-tab.md) chat-
 - **Tunnistetiedot** – Kun Keskustelun luoma tai muokkaama workflow tarvitsee tunnistetiedot, Keskustelu kysyy mitä käyttää, tarjoaa uuden luomista keskustelussa tai antaa jatkaa ilman. Voit myös pyytää Keskustelua luomaan tunnistetiedot tai päivittämään omistamiasi; se avaa tunnistetietolomakkeen keskusteluun. Malli näkee tunnistetietojen nimen ja tyypin, ei koskaan arvoja, sekä omistamillesi että kanssasi jaetuille tunnistetiedoille. Keskustelun lisäämät LLM- ja Agent-solmut suoritetaan keskusteluun valitulla tunnistetiedolla ja mallilla, mukaan lukien jaetut tunnistetiedot; kun Keskustelu muokkaa workflow'ta, sen olemassa olevat LLM- ja Agent-solmut säilyttävät tunnistetietonsa ja mallinsa. Katso [AI-avustaja › Tunnistetiedot](../reference/ai-assistant.md#credentials)
 - **Dashboards** – Kysy, mitä [dashboards](./dashboard-tab.md) -koontinäyttöjä sinulla on, mitä jollakin niistä on tai millä koontinäytöllä workflow on. Pyydä Chatia lisäämään uusi widget koontinäyttöön (se asettaa tyhjän widgetin, rakentaa ja testaa sen workflow'n), sijoittamaan olemassa olevan workflow'n koontinäyttöön widgettinä, nimeämään uudelleen tai poistamaan widgetin tai siistimään koontinäytön asettelua. Heym Work näyttää nämä koontinäytöt sivuinaan. Katso [Dashboard › Chatista ja MCP:stä](./dashboard-tab.md#chatista-ja-mcp-stä)
 - **Datataulukot** – Kun Chatin luoma tai muokkaama workflow tallentaa tietueita, Chat kysyy, mitä [datataulukkoa](./datatable-tab.md) käytetään, tai tarjoaa uuden luomista tarvittavilla sarakkeilla. Se voi myös tarkastaa rivejä, lisätä tai poistaa sarakkeita sekä lisätä, päivittää tai poistaa rivejä suoraan taulukoissa, jotka omistat tai joita voit muokata. Anna sille taulukon nimi tai DataTable-linkki. Sarakkeiden poistaminen ja kaikkien rivien tyhjentäminen pyytävät vahvistuksen; sarakkeiden lisääminen säilyttää olemassa olevat tiedot. Katso [AI-avustaja › Datataulukot](../reference/ai-assistant.md#data-tables)
+- **Agentin muisti** – Pyydä Chatia lisäämään muistiinpanoja, faktoja tai asiakirja agentin muistiin, esimerkiksi ”lisää nämä tuotefaktat tuktiagentin muistiin”. Agentin oma malli poimii entiteetit ja suhteet sen [pysyvään muistigraafiin](../reference/agent-persistent-memory.md#chatista-ja-mcpstä), enintään 24 000 merkkiä lisäystä kohden. Jos kysyt antamatta tekstiä, Chat pyytää sitä vapaatekstikysymyksessä. Jos agentin pysyvä muisti on pois päältä, lisäys kytkee sen päälle tavallisena tallennuksena
+- **Tietopohjat** – Esitä kysymys, johon asiakirjasi vastaavat, esimerkiksi ”mitä palautuskäytäntömme sanoo digitaalisista tuotteista?”, ja Chat hakee ennen workflown suorittamista ne [vector storet](./vectorstores-tab.md#chatista-ja-mcpstä), joiden nimi tai kuvaus sopii, ja vastaa vastaavista kohdista nimeten käytetyt asiakirjat. Se hakee omistamistasi storeista ja kanssasi suoraan tai tiimin kautta jaetuista samalla tavalla kuin Vector Stores -välilehden haku. Voit myös kysyä, mitä tietopohjia sinulla on tai mitä asiakirjoja missäkin on. Hyvä kuvaus kussakin storessa auttaa Chatia valitsemaan oikean. Katso [Vector Stores › Chatista ja MCP:stä](./vectorstores-tab.md#chatista-ja-mcpstä)
 - **Virtaavat vastaukset** – Näe mallin tuloste virtaamassa reaaliajassa
 - **Vastauksen keskeytys** – Keskeytä virtaava vastaus milloin tahansa; keskeyttäminen tyhjentää myös kyseisen keskustelun jonotetut viestit
 - **Markdown-muotoilu** – Vastaukset tukevat Markdown-muotoilua, mukaan lukien upotetut kuvat
 - **Kuvien näyttäminen** – Vastauksiin upotetut kuvat (esim. LLM:n luomat kuvat) näkyvät sisällä; napsauta mitä tahansa kuvaa nähdäksesi sen kokonäytöllä. Paina **Esc** tai paluunäppäintä (mobiili) sulkeaksesi kokonäytön näkymän
+- **Viestien ajat** – Jokaisen viestin alla on aika, jolloin lähetit sen tai vastaus saapui, selaimen aikavyöhykkeellä ja kielellä, esimerkiksi `14:32`, `Eilen 14:32` tai `27. marrask. 14:32`. Vastaus näyttää myös, kauanko se kesti viestisi jälkeen, esimerkiksi `14:33 · 48s`. Vie hiiri ajan päälle nähdäksesi täyden päivämäärän sekunteineen ja aikavyöhykkeineen. Heym Workin Chat näyttää samat ajat
 - **Viestien kopiointi** – Kopioi mikä tahansa viesti leikepöydälle
 - **Keskustelun tyhjennys** – Aloita uusi keskustelu
 - **Äänisyöte** – Käytä mikrofoni-painiketta puheentunnistukseen (selaimen tukema). Kun tallennus pysähtyy, Heym voi siistiä tekstin hieman ennen lähettämistä
@@ -41,13 +44,17 @@ Keskustelun voi aloittaa myös [Workflowt-välilehden](./workflows-tab.md) chat-
 - **Live-suoritustila** – Kysy mitä parhaillaan suoritetaan, ja Keskustelu vastaa määrällä, workflowjen nimillä, kunkin suorituksen kestolla, millä solmulla se on ja linkillä suoraan live-suoritukseen
 ## Chatin käyttö MCP-asiakasohjelmasta
 
-Chat-moottoriin voi ottaa yhteyttä myös selaimen ulkopuolelta. Ota **Heym Chat -työkalu** käyttöön [MCP / A2A-välilehdessä](./mcp-tab.md), jolloin MCP-asiakasohjelmat – kuten Claude, Cursor ja muut MCP-yhteensopivat ohjelmat – saavat käyttöönsä `heym_chat`-työkalun, joka käyttää samaa moottoria kaikine ominaisuuksineen.
+Chat-moottoriin voi ottaa yhteyttä myös selaimen ulkopuolelta. Ota **Heym Chat -työkalu** käyttöön [MCP / A2A-välilehdessä](./mcp-tab.md), jolloin MCP-asiakasohjelmat – kuten Claude, Cursor ja muut MCP-yhteensopivat ohjelmat – saavat käyttöönsä `heym_chat`-työkalun, joka käyttää samaa moottoria kaikine ominaisuuksineen. Workflow voi myös lähettää viestin tälle moottorille [Heym-solmun](../nodes/heym-node.md) **Send Chat Message** -toiminnolla; nämä keskustelut näyttävät workflow-kuvakkeen.
 
 Näistä keskusteluista näkyy historia Chat-välilehdessä, ja ne on merkitty pistokekuvakkeella keskustelulistassa. Avaa keskustelu nähdäksesi, mitä asiakasohjelma kysyi, mitä työkortteja se laukaisi, ja jatka keskustelua itse. Kysymyksiin vastaaminen toimii samalla tavalla, riippumatta siitä alkoiko vuoro Chat-välilehdessä vai MCP-asiakasohjelmasta.
 
 MCP-yhteyden kautta Chat ei näytä, valitse tai luo tunnistetietoja. Sen luomien workflowjen tunnistetietokentät jäävät tyhjiksi, ja vastauksessa kerrotaan, mitkä solmut vaativat tunnistetiedon, jotta voit asettaa ne editorissa.
 
 Datataulukot toimivat myös MCP:n kautta: Chat voi muokata sarakkeita ja rivejä suoraan, luoda taulukoita ja kytkeä ne workflow-malleihin. Taulukkokysymykset ja poistovahvistukset saapuvat tekstinä tuloksessa; vastaa samalla `conversation_id`:llä.
+
+Tietopohjat toimivat myös MCP:n kautta: esitä `heym_chat`ille kysymys, johon asiakirjasi vastaavat, niin se hakee vastaavat tietopohjat ja vastaa vastauksella ja lähdeasiakirjoilla.
+
+Agentin muisti toimii myös MCP:n kautta. Kun lisättävä teksti puuttuu, MCP-lomakkeiden elicitointia tukeva asiakasohjelma pyytää sitä vapaatekstikentässä; muut asiakasohjelmat saavat kysymyksen tuloksessa. Katso [MCP-välilehti › Agentin muisti](./mcp-tab.md#agentin-muisti).
 
 ## Kontekstirajoitus
 
@@ -67,6 +74,20 @@ Pyydä Chattia luomaan tehtävä arkikielellä, esimerkiksi "Lisää tehtävä n
 "Luo uusi kortti Päivitä dokumentaatio Launch-taululle." Voit sisällyttää kuvauksen samaan pyyntöön. Chat luo aina kortin valitun taulun ensimmäiseen sarakkeeseen.
 
 Jos työtilassasi on useita tauluja etkä määritä yhtä, Chat keskeyttää toiminnon ja näyttää taulunvalitsimen. Valitse taulu tehtävän luomisen viimeistelemiseksi. Kauttaviivaa tai erityistä viestimuotoa ei vaadita.
+
+## Kysymyksiä Heym Workista
+
+Kun [Heym Work](../reference/heym-work.md) on yhdistetty, Chat voi vastata siitä sinuna. Kysy tavallisella kielellä, esimerkiksi ”kuinka monta flowta minulla on ja miten ne viimeksi toimivat?”, ”mitä maailmani Orders-nurkassa on?”, ”kuinka monta skilliä minulla on ja mitkä on jaettu kanssani?”, ”mitä viimeisin Discover-hakuni löysi?” tai ”käynnistä Discover-haku skillille, joka lukee laskuja”.
+
+| Kysyt aiheesta | Chat vastaa |
+|---------------|-------------------|
+| **World** | Toimialasi maailman nurkat sekä niiden takana oleva datataulukko tai workflowt. Nurkan taulukon rivejä varten Chat lukee kyseisen [datataulukon](./datatable-tab.md) Heymissä, joten Heym tarkistaa käyttöoikeutesi uudelleen. |
+| **Flows** | Kuinka monta flowta sinulla on (kaikki lasketaan aktiivisiksi, koska kunkin trigger on käytössä), kunkin flown trigger, vaiheet ja viimeisin suoritus. Juuri nyt käynnissä olevasta flowsta Chat kysyy [mitä on käynnissä](#kysely-käynnissä-olevista-toiminnoista). |
+| **Skills** | Kuinka monta skilliä sinulla on, kuinka monta on omiasi ja kuinka monta on jaettu kanssasi, määrä kansioittain ja yhden skillin tiedot: sen `SKILL.md`, tiedostot ja mitä Discover siitä sanoi. |
+| **Discover** | Viimeisimmät hakusi ja mitä kukin löysi, sekä uusi haku linkistä tai kuvauksesta. Haku suoritetaan taustalla Heym Workissa; kysy siitä uudelleen lukeaksesi tulokset ja tuo tulos Heym Workin Discover-näytössä. |
+| **Documentation** | Heym Workin omat artikkelit linkkeineen Heym Workiin. |
+
+Heym Work soveltaa Heym Work -rooliasi samoin kuin sen näytöillä: Viewer voi kysyä maailmasta ja dokumentaatiosta, ja Flows, Skills ja Discover vaativat Editorin tai Ownerin. Henkilö, joka ei ole Heym Workin jäsen, tai asennus, jonka lisenssi ei ole aktiivinen, voi hakea vain Heym Workin dokumentaatiosta. Poistettu Heym-tili ei saa mitään. Jos Heym Work ei vastaa, Chat sanoo niin sen sijaan, että arvaisi.
 
 ## Kysely käynnissä olevista toiminnoista
 

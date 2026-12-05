@@ -44,7 +44,7 @@ För att återställa en tidigare version:
 3. Bekräfta åtgärden
 4. Det aktuella workflowet ersätts med den valda versionen; sidan laddas om
 
-Återställning skapar ett nytt "aktuellt" tillstånd—det går att återställa igen vid behov.
+Återställning är en sparning: tillståndet den ersätter behålls som den nyaste versionen, så du kan återställa till det för att ångra återställningen. Triggers synkroniseras om som vid varje sparning.
 
 ## Rensa historik
 

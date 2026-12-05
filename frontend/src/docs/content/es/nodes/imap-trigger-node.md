@@ -8,7 +8,7 @@ El nodo **IMAP Trigger** consulta periódicamente un buzón de correo electróni
 |----------|-------|
 | Entradas | 0 |
 | Salidas | 1 |
-| Salida | `$nodeLabel.email`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Salida | `$nodeLabel.email`, `$nodeLabel.attachments`, `$nodeLabel.file_ids`, `$nodeLabel.triggered_at` |
 
 ## Parámetros
 
@@ -16,7 +16,7 @@ El nodo **IMAP Trigger** consulta periódicamente un buzón de correo electróni
 |-----------|------|-------------|
 | `credentialId` | UUID | Credencial `imap` que contiene el servidor, el inicio de sesión, el buzón y la configuración de SSL |
 | `pollIntervalMinutes` | Integer | Frecuencia con la que Heym comprueba el buzón en busca de correo nuevo |
-| `imapDownloadAttachments` | Boolean | **Download attachments to Drive**. Saves each attachment to the workflow owner's Heym Drive during the run. Off by default |
+| `imapDownloadAttachments` | Boolean | **Download attachments to Drive**. Guarda cada archivo adjunto en el Heym Drive del propietario del workflow durante la ejecución. Desactivado de forma predeterminada |
 
 ## Guía de configuración
 
@@ -39,12 +39,14 @@ El nodo **IMAP Trigger** consulta periódicamente un buzón de correo electróni
 2. Seleccione el nodo para abrir el panel de Propiedades
 3. Elija su credencial `imap`
 4. Establezca **Poll Interval (Minutes)** con un valor entero como `1`, `5` o `15`
+5. Active **Download attachments to Drive** cuando un nodo posterior necesite los archivos adjuntos, no solo sus nombres
 
 ## Semántica del trigger
 
 - La primera consulta establece una línea base del contenido actual del buzón y **no** reproduce correo anterior.
 - Las consultas posteriores se activan una vez por cada mensaje cuyo UID de IMAP sea más reciente que el cursor guardado.
 - Si el `UIDVALIDITY` del buzón cambia, Heym restablece el cursor y vuelve a establecer la línea base para evitar el procesamiento duplicado.
+- Apuntar el trigger a un buzón diferente (credencial, host, nombre de usuario o carpeta) establece una nueva línea base, de modo que los mensajes existentes en ese buzón no se ejecuten.
 - Cada correo nuevo inicia una ejecución de workflow independiente con `trigger_source = "imap"`.
 
 ## Campos de salida
@@ -63,13 +65,37 @@ Una vez que el nodo se activa, los nodos posteriores pueden acceder a:
 | `$nodeLabel.email.text` | Cuerpo en texto plano |
 | `$nodeLabel.email.html` | Cuerpo en HTML |
 | `$nodeLabel.email.attachments` | Array de metadatos de archivos adjuntos (`filename`, `content_type`, `size_bytes`) |
-| `$nodeLabel.attachments` | Array of Drive file objects for downloaded attachments (`id`, `filename`, `content_type`, `size_bytes`) |
-| `$nodeLabel.file_ids` | Array of Drive file UUIDs, ready to pass into an Agent or Code node |
 | `$nodeLabel.email.headers` | Objeto de encabezados decodificado |
 | `$nodeLabel.email.uid` | UID de IMAP para deduplicación o registro |
-| `$nodeLabel.triggered_by` | Etiqueta de origen del trigger (`"imap"`) |
-| `$nodeLabel.trigger_node_id` | ID del nodo del canvas que detectó el correo electrónico |
+| `$nodeLabel.attachments` | Un elemento por archivo adjunto, en el orden del correo (ver abajo) |
+| `$nodeLabel.file_ids` | IDs de archivo de Drive de los adjuntos guardados; `[]` cuando la opción está desactivada |
 | `$nodeLabel.triggered_at` | Marca de tiempo ISO de la ejecución del workflow |
+
+## Archivos adjuntos en Heym Drive
+
+Con **Download attachments to Drive** activado, cada archivo adjunto se guarda en el [Drive](../tabs/drive-tab.md) del propietario del workflow, con el IMAP Trigger como origen. Cada elemento de `$nodeLabel.attachments` tiene:
+
+| Campo | Descripción |
+|-------|-------------|
+| `id` | ID de archivo de Drive, o `null` cuando el archivo no se guardó |
+| `filename` | Nombre del archivo adjunto |
+| `content_type` | Tipo MIME, por ejemplo `application/pdf` |
+| `size_bytes` | Tamaño en bytes |
+| `download_url` | Enlace de descarga de Drive, o `null` cuando el archivo no se guardó |
+| `skipped_reason` | `null` para un archivo guardado; de lo contrario, `too_large`, `too_many` o `unavailable` |
+
+`$nodeLabel.file_ids` tiene la misma forma que los `file_ids` del nodo Slack. Colóquelo en un mensaje de usuario de un nodo [Agent](./agent-node.md) y el agente abrirá los archivos con análisis de archivos, o pásolo a un nodo [Converter](./converter-node.md) o [Drive](./drive-node.md).
+
+Con la opción desactivada, `$nodeLabel.attachments` contiene los mismos metadatos que `$nodeLabel.email.attachments` (`filename`, `content_type`, `size_bytes`), de modo que las expresiones que leen `attachments` funcionan en ambos modos. `email.attachments` nunca cambia.
+
+**Límites:**
+
+- Un archivo adjunto mayor que el límite de tamaño de Drive se omite con `too_large`; los demás se guardan igualmente.
+- Se guardan como máximo 10 archivos adjuntos por correo. El resto se lista con `too_many`.
+- Heym recupera el correo de nuevo cuando empieza la ejecución. Si se eliminó o se movió, o la bandeja se reconstruyó (`UIDVALIDITY` cambió), no se guarda nada y cada elemento es `unavailable`. La ejecución continúa con el texto del correo.
+- Un error de almacenamiento, como un disco lleno, hace fallar el paso y no deja archivos parciales.
+- El correo permanece sin leer: Heym abre la bandeja en modo de solo lectura.
+- Estas ejecuciones permanecen en la [instancia principal](../reference/cluster.md), donde viven los archivos de Drive.
 
 ## Workflow de ejemplo
 
@@ -83,11 +109,22 @@ imapTrigger → llm → condition → slack / sendEmail
 - Mensaje de usuario de **LLM**: `"Summarize this email from $supportInbox.email.from: $supportInbox.email.text"`
 - **Condition**: `$supportInbox.email.subject.lower().contains("urgent")`
 
+**Bandeja de facturas → leer el PDF → registrarlo**
+
+```
+imapTrigger (Download attachments to Drive) → agent → dataTable
+```
+
+- Etiqueta **IMAP Trigger**: `invoiceInbox`, **Download attachments to Drive** activado
+- Mensaje de usuario **Agent**: `"Extract vendor, total and due date from these invoices: $invoiceInbox.file_ids"`
+- **DataTable** inserta una fila por factura
+
 ## Notas
 
-- Muchos proveedores requieren una **app password** para el acceso a IMAP en lugar de la contraseña de su cuenta principal.
-- El contenido de los archivos adjuntos no se inyecta en la entrada del workflow; solo se incluyen los metadatos de los archivos adjuntos.
-- Utilice [Send Email](./send-email-node.md), [Telegram](./telegram-node.md), [Slack](./slack-node.md) o [DataTable](./datatable-node.md) de forma posterior para enrutar o registrar el correo nuevo.
+- Muchos proveedores exigen una **contraseña de aplicación** para el acceso IMAP en lugar de la contraseña de su cuenta principal.
+- El contenido de los archivos adjuntos nunca se incluye en la entrada del workflow ni en el historial de ejecución; solo los metadatos. Active **Download attachments to Drive** para trabajar con los archivos en sí.
+- Las imágenes insertadas con un nombre de archivo, como un logotipo de firma, cuentan como archivos adjuntos.
+- Use [Send Email](./send-email-node.md), [Telegram](./telegram-node.md), [Slack](./slack-node.md) o [DataTable](./datatable-node.md) en sentido descendente para enrutar o registrar correos nuevos.
 
 ## Relacionado
 

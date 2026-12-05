@@ -22,17 +22,17 @@ Heym Work działa jako osobny kontener obok Heym, na oddzielnej licencji od zesp
 
 | Część | Wybory |
 |---|---|
-| **Co go uruchamia** | Na żądanie, według harmonogramu, na wiadomość Slack, po zmianie karty Google Sheets (dodanie, zmiana lub usunięcie wierszy) lub po nadejściu e-maila do skrzynki. Triggery arkuszy i poczty sprawdzają co 1, 5, 15 lub 60 minut. |
+| **Co go uruchamia** | Na żądanie, według harmonogramu, na wiadomość Slack, po zmianie karty Google Sheets (dodanie, zmiana lub usunięcie wierszy) lub po nadejściu e-maila do konta Gmail, skrzynki Outlook lub Microsoft 365 albo skrzynki IMAP. Trigger Gmail może obserwować skrzynkę odbiorczą, jedną kartę, taką jak Primary, Important, Starred, Sent, all mail lub etykietę, może reagować tylko na wybrane adresy i może oznaczyć e-mail jako przeczytany, zarchiwizować go lub przenieść do kosza po rozpoczęciu wykonania. Trigger Outlook może obserwować skrzynkę odbiorczą, Focused lub Other, high importance, Sent Items, all mail lub folder, może reagować tylko na oznaczone e-maile lub wybrane adresy i może oznaczyć e-mail jako przeczytany, przenieść go do Archive lub przenieść do Deleted Items po rozpoczęciu wykonania. Połączenie **Email inbox** wyświetla razem konta Gmail, skrzynki Outlook i skrzynki IMAP, a wybrane z nich decyduje, którego triggera używa flow. Zapisane przed Gmailem flow zachowują swoją skrzynkę IMAP. Triggery arkuszy i poczty sprawdzają co 1, 5, 15 lub 60 minut. |
 | **Szkic AI** (opcjonalny) | Model i instrukcje przekształcają to, co uruchomiło flow, w tekst dla kolejnych kroków. Flow, który nie zaczyna się od arkusza ani e-maila, może najpierw odczytać ostatnie wiadomości Slack z kanału lub wątku. |
-| **Co dzieje się dalej** | Akcje w kolejności w dowolnym z trzech narzędzi, niezależnie od tego, co uruchomiło flow. **Slack:** wiadomość na kanale, wiadomość bezpośrednia, formularz, wiadomość z przyciskami, zatwierdzenie, odpowiedź w wątku, aktualizacja wiadomości i ostateczny wynik. **Google Sheets:** dodaj wiersz lub zaktualizuj zmieniony wiersz. **E-mail:** wyślij e-mail. |
+| **Co dzieje się dalej** | Akcje w kolejności w dowolnym z trzech narzędzi, niezależnie od tego, co uruchomiło flow. **Slack:** wiadomość na kanale, wiadomość bezpośrednia, formularz, wiadomość z przyciskami, zatwierdzenie, odpowiedź w wątku, aktualizacja wiadomości i ostateczny wynik. **Google Sheets:** dodaj wiersz lub zaktualizuj zmieniony wiersz. **E-mail:** wyślij e-mail z konta Gmail, skrzynki Outlook lub Microsoft 365 albo serwera SMTP. Połączenie **Email sending** wyświetla wszystkie trzy razem, a wybrane decyduje, który węzeł wysyła. |
 
 - **Odpowiedzi kontynuują uruchomienie.** Zatwierdzenie, przyciski lub formularz wstrzymują uruchomienie do momentu uzyskania odpowiedzi w Slacku. Zatwierdzenie oczekuje również w Aktywności, a decyzja w dowolnym miejscu usuwa przyciski z wiadomości Slack. Kolejne kroki Slack pozostają w wątku pierwszej wiadomości.
-- **Jedna karta Połączeń.** Każdy flow pokazuje obszar roboczy Slack, konto Google Sheets i skrzynki pocztowe, z których odczytuje i wysyła. Są to poświadczenia Heym: **Slack Bot** (token bota, `xoxb-…`), **Google Sheets**, **IMAP** oraz **SMTP**; brakujące poświadczenie można dodać bezpośrednio z poziomu flow.
+- **Jedna karta Połączeń.** Każdy flow pokazuje obszar roboczy Slack, konto Google Sheets i skrzynki pocztowe, z których odczytuje i wysyła. Są to poświadczenia Heym: **Slack Bot** (token bota, `xoxb-…`), **Google Sheets**, **Gmail**, **Outlook**, **IMAP** oraz **SMTP**; brakujące poświadczenie można dodać bezpośrednio z poziomu flow.
 - **Jedna aplikacja Slack dla każdego flow.** W aplikacji Slack ustaw adres URL żądania interaktywności na `https://<twój Heym>/api/slack/interactions/<id poświadczenia>` oraz adres URL żądania subskrypcji zdarzeń na `https://<twój Heym>/api/slack/events/<id poświadczenia>`. Heym Work wyświetla oba dla wybranego połączenia. Wszystkie flow korzystające z tych poświadczeń współdzielą je.
 - **Triggery Slack wybierają, czego słuchają:** wiadomości na kanałach i w wiadomościach bezpośrednich, bezpośrednie wiadomości do bota, wzmianki o bocie lub wiadomości na pojedynczym kanale. Własne wpisy bota nigdy nie uruchamiają flow.
 - **Wymagania.** Flows wymagają wersji Heym 0.0.131 lub nowszej.
 
-Kroki budowane przez flow to te same węzły, których można używać na canvasie: [Slack](../nodes/slack-node.md), [Slack Trigger](../nodes/slack-trigger-node.md), [Google Sheets](../nodes/google-sheets-node.md), [Google Sheets Trigger](../nodes/google-sheets-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Send Email](../nodes/send-email-node.md) oraz [Cron](../nodes/cron-node.md).
+Kroki budowane przez flow to te same węzły, których można używać na canvasie: [Slack](../nodes/slack-node.md), [Slack Trigger](../nodes/slack-trigger-node.md), [Google Sheets](../nodes/google-sheets-node.md), [Google Sheets Trigger](../nodes/google-sheets-trigger-node.md), [Gmail Trigger](../nodes/gmail-trigger-node.md), [Outlook Trigger](../nodes/outlook-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md), [Outlook Send](../nodes/outlook-send-node.md), [Send Email](../nodes/send-email-node.md) oraz [Cron](../nodes/cron-node.md).
 
 ## Podłączanie Heym Work
 
@@ -62,6 +62,16 @@ Opcja **Zmień klucz** zastępuje klucz integracji. Heym Work przestaje działa�
 ### Odłączanie Heym Work
 
 Wyłączenie przełącznika **Włącz Heym Work** przerywa połączenie. Heym Work prosi wówczas ponownie o podanie klucza Heym. Heym nieprzerwanie wykonuje wszystkie workflow, harmonogramy i webhooki w obu przypadkach.
+
+## Chat i MCP
+
+[Karta Chat](../tabs/chat-tab.md#asking-about-heym-work) w Heym, [`heym_chat` przez MCP](../tabs/mcp-tab.md#heym-agent) i [agent A2A](./a2a.md) mogą odpowiadać na pytania o Heym Work: świat, flow, skills, Discover i dokumentację Heym Work. Własny Chat Heym Work wykonuje swoje tury w Heym i otrzymuje te same odpowiedzi.
+
+- **Heym pyta Heym Work.** W każdej turze czatu Heym pyta Heym Work, jakich narzędzi może używać zalogowana osoba, a następnie przekazuje każde wywołanie. Heym Work decyduje, co może zobaczyć każda rola, tak jak na swoich ekranach.
+- **Heym musi dotrzeć pod adres Heym Work.** Heym wywołuje **Adres Heym Work** z Ustawienia → Heym Work. Gdy Heym nie może go osiągnąć, czat informuje, że Heym Work nie odpowiada, i kontynuuje bez niego.
+- **Każde wywołanie niesie krótkotrwały token.** Heym podpisuje token dla osoby, powiązany z kluczem integracji, ważny przez pięć minut (35 minut na rozpoczęcie wyszukiwania Discover), i wysyła go w nagłówku. Heym go nie przechowuje i nie działa on bez klucza integracji. Heym nie podąża z nim za przekierowaniami.
+- **Skills Heym Work mogą czytać Drive.** Skill, który Heym Work wysyła z wiadomością Chat lub umieszcza na agencie za pomocą **Use in Workflow**, otrzymuje włączone **Drive files**, więc jego Python może czytać pliki Drive osoby, takie jak te załączone w Chat Heym Work. Czyta tylko to, co ta osoba może otworzyć.
+- **Każde wywołanie jest audytowane.** Heym zapisuje wiersz `work.assistant_call` w swoim [dzienniku audytu](./audit.md) dla każdego wywołania, a Heym Work rejestruje wywołanie we własnym dzienniku.
 
 ## Model bezpieczeństwa
 

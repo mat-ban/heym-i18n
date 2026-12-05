@@ -65,11 +65,15 @@ A hitelesítés az oka annak, hogy a blokk csak tulajdonosra vonatkozik: az `Ano
 
 A **Hiba esetén workflow futtatása** (`error_workflow_id`) a workflow-szintű **Tulajdonságok** panelen ugyanezen okból csak tulajdonosra vonatkozik: a [hiba workflow](./features.md#error-workflow) a sikertelen futtatás hitelesítési adataival és globális változóival fut, amelyek a tulajdonoséi a triggerelt és névtelen futtatások esetében. A közreműködők csak olvashatóként látják a beállítást, és annak hozzáadása, cseréje vagy törlése nem tulajdonosként `403` hibát eredményez.
 
+A panel többi futási beállítása szintén csak a tulajdonosé, mert minden éles futást és a tulajdonos analitikáját alakítják: **Time saved per run** (`minutes_saved_per_run`), **Workflow timeout** (`workflow_timeout_seconds`), **Concurrency limit** (`concurrency_limit`, `concurrency_max_queue`, `concurrency_max_wait_seconds`), **Encrypt run history** és **Auto-recover runs** (`auto_recover_runs`). A közreműködők csak olvashatóként látják őket, és az API a nem tulajdonos módosítását `403`-mal utasítja el, függetlenül attól, melyik kliens küldi. A tárolt értékeket megismétlő kérés ennek ellenére mentésre kerül.
+
 A vászon, a név és a leírás szerkesztését ez nem érinti.
 
 ### Futtatási tokenek
 
 A közreműködő futtatási tokent bocsáthat ki egy vele megosztott workflow-hoz. A futtatás **ahhoz a felhasználóhoz** kerül hozzárendelésre, aki a tokent kibocsátotta, így az adott felhasználó hitelesítési adatait és globális változóit használja, nem a tulajdonosét. Csak egy valóban névtelen hívás – `auth_type: anonymous` hívó nélkül – fut a tulajdonos kontextusában.
+
+A [Heym csomópont](../nodes/heym-node.md#access-scope) ugyanezt a szabályt követi. Amikor egy közreműködő futtatja a workflow-t, azokat a workflow-kat és futási előzményeket olvassa, amelyeket ez a közreműködő elérhet. A Cron vagy más triggerelt futásnak nincs hívója, ezért a tulajdonos elérési körével olvas, és egy **Write** jogú közreműködő hozzáadhat ilyen triggert. Ossza meg a **Read** hozzáférést azokkal, akiknek nem szabad elérniük azt, amit Ön elér.
 
 ## Törlésre ütemezve
 

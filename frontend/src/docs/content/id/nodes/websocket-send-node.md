@@ -21,7 +21,7 @@ Node **WebSocket Send** membuka koneksi klien keluar ke server WebSocket ekstern
 
 ## Aturan Serialisasi Pesan
 
-- Jika `websocketMessage` menghasilkan **string**, Heym mengirim frame teks.
+- Jika `websocketMessage` menghasilkan **string**, Heym mengirim frame teks. Wajib: pesan kosong membuat node gagal.
 - Jika menghasilkan **object**, **array**, **number**, **boolean**, atau `null`, Heym menserialisasikannya sebagai teks JSON.
 - Jika menghasilkan **bytes**, Heym mengirim frame biner.
 - Ekspresi penuh seperti `$input` mempertahankan tipe native sebelum serialisasi.

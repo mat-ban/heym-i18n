@@ -36,6 +36,7 @@ Jokainen workflow voidaan tarjota MCP-työkaluna:
 
 Workflow-kortit näyttävät kuvauksen ja syötekenttien nimien esikatselun, jotta näet, mitä kukin työkalu odottaa ennen käyttöönottoa.
 
+Workflown työkalun nimi on sen nimi pienin kirjaimin, jolloin välilyönnit ja yhdysmerkit muuttuvat alaviivoiksi ja muut välimerkit poistetaan: ”Invoice sync” muuttuu muotoon `invoice_sync`. Kun kahdella julkaistulla workflowlla on sama nimi, kumpikin saa silti oman työkalunsa: yksi pitää yksinkertaisen nimen ja muut saavat `_2`, `_3` ja niin edelleen. Omat workflowt tulevat ennen kanssasi jaettuja (nimetyllä palvelimella palvelimen omistajan workflowt), ja kussakin ryhmässä vanhin tulee ensin. Korkeammalle sijoittuva workflow voi silti ottaa yksinkertaisen nimen: vanhempi oma workflow, joka on nimetty uudelleen siksi nimeksi, tai vanhempi jaettu, kun yksinkertainen nimi oli toisella jaetulla. Workflow, jonka nimi muuttuu yhdeksi Heymin omista työkaluista, `heym_chat` tai `heym_execution_status`, alkaa arvosta `_2`. Anna julkaistuille workflowille erilliset nimet, kun asiakkaat kutsuvat niitä nimellä.
 
 ### Jonotetut ajot ja heym_execution_status
 
@@ -50,7 +51,7 @@ Workflow, jolla on [samanaikaisuusrajoitus](../reference/webhooks.md#concurrency
 }
 ```
 
-Asiakas kysyy `heym_execution_status` -työkalulta tällä `execution_id`-tunnuksella. Se palauttaa saman rungon kuin [tila-URL](../reference/webhooks.md#status-url): `queued` nykyisellä sijainnilla, `running`, sitten `success` tai `error` tulosten kera. Se löytää vain saman palvelimen tarjoamien workflow-prosessien suoritukset. Työkalu on lueteltu oletuspalvelimella ja jokaisella nimetyllä palvelimella vain niin kauan kuin vähintään yhdellä sen workflow-prosesseista on samanaikaisuusrajoitus. Kun jono on täynnä, kutsu palauttaa virheen "Concurrency queue is full".
+Asiakas kysyy `heym_execution_status` -työkalulta tällä `execution_id`-tunnuksella. Se palauttaa saman rungon kuin [tila-URL](../reference/webhooks.md#status-url): `queued` nykyisellä sijainnilla, `running`, sitten `success` tai `error` tulosten kera. Workflown, jolla on [salattu suoritushistoria](../reference/run-history-encryption.md), jonossa oleva tulos sisältää myös `run_token`-arvon; välitä se `heym_execution_status`-työkalulle `run_token`-parametrina saadaksesi tulosteet, jotka muuten palaavat arvoina `null` ja `encrypted: true`. Se löytää vain saman palvelimen tarjoamien workflow-prosessien suoritukset. Työkalu on lueteltu oletuspalvelimella ja jokaisella nimetyllä palvelimella vain niin kauan kuin vähintään yhdellä sen workflow-prosesseista on samanaikaisuusrajoitus. Kun jono on täynnä, kutsu palauttaa virheen "Concurrency queue is full".
 ## Heym-agentti
 
 **Heym Capabilities** -osassa Chat-välilehden moottori muunnetaan yhdeksi MCP-työkaluksi nimeltä `heym_chat`. Ota se käyttöön oletuspalvelimessa, missä tahansa nimetyssä palvelimessa tai molemmissa – jokaisella pinnalla on oma kytkentänsä ja mallivalinta.
@@ -63,12 +64,14 @@ Kun se on käytössä, `heym_chat` näkyy `tools/list` -listauksessa workflow-ty
 - Selittää, missä työnkulut epäonnistuvat ja miksi ne ovat hitaita: eniten suoritetut, eniten epäonnistuneet ja hitaimmat työnkulut sekä solmutyypit, joihin on kulunut eniten aikaa, virheitä ja kutsuja viimeisten 1, 3 tai 6 tunnin, 24 tunnin, 7 tai 30 päivän tai koko historian aikana
 - Raportoi yhden workflown suoritushistorian: kuinka monta kertaa se on suoritettu, tilastot, milloin se on suoritettu, ja pyynnöstä yhden suorituksen syötteet, tulosteet ja solmukohtaiset virheet.
 - Raportoi, mitä parhaillaan suoritetaan: kuinka monta suoritusta on käynnissä, niiden workflownimet, kauanko kukin on ollut käynnissä, nykyinen solmu ja linkki live-suoritukseen.
-- Listaa taulut, luo kortteja ja lue korttien tietoja [Board-välilehdellä](./board-tab.md).
+- Lue boardeja, sarakkeita ja korttien tietoja suoraan board-työkaluilla ja luo kortteja pyynnöstä. Katso [Board-välilehti](./board-tab.md).
 - Listaa koontinäytöt (Heym Workin sivut) ja niiden widgetit, selvittää, millä koontinäytöllä työnkulku on, lisää uuden widgetin ja rakentaa sen työnkulun, asettaa olemassa olevan työnkulun widgetiksi, nimeää uudelleen tai poistaa widgettejä tai siistii asettelua (katso [Dashboard › Chatista ja MCP:stä](./dashboard-tab.md#from-chat-and-mcp))
 - Tarkastaa datataulukoita ja rivejä, luo taulukoita, lisää tai poistaa sarakkeita, lisää, päivittää tai poistaa rivejä ja kytkee taulukoita työnkulkuihin
+- Listaa tietopohjasi ([vector stores](./vectorstores-tab.md)) ja kunkin dokumentit sekä vastaa kysymyksiin niiden sisällöstä lähdeasiakirjojen kanssa: kun tietopohjan nimi tai kuvaus sopii kysymykseen, `heym_chat` hakee siitä ennen workflown suorittamista
 - Luo, muokkaa ja suorittaa kehotteiden ja agenttien arviointipaketteja ([Eval suites](./evals-tab.md#from-chat-and-mcp)), mukaan lukien agentin perustaso: raportoitu, suorituksista rakennettu tai numeerisesti ilmoitettu. Tulos luetteloi jokaisen tallennetun paketin Evals-linkin.
 - Luo tai päivitä tunnistetietosi Heymin omalla sivulla (katso [Tunnistetiedot](#tunnistetiedot))
 - Lue tiimien ja globaalien muuttujien arvoja ja etsi dokumentaatiosta.
+- Kun [Heym Work](../reference/heym-work.md) on yhdistetty, vastaa siitä sinuna: maailmasi kulmat ja niiden datataulukot, kuinka monta flowta sinulla on ja miten ne viimeksi suoritettiin, skillisi määrineen ja tietoineen, Discover-haut ja niiden tulokset, uuden Discover-haun käynnistäminen ja Heym Workin dokumentaation hakeminen (katso [Chat › Kysymyksiä Heym Workista](./chat-tab.md#kysymyksiä-heym-workista))
 - Hyväksy, muokkaa tai hylkää odottavia ihmisen vahvistusta vaativia tarkistuksia.
 
 Chat-välilehdelle myöhemmin lisätyt ominaisuudet tulevat automaattisesti käyttöön myös `heym_chat` -työkalussa – ei tarvitse synkronoida erillisiä kytkimiä.
@@ -101,6 +104,19 @@ Voit lisätä tunnistetiedot tai päivittää omasi avaamalla Heymin lomakkeen H
 
 Sivu avautuu vain pyynnön aloittaneelle Heym-tilille, joten edelleenlähetetty linkki on hyödytön kenellekään muulle. Lomake pysyy auki 24 tuntia, ja sen voi hylätä sivulta. Kun tallennat tai hylkäät sen, Keskustelu-välilehden vaihe näyttää tuloksen.
 
+
+### Agentin muisti
+
+Pyydä `heym_chat`-työkalua lisäämään tietoa agentille, esimerkiksi: ”Lisää nämä tuotetiedot tukirobotin muistiin: …”. Teksti lisätään agentin [pysyvään muistigraafiin](../reference/agent-persistent-memory.md) agentin omilla tunnistetiedoilla ja mallilla, samoin kuin **AI insert** graafieditorissa, enintään 24 000 merkkiä lisäystä kohden. Kun agentin pysyvä muisti on pois päältä, sama vaihe kytkee sen päälle tavallisena tallennuksena, joka säilyy workflown Edit Historyssa.
+
+Kun viestisi sisältää jo tiedon, se lisätään heti. Kun ei, esimerkiksi ”Kytke tukirobotin muisti päälle, haluan lisätä joitakin tietoja”, Heym kysyy, mitä lisätä:
+
+| Client | Mitä tapahtuu |
+|--------|--------------|
+| Tukee MCP-lomakkeiden elicitointia | Client näyttää vapaatekstikentän, joka kertoo workflown, agentin ja sen, kytketäänkö muisti päälle. Kutsu odottaa enintään viisi minuuttia; kirjoittamasi lisätään. Hylkääminen tai tyhjäksi jättäminen ei muuta mitään. |
+| Mikä tahansa muu | Tulos sisältää kysymyksen. Vastaa tekstillä ja samalla `conversation_id`-arvolla, niin avustaja lisää sen. |
+
+Lisääminen edellyttää kirjoitusoikeutta workflow'hun, ja agentti tarvitsee tunnistetiedon ja mallin.
 
 ### Tunnistetiedot ja malli
 

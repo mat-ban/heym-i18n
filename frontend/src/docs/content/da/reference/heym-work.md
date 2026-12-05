@@ -22,17 +22,17 @@ Heym Work kører som en selvstændig container ved siden af Heym med en separat 
 
 | Del | Valgmuligheder |
 |---|---|
-| **Hvad der starter det** | Efter behov, ifølge en tidsplan, ved en Slack-meddelelse, når en Google Sheets-fane ændres (rækker tilføjet, ændret eller slettet), eller når en e-mail modtages i en indbakke. Regnearks- og e-mailtriggere kontrollerer hvert 1., 5., 15. eller 60. minut. |
+| **Hvad der starter det** | Efter behov, ifølge en tidsplan, ved en Slack-meddelelse, når en Google Sheets-fane ændres (rækker tilføjet, ændret eller slettet), eller når en e-mail modtages i en Gmail-konto, en Outlook- eller Microsoft 365-postkasse eller en IMAP-indbakke. En Gmail-trigger kan overvåge indbakken, én fane som Primary, Important, Starred, Sent, all mail eller en etiket, reagere kun på valgte adresser og markere e-mailen som læst, arkivere den eller flytte den til Papirkurven, når kørslen starter. En Outlook-trigger kan overvåge indbakken, Focused eller Other, high importance, Sent Items, all mail eller en mappe, reagere kun på flaggede e-mails eller valgte adresser og markere e-mailen som læst, flytte den til Archive eller flytte den til Deleted Items, når kørslen starter. Forbindelsen **Email inbox** viser Gmail-konti, Outlook-postkasser og IMAP-indbakker sammen, og den valgte afgør, hvilken trigger flowet bruger. Flow, der blev gemt før Gmail, beholder deres IMAP-indbakke. Regnearks- og e-mailtriggere kontrollerer hvert 1., 5., 15. eller 60. minut. |
 | **AI-udkast** (valgfrit) | En model og instruktioner omdanner det, der startede flowet, til tekst for de efterfølgende trin. Et flow, der ikke starter fra et regneark eller en e-mail, kan først læse seneste Slack-meddelelser fra en kanal eller tråd. |
-| **Hvad der sker derefter** | Handlinger i rækkefølge i et af de tre værktøjer, uanset hvad der startede flowet. **Slack:** kanalmeddelelse, direkte besked, formular, meddelelse med knapper, godkendelse, trådsvar, meddelelsesopdatering og endeligt resultat. **Google Sheets:** tilføj en række eller opdater den række, der blev ændret. **E-mail:** send en e-mail. |
+| **Hvad der sker derefter** | Handlinger i rækkefølge i et af de tre værktøjer, uanset hvad der startede flowet. **Slack:** kanalmeddelelse, direkte besked, formular, meddelelse med knapper, godkendelse, trådsvar, meddelelsesopdatering og endeligt resultat. **Google Sheets:** tilføj en række eller opdater den række, der blev ændret. **E-mail:** send en e-mail fra en Gmail-konto, en Outlook- eller Microsoft 365-postkasse eller en SMTP-server. Forbindelsen **Email sending** viser alle tre sammen, og den valgte afgør, hvilken node der sender. |
 
 - **Svar fortsætter kørslen.** En godkendelse, knapper eller en formular sætter kørslen på pause, indtil nogen svarer i Slack. En godkendelse afventer også i Aktivitet, og en beslutning truffet et af stederne fjerner knapperne fra Slack-meddelelsen. Senere Slack-trin forbliver i den første meddelelses tråd.
-- **Ét enkelt Forbindelseskort.** Hvert flow viser Slack-arbejdsområdet, Google Sheets-kontoen og de indbakker, det læser fra og sender med. Det er Heym-legitimationsoplysninger: **Slack Bot** (et bot-token, `xoxb-…`), **Google Sheets**, **IMAP** og **SMTP**; manglende legitimationsoplysninger kan tilføjes direkte fra flowet.
+- **Ét enkelt Forbindelseskort.** Hvert flow viser Slack-arbejdsområdet, Google Sheets-kontoen og de indbakker, det læser fra og sender med. Det er Heym-legitimationsoplysninger: **Slack Bot** (et bot-token, `xoxb-…`), **Google Sheets**, **Gmail**, **Outlook**, **IMAP** og **SMTP**; manglende legitimationsoplysninger kan tilføjes direkte fra flowet.
 - **Én Slack-app til hvert flow.** I Slack-appen indstilles URL'en for interaktivitetsanmodninger til `https://<dit Heym>/api/slack/interactions/<legitimations-id>` og URL'en for hændelsesabonnementer til `https://<dit Heym>/api/slack/events/<legitimations-id>`. Heym Work viser begge for den valgte forbindelse. Alle flows på disse legitimationsoplysninger deler dem.
 - **Slack-triggere vælger, hvad de lytter til:** meddelelser i kanaler og direkte beskeder, direkte beskeder til botten, omtaler af botten eller meddelelser i en enkelt kanal. Bottens egne indlæg starter aldrig et flow.
 - **Krav.** Flows kræver Heym 0.0.131 eller nyere.
 
-De trin, et flow opbygger, er de samme noder, som kan bruges på lærredet: [Slack](../nodes/slack-node.md), [Slack Trigger](../nodes/slack-trigger-node.md), [Google Sheets](../nodes/google-sheets-node.md), [Google Sheets Trigger](../nodes/google-sheets-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Send Email](../nodes/send-email-node.md) og [Cron](../nodes/cron-node.md).
+De trin, et flow opbygger, er de samme noder, som kan bruges på lærredet: [Slack](../nodes/slack-node.md), [Slack Trigger](../nodes/slack-trigger-node.md), [Google Sheets](../nodes/google-sheets-node.md), [Google Sheets Trigger](../nodes/google-sheets-trigger-node.md), [Gmail Trigger](../nodes/gmail-trigger-node.md), [Outlook Trigger](../nodes/outlook-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md), [Outlook Send](../nodes/outlook-send-node.md), [Send Email](../nodes/send-email-node.md) og [Cron](../nodes/cron-node.md).
 
 ## Tilslutning af Heym Work
 
@@ -62,6 +62,16 @@ Startsiden åbnes, klar til teamets arbejde.
 ### Deaktivering af forbindelsen
 
 Slå **Aktivér Heym Work** fra for at afbryde forbindelsen. Heym Work vil derefter anmode om Heym-nøglen på ny. Heym fortsætter med at afvikle alle workflows, tidsplaner og webhooks under alle omstændigheder.
+
+## Chat og MCP
+
+Heyms [Chat-fane](../tabs/chat-tab.md#asking-about-heym-work), [`heym_chat` via MCP](../tabs/mcp-tab.md#heym-agent) og [A2A-agenten](./a2a.md) kan besvare spørgsmål om Heym Work: verdenen, flows, skills, Discover og Heym Works dokumentation. Heym Works egen Chat kører sine ture i Heym og får de samme svar.
+
+- **Heym spørger Heym Work.** For hver chattur spørger Heym Heym Work, hvilke værktøjer den loggede person må bruge, og videresender derefter hvert kald. Heym Work afgør, hvad hver rolle må se, som på dets skærme.
+- **Heym skal nå Heym Works adresse.** Heym kalder **Heym Work-adresse** fra Indstillinger → Heym Work. Når Heym ikke kan nå den, siger chatten, at Heym Work ikke svarer, og fortsætter uden det.
+- **Hvert kald bærer et kortlivet token.** Heym signerer et token til personen, bundet til integrationsnøglen, gyldigt i fem minutter (35 minutter til at starte en Discover-søgning), og sender det i en header. Heym gemmer det ikke, og det virker ikke uden integrationsnøglen. Heym følger ikke omdirigeringer med det.
+- **Heym Works skills kan læse Drive.** En skill, som Heym Work sender med en Chat-meddelelse eller sætter på en agent med **Use in Workflow**, får **Drive files** slået til, så dens Python kan læse personens Drive-filer, såsom dem der er vedhæftet i Heym Works Chat. Den læser kun det, som personen kan åbne.
+- **Hvert kald revideres.** Heym skriver en `work.assistant_call`-linje til sin [revisionslogg](./audit.md) for hvert kald, og Heym Work registrerer kaldet i sin egen log.
 
 ## Sikkerhedsmodel
 

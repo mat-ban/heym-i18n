@@ -36,6 +36,7 @@ Kiekvienas workflow gali būti atskleistas kaip MCP įrankis:
 
 Workflow kortelės rodo aprašymą ir įvesties laukų pavadinimų peržiūrą, kad galėtumėte pamatyti, ko kiekvienas įrankis tikisi prieš jį įjungiant.
 
+Workflow įrankio pavadinimas yra jo pavadinimas mažosiomis raidėmis, tarpai ir brūkšneliai paverčiami pabraukimais, o kita skyryba pašalinama: „Invoice sync“ tampa `invoice_sync`. Kai du paskelbti workflow gauna tą patį pavadinimą, kiekvienas vis tiek turi savo įrankį: vienas pasilieka paprastą pavadinimą, o kiti gauna `_2`, `_3` ir taip toliau. Tavo paties workflow eina prieš su tavimi bendrinamus (pavadintame serveryje – serverio savininko), o kiekvienoje grupėje pirmas eina seniausias. Aukštesnio rango workflow vis tiek gali perimti paprastą pavadinimą: senesnis tavo workflow, pervadintas tuo pavadinimu, arba senesnis bendrinamas, kai paprastas pavadinimas buvo kitame bendrinamame. Workflow, kurio pavadinimas tampa vienu iš paties Heym įrankių, `heym_chat` arba `heym_execution_status`, pradedamas nuo `_2`. Suteik paskelbtiems workflow skirtingus pavadinimus, kai klientai juos kviečia pagal pavadinimą.
 
 ### Paleidimai eilėje ir heym_execution_status
 
@@ -50,7 +51,7 @@ Workflow su [lygiagretumo riba](../reference/webhooks.md#concurrency-limit-and-q
 }
 ```
 
-Klientas apklausia įrankį `heym_execution_status` su šiuo `execution_id`. Jis grąžina tą patį turinį kaip ir [būsenos URL](../reference/webhooks.md#status-url): `queued` su dabartine pozicija, `running`, tada `success` arba `error` su išvestimis. Jis randa tik tų workflows paleidimus, kuriuos pateikia tas pats serveris. Įrankis numatytajame serveryje ir kiekviename pavadintame serveryje rodomas tik tol, kol bent vienas iš jo workflows turi lygiagretumo ribą. Kai eilė pilna, iškvietimas grąžina klaidą „Concurrency queue is full“.
+Klientas apklausia įrankį `heym_execution_status` su šiuo `execution_id`. Jis grąžina tą patį turinį kaip ir [būsenos URL](../reference/webhooks.md#status-url): `queued` su dabartine pozicija, `running`, tada `success` arba `error` su išvestimis. Workflow su [užšifruota vykdymo istorija](../reference/run-history-encryption.md) eilėje esantis rezultatas taip pat turi `run_token`; perduok jį `heym_execution_status` kaip `run_token`, kad gautum išvestis, kurios kitu atveju grįžta kaip `null` su `encrypted: true`. Jis randa tik tų workflows paleidimus, kuriuos pateikia tas pats serveris. Įrankis numatytajame serveryje ir kiekviename pavadintame serveryje rodomas tik tol, kol bent vienas iš jo workflows turi lygiagretumo ribą. Kai eilė pilna, iškvietimas grąžina klaidą „Concurrency queue is full“.
 ## „Heym“ agentas
 
 **Heym galimybių** skyrius paverčia Chat skirtuko variklį į vieną MCP įrankį, pavadintą `heym_chat`. Įjunkite jį numatytajame serveryje, bet kuriame pavadintame serveryje arba abiejuose — kiekviena aplinka turi savo perjungimą ir modelio pasirinkimą.
@@ -63,12 +64,14 @@ Kai jis įjungtas, `heym_chat` pasirodo `tools/list` kartu su Jūsų workflow į
 - Paaiškina, kur darbo eigos stringa ir kodėl jos lėtos: dažniausiai vykdytas, dažniausiai nesėkmes patyrusias ir lėčiausias darbo eigas, taip pat mazgų tipus su daugiausia laiko, klaidų ir iškvietimų per pastarąsias 1, 3 ar 6 valandas, 24 valandas, 7 ar 30 dienų arba per visą laiką
 - Pranešti apie vieno workflow vykdymo istoriją: kiek kartų jis buvo vykdytas, būsenos skaičius, kada jis buvo vykdytas, ir pagal užklausą įvestis, išvestis bei klaidos kiekviename mazge.
 - Pranešti, kas šiuo metu vykdoma: kiek vykdymų yra aktyvių, jų workflow pavadinimai, kiek laiko kiekvienas veikia, kurį mazgą kiekvienas šiuo metu naudoja, ir nuorodą į gyvą vykdymą.
-- Išvardyti lentas, kurti korteles ir skaityti kortelių detales [Lentos skirtuke](./board-tab.md).
+- Skaityk boardus, stulpelius ir kortelių detales tiesiogiai naudodamas board įrankius ir kurk korteles pagal užklausą. Žr. [Board skirtuką](./board-tab.md).
 - Išvardija prietaisų skydelius („Heym Work“ puslapius) ir jų valdiklius, nustato, kuriame skydelyje yra darbo eiga, prideda naują valdiklį ir sukuria jo darbo eigą, patalpina esamą darbo eigą kaip valdiklį, pervadina ar ištrina valdiklius arba sutvarko išdėstymą (žr. [Dashboard › Iš Chat ir MCP](./dashboard-tab.md#from-chat-and-mcp))
 - Tikrina duomenų lenteles ir eilutes, kuria lenteles, prideda ar pašalina stulpelius, įterpia, atnaujina ar ištrina eilutes bei susieja lenteles darbo eigose
+- Išvardyk savo žinių bazes ([vector stores](./vectorstores-tab.md)) ir dokumentus kiekvienoje, ir atsakinėk į klausimus pagal jų turinį su šaltinio dokumentais: kai žinių bazės pavadinimas ar aprašymas atitinka klausimą, `heym_chat` jos ieško prieš paleisdamas workflow
 - Kuria, redaguoja ir vykdo užklausų bei agentų vertinimo rinkinius ([Eval suites](./evals-tab.md#from-chat-and-mcp)), įskaitant agento bazinį lygį: pateiktą, sukurtą iš vykdymų arba nurodytą skaičiais. Rezultate nurodoma kiekvieno išsaugoto rinkinio „Evals“ nuoroda.
 - Sukurkite arba atnaujinkite kredencialus Heym puslapyje (žr. [Kredencialai](#kredencialai))
 - Skaityti komandas ir globalius kintamuosius, bei ieškoti dokumentacijoje.
+- Kai [Heym Work](../reference/heym-work.md) prijungtas, atsakinėk iš jo kaip tu: tavo pasaulio kampai ir jų duomenų lentelės, kiek flows turi ir kaip jie paskutinį kartą veikė, tavo skills su skaičiais ir detalėmis, Discover paieškos ir jų rezultatai, naujos Discover paieškos paleidimas ir Heym Work dokumentacijos paieška (žr. [Chat › Klausimai apie Heym Work](./chat-tab.md#klausimai-apie-heym-work))
 - Patvirtinti, redaguoti arba atmesti laukiančius žmogaus įsikišimo atsiliepimus.
 
 Galimybės, pridėtos prie Chat skirtuko, vėliau automatiškai tampa prieinamos per `heym_chat` — nėra jokio per galimybę perjungimo, kad būtų galima sinchronizuoti.
@@ -101,6 +104,19 @@ Norėdami pridėti kredencialą arba atnaujinti turimą, asistentas atidaro Heym
 
 Puslapis atveriamas tik tai Heym paskyrai, kuri pradėjo užklausą, todėl persiųsta nuoroda niekam kitam nenaudinga. Forma lieka atidaryta 24 valandas ir ją galima atmesti puslapyje. Išsaugojus arba atmetus, žingsnis Chat skirtuko pokalbyje parodo rezultatą.
 
+
+### Agento atmintis
+
+Paprašyk `heym_chat` pridėti žinių agentui, pavyzdžiui: „Pridėk šiuos produkto faktus prie pagalbos agento atminties: …“. Tekstas įterpiamas į to agento [nuolatinės atminties grafą](../reference/agent-persistent-memory.md) naudojant paties agento kredencialą ir modelį, taip pat kaip **AI insert** grafo redaktoriuje, ne daugiau kaip 24 000 simbolių vienam įterpimui. Kai agento nuolatinė atmintis išjungta, tas pats veiksmas ją įjungia kaip įprastą išsaugojimą, išsaugomą workflow Edit History.
+
+Kai tavo žinutėje jau yra žinios, jos įterpiamos iš karto. Kai ne, pavyzdžiui, „Įjunk pagalbos agento atmintį, noriu pridėti keletą faktų“, Heym paklausia, ką įterpti:
+
+| Klientas | Kas atsitinka |
+|--------|--------------|
+| Palaiko MCP formos elicitation | Klientas rodo laisvo teksto lauką, kuriame nurodytas workflow, agentas ir ar atmintis įjungiama. Kvietimas laukia iki penkių minučių; tai, ką įrašai, įterpiama. Atsisakymas arba palikimas tuščio nieko nekeičia. |
+| Bet kas kita | Rezultate pateikiamas klausimas. Atsakyk tekstu ir tuo pačiu `conversation_id`, ir asistentas jį įterps. |
+
+Įterpimui reikia rašymo prieigos prie workflow, o agentui reikia kredencialo ir modelio.
 
 ### Kredencialas ir modelis
 

@@ -33,6 +33,12 @@ Node **Execute** memanggil workflow lain (sub-workflow) dan meneruskan input kep
 }
 ```
 
+## Penanganan Error
+
+Saat sub-workflow yang dijalankan gagal, node Execute gagal dengan pesan error sub-workflow tersebut dan menandai run pemanggil sebagai gagal (`status: "error"`). Untuk menangani kegagalan sub-workflow tanpa membuat workflow induk gagal, aktifkan **On Error** (`onErrorEnabled`) di pengaturan node agar eksekusi diarahkan ke cabang error.
+
+> **Catatan percobaan ulang:** dengan **Retry on failure** diaktifkan pada node Execute, setiap percobaan menjalankan kembali seluruh sub-workflow dari awal. Langkah-langkah dengan efek samping (seperti membuat baris tabel, menulis file, atau mengirim notifikasi eksternal) yang dijalankan sebelum sub-workflow gagal akan dijalankan lagi pada setiap percobaan.
+
 ## Do Not Wait
 
 Ketika `executeDoNotWait: true`, node mengirimkan sub-workflow ke thread latar belakang dan segera mengembalikan:

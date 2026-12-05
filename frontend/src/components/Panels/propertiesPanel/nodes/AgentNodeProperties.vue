@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { AlertTriangle, BookOpen, Braces, Brain, ExternalLink, FileArchive, Loader2, Plus, Server, ShieldAlert, Sparkles, Trash2 } from "lucide-vue-next";
 import AgentSkillCard from "@/components/Panels/AgentSkillCard.vue";
+import McpOAuthLoginButton from "./McpOAuthLoginButton.vue";
 import Button from "@/components/ui/Button.vue";
 import ExpressionInput from "@/components/ui/ExpressionInput.vue";
 import Input from "@/components/ui/Input.vue";
@@ -9,9 +10,11 @@ import Label from "@/components/ui/Label.vue";
 import SearchableSelect from "@/components/ui/SearchableSelect.vue";
 import Select from "@/components/ui/Select.vue";
 import Textarea from "@/components/ui/Textarea.vue";
-import type { GuardrailCategory, ReasoningEffort } from "@/types/workflow";
+import type { AgentMCPConnection, GuardrailCategory, ReasoningEffort } from "@/types/workflow";
 import { usePropertiesPanelContext } from "../usePropertiesPanelController";
 import { useResponsesApiCapability } from "../useResponsesApiCapability";
+import { useIndexedWholeNumberSetting, useWholeNumberSetting } from "../wholeNumberSetting";
+import { useTemperatureSetting } from "./nodeTemperature";
 
 const {
   workflowStore,
@@ -99,9 +102,86 @@ const responsesCapability = useResponsesApiCapability({
   selectedModel: responsesSelectedModel,
 });
 
+function onAgentMcpSignedIn(index: number, credentialId: string): void {
+  updateAgentMCPConnection(index, "oauthCredentialId", credentialId);
+  updateAgentMCPConnection(index, "auth", "oauth");
+}
+
 const fallbackBlocksResponses = computed((): boolean => {
   if (!selectedNode.value?.data.responsesApiEnabled) return false;
   return responsesFallbackCredentialType.value === "google";
+});
+
+const {
+  draft: temperatureDraft,
+  error: temperatureError,
+  handleInput: handleTemperatureInputChange,
+  handleBlur: handleTemperatureBlur,
+  handleFocus: handleTemperatureFocus,
+} = useTemperatureSetting({
+  selectedNode,
+  updateNodeData,
+});
+
+const {
+  draft: requestTimeoutDraft,
+  error: requestTimeoutError,
+  handleInput: handleRequestTimeoutInput,
+  handleBlur: handleRequestTimeoutBlur,
+  handleFocus: handleRequestTimeoutFocus,
+} = useWholeNumberSetting({
+  selectedNode,
+  updateNodeData,
+  fieldKey: "requestTimeoutSeconds",
+  min: 1,
+  defaultValue: 60,
+  fieldName: "Request timeout",
+});
+
+const {
+  draft: toolTimeoutDraft,
+  error: toolTimeoutError,
+  handleInput: handleToolTimeoutInput,
+  handleBlur: handleToolTimeoutBlur,
+  handleFocus: handleToolTimeoutFocus,
+} = useWholeNumberSetting({
+  selectedNode,
+  updateNodeData,
+  fieldKey: "toolTimeoutSeconds",
+  min: 1,
+  defaultValue: 30,
+  fieldName: "Tool timeout",
+});
+
+const {
+  draft: maxToolIterationsDraft,
+  error: maxToolIterationsError,
+  handleInput: handleMaxToolIterationsInput,
+  handleBlur: handleMaxToolIterationsBlur,
+  handleFocus: handleMaxToolIterationsFocus,
+} = useWholeNumberSetting({
+  selectedNode,
+  updateNodeData,
+  fieldKey: "maxToolIterations",
+  min: 1,
+  defaultValue: 30,
+  fieldName: "Max tool iterations",
+});
+
+const {
+  getDraft: getAgentMcpTimeoutDraft,
+  getError: getAgentMcpTimeoutError,
+  handleInput: handleAgentMcpTimeoutInput,
+  handleBlur: handleAgentMcpTimeoutBlur,
+  handleFocus: handleAgentMcpTimeoutFocus,
+} = useIndexedWholeNumberSetting({
+  nodeId: () => selectedNode.value?.id,
+  getItems: () => selectedNode.value?.data?.mcpConnections,
+  getItemValue: (conn: AgentMCPConnection) => conn?.timeoutSeconds,
+  updateItemValue: (idx, val) => updateAgentMCPConnection(idx, "timeoutSeconds", val as number),
+  min: 1,
+  defaultValue: 30,
+  fieldName: "Timeout",
 });
 </script>
 
@@ -335,27 +415,46 @@ const fallbackBlocksResponses = computed((): boolean => {
         v-else
         class="space-y-2"
       >
-        <Label>Temperature</Label>
+        <Label for="agent-temperature">Temperature</Label>
         <Input
+          id="agent-temperature"
           type="number"
-          :model-value="selectedNode.data.temperature || 0.7"
+          :model-value="temperatureDraft"
           min="0"
           max="2"
           step="0.1"
-          @update:model-value="updateNodeData('temperature', parseFloat($event as string))"
+          :error="Boolean(temperatureError)"
+          @update:model-value="handleTemperatureInputChange"
+          @blur="handleTemperatureBlur"
+          @focus="handleTemperatureFocus"
         />
+        <p
+          v-if="temperatureError"
+          class="text-xs text-destructive"
+        >
+          {{ temperatureError }}
+        </p>
       </div>
     </div>
     <div class="space-y-2 pt-2 border-t">
       <Label>Request Timeout (seconds)</Label>
       <Input
         type="number"
-        :model-value="String(selectedNode.data.requestTimeoutSeconds ?? 60)"
+        :model-value="requestTimeoutDraft"
         min="1"
         max="3600"
         placeholder="60"
-        @update:model-value="updateNodeData('requestTimeoutSeconds', parseInt($event, 10) || 60)"
+        :error="Boolean(requestTimeoutError)"
+        @update:model-value="handleRequestTimeoutInput"
+        @blur="handleRequestTimeoutBlur"
+        @focus="handleRequestTimeoutFocus"
       />
+      <p
+        v-if="requestTimeoutError"
+        class="text-xs text-destructive"
+      >
+        {{ requestTimeoutError }}
+      </p>
       <p class="text-xs text-muted-foreground">
         Max seconds to wait for the model response before timing out
       </p>
@@ -475,12 +574,21 @@ const fallbackBlocksResponses = computed((): boolean => {
       <Label>Tool Timeout (seconds)</Label>
       <Input
         type="number"
-        :model-value="String(selectedNode.data.toolTimeoutSeconds ?? 30)"
+        :model-value="toolTimeoutDraft"
         min="1"
         max="3600"
         placeholder="30"
-        @update:model-value="updateNodeData('toolTimeoutSeconds', parseInt($event, 10) || 30)"
+        :error="Boolean(toolTimeoutError)"
+        @update:model-value="handleToolTimeoutInput"
+        @blur="handleToolTimeoutBlur"
+        @focus="handleToolTimeoutFocus"
       />
+      <p
+        v-if="toolTimeoutError"
+        class="text-xs text-destructive"
+      >
+        {{ toolTimeoutError }}
+      </p>
       <p class="text-xs text-muted-foreground">
         Max seconds per tool execution
       </p>
@@ -488,12 +596,23 @@ const fallbackBlocksResponses = computed((): boolean => {
     <div class="space-y-2 pt-2 border-t">
       <Label>Max Tool Iterations</Label>
       <Input
+        id="agent-max-tool-iterations"
         type="number"
-        :model-value="String(selectedNode.data.maxToolIterations ?? 30)"
+        :model-value="maxToolIterationsDraft"
         min="1"
         placeholder="30"
-        @update:model-value="updateNodeData('maxToolIterations', parseInt($event, 10) || 30)"
+        :error="Boolean(maxToolIterationsError)"
+        @update:model-value="handleMaxToolIterationsInput"
+        @blur="handleMaxToolIterationsBlur"
+        @focus="handleMaxToolIterationsFocus"
       />
+      <p
+        v-if="maxToolIterationsError"
+        class="text-xs text-destructive"
+        data-testid="agent-max-tool-iterations-error"
+      >
+        {{ maxToolIterationsError }}
+      </p>
       <p class="text-xs text-muted-foreground">
         How many tool-call rounds the agent may take before it must answer
       </p>
@@ -615,12 +734,21 @@ const fallbackBlocksResponses = computed((): boolean => {
               <Label class="text-xs">Timeout (s)</Label>
               <Input
                 type="number"
-                :model-value="String(conn.timeoutSeconds ?? 30)"
+                :model-value="getAgentMcpTimeoutDraft(idx)"
                 min="1"
                 max="3600"
                 placeholder="30"
-                @update:model-value="updateAgentMCPConnection(idx, 'timeoutSeconds', parseInt($event, 10) || 30)"
+                :error="Boolean(getAgentMcpTimeoutError(idx))"
+                @update:model-value="handleAgentMcpTimeoutInput(idx, $event)"
+                @blur="handleAgentMcpTimeoutBlur(idx)"
+                @focus="handleAgentMcpTimeoutFocus(idx)"
               />
+              <p
+                v-if="getAgentMcpTimeoutError(idx)"
+                class="text-xs text-destructive"
+              >
+                {{ getAgentMcpTimeoutError(idx) }}
+              </p>
             </div>
           </div>
           <div>
@@ -696,11 +824,11 @@ const fallbackBlocksResponses = computed((): boolean => {
               />
             </div>
           </template>
-          <div class="pt-2 flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-1 pt-2">
             <Button
               variant="outline"
               size="sm"
-              class="gap-1"
+              class="shrink-0 gap-1"
               :disabled="(conn.transport === 'stdio' && !conn.command) ||
                 ((conn.transport === 'sse' || conn.transport === 'streamable_http') && !conn.url) ||
                 getMCPFetchState(conn.id).loading
@@ -717,16 +845,26 @@ const fallbackBlocksResponses = computed((): boolean => {
               />
               {{ getMCPFetchState(conn.id).loading ? "Connecting…" : "Fetch tools" }}
             </Button>
+            <McpOAuthLoginButton
+              v-if="conn.transport === 'sse' || conn.transport === 'streamable_http'"
+              :url="conn.url ?? ''"
+              :agent-label="selectedNode?.data.label ?? ''"
+              :mcp-label="conn.label ?? ''"
+              :credential-id="conn.oauthCredentialId ?? ''"
+              :active="conn.auth === 'oauth'"
+              @prepared="updateAgentMCPConnection(idx, 'oauthCredentialId', $event)"
+              @signed-in="onAgentMcpSignedIn(idx, $event)"
+            />
             <span
               v-if="getMCPFetchState(conn.id).error"
-              class="text-xs text-destructive truncate min-w-0 flex-1"
+              class="min-w-0 basis-full truncate text-xs text-destructive"
               :title="getMCPFetchState(conn.id).error ?? undefined"
             >
               {{ getMCPFetchState(conn.id).error }}
             </span>
             <span
               v-else-if="getMCPFetchState(conn.id).tools.length > 0"
-              class="text-xs text-muted-foreground"
+              class="shrink-0 whitespace-nowrap text-xs text-muted-foreground"
             >
               {{ getMCPFetchState(conn.id).tools.length }} tool(s)
             </span>
@@ -754,7 +892,7 @@ const fallbackBlocksResponses = computed((): boolean => {
         </div>
       </div>
       <p class="text-xs text-muted-foreground">
-        MCP servers the agent can call. Optional. stdio: command + args. SSE / Streamable HTTP: url + headers.
+        MCP servers the agent can call. Optional. stdio: command + args. SSE / Streamable HTTP: url + headers, or OAuth Login. The login is a credential you can share.
       </p>
     </div>
     <div class="space-y-2 pt-2 border-t">

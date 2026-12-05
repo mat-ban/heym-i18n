@@ -8,7 +8,7 @@
 |----------|-------|
 | Ievades | 0 |
 | Izvades | 1 |
-| Izvade | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Izvade | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Parametri
 
@@ -63,8 +63,6 @@ Pēc tam, kad mezgls tiek aktivizēts, lejupstraumes mezgli var piekļūt:
 | `$nodeLabel.message.from.id` | Telegram lietotāja ID |
 | `$nodeLabel.callback_query` | Callback payload, ja atjauninājums nāca no inline tastatūras |
 | `$nodeLabel.headers` | Sanitizēti webhook header |
-| `$nodeLabel.triggered_by` | Trigger avota apzīmējums (`"telegram"`) |
-| `$nodeLabel.trigger_node_id` | Kanvas mezgla ID, kas saņēma Telegram atjauninājumu |
 | `$nodeLabel.triggered_at` | ISO laika zīmogs šai workflow izpildei |
 
 ## Workflow piemērs

@@ -35,7 +35,7 @@ Le nœud **Merge** attend plusieurs entrées parallèles et les combine en une s
 }
 ```
 
-Connectez plusieurs branches au nœud Merge. Le nœud attend toutes les entrées avant de produire sa sortie.
+Connectez plusieurs branches au nœud Merge. Le nœud attend toutes les entrées avant de produire sa sortie. Lorsqu'un Condition ou un Switch ignore la branche derrière certaines entrées, le nœud Merge s'exécute avec les entrées qui arrivent, et les entrées ignorées sont absentes de `merged`. Lorsque toutes les entrées sont ignorées, le Merge et les nœuds qui le suivent sont ignorés eux aussi.
 
 ## Voir aussi
 

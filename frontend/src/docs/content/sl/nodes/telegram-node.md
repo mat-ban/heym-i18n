@@ -16,7 +16,7 @@ Vozlišče **Telegram** pošilja sporočilo preko Telegram Bot API. Uporabite ga
 |-----------|-----|------|
 | `credentialId` | UUID | `telegram` poverilnica, ki vsebuje bot token |
 | `chatId` | izraz | ID ciljne klepetalnice, skupine ali kanala |
-| `message` | izraz | Besedilo odhodnega sporočila. Podpira [izraze](../reference/expression-dsl.md). |
+| `message` | izraz | Besedilo odhodnega sporočila. Podpira [izraze](../reference/expression-dsl.md). Obvezno: prazno sporočilo povzroči napako vozlišča. |
 
 ## Nastavitev
 
@@ -44,7 +44,7 @@ Vozlišče **Telegram** pošilja sporočilo preko Telegram Bot API. Uporabite ga
 
 | Izraz | Opis |
 |-------|------|
-| `$nodeLabel.status` | `"sent"` ob uspehu |
+| `$nodeLabel.status` | HTTP statusna koda odgovora Telegrama (`200` ob uspehu) |
 | `$nodeLabel.ok` | Uspešna oznaka Telegram API |
 | `$nodeLabel.result` | Surov `sendMessage` rezultatni objekt iz Telegrama |
 | `$nodeLabel.result.message_id` | Telegram ID sporočila |

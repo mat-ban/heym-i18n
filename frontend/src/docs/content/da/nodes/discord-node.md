@@ -15,7 +15,7 @@
 | Parameter | Type | Beskrivelse |
 |-----------|------|-------------|
 | `credentialId` | UUID | `discord`-legitimationsoplysning, der indeholder den indgående webhook-URL |
-| `message` | expression | Udgående beskedtekst. Understøtter [udtryk](../reference/expression-dsl.md). |
+| `message` | expression | Udgående beskedtekst. Understøtter [udtryk](../reference/expression-dsl.md). Påkrævet: en tom besked får noden til at fejle. |
 | `username` | expression | Valgfri overskrivning af visningsnavn for denne besked |
 | `avatarUrl` | expression | Valgfri overskrivning af avatar-URL for denne besked |
 

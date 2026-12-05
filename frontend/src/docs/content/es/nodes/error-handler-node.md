@@ -1,6 +1,6 @@
 # Manejador de Errores
 
-El nodo **Error Handler** captura errores de cualquier nodo del workflow. Cuando está presente, se ejecuta automáticamente cuando falla cualquier nodo. No se necesitan conexiones entrantes: es activado por el motor del workflow.
+El nodo **Error Handler** captura errores de cualquier nodo del workflow. Cuando está presente, se ejecuta automáticamente cuando falla cualquier nodo. No se necesitan conexiones entrantes: lo activa el motor del workflow.
 
 ## Descripción general
 
@@ -8,14 +8,14 @@ El nodo **Error Handler** captura errores de cualquier nodo del workflow. Cuando
 |----------|-------|
 | Entradas | 0 (se activa al producirse un error) |
 | Salidas | 1 |
-| Salida | `$nodeLabel.error`, `$nodeLabel.errorNode`, `$nodeLabel.errorNodeType`, `$nodeLabel.timestamp` |
+| Salida | `$nodeLabel.error.message`, `$nodeLabel.error.node_label`, `$nodeLabel.error.node_type`, `$nodeLabel.error.node_id`, y `$nodeLabel.message` cuando `message` está definido |
 
 ## Parámetros
 
 | Parámetro | Tipo | Descripción |
 |-----------|------|-------------|
 | `label` | string | Identificador del nodo (camelCase) |
-| `message` | expression | Opcional. Predeterminado: `$error.message` |
+| `message` | expression | Opcional. Valor predeterminado (precargado en el lienzo): `$error.message`. Su texto se añade a la salida como `message`. Dentro de él, `$error.message`, `$error.node_label`, `$error.node_type` y `$error.node_id` describen el fallo |
 
 ## Contexto de error
 
@@ -23,10 +23,10 @@ Cuando se ejecuta el manejador de errores, estos campos están disponibles:
 
 | Campo | Descripción |
 |-------|-------------|
-| `$errorHandler.error` | Cadena con el mensaje de error |
-| `$errorHandler.errorNode` | Etiqueta del nodo que falló |
-| `$errorHandler.errorNodeType` | Tipo del nodo que falló |
-| `$errorHandler.timestamp` | Momento en que ocurrió el error |
+| `$errorHandler.error.message` | Cadena con el mensaje de error |
+| `$errorHandler.error.node_label` | Etiqueta del nodo que falló |
+| `$errorHandler.error.node_type` | Tipo del nodo que falló |
+| `$errorHandler.error.node_id` | ID del nodo que falló |
 
 ## Casos de uso
 
@@ -49,12 +49,12 @@ Solo se permite un Error Handler por workflow.
 
 Conecte a Output para una respuesta de error personalizada:
 ```json
-{"message": "Error: $errorHandler.error at $errorHandler.errorNode"}
+{"message": "Error: $errorHandler.error.message at $errorHandler.error.node_label"}
 ```
 
 O conecte a Slack para notificaciones:
 ```json
-{"message": "Workflow failed: $errorHandler.error in $errorHandler.errorNode"}
+{"message": "Workflow failed: $errorHandler.error.message in $errorHandler.error.node_label"}
 ```
 
 ## Relacionado

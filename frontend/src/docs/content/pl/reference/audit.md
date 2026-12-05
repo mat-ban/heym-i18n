@@ -80,7 +80,7 @@ Ponieważ przeglądarka zgłasza ścieżkę, wiersz `page.view` pokazuje, dokąd
 
 ### Workflows
 
-`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_clear` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
+`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_unlock` · `workflow.live_run_unlock` · `workflow.history_clear` · `workflow.history_delete` · `workflow.run_history_encryption` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
 
 Wpis `workflow.run` jest zapisywany, gdy uruchomienie zostaje zainicjowane przez API: przycisk Uruchom w edytorze, punkt końcowy execute z sesją, kluczem API lub webhookiem, portal czatu oraz narzędzia MCP. Rejestruje, kto je uruchomił, w jaki sposób i jak się zakończyło:
 
@@ -92,10 +92,16 @@ Wpis `workflow.run` jest zapisywany, gdy uruchomienie zostaje zainicjowane przez
 
 Uruchomienia zainicjowane przez harmonogram, węzeł triggera, kolejkę lub zdarzenie nie stanowią wierszy audytu. Wykonują się one na instancji, która je pobrała, i są rejestrowane w Historii uruchomień wraz ze źródłem triggera i instancją wykonującą.
 
+`workflow.history_delete` jest zapisywane, gdy ktoś usuwa jedno wykonanie z historii. Zawiera `execution_id` oraz `encrypted` w przypadku wykonania workflow; współpracownik, który spróbuje, otrzymuje `outcome=denied` z `reason=not_owner`. Usunięcie własnego wykonania czatu jest zapisywane z `run_type=chat`.
+
 `workflow.history_view` jest zapisywany, gdy ktoś otwiera historię uruchomień workflowu. Krótkie zapytanie sprawdzające najnowsze uruchomienie na canvasie lub liście nie podlega audytowi.
 
 
 `workflow.history_view` odnotowuje `owned=false`, gdy współpracownik przegląda historię uruchomień należącą do kogoś innego. `workflow.delete` odnotowuje `outcome=denied` z `reason=not_owner`, gdy współpracownik próbuje usunąć.
+
+`workflow.history_unlock` jest zapisywane za każdym razem, gdy ktoś odblokowuje [zaszyfrowane wykonanie](./run-history-encryption.md), kimkolwiek jest: właścicielem, współpracownikiem czy administratorem instancji. Zawiera `execution_id`, `owned`, `permission` (`write` lub `read`) oraz `admin`. Użytkownik bez dostępu do workflow otrzymuje `outcome=denied`, a wykonanie, którego nie można już odszyfrować, otrzymuje `outcome=failure` z `reason=undecryptable`. `workflow.live_run_unlock` jest zapisywane, gdy ktoś potwierdza obserwowanie wciąż trwającego zaszyfrowanego wykonania na canvasie, z tymi samymi polami. `workflow.run_history_encryption` jest zapisywane, gdy właściciel włącza lub wyłącza szyfrowanie, z `enabled` i `previous`; współpracownik, który spróbuje, otrzymuje `outcome=denied` z `reason=not_owner`.
+
+[winston.audit] audit action=workflow.history_unlock outcome=success actor_id=8f2c1b04-3d5a-4f21-9c7e-1a2b3c4d5e6f actor_email=alex@example.com target=workflow:3a91d7e2-55c8-4b19-b0a1-9e8d7c6b5a43 target_name="Payroll intake" execution_id=c1d2e3f4-0a1b-4c2d-8e3f-5a6b7c8d9e0f owned=false permission=read admin=false
 
 ### Dane logowania
 
@@ -107,7 +113,7 @@ Uruchomienia zainicjowane przez harmonogram, węzeł triggera, kolejkę lub zdar
 | Zasób | Akcje |
 |----------|---------|
 | Zmienne | `variable.create` · `update` · `delete` · `bulk_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
-| Magazyny wektorowe | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
+| Magazyny wektorowe | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_update` · `share_remove` · `team_share_add` · `team_share_update` · `team_share_remove` |
 | Alerty | `alert.create` · `update` · `delete` · `event_acknowledge` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` · `disable_on_access_revoke` |
 | Tabele danych | `data_table.create` · `update` · `delete` · `clone` · `row_create` · `row_update` · `row_delete` · `rows_clear` · `rows_bulk_create` · `import_csv` · `export_csv` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
 | Dashboardy | `dashboard.create` · `update` · `delete` · `widget_create` · `widget_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |

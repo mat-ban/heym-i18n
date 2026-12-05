@@ -12,6 +12,8 @@ Heym provides a variety of node types for building workflows. Use [expressions](
 | [Slack Trigger](../nodes/slack-trigger-node.md) | Trigger when Slack sends an Events API webhook | 1 |
 | [Discord Trigger](../nodes/discord-trigger-node.md) | Trigger when Discord sends an application interaction webhook | 1 |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | Trigger when a new email arrives in an IMAP mailbox | 1 |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md) | Trigger when a new email arrives in a Gmail mailbox, tab or label; can mark it read, archive it or move it to Trash | 1 |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md) | Trigger when a new or flagged email arrives in an Outlook or Microsoft 365 mailbox, Focused Inbox or folder; can mark it read, archive it or move it to Deleted Items | 1 |
 | [Google Drive Trigger](../nodes/google-drive-trigger-node.md) | Trigger when a file is created, updated, or deleted in a Drive folder | 1 |
 | [Google Sheets Trigger](../nodes/google-sheets-trigger-node.md) | Trigger when a row is added, updated, or deleted in a sheet | 1 |
 | [Heym Trigger](../nodes/heym-trigger-node.md) | Trigger when Heym publishes a platform event (batched array) | 1 |
@@ -52,7 +54,7 @@ See [Triggers](./triggers.md) for all entry points.
 | [Code](../nodes/code-node.md) | Run Python in a disposable, network-isolated sandbox with its own requirements.txt | 1 | 1 |
 | [Variable](../nodes/variable-node.md) | Set or get a variable (workflow-local or [global](./global-variables.md)) | 1 | 1 |
 | [Execute](../nodes/execute-node.md) | Call another workflow | 1 | 1 |
-| [Heym](../nodes/heym-node.md) | Read Heym workflows and execution history | 1 | 1 |
+| [Heym](../nodes/heym-node.md) | Read Heym workflows, execution history, and kanban boards, or send a message to Heym Chat | 1 | 1 (2 with Send Chat Message) |
 
 ## Integration Nodes
 
@@ -64,6 +66,8 @@ See [Triggers](./triggers.md) for all entry points.
 | [Slack](../nodes/slack-node.md) | Send Slack messages | 1 | 1 |
 | [Discord](../nodes/discord-node.md) | Send Discord webhook messages | 1 | 1 |
 | [Send Email](../nodes/send-email-node.md) | Send emails via SMTP | 1 | 1 |
+| [Gmail Send](../nodes/gmail-send-node.md) | Send emails from a Gmail account, optionally as one of its Send mail as addresses | 1 | 1 |
+| [Outlook Send](../nodes/outlook-send-node.md) | Send emails from an Outlook or Microsoft 365 mailbox, optionally as an alias or shared mailbox | 1 | 1 |
 | [Redis](../nodes/redis-node.md) | Redis operations (set, get, hasKey, deleteKey) | 1 | 1 |
 | [Grist](../nodes/grist-node.md) | Read/write Grist spreadsheets | 1 | 1 |
 | [GitHub](../nodes/github-node.md) | Manage repositories, users, issues, pull requests, reviews, releases, Actions workflows, and files through the GitHub REST API | 1 | 1 |
@@ -72,6 +76,7 @@ See [Triggers](./triggers.md) for all entry points.
 | [Google Sheets](../nodes/google-sheets-node.md) | Read/write Google Sheets via OAuth2 | 1 | 1 |
 | [Google Drive](../nodes/google-drive-node.md) | List, download, update, and delete Google Drive files via OAuth2 | 1 | 1 |
 | [Google Meet](../nodes/google-meet-node.md) | Read availability and create, update or delete Meet invitations | 1 | 1 |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Read Outlook or Microsoft 365 availability and create, update or delete invitations with Teams links | 1 | 1 |
 | [BigQuery](../nodes/bigquery-node.md) | Run SQL queries and insert rows in BigQuery | 1 | 1 |
 | [Supabase](../nodes/supabase-node.md) | Query and mutate Supabase tables through PostgREST | 1 | 1 |
 | [ClickHouse](../nodes/clickhouse-node.md) | Run SQL, CRUD, and count operations against ClickHouse | 1 | 1 |

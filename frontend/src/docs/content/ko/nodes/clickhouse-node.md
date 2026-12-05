@@ -18,13 +18,13 @@
 | `credentialId` | UUID | [Credentials](../tabs/credentials-tab.md)의 ClickHouse credential |
 | `clickhouseOperation` | string | 작업: `query`, `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove`, `upsert` 중 하나 |
 | `clickhouseTable` | expression | 단순 테이블 이름. `query`를 제외한 모든 작업에서 필수입니다. |
-| `clickhouseQuery` | expression | `query`를 위한 raw SQL. `SELECT`/`SHOW`/`DESCRIBE`는 행을 반환하며, 그 외 구문은 명령으로 실행됩니다. |
+| `clickhouseQuery` | expression | `query`용 원시 SQL. `SELECT`/`WITH`/`SHOW`/`DESCRIBE`/`EXPLAIN`은 선행 주석이 있어도 행을 반환하며, 다른 문은 명령으로 실행됩니다. |
 | `clickhouseFilter` | expression | 동등 필터의 JSON 객체, 예: `{"status":"active"}`. `find`, `count`, `update`, `remove`에서 사용됩니다. 값은 parameterized됩니다. |
 | `clickhouseLimit` | string | `find` / `getAll`의 최대 행 수 (`0` = 무제한, LIMIT 절 없음). 기본값 `100`. |
 | `clickhouseSort` | expression | `find`를 위한 선택적 `column` 또는 `column ASC\|DESC` |
 | `clickhouseRowId` | expression | `getById`에서 테이블의 `id` 컬럼과 매칭되는 값 |
 | `clickhouseInputMode` | string | `insert`/`upsert`용: `raw` JSON 배열 모드 또는 `selective` 키/값 필드 모드 |
-| `clickhouseData` | expression | `insert`/`upsert`용 행 객체의 JSON 배열, 또는 `update`용 컬럼 값의 JSON 객체 |
+| `clickhouseData` | expression | `insert`/`upsert`용 행 객체의 JSON 배열(어느 행도 언급하지 않는 컬럼은 삽입에서 제외되고 기본값을 받습니다. 다른 행이 언급하지만 이 행이 생략한 키 또는 `null`은 NULL이 되며, non-Nullable 컬럼은 이를 거부하고 실행이 실패합니다), 또는 `update`용 컬럼 값의 JSON 객체(`null`은 컬럼을 NULL로 설정합니다. non-Nullable 컬럼은 이를 거부하고 실행이 실패합니다) |
 | `clickhouseMappings` | array | `clickhouseInputMode`가 `selective`일 때 사용되는 `{key, value}` 쌍 |
 
 ## Credential Setup
@@ -55,7 +55,7 @@
 
 ## Filter Syntax
 
-`clickhouseFilter`는 컬럼 동등 비교의 평면 JSON 객체입니다. 값은 바인딩된 쿼리 파라미터로 전송되므로 injection에 안전합니다.
+`clickhouseFilter`는 컬럼 동등 비교를 담은 평면 JSON 객체입니다. 값은 바인딩된 쿼리 파라미터로 전송되므로 injection에 안전합니다. `null` 값은 해당 컬럼이 NULL인 행과 일치합니다(`{"note": null}`은 `note IS NULL`로 컴파일됩니다). 필터 빌더는 동등 비교만 지원합니다. 범위, join 또는 집계에는 원시 SQL과 함께 `query` 작업을 사용하세요.
 
 ```json
 { "status": "active", "tenant_id": 42 }
@@ -65,8 +65,8 @@
 
 ## Input Modes (insert / upsert)
 
-- **JSON array** (`raw`): `clickhouseData`에 행 객체의 JSON 배열을 제공합니다. 특정 행에서 누락된 키는 `NULL`로 삽입됩니다. 컬럼 집합은 모든 행의 키 합집합입니다.
-- **Key-value** (`selective`): credential과 테이블을 선택하면 에디터가 테이블 컬럼을 검색하여 컬럼당 하나의 값 필드를 생성합니다. 실행당 하나의 행이 삽입되며, 각 값은 표현식을 지원합니다.
+- **JSON 배열** (`raw`): `clickhouseData`에 행 객체의 JSON 배열을 제공합니다. 컬럼 집합은 모든 행의 키를 합친 것입니다. 어느 행도 언급하지 않는 컬럼은 삽입에서 제외되고 기본값을 받습니다. 다른 행이 언급하지만 특정 행이 생략한 키는 해당 행에 `NULL`로 삽입되며, `null` 값도 마찬가지입니다. non-Nullable 컬럼은 이를 거부하고, `update`와 마찬가지로 배치의 어떤 행도 삽입되지 않은 채 실행이 실패합니다.
+- **키-값** (`selective`): credential과 테이블을 선택하면 편집기가 테이블의 컬럼을 검색하고 컬럼마다 값 필드를 하나씩 만듭니다. 실행마다 행 하나가 삽입되며 각 값은 expression을 지원합니다. 각 값은 해당 컬럼의 타입으로 읽힙니다. Bool은 `true`/`false`, 숫자, Decimal, Date, DateTime은 ISO 텍스트에서 읽으며, 빈 값은 Nullable 컬럼에서 NULL입니다. 오프셋이 없는 DateTime은 컬럼의 시간대(`DateTime('Asia/Tokyo')`)로 읽고, 컬럼이 시간대를 지정하지 않으면 UTC로 읽습니다.
 
 ## Mutations and ClickHouse Semantics
 

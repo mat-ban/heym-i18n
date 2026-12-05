@@ -24,7 +24,7 @@ El node **Heym Trigger** inicia un workflow quan el mateix Heym publica un esdev
 | `heym.started` | La plataforma Heym s'inicia | A tota la instància: tots els subscriptors el reben |
 | `workflow.created` | Es crea un workflow | Només els subscriptors del propietari del workflow |
 | `workflow.updated` | Es desa un workflow | Només els subscriptors del propietari del workflow |
-| `workflow.deleted` | S'elimina un workflow | Només els subscriptors del propietari del workflow |
+| `workflow.deleted` | S'elimina un workflow, de seguida o quan s'executa la seva eliminació programada | Només els subscriptors del propietari del workflow |
 
 Els widgets del tauler s'emmagatzemen internament com a workflows, però mai no produeixen esdeveniments `workflow.*`.
 
@@ -82,7 +82,7 @@ Els esdeveniments es conserven durant **7 dies** i després s'eliminen.
 { "version": "1.4.2", "started_at": "2026-08-11T09:30:00+00:00" }
 ```
 
-`workflow.deleted` porta el nom capturat just abans de l'eliminació, ja que la fila del workflow ja no existeix quan llegiu l'esdeveniment.
+`workflow.deleted` porta el nom capturat just abans de l'eliminació, ja que la fila del workflow ja no existeix quan llegiu l'esdeveniment. Quan l'eliminació és programada i l'executa la neteja nocturna en lloc d'una persona, `actor_user_id` és `null`; feu servir `owner_id` per veure de qui era el workflow.
 
 ## Workflow d'exemple
 

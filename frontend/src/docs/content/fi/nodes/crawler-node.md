@@ -8,7 +8,7 @@
 |----------|-------|
 | Syötteet | 1 |
 | Tulosteet | 1 |
-| Tuloste | `$nodeLabel.body` (HTML tai eroteltu sisältö) |
+| Lähtö | `$nodeLabel.html`, `$nodeLabel.url`, `$nodeLabel.status` ja `$nodeLabel.extracted` `extract`-tilassa |
 
 ## Parametrit
 
@@ -18,8 +18,8 @@
 | `crawlerUrl` | lauseke | Kaavittavan sivun URL (tukee lausekkeita) |
 | `crawlerWaitSeconds` | numero | Odotusaika sekunteina ennen kaappausta (oletus: 0) |
 | `crawlerMaxTimeout` | numero | Maksimiaika ms (oletus: 60000) |
-| `crawlerMode` | merkkijono | `"basic"` tai muut tilat |
-| `crawlerSelectors` | taulukko | CSS-valitsimet erottelua varten. Jokainen: `{ selector, attribute? }` |
+| `crawlerMode` | string | `"basic"` palauttaa sivun HTML:n; `"extract"` suorittaa myös `crawlerSelectors` (oletus: `"basic"`) |
+| `crawlerSelectors` | array | Vain `extract`-tilassa. Kukin: `{ name, selector, attributes? }`; selektori ilman `name`-kenttää ohitetaan |
 
 ## Esimerkki
 
@@ -31,13 +31,16 @@
     "credentialId": "flaresolverr-credential-uuid",
     "crawlerUrl": "$userInput.body.url",
     "crawlerWaitSeconds": 2,
+    "crawlerMode": "extract",
     "crawlerSelectors": [
-      { "selector": "h1" },
-      { "selector": ".content", "attribute": "innerHTML" }
+      { "name": "title", "selector": "h1" },
+      { "name": "links", "selector": "a.post-link", "attributes": ["href"] }
     ]
   }
 }
 ```
+
+`$scrapePage.extracted.title` on lista, jossa on yksi `{"text": ...}`-objekti jokaista vastaavaa elementtiä kohti, ja jokainen `$scrapePage.extracted.links`-alkio sisältää myös oman `href`-arvonsa. `$scrapePage.html` sisältää sivun HTML:n molemmissa tiloissa.
 
 ## Egress-turvallisuus
 

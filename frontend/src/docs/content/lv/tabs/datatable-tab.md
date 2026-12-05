@@ -20,11 +20,13 @@ Katram kolonai ir:
 |----------|-------------|
 | Nosaukums | Kolonnas attēlošanas nosaukums |
 | Tips | `string`, `number`, `boolean`, `date` vai `json` |
-| Nepieciešams | Vai jaunajām rindām jāiekļauj šī kolonna |
+| Nepieciešams | Vai jaunajām rindām šajā kolonnā ir jābūt vērtībai. `null` un tukšs tekst tiek uzskatīti par trūkstošiem; `0` un `false` ir vērtības |
 | Unikāls | Vai vērtībām jābūt unikālām visās rindās |
-| Noklusējuma vērtība | Automātiski aizpildīta, kad rinda izslēdz šo kolonnu |
+| Noklusējuma vērtība | Tiek aizpildīts automātiski, ja rinda izlaiž šo kolonnu vai atstāj obligāto kolonnu tukšu |
 
 Pievienojiet, rediģējiet vai noņemiet kolonnas no tabulas detaļu skata galvenes.
+
+Noteikumi tiek piemēroti, kad rindas tiek pievienotas, importētas no CSV vai veidotas vairumā. Rindas rediģēšana pārbauda tikai rediģēšanas mainītās vērtības, tāpēc rinda, kas jau pārkāpj noteikumu (piemēram, rakstīta pirms noteikuma ieslēgšanas), paliek rediģējama. **Unique** ieslēgšana kolonnai vai unikālas kolonnas tipa maiņa tiek atteikta, kamēr divas rindas tajā dala vērtību, un ziņojums nosauc vienu šādu vērtību. Salīdzinājums ir tāds pats kā rindām: `1` un `1.0` ir viens skaitlis, un tukšas vērtības un Būla kolonnas tiek izlaistas.
 
 ## Kolonnu ģenerēšana ar AI
 

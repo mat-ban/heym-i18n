@@ -8,7 +8,7 @@ Il nodo **Discord Trigger** è un punto di ingresso a zero input che riceve i we
 |----------|-------|
 | Input | 0 |
 | Output | 1 |
-| Output | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Output | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Parametri
 
@@ -54,8 +54,6 @@ Dopo l'attivazione del nodo, i nodi a valle possono accedere a:
 | `$nodeLabel.data.name` | Nome dello slash command, ove applicabile |
 | `$nodeLabel.data.options` | Array delle opzioni dello slash command |
 | `$nodeLabel.headers` | Header del webhook sanitizzati |
-| `$nodeLabel.triggered_by` | Etichetta dell'origine del Trigger (`"Discord"`) |
-| `$nodeLabel.trigger_node_id` | ID del nodo sul canvas che ha ricevuto l'interazione Discord |
 | `$nodeLabel.triggered_at` | Timestamp ISO per questa esecuzione del workflow |
 
 ## Workflow di esempio

@@ -9,7 +9,7 @@
 | Įvestys | 1 |
 | Išvestys | 1 |
 | Kredencialas | BigQuery (OAuth2) |
-| Išvestis | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.errors` |
+| Išvestis | `$nodeLabel.rows`, `$nodeLabel.totalRows`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.success` |
 
 ## Parametrai
 
@@ -53,10 +53,15 @@ Tokenai automatiškai atnaujinami fone — nereikia rankiniu būdu valdyti token
 | Operacija | Išvesties laukas | Tipas | Aprašymas |
 |-----------|------------------|-------|-----------|
 | `query` | `.rows` | array | Eilių objektų masyvas (stulpelio pavadinimas → vertė) |
-| `query` | `.total` | number | Grąžintų eilių skaičius |
-| `query` | `.schema` | array | Lentelės schemos laukai |
+| `query` | `.totalRows` | number | Viso užklausos rezultato eilučių skaičius. Jis gali būti didesnis nei `.rows`, kai `bqMaxResults` apriboja grąžinamas eilutes. Grąžintų eilučių skaičiui naudokite `.rows.length()`. |
+| `query` | `.schema` | array | Lentelės schemos laukai (`name`, `type`) |
 | `insertRows` | `.insertedCount` | number | Sėkmingai įterptų eilių skaičius |
-| `insertRows` | `.errors` | array | Įterpimo klaidos pagal eilę (tuščia, jei viskas sėkminga) |
+
+Visos operacijos sėkmės atveju grąžina `success: true`.
+
+### Klaidų tvarkymas
+
+„BigQuery“ įterpimo klaidos (pavyzdžiui, streaming API grąžinamos `insertErrors`) sukelia mazgo vykdymo klaidą, o ne klaidų masyvo grąžinimą išvestyje. Kai mazgas nepavyksta, tolesni mazgai, prijungti per mazgo error handle, gauna klaidos pranešimą `$nodeLabel.error`.
 
 ## Pavyzdys – Vykdyti Užklausą
 
@@ -74,7 +79,7 @@ Tokenai automatiškai atnaujinami fone — nereikia rankiniu būdu valdyti token
 }
 ```
 
-Prieiga prie išvesties: `$getUsers.rows` (eilių objektų masyvas), `$getUsers.rows[0].email`, `$getUsers.total`.
+Prieiga prie išvesties: `$getUsers.rows` (eilučių objektų masyvas), `$getUsers.rows[0].email`, `$getUsers.totalRows` (bendras užklausos eilučių skaičius), `$getUsers.rows.length()` (grąžintų eilučių skaičius).
 
 ## Pavyzdys – Įterpti Eilę
 
@@ -97,6 +102,8 @@ Prieiga prie išvesties: `$getUsers.rows` (eilių objektų masyvas), `$getUsers.
   }
 }
 ```
+
+Prieiga prie išvesties: `$logEvent.insertedCount` (įterptų eilučių skaičius), `$logEvent.success`.
 
 ## Susiję
 

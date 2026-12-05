@@ -8,7 +8,7 @@ El node **RabbitMQ** envia o rep missatges de cues i intercanviadors de RabbitMQ
 |----------|-------|
 | Entrades | 1 |
 | Sortides | 1 |
-| Sortida | `$nodeLabel.status`, `$nodeLabel.message_id`, `$nodeLabel.body` (receive) |
+| Sortida | `$nodeLabel.status`, `$nodeLabel.message_id` (enviament); `$nodeLabel.body`, `$nodeLabel.headers`, `$nodeLabel.message_id`, `$nodeLabel.routing_key`, `$nodeLabel.exchange`, `$nodeLabel.timestamp` (recepció) |
 
 ## Paràmetres
 
@@ -40,9 +40,31 @@ Publica un missatge en una cua o intercanviador.
 
 ### Receive
 
-Mode Trigger: el workflow s'inicia quan arriba un missatge. No cal cap aresta d'entrada quan s'utilitza com a Trigger.
+Mode de trigger: el workflow s'inicia quan arriba un missatge de la cua configurada. No cal cap aresta d'entrada quan s'utilitza com a trigger.
 
-**Sortida:** `$nodeLabel.body` (payload del missatge), `$nodeLabel.message_id`, `$nodeLabel.queue`
+**Camps de sortida:**
+- `$nodeLabel.body`: Payload del missatge (valor JSON analitzat, o text original si el JSON no és vàlid)
+- `$nodeLabel.headers`: Diccionari de capçaleres del missatge (valors normalitzats per a la compatibilitat amb JSON)
+- `$nodeLabel.message_id`: ID del missatge com a cadena o `null`
+- `$nodeLabel.routing_key`: Clau d'encaminament com a cadena
+- `$nodeLabel.exchange`: Nom de l'intercanvi com a cadena
+- `$nodeLabel.timestamp`: Marca de temps del missatge formatada com a cadena ISO 8601 o `null`
+
+#### Normalització de capçaleres
+
+Les capçaleres de RabbitMQ es normalitzen durant el lliurament dels missatges per garantir una compatibilitat JSON completa:
+- **datetime / date**: Convertides en cadenes ISO 8601
+- **bytes / bytearray**: Descodificades com a text UTF-8 amb les seqüències de bytes no vàlides substituïdes
+- **Decimal**: Convertits en cadenes per preservar la precisió numèrica exacta sense arrodoniment de coma flotant
+- **Contenidors imbricats**: Els diccionaris, arrays i llistes es converteixen de manera recursiva
+
+#### Gestió de reintents i de cartes mortes
+
+Quan els missatges s'encaminen des d'un intercanvi de cartes mortes (DLX) de RabbitMQ, RabbitMQ adjunta un array `x-death` a les capçaleres. Els nodes posteriors (com un node Condition) poden inspeccionar els comptes de reintents o les metadades d'encaminament mitjançant expressions (on `trigger` és l'etiqueta del node de recepció):
+
+```javascript
+$trigger.headers["x-death"][0].count > 3
+```
 
 ## Exemple – Send
 
@@ -55,6 +77,20 @@ Mode Trigger: el workflow s'inicia quan arriba un missatge. No cal cap aresta d'
     "rabbitmqOperation": "send",
     "rabbitmqQueueName": "tasks",
     "rabbitmqMessageBody": "$userInput.body"
+  }
+}
+```
+
+## Exemple – Recepció
+
+```json
+{
+  "type": "rabbitmq",
+  "data": {
+    "label": "incomingTask",
+    "credentialId": "rabbitmq-credential-uuid",
+    "rabbitmqOperation": "receive",
+    "rabbitmqQueueName": "tasks"
   }
 }
 ```

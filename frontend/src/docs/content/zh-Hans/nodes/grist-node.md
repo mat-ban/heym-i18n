@@ -20,10 +20,10 @@
 | `gristTableId` | expression | 表 ID |
 | `gristRecordId` | expression | 记录 ID（单记录操作） |
 | `gristRecordData` | JSON string | 用于创建/更新的字段值。请使用 **column ID**（例如 `User_Name`），而非标签。 |
-| `gristRecordsData` | JSON string | 用于批量操作的记录数组 |
+| `gristRecordsData` | JSON string | 用于批量操作的记录数组。对于 `updateRecords`，每条记录为 `{"id": 1, "fields": {"Status": "Done"}}` 或扁平的 `{"id": 1, "Status": "Done"}`，其中除 `id` 外的每个键都是列 |
 | `gristFilter` | JSON string | 筛选条件：`{"Column_ID": [values]}` |
 | `gristSort` | string | 排序：`Column_ID` 或 `-Column_ID`（降序） |
-| `gristLimit` | number | 最大记录数（默认：100） |
+| `gristLimit` | number | 最大记录数。从画布添加的节点默认为 `100`；留空时返回所有记录 |
 
 ## Column ID 与标签
 

@@ -21,7 +21,7 @@
 | `fallbackCredentialId` | UUID (valikuline) | Varumandaat, kui esmane ebaõnnestub |
 | `fallbackModel` | string (valikuline) | Varumudel, kui esmane ebaõnnestub |
 
-Lisage mandaadid jaotises [Mandaadid](../tabs/credentials-tab.md). Mudelite loend laaditakse valitud mandaadist. Kui esmane mandaat või mudel tagastab vea, proovib node automaatselt uuesti varumandaadi ja varumudeliga enne ebaõnnestumist.
+Lisage mandaadid jaotises [Mandaadid](../tabs/credentials-tab.md). Mudelite loend laaditakse valitud mandaadist. Kui esmane mandaat või mudel tagastab vea, proovib node automaatselt uuesti varumandaadi ja varumudeliga enne ebaõnnestumist. Kui viga ilmneb pärast seda, kui agent on juba tööriistu kutsunud, jätkab varumudel samast kohast sama vestlusega, nii et neid tööriistu ei käivitata uuesti. Varulahendus, mis kasutab teistsugust API-vormingut (näiteks Chat Completions ja Responses API), alustab uuesti promptist.
 
 ### Promptid
 
@@ -170,9 +170,6 @@ def count_characters(text: str) -> int:
 > **Sandbox.** Pythoni tööriistad käivituvad vaikimisi mitteusaldusväärse koodina karastatud, isoleeritud Docker-konteineris (võrk puudub, Dockeri socket puudub, kirjutuskaitstud failisüsteem, mitte-root). Impordid on piiratud turvaliste standardteegi moodulite lubatud loendiga. Konfiguratsiooni (`HEYM_PYTHON_TOOL_SANDBOX`) kohta vt [Turvalisus → Pythoni tööriista sandbox](../reference/security.md#python-tool-sandbox).
 
 
-> **Sandbox.** Python tools run as untrusted code in a hardened, isolated sandbox by default (a Docker container, or a restricted pod on Kubernetes) (no network, no Docker socket, read-only filesystem, non-root). Imports are limited to an allowlist of safe standard-library modules. See [Security → Python Tool Sandbox](../reference/security.md#python-tool-sandbox) for configuration (`HEYM_PYTHON_TOOL_SANDBOX`).
-
-
 | Parameeter | Tüüp | Kirjeldus |
 |-----------|------|-------------|
 | `toolTimeoutSeconds` | number | Maksimaalne sekundite arv tööriista käivitamise kohta (vaikimisi: 30) |
@@ -257,6 +254,7 @@ Näide — Slack MCP:
 |-------|-------------|
 | `url` | SSE endpoint'i URL. Toetab avaldisi (nt `$userInput.serverUrl`). |
 | `headers` | JSON-objekt autentimise/kohandatud päiste jaoks. Väärtused toetavad avaldisi. |
+| OAuth Login | Konkreetse `http`- või `https`-URL-i jaoks logib **Fetch tools** kõrval olev **OAuth Login** teid sisse. Heym salvestab tokeni mandaadina nimega `{agent name} - {MCP name}`. Workflow hoiab alles ainult mandaadi id. |
 
 **Streamable HTTP** (kaugserver):
 
@@ -264,6 +262,7 @@ Näide — Slack MCP:
 |-------|-------------|
 | `url` | MCP endpoint'i URL (nt `https://example.com/mcp`). Toetab avaldisi. |
 | `headers` | JSON-objekt autentimise/kohandatud päiste jaoks. Väärtused toetavad avaldisi. |
+| OAuth Login | Sama **OAuth Login** nupp nagu SSE puhul. Salvestatud mandaati saab jagada teise kasutajaga või meeskonnaga. |
 
 ## Skills
 
@@ -280,6 +279,8 @@ Skills on SKILL.md juhised pluss valikulised Python-failid ja kaasas olevad vara
 Skille saab lisada, kukutades `.zip` või `.md` faili Skills-alale.
 Pärast skill-kaardi laiendamist kukutage mis tahes fail sellele skill'ile, et lisada või asendada kaasas olevat faili, sealhulgas binaarseid varasid nagu PDF-id ja pildid.
 Kasutage skill-kaardi allalaadimisnuppu, et eksportida see skill `.zip` arhiivina varundamiseks või taaskasutamiseks teises workflow's.
+
+Python-failidega Skill annab agendile ühe tööriista, `skill_<name>`. Agent kutsub seda parameetritega `script` (mis tahes Skill'i `.py` fail selle tee järgi), `args` (käsurea argumendid eraldi stringidena) ja `input` (skripti standardesisend). Ilma `script`-ita käivitab tööriist `main.py` või `run.py`, muidu esimese Python-faili. Sandboxis pole shelli, Node.js-i, npm-i ega LibreOffice'i, seega shelli jaoks kirjutatud Skill (`python scripts/fill.py form.pdf out/`) käivitatakse tööriista kaudu: agent edastab selle skripti ja need argumendid. Failid, mille skript kirjutab `_OUTPUT_DIR` keskkonnamuutujaga määratud kausta või `args`-is kasutatud `{output_dir}` kausta, salvestatakse Drive'i, nagu jaotises [File Generation](../reference/file-generation.md). Ühe agentkäivituse Skill-kutsed jagavad tööruumi: varem kutsutud fail jääb `{output_dir}` kausta hilisemateks kutseteks, nii et Skill saab dokumendi luua ja seejärel seda kontrollida või teisendada, ning uuesti salvestatakse ainult uued või muudetud failid. Tööruum eemaldatakse, kui agent-sõlm lõpeb. Skript, mis lõpeb nullist erineva koodiga, edastatakse agendile veana koos selle stderr'i lõpuga.
 
 Lubage skill'il **Drive files** ainult siis, kui selle Pythoni kood peab lugema faile Heym Drive'ist. Lubatud skill'id saavad käitusajal loodud `heym_drive.py` abifunktsiooni ja saavad kutsuda `list_drive_files`, `get_drive_file`, `get_drive_file_path`, `read_drive_file`, `read_drive_text` või `read_drive_base64` Drive'i faili id või täpse failinimega. Failinime otsing kasutab uusimat juurdepääsetavat vastet. Keelatud skill'id abifunktsiooni ei saa.
 
@@ -402,6 +403,8 @@ Kokkusurumine on automaatne ja alati aktiivne Agent-sõlmede puhul. See **ei** r
 - [Kiire algus](../getting-started/quick-start.md) – Põhiline workflow LLM-iga ja avaldistega
 - [Mandaatide vahekaart](../tabs/credentials-tab.md) – Lisa API-võtmed agendi jaoks
 - [MCP vahekaart](../tabs/mcp-tab.md) – Konfigureeri MCP workflow tööriistade jaoks
-## File analysis
+## Failianalüüs
 
-File analysis turns on by itself. When the agent's input or its resolved message carries a file of the run (a PDF, spreadsheet, CSV, DOCX, JSON or text file uploaded through the workflow's File Upload trigger or written by one of its nodes), the agent opens it in an isolated Python sandbox with no network. It gets `list_files`, `inspect_file` and `run_python` tools to explore large files without loading entire documents into context. See [File Analysis](../reference/file-analysis.md).
+Failianalüüs lülitub ise sisse. Kui agendi sisend või selle lahendatud sõnum sisaldab jooksu faili (PDF, arvutustabel, CSV, DOCX, JSON või tekstifail, mis on üles laaditud workflow File upload triggeri kaudu või mille on kirjutanud üks selle sõlmedest), avab agent selle isoleeritud Python sandboxis, millel puudub võrk. Nende failide jaoks selles jooksus saab ta `list_files`, `inspect_file` ja `run_python`: ta uurib faili esmalt ja loeb seejärel ainult seda, mida ülesanne vajab, mitte ei saa tervet faili. Failid, mille ta kirjutab asukohta `heym_files.out_dir()`, salvestatakse Drive'i ja loetletakse agendi `_generated_files` loendis.
+
+Edastage fail sõnumis, näiteks `Summarize the risks in $Upload.file.id`. Agent avab ainult need failid, mille tema sisend kaasa tõi; teised Drive failid jäävad talle suletuks, ükskõik millist id-d sõnum sisaldab. Tööriistade, piirangute ja turbemudeli kohta vt [Failianalüüs](../reference/file-analysis.md).

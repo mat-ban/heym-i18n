@@ -32,6 +32,7 @@ Węzeł łączy się z pojedynczym serwerem MCP. Należy wybrać transport i wyp
 | `transport` | `sse` lub `streamable_http` |
 | `url` | Pełny adres URL serwera MCP (np. `https://mcp.example.com/sse`). Obsługuje wyrażenia DSL. |
 | `headers` | Obiekt JSON z nagłówkami HTTP (np. `{"Authorization": "Bearer ..."}`) |
+| OAuth Login | **OAuth Login** obok **Fetch tools** loguje użytkownika, gdy URL jest konkretnym adresem `http` lub `https`. Dane logowania noszą nazwę `{MCP name} - login`. URL będący wyrażeniem trzeba przed logowaniem rozwiązać do rzeczywistego adresu. |
 | `timeoutSeconds` | Limit czasu pojedynczego połączenia w sekundach (domyślnie: 30) |
 
 ### stdio

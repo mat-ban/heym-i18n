@@ -15,7 +15,7 @@
 | 參數 | 類型 | 說明 |
 |-----------|------|-------------|
 | `credentialId` | UUID | 內含 incoming webhook URL 的 `discord` 認證 |
-| `message` | expression | 傳出的訊息文字。支援 [expressions](../reference/expression-dsl.md)。 |
+| `message` | expression | 傳出的訊息文字。支援 [expressions](../reference/expression-dsl.md)。必填：空訊息會導致節點失敗。 |
 | `username` | expression | 此訊息的選用顯示名稱覆寫 |
 | `avatarUrl` | expression | 此訊息的選用頭像 URL 覆寫 |
 

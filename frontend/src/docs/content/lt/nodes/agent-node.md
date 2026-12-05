@@ -21,7 +21,7 @@
 | `fallbackCredentialId` | UUID (pasirinktinai) | Atsarginiai kredencialai, kai pirminiai nepavyksta |
 | `fallbackModel` | string (pasirinktinai) | Atsarginis modelis, kai pirminis nepavyksta |
 
-Pridėkite kredencialus skirtuke [Kredencialai](../tabs/credentials-tab.md). Modelių sąrašas įkeliamas iš pasirinktų kredencialų. Jei pirminiai kredencialai ar modelis grąžina klaidą, mazgas automatiškai bando iš naujo su atsarginiais kredencialais ir modeliu prieš tai, kai nepavyksta.
+Pridėkite kredencialus skirtuke [Kredencialai](../tabs/credentials-tab.md). Modelių sąrašas įkeliamas iš pasirinktų kredencialų. Jei pirminiai kredencialai ar modelis grąžina klaidą, mazgas automatiškai bando iš naujo su atsarginiais kredencialais ir modeliu prieš tai, kai nepavyksta. Jei klaida įvyksta po to, kai agentas jau iškvietė įrankius, atsarginis modelis tęsia nuo tos vietos su ta pačia konversacija, todėl tie įrankiai nevykdomi iš naujo. Atsarginis variantas, naudojantis kitą API formatą (pavyzdžiui, Chat Completions ir Responses API), pradeda iš naujo nuo prompto.
 
 ### Prompt
 
@@ -115,9 +115,6 @@ Pasirinkite workflow'us agento konfigūracijos skiltyje Sub-Workflows. Agentas j
 ## Drobės mazgų įrankiai
 
 Galite prijungti palaikomą workflow mazgą prie agento **tools** rankenos, kad agentas galėtų iškviesti tą mazgą vykdymo metu. Tai paverčia esamus drobės veiksmus ir transformacijas iškviečiamais įrankiais nerašant Python kodo.
-
-
-> **Sandbox.** Python tools run as untrusted code in a hardened, isolated sandbox by default (a Docker container, or a restricted pod on Kubernetes) (no network, no Docker socket, read-only filesystem, non-root). Imports are limited to an allowlist of safe standard-library modules. See [Security → Python Tool Sandbox](../reference/security.md#python-tool-sandbox) for configuration (`HEYM_PYTHON_TOOL_SANDBOX`).
 
 
 Naudokite drobės mazgų įrankius, kai norite, kad agentas nuspręstų, kada paleisti sukonfigūruotą mazgą, išlaikant kredencialus, statinius laukus ir workflow'ui būdingus nustatymus mazgo UI.
@@ -257,6 +254,7 @@ Pavyzdys — Slack MCP:
 |-------|-------------|
 | `url` | SSE endpoint URL. Palaiko išraiškas (pvz., `$userInput.serverUrl`). |
 | `headers` | JSON objektas autentifikacijos / pasirinktinėms antraštėms. Reikšmės palaiko išraiškas. |
+| OAuth Login | Konkrečiam `http` arba `https` URL **OAuth Login** šalia **Fetch tools** prijungia jus. Heym išsaugo tokeną kaip kredencialą pavadinimu `{agent name} - {MCP name}`. Workflow išsaugo tik kredencialo id. |
 
 **Streamable HTTP** (nuotolinis serveris):
 
@@ -264,6 +262,7 @@ Pavyzdys — Slack MCP:
 |-------|-------------|
 | `url` | MCP endpoint URL (pvz., `https://example.com/mcp`). Palaiko išraiškas. |
 | `headers` | JSON objektas autentifikacijos / pasirinktinėms antraštėms. Reikšmės palaiko išraiškas. |
+| OAuth Login | Tas pats **OAuth Login** mygtukas kaip SSE. Išsaugotą kredencialą galima bendrinti su kitu naudotoju ar komanda. |
 
 ## Skills
 
@@ -280,6 +279,8 @@ Skills yra SKILL.md instrukcijos bei pasirenkami Python failai ir pridėti ište
 Skills galima pridėti nutempiant `.zip` arba `.md` failą į Skills sritį.
 Išskleidus skill kortelę, nutempkite bet kurį failą ant to skill, kad pridėtumėte arba pakeistumėte pridėtą failą, įskaitant dvejetainius išteklius, tokius kaip PDF ir vaizdai.
 Naudokite skill kortelės atsisiuntimo mygtuką, kad eksportuotumėte tą skill kaip `.zip` archyvą atsarginėms kopijoms ar pakartotiniam naudojimui kitame workflow.
+
+Skill su Python failais suteikia agentui vieną įrankį, `skill_<name>`. Agentas jį kviečia su `script` (bet kuris Skill `.py` failas pagal jo kelią), `args` (komandinės eilutės argumentai kaip atskiros eilutės) ir `input` (skripto standartinė įvestis). Be `script` įrankis vykdo `main.py` arba `run.py`, kitu atveju pirmą Python failą. Sandbox neturi shell, Node.js, npm ar LibreOffice, todėl shell parašytas Skill (`python scripts/fill.py form.pdf out/`) vykdomas per įrankį: agentas perduoda tą skriptą ir tuos argumentus. Failai, kuriuos skriptas įrašo į aplinkos kintamojo `_OUTPUT_DIR` nurodytą aplanką arba į `{output_dir}`, naudojamą `args`, išsaugomi Drive, kaip skyriuje [File Generation](../reference/file-generation.md). Vieno agento vykdymo Skill kvietimai dalijasi darbo sritimi: ankstesnio kvietimo įrašytas failas lieka `{output_dir}` vėlesniems kvietimams, todėl Skill gali sukurti dokumentą ir tada jį patikrinti ar konvertuoti, o iš naujo išsaugomi tik nauji ar pakeisti failai. Darbo sritis pašalinama, kai agento mazgas baigiasi. Skriptas, kuris baigiasi ne nuliniu kodu, agentui pranešamas kaip klaida kartu su jo stderr pabaiga.
 
 Įjunkite **Drive files** skill tik tada, kai jo Python kodui reikia skaityti failus iš Heym Drive. Įjungti skills vykdymo metu gauna sugeneruotą `heym_drive.py` pagalbininką ir gali iškviesti `list_drive_files`, `get_drive_file`, `get_drive_file_path`, `read_drive_file`, `read_drive_text` arba `read_drive_base64` su Drive failo id arba tiksliu failo pavadinimu. Failo pavadinimo paieška naudoja naujausią pasiekiamą atitikmenį. Išjungti skills pagalbininko negauna.
 
@@ -411,6 +412,8 @@ Suspaudimas yra automatinis ir visada aktyvus Agent mazgams. Jis **netaikomas** 
 - [Quick Start](../getting-started/quick-start.md) – Pagrindinis workflow su LLM ir išraiškomis
 - [Credentials Tab](../tabs/credentials-tab.md) – API raktų pridėjimas agentui
 - [MCP Tab](../tabs/mcp-tab.md) – MCP konfigūravimas workflow įrankiams
-## File analysis
+## Failų analizė
 
-File analysis turns on by itself. When the agent's input or its resolved message carries a file of the run (a PDF, spreadsheet, CSV, DOCX, JSON or text file uploaded through the workflow's File Upload trigger or written by one of its nodes), the agent opens it in an isolated Python sandbox with no network. It gets `list_files`, `inspect_file` and `run_python` tools to explore large files without loading entire documents into context. See [File Analysis](../reference/file-analysis.md).
+Failų analizė įsijungia pati. Kai agento įvestis arba jo išspręsta žinutė turi vykdymo failą (PDF, skaičiuoklę, CSV, DOCX, JSON ar tekstinį failą, įkeltą per workflow File upload trigger arba parašytą vieno iš jo mazgų), agentas jį atidaro izoliuotame Python sandbox be tinklo. Šiems failams tame vykdyme jis gauna `list_files`, `inspect_file` ir `run_python`: pirmiausia apžiūri failą, o tada skaito tik tai, ko reikia užduočiai, o ne gauna visą failą. Failai, kuriuos jis rašo į `heym_files.out_dir()`, išsaugomi Drive ir nurodomi agento `_generated_files`.
+
+Perduokite failą žinutėje, pavyzdžiui, `Summarize the risks in $Upload.file.id`. Agentas atidaro tik tuos failus, kuriuos atnešė jo įvestis; kiti Drive failai jam lieka uždaryti, kad ir kokį id turėtų žinutė. Žr. [Failų analizė](../reference/file-analysis.md) dėl įrankių, limitų ir saugos modelio.

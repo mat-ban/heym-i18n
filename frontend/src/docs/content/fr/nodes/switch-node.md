@@ -8,7 +8,7 @@ Le nœud **Switch** achemine l'exécution vers différents chemins en fonction d
 |----------|-------|
 | Entrées | 1 |
 | Sorties | n (une par cas + défaut) |
-| Sortie | Transmet l'entrée à la branche correspondante |
+| Sortie | `$nodeLabel.branch` (`case-0`, `case-1`, … ou `default`) et `$nodeLabel.value`. L'entrée n'est pas transmise : lisez les champs d'un nœud précédent via son label |
 
 ## Paramètres
 
@@ -20,8 +20,8 @@ Le nœud **Switch** achemine l'exécution vers différents chemins en fonction d
 
 ## Poignées de connexion (Edge Handles)
 
-- Chaque cas dispose d'une poignée source (index 0, 1, 2, …)
-- Poignée par défaut pour les valeurs sans correspondance
+- Chaque cas dispose d'une poignée source nommée d'après son index : `case-0`, `case-1`, `case-2`, …
+- `default` pour les valeurs sans correspondance
 
 ## Exemple
 
@@ -36,7 +36,7 @@ Le nœud **Switch** achemine l'exécution vers différents chemins en fonction d
 }
 ```
 
-Connectez les edges avec `sourceHandle` défini sur l'index du cas (0, 1, 2) ou sur la poignée par défaut pour les valeurs sans correspondance.
+Connectez les edges avec `sourceHandle` défini sur `case-0`, `case-1`, `case-2`, … pour les cas dans l'ordre, ou sur `default` pour les valeurs sans correspondance.
 
 ## Voir aussi
 

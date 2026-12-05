@@ -18,9 +18,9 @@
 | `dataTableOperation` | string | Operācija: `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove`, `upsert` |
 | `dataTableRowId` | expression | Rindas UUID (priekš getById, update, remove) |
 | `dataTableData` | JSON string | Kolonnu vērtības: `{"column_name": "value"}` |
-| `dataTableFilter` | JSON string | Filtrs (find/upsert/count). `find` un `count` atbalsta operatorus `{"age": {"$gt": 18}}`; `upsert` izmanto precīzu atbilstību `{"column_name": "value"}` |
+| `dataTableFilter` | JSON string | Filtrs (find/upsert/count). `find` un `count` atbalsta operatorus `{"age": {"$gt": 18}}`; `upsert` izmanto precīzu atbilstību `{"column_name": "value"}`. Būla kolonnas izmanto JSON vērtības bez pēdiņām `true` un `false`. |
 | `dataTableSort` | string | Kārtošanas kolonna, prefikss `-` dilstošai secībai |
-| `dataTableLimit` | number | Maksimālais atgriezto rindu skaits (noklusējums: 100) |
+| `dataTableLimit` | number | Maksimālais atgriezto rindu skaits. No audekla pievienots mezgls sākas ar `100`; tukšs vai `0` atgriež visas atbilstošās rindas |
 
 ## Operācijas
 
@@ -34,6 +34,8 @@
 | `update` | dataTableId, dataTableRowId, dataTableData | Atjaunināt rindu (apvieno datus) |
 | `remove` | dataTableId, dataTableRowId | Dzēst rindu |
 | `upsert` | dataTableId, dataTableFilter, dataTableData | Atjaunināt, ja atrasta atbilstība, pretējā gadījumā ievietot |
+
+`insert` un `upsert`, kad tas ievieto, aizpilda tabulas kolonnu noklusējuma vērtības tām kolonnām, kuras dati izlaiž, kā to dara DataTable cilne. Mezgls neatmet rindu trūkstošas obligātās kolonnas, cita tipa vērtības vai nezināmas kolonnas dēļ, tāpēc workflow, kas, piemēram, raksta modeļa izvadi skaitļu kolonnā, turpina darboties. Unikālās kolonnas tiek piemērotas, un `update` un `upsert` pārbauda tikai tās vērtības, ko tie maina.
 
 ## Piemērs - Atrast rindas
 
@@ -95,7 +97,7 @@ Rezultāts ir pieejams kā `$activeAdults.count`. Tukšs vai izlaists filtrs sas
 | `$contains` | Apakšvirknes atbilstība bez reģistrjutības |
 | `$in` | Vērtība ir dotajā masīvā |
 
-Piemērs, apvienojot vairākus: `{"status": "active", "is_active": true, "age": {"$gte": 18}, "plan": {"$in": ["pro", "team"]}, "name": {"$contains": "jo"}}`. Nezināmi operatori tiek ignorēti. `upsert` filtri joprojām izmanto precīzas atbilstības vērtības, lai atrastu atjaunināmo rindu.
+Piemērs, apvienojot vairākus: `{"status": "active", "is_active": true, "age": {"$gte": 18}, "plan": {"$in": ["pro", "team"]}, "name": {"$contains": "jo"}}`. `null` vērtība atbilst šūnām, kas ir null vai nav, un `{"$ne": null}` atbilst šūnām, kas satur vērtību. Data Tables režģī notīrīta šūna satur tukšu virkni, ar ko `null` neatbilst: izmantojiet tai `""`. `upsert` filtrā `{"email": null}` atrod rindu, kuras e-pasts ir null vai nav norādīts, un atjaunina to, nevis ievieto jaunu rindu. Nezināmi operatori tiek ignorēti. `upsert` filtri joprojām izmanto precīzas atbilstības vērtības, lai atrastu atjaunināmo rindu. Būla kolonnas izmanto JSON vērtības bez pēdiņām `true` un `false`.
 
 Varat arī filtrēt pēc rindas metadatiem — `id`, `table_id`, `created_at`, `updated_at`, `created_by`, `updated_by` — kas tiek glabāti kā īstas kolonnas, nevis jūsu datu ietvaros. Datumiem nododiet pilnu vērtību diapazona salīdzinājumiem (piem., `{"created_at": {"$gt": "2026-06-04"}}`) vai izmantojiet `$contains` daļējai teksta atbilstībai (piem., `{"created_at": {"$contains": "2026-06-04"}}`). Ja viena no jūsu pašu kolonnām ir nosaukta tāpat kā metadatu lauks, datu kolonnai ir prioritāte.
 

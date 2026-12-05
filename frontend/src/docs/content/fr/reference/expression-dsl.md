@@ -216,6 +216,7 @@ Créez des objets/dictionnaires à l'aide de la syntaxe à accolades avec n'impo
 - `join(separator, list)` - Joint une liste
 - `replace(text, old, new)` - Remplace du texte
 - `regexReplace(text, pattern, replacement)` - Remplace à l'aide d'un motif regex
+- `hash(text)` - Hachage MD5 du texte
 - `base64Encode(text)` - Encode un texte UTF-8 en Base64 standard
 - `base64Decode(text)` - Décode du Base64 standard en texte UTF-8
 - `toJson(text)` - Analyse une chaîne JSON en objet, tableau ou valeur
@@ -231,7 +232,7 @@ Créez des objets/dictionnaires à l'aide de la syntaxe à accolades avec n'impo
 - `.contains(text)` - Vérifie si la sous-chaîne est présente
 - `.startswith(prefix)` / `.endswith(suffix)` - Vérifie le préfixe/suffixe
 - `.indexOf(text)` - Recherche la position (renvoie -1 si introuvable)
-- `.replace(old, new)` - Remplace la première occurrence
+- `.replace(old, new)` - Remplace toutes les occurrences (identique à `.replaceAll`)
 - `.replaceAll(old, new)` - Remplace toutes les occurrences
 - `.regexReplace(pattern, replacement)` - Remplace à l'aide d'un motif regex
 - `.hash()` - Hachage MD5 de la chaîne

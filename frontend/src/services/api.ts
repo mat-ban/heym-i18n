@@ -1,6 +1,7 @@
 import axios, { type InternalAxiosRequestConfig } from "axios";
 
 import { heymClientHeaders } from "@/constants/httpIdentity";
+import { StreamHttpError } from "@/lib/streamErrors";
 import type {
   Alert,
   AlertDraftRequest,
@@ -153,6 +154,9 @@ import type {
   UpdateTeamRequest,
 } from "@/types/team";
 import type {
+  AgentMemoryAiInsertRequest,
+  AgentMemoryAiInsertResponse,
+  AgentMemoryClearResponse,
   AgentMemoryEdgeDTO,
   AgentMemoryGraphResponse,
   AgentMemoryNodeDTO,
@@ -172,6 +176,7 @@ import type {
   RecordFormat,
   WidgetRunResult,
   WidgetCreateRequest,
+  WidgetActionEvent,
   WidgetDataResponse,
   WidgetUpdateRequest,
 } from "@/types/dashboard";
@@ -240,6 +245,14 @@ const api = axios.create({
 
 let requestGuard: ((config: InternalAxiosRequestConfig) => string | null) | null = null;
 
+/** A live run of a workflow with encrypted run history: watching it needs an audited unlock. */
+export class EncryptedRunLockedError extends Error {
+  constructor() {
+    super("This run is encrypted. Unlock it to watch it live.");
+    this.name = "EncryptedRunLockedError";
+  }
+}
+
 /** Lets a mode refuse requests before they leave, e.g. writes while following someone. */
 export function setRequestGuard(
   guard: ((config: InternalAxiosRequestConfig) => string | null) | null,
@@ -307,16 +320,19 @@ export interface WorkflowExecuteOptions {
   simpleResponse?: boolean;
   /** Streaming only: the run is waiting for a concurrency slot (sent again when its place changes). */
   onQueued?: (data: QueuedRunEvent) => void;
+  /** Editor test run only: per-node outputs pinned ephemerally for this single execution. */
+  pinnedOutputs?: Record<string, unknown>;
 }
 
-function buildWorkflowExecuteRequest(
+export function buildWorkflowExecuteRequest(
   body: unknown,
   options?: WorkflowExecuteOptions & { runUntilNodeId?: string },
-): { payload: unknown; query: string } {
+): { payload: unknown; query: string; headers: Record<string, string> } {
   const bodyMode = options?.bodyMode || "legacy";
   const testRun = options?.testRun ?? false;
   const triggerSource = options?.triggerSource?.trim();
   const queryParams = new URLSearchParams();
+  const headers: Record<string, string> = {};
 
   if (testRun) {
     queryParams.set("test_run", "true");
@@ -329,10 +345,30 @@ function buildWorkflowExecuteRequest(
   }
   const query = queryParams.toString() ? `?${queryParams.toString()}` : "";
 
+  const pinnedOutputs = options?.pinnedOutputs;
+  const hasPinnedOutputs =
+    testRun &&
+    pinnedOutputs != null &&
+    Object.keys(pinnedOutputs).length > 0;
+
+  if (hasPinnedOutputs) {
+    headers["X-Heym-Execute-Envelope"] = "1";
+    return {
+      payload: {
+        inputs: body === undefined ? {} : body,
+        test_run: true,
+        pinned_outputs: pinnedOutputs,
+      },
+      query,
+      headers,
+    };
+  }
+
   if (bodyMode === "generic") {
     return {
       payload: body === undefined ? {} : body,
       query,
+      headers,
     };
   }
 
@@ -342,6 +378,7 @@ function buildWorkflowExecuteRequest(
       test_run: testRun,
     },
     query,
+    headers,
   };
 }
 
@@ -640,6 +677,30 @@ export const workflowApi = {
     await api.delete(`/workflows/${workflowId}/agent-memory/edges/${memoryEdgeId}`);
   },
 
+  aiInsertAgentMemory: async (
+    workflowId: string,
+    canvasNodeId: string,
+    body: AgentMemoryAiInsertRequest,
+  ): Promise<AgentMemoryAiInsertResponse> => {
+    const enc = encodeURIComponent(canvasNodeId);
+    const response = await api.post<AgentMemoryAiInsertResponse>(
+      `/workflows/${workflowId}/nodes/${enc}/agent-memory/ai-insert`,
+      body,
+    );
+    return response.data;
+  },
+
+  clearAgentMemoryGraph: async (
+    workflowId: string,
+    canvasNodeId: string,
+  ): Promise<AgentMemoryClearResponse> => {
+    const enc = encodeURIComponent(canvasNodeId);
+    const response = await api.delete<AgentMemoryClearResponse>(
+      `/workflows/${workflowId}/nodes/${enc}/agent-memory/graph`,
+    );
+    return response.data;
+  },
+
   create: async (data: {
     name: string;
     description?: string;
@@ -770,10 +831,12 @@ export const workflowApi = {
     onDone: () => void,
     onError: (error: Error) => void,
     signal?: AbortSignal,
+    unlock = false,
   ): void => {
     const API_URL = import.meta.env.VITE_API_URL || "";
+    const query = unlock ? "?unlock=true" : "";
 
-    fetch(`${API_URL}/api/workflows/${workflowId}/history/${entryId}/stream`, {
+    fetch(`${API_URL}/api/workflows/${workflowId}/history/${entryId}/stream${query}`, {
       method: "GET",
       credentials: "include",
       headers: { ...heymClientHeaders },
@@ -782,9 +845,9 @@ export const workflowApi = {
       .then(async (response) => {
         if (!response.ok) {
           const errorData = await response.json().catch(() => ({}));
-          throw new Error(
-            errorData.detail || `HTTP error! status: ${response.status}`,
-          );
+          const detail =
+            typeof errorData?.detail === "string" ? errorData.detail : undefined;
+          throw new StreamHttpError(response.status, detail);
         }
 
         const reader = response.body?.getReader();
@@ -864,11 +927,13 @@ export const workflowApi = {
     onAgentProgress?: (data: AgentProgressEvent) => void,
     onLlmBatchProgress?: (data: LLMBatchProgressEvent) => void,
     onExecutionGone?: () => void,
+    unlock = false,
   ): void => {
     const API_URL = import.meta.env.VITE_API_URL || "";
+    const query = unlock ? "?unlock=true" : "";
 
     fetch(
-      `${API_URL}/api/workflows/${workflowId}/executions/${executionId}/stream`,
+      `${API_URL}/api/workflows/${workflowId}/executions/${executionId}/stream${query}`,
       {
         method: "GET",
         credentials: "include",
@@ -877,8 +942,14 @@ export const workflowApi = {
       },
     )
       .then(async (response) => {
+        if (response.status === 423) {
+          throw new EncryptedRunLockedError();
+        }
         if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`);
+          const errorData = await response.json().catch(() => ({}));
+          const detail =
+            typeof errorData?.detail === "string" ? errorData.detail : undefined;
+          throw new StreamHttpError(response.status, detail);
         }
         const reader = response.body?.getReader();
         if (!reader) throw new Error("No response body");
@@ -988,6 +1059,23 @@ export const workflowApi = {
     );
     return response.data;
   },
+  /** Decrypts an encrypted run on the server. Every call is written to the audit log. */
+  unlockHistoryEntry: async (entryId: string): Promise<AllExecutionHistoryEntry> => {
+    const response = await api.post<AllExecutionHistoryEntry>(
+      `/workflows/history/all/${entryId}/unlock`,
+    );
+    return response.data;
+  },
+  setRunHistoryEncryption: async (
+    id: string,
+    enabled: boolean,
+  ): Promise<{ encrypt_run_history: boolean }> => {
+    const response = await api.put<{ encrypt_run_history: boolean }>(
+      `/workflows/${id}/run-history-encryption`,
+      { enabled },
+    );
+    return response.data;
+  },
 
   clearHistory: async (id: string): Promise<void> => {
     await api.delete(`/workflows/${id}/history`);
@@ -995,6 +1083,15 @@ export const workflowApi = {
 
   clearAllHistory: async (): Promise<void> => {
     await api.delete("/workflows/history/all");
+  },
+
+  deleteWorkflowHistoryEntry: async (workflowId: string, entryId: string): Promise<void> => {
+    await api.delete(`/workflows/${workflowId}/history/${entryId}`);
+  },
+
+  /** One run of any workflow the caller owns, or one of their own chat runs. */
+  deleteHistoryEntry: async (entryId: string): Promise<void> => {
+    await api.delete(`/workflows/history/all/${entryId}`);
   },
 
   getVersions: async (id: string): Promise<WorkflowVersion[]> => {
@@ -1093,6 +1190,7 @@ export const workflowApi = {
       testRun: testRun ?? false,
       triggerSource: options?.triggerSource,
       runUntilNodeId: options?.runUntilNodeId,
+      pinnedOutputs: options?.pinnedOutputs,
     });
 
     fetch(`${API_URL}/api/workflows/${id}/execute/stream${request.query}`, {
@@ -1102,6 +1200,7 @@ export const workflowApi = {
         "Content-Type": "application/json",
         "x-simple-response": "false",
         ...heymClientHeaders,
+        ...request.headers,
       },
       body: JSON.stringify(request.payload),
       signal,
@@ -1654,6 +1753,27 @@ export const credentialsApi = {
     return response.data;
   },
 
+  gmailOAuthAuthorize: async (credentialId: string): Promise<{ auth_url: string }> => {
+    const response = await api.post<{ auth_url: string }>(
+      "/credentials/gmail/oauth/authorize", { credential_id: credentialId },
+    );
+    return response.data;
+  },
+
+  outlookOAuthAuthorize: async (credentialId: string): Promise<{ auth_url: string }> => {
+    const response = await api.post<{ auth_url: string }>(
+      "/credentials/outlook/oauth/authorize", { credential_id: credentialId },
+    );
+    return response.data;
+  },
+
+  outlookCalendarOAuthAuthorize: async (credentialId: string): Promise<{ auth_url: string }> => {
+    const response = await api.post<{ auth_url: string }>(
+      "/credentials/outlook-calendar/oauth/authorize", { credential_id: credentialId },
+    );
+    return response.data;
+  },
+
   googleDriveOAuthAuthorize: async (credentialId: string): Promise<{ auth_url: string }> => {
     const response = await api.post<{ auth_url: string }>(
       "/credentials/google-drive/oauth/authorize",
@@ -1786,9 +1906,20 @@ export const observabilityApi = {
 };
 
 export const gristApi = {
-  getColumns: async (docId: string, tableId: string): Promise<{ id: string; name: string; type: string }[]> => {
+  getColumns: async (
+    docId: string,
+    tableId: string,
+    credentialId: string,
+  ): Promise<{ id: string; name: string; type: string }[]> => {
     const response = await api.get<{ columns: { id: string; name: string; type: string }[] }>(
-      `/workflows/grist/columns?doc_id=${docId}&table_id=${tableId}`,
+      "/workflows/grist/columns",
+      {
+        params: {
+          doc_id: docId,
+          table_id: tableId,
+          credential_id: credentialId,
+        },
+      },
     );
     return response.data.columns;
   },
@@ -1863,6 +1994,18 @@ export const dashboardApi = {
     return response.data;
   },
 
+  runHtmlWidgetAction: async (
+    id: string,
+    nodeId: string,
+    event: WidgetActionEvent,
+    record: string | null,
+  ): Promise<WidgetDataResponse> => {
+    const response = await api.post<WidgetDataResponse>(`/dashboards/widgets/${id}/action`, {
+      node_id: nodeId, record, ...event,
+    });
+    return response.data;
+  },
+
   /**
    * A single-use upload link for one drop on a file-run widget. `inputs` are the values of
    * the workflow's text input fields; the link carries them to the run.
@@ -1883,22 +2026,29 @@ export const dashboardApi = {
     return response.data;
   },
 
-  toggleMarkdownTask: async (id: string, lineIndex: number): Promise<WidgetDataResponse> => {
+  /** Ticks a text widget's checkbox; on a detail page, `record` saves it for that record only. */
+  toggleMarkdownTask: async (
+    id: string,
+    lineIndex: number,
+    record: string | null = null,
+  ): Promise<WidgetDataResponse> => {
     const response = await api.patch<WidgetDataResponse>(
       `/dashboards/widgets/${id}/markdown-task-toggle`,
-      { line_index: lineIndex },
+      { line_index: lineIndex, ...(record !== null ? { record } : {}) },
     );
     return response.data;
   },
 
+  /** Renames or removes a checklist item; on a detail page, `record` saves it for that record. */
   updateMarkdownTask: async (
     id: string,
     lineIndex: number,
     text: string,
+    record: string | null = null,
   ): Promise<WidgetDataResponse> => {
     const response = await api.patch<WidgetDataResponse>(
       `/dashboards/widgets/${id}/markdown-task-update`,
-      { line_index: lineIndex, text },
+      { line_index: lineIndex, text, ...(record !== null ? { record } : {}) },
     );
     return response.data;
   },
@@ -1993,8 +2143,8 @@ export const dashboardApi = {
 };
 
 export const boardApi = {
-  list: async (): Promise<BoardSummary[]> => {
-    const response = await api.get<BoardSummary[]>("/boards");
+  list: async (target?: { column_id?: string; card_id?: string }): Promise<BoardSummary[]> => {
+    const response = await api.get<BoardSummary[]>("/boards", { params: target });
     return response.data;
   },
   create: async (payload: BoardCreatePayload): Promise<BoardSummary> => {
@@ -2425,9 +2575,15 @@ export interface VectorStoreListItem {
   updated_at: string;
   is_shared: boolean;
   shared_by: string | null;
+  shared_by_team?: string | null;
   stats: VectorStoreStats | null;
   backend?: string;
+  /** The caller's strongest grant: owner, or a write or read share. */
+  permission: VectorStorePermission;
 }
+
+export type VectorStoreSharePermission = "read" | "write";
+export type VectorStorePermission = "owner" | VectorStoreSharePermission;
 
 export interface VectorStore {
   id: string;
@@ -2440,6 +2596,7 @@ export interface VectorStore {
   updated_at: string;
   stats: VectorStoreStats | null;
   backend?: string;
+  permission: VectorStorePermission;
 }
 
 export interface VectorStoreDeleteResult {
@@ -2453,6 +2610,15 @@ export interface VectorStoreShare {
   user_id: string;
   email: string;
   name: string;
+  permission: VectorStoreSharePermission;
+  shared_at: string;
+}
+
+export interface VectorStoreTeamShare {
+  id: string;
+  team_id: string;
+  team_name: string;
+  permission: VectorStoreSharePermission;
   shared_at: string;
 }
 
@@ -2579,10 +2745,14 @@ export const vectorStoresApi = {
     return response.data;
   },
 
-  addShare: async (id: string, email: string): Promise<VectorStoreShare> => {
+  addShare: async (
+    id: string,
+    email: string,
+    permission: VectorStoreSharePermission = "read",
+  ): Promise<VectorStoreShare> => {
     const response = await api.post<VectorStoreShare>(
       `/vector-stores/${id}/shares`,
-      { email },
+      { email, permission },
     );
     return response.data;
   },
@@ -2590,16 +2760,20 @@ export const vectorStoresApi = {
   removeShare: async (id: string, userId: string): Promise<void> => {
     await api.delete(`/vector-stores/${id}/shares/${userId}`);
   },
-  listTeamShares: async (id: string): Promise<TeamShare[]> => {
-    const response = await api.get<TeamShare[]>(
+  listTeamShares: async (id: string): Promise<VectorStoreTeamShare[]> => {
+    const response = await api.get<VectorStoreTeamShare[]>(
       `/vector-stores/${id}/team-shares`,
     );
     return response.data;
   },
-  addTeamShare: async (id: string, teamId: string): Promise<TeamShare> => {
-    const response = await api.post<TeamShare>(
+  addTeamShare: async (
+    id: string,
+    teamId: string,
+    permission: VectorStoreSharePermission = "read",
+  ): Promise<VectorStoreTeamShare> => {
+    const response = await api.post<VectorStoreTeamShare>(
       `/vector-stores/${id}/team-shares`,
-      { team_id: teamId },
+      { team_id: teamId, permission },
     );
     return response.data;
   },
@@ -2741,6 +2915,32 @@ export const mcpApi = {
     const response = await api.post<MCPFetchToolsResponse>("/mcp/fetch-tools", {
       connection,
     });
+    return response.data;
+  },
+
+  oauthStart: async (body: {
+    url: string;
+    is_agent: boolean;
+    agent_label: string;
+    mcp_name: string;
+    credential_id?: string;
+  }): Promise<{ authorization_url: string; credential_id: string; server_url: string }> => {
+    const response = await api.post<{
+      authorization_url: string;
+      credential_id: string;
+      server_url: string;
+    }>("/mcp/oauth/start", body);
+    return response.data;
+  },
+
+  oauthStatus: async (
+    credentialId: string,
+    url: string,
+  ): Promise<{ connected: boolean; credential_id: string }> => {
+    const response = await api.post<{ connected: boolean; credential_id: string }>(
+      "/mcp/oauth/status",
+      { credential_id: credentialId, url },
+    );
     return response.data;
   },
 };
@@ -3335,10 +3535,12 @@ export const analyticsApi = {
   getWorkflowBreakdown: async (
     options: AnalyticsQueryOptions = {},
     limit: number = 10,
+    orderBy: "executions" | "errors" = "executions",
   ): Promise<WorkflowBreakdownItem[]> => {
     const params: Record<string, string | number> = {
       ...buildAnalyticsQueryParams(options),
       limit,
+      order_by: orderBy,
     };
     const response = await api.get<WorkflowBreakdownResponse>("/analytics/workflows", {
       params,
@@ -4070,7 +4272,7 @@ export const chatApi = {
     onWorkflowCreated?: (workflow: WorkflowPreview, messageId?: string) => void,
     onCompressed?: (payload: { messages_compressed: number; tokens_before: number; tokens_after: number; elapsed_ms: number; messageId?: string }) => void,
     onContext?: (payload: ContextUsage) => void,
-    onAssistantDone?: (payload: { messageId?: string; pausedForClarification: boolean; cancelled: boolean }) => void,
+    onAssistantDone?: (payload: { messageId?: string; pausedForClarification: boolean; cancelled: boolean; createdAt?: string }) => void,
     onQueuedMessageCreated?: (queuedMessage: QueuedMessage) => void,
     onQueuedMessageUpdated?: (queuedMessage: QueuedMessage) => void,
     onQueuedMessageDeleted?: (queuedMessageId: string) => void,
@@ -4138,6 +4340,7 @@ export const chatApi = {
               messageId,
               pausedForClarification: parsed.paused_for_clarification === true,
               cancelled: parsed.cancelled === true,
+              createdAt: typeof parsed.created_at === "string" ? parsed.created_at : undefined,
             });
           }
           else if (parsed.type === "error") {
@@ -4184,7 +4387,7 @@ export const chatApi = {
               used: typeof parsed.used === "number" ? parsed.used : 0,
               limit: typeof parsed.limit === "number" ? parsed.limit : 0,
               breakdown: parsed.breakdown ?? {
-                system: 0, agents_md: 0, workflows: 0,
+                system: 0, workflows: 0,
                 user_rules: 0, history: 0, attachment: 0,
               },
             });
@@ -4462,5 +4665,43 @@ export const credentialSetupApi = {
       `/credential-setup/${requestId}/decline`,
     );
     return response.data;
+  },
+};
+
+// ---------- Gmail pickers (Gmail Trigger form) ----------
+
+import type { GmailAddress, GmailLabel } from "@/types/gmail";
+
+export const gmailApi = {
+  listLabels: async (credentialId: string): Promise<GmailLabel[]> => {
+    const response = await api.get<{ labels: GmailLabel[] }>(`/gmail/${credentialId}/labels`);
+    return response.data.labels;
+  },
+
+  listAddresses: async (credentialId: string): Promise<GmailAddress[]> => {
+    const response = await api.get<{ addresses: GmailAddress[] }>(
+      `/gmail/${credentialId}/addresses`,
+    );
+    return response.data.addresses;
+  },
+};
+
+// ---------- Outlook pickers (Outlook Trigger form) ----------
+
+import type { OutlookAddress, OutlookFolder } from "@/types/outlook";
+
+export const outlookApi = {
+  listFolders: async (credentialId: string): Promise<OutlookFolder[]> => {
+    const response = await api.get<{ folders: OutlookFolder[] }>(
+      `/outlook/${credentialId}/folders`,
+    );
+    return response.data.folders;
+  },
+
+  listAddresses: async (credentialId: string): Promise<OutlookAddress[]> => {
+    const response = await api.get<{ addresses: OutlookAddress[] }>(
+      `/outlook/${credentialId}/addresses`,
+    );
+    return response.data.addresses;
   },
 };

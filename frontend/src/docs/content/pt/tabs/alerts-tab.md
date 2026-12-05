@@ -58,7 +58,7 @@ A criação de um alerta percorre cinco passos.
 
 O passo de Revisão responde à pergunta que realmente importa antes de guardar: *nas últimas 24 horas, quantas vezes teria isto disparado?*
 
-Reporta a contagem de disparos e o valor mais elevado observado face ao seu limiar. Se indicar que a condição teria disparado 400 vezes, corrija o limiar antes de guardar, em vez de depois de ser notificado. Pode ampliar o período de retrospetiva para 3 ou 7 dias.
+Reporta a contagem de disparos e o valor mais elevado observado face ao seu limiar. Com a definição predefinida de renotificação, um incidente que abrange vários intervalos conta uma vez, porque o alerta dispara quando a métrica ultrapassa o limiar e aguarda a sua recuperação antes de disparar novamente. Com um cooldown, volta a contar em cada período de cooldown enquanto a violação persistir. Se indicar que a condição teria disparado 400 vezes, corrija o limiar antes de guardar, em vez de depois de ser notificado. Pode ampliar o período de retrospetiva para 3 ou 7 dias.
 
 ## Redação com IA
 

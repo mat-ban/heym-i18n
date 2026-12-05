@@ -20,11 +20,13 @@ Ogni colonna presenta:
 |----------|-------------|
 | Name | Nome visualizzato della colonna |
 | Type | `string`, `number`, `boolean`, `date` o `json` |
-| Required | Indica se le nuove righe devono includere questa colonna |
+| Required | Indica se le nuove righe devono avere un valore in questa colonna. `null` e un testo vuoto contano come mancanti; `0` e `false` sono valori |
 | Unique | Indica se i valori devono essere univoci tra le righe |
-| Default Value | Compilato automaticamente quando una riga omette questa colonna |
+| Default Value | Compilato automaticamente quando una riga omette questa colonna o lascia vuota una colonna obbligatoria |
 
 Le colonne possono essere aggiunte, modificate o rimosse dall'intestazione della vista di dettaglio della tabella.
+
+Le regole si applicano quando le righe vengono aggiunte, importate da CSV o create in blocco. La modifica di una riga controlla solo i valori modificati, quindi una riga che viola già una regola (ad esempio scritta prima dell'attivazione della regola) resta modificabile. L'attivazione di **Unique** su una colonna, o la modifica del tipo di una colonna unica, viene rifiutata finché due righe condividono un valore al suo interno, e il messaggio ne indica uno. Il confronto è quello usato dalle righe: `1` e `1.0` sono un unico numero, mentre i valori vuoti e le colonne booleane vengono ignorati.
 
 ## Generazione delle colonne con l'IA
 

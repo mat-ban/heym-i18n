@@ -47,11 +47,27 @@
 }
 ```
 
-使用 cURL 語法，以 `-H` 指定標頭、`-d` 指定 POST 主體等。表達式可用於 curl 字串中的任何位置，包括 URL、標頭或整行標頭。[Header 認證](../reference/credentials.md)會解析為 `key: value`，因此 `-H "$credentials.MyApiKey"` 會送出完整的標頭：
+使用 cURL 語法，以 `-H` 指定標頭、`-d` 指定 POST 主體等。與 curl 一樣，`-XDELETE` 會被讀取為 `-X DELETE`，短選項可以組合：`-fsSL` 會跟隨重新導向，`-sXPOST` 等同於 `-s -X POST`。帶 `-L` 跟隨到其他配置、主機或連接埠的重新導向只攜帶命令的 `Accept`、`Content-Type` 和 `User-Agent`；來自 `-H`、`-b`、`-u` 或認證的標頭會保留在第一個來源。重新導向回第一個來源會保留所有標頭，包括同一主機上從 http 升級到 https 以及造訪其他來源後返回的重新導向，並會隨 `-b` cookie 一起傳送伺服器在執行期間設定的 cookie。`--location-trusted` 會跟隨重新導向並將命令的標頭傳送到每個主機，與 curl 的行為一致；僅對你可以信任這些認證的主機使用。307 或 308 重新導向會將相同的方法和主體傳送到新位置，包括其他來源；301、302 和 303 會將 POST 改為不帶主體的 GET。表達式可用於 curl 字串中的任何位置，包括 URL、標頭或整行標頭。[Header 認證](../reference/credentials.md)會解析為 `key: value`，因此 `-H "$credentials.MyApiKey"` 會送出完整的標頭：
 
 ```
 curl -X GET "https://api.example.com/search?q=$query.body.text.urlEncode()" -H "$credentials.MyApiKey"
 ```
+
+`-u user:password`（如 Stripe、Twilio 和 Mailgun 為其 API 所記錄的那樣）傳送 HTTP Basic 認證；顯式的 `-H "Authorization: ..."` 優先級更高，輸出會將 Basic 標頭顯示為 `Basic **`。`--json '{...}'` 會傳送 JSON 主體，並將 `Content-Type` 和 `Accept` 設定為 `application/json`，除非命令自行設定。JSON 主體（`application/json` 或任何 `application/*+json` 類型）會以 JSON 安全的方式呈現表達式，因此包含引號或換行符號的值仍為有效 JSON。對於 `+json` 類型，引號外本身即為 JSON 的文字值會原樣傳入，因此 `-d '$json'` 仍可傳遞現成的 JSON 文件：
+
+```
+curl https://api.stripe.com/v1/customers -u "$credentials.Stripe:"
+curl https://api.example.com/users --json '{"name": "$input.body.name"}'
+```
+
+重複的 `-d` 選項會像 curl 那樣以 `&` 連接，因此 `-d name=$input.body.name -d email=$input.body.email` 會傳送兩個欄位。`--data-urlencode "name=value"` 會在其表達式填入後對第一個 `=` 之後的部分進行百分號編碼，因此值中的 `+`、`&` 或 `#` 會保留在該值中。`-G` 會將資料作為 GET 的 URL 查詢字串傳送，而不是作為主體，正如 Stripe 為其清單端點所記錄的那樣；顯式的 `-X` 仍會設定方法。`-A`、`-b 'name=value'` 和 `-e` 會設定 `User-Agent`、`Cookie` 和 `Referer`，而用 `-H` 給出的同名標頭優先：
+
+```
+curl -G https://api.stripe.com/v1/customers -u "$credentials.Stripe:" -d limit=3
+curl -G "https://quickbooks.api.intuit.com/v3/company/$input.body.realm/query" --data-urlencode "query=SELECT * FROM Customer WHERE PrimaryEmailAddr = '$input.body.email'"
+```
+
+`-I`（`--head`）會傳送 `HEAD` 請求，除非 `-X` 設定了方法；與 curl 一樣，它會拒絕 `-d`、`--data` 或 `--json`（使用 `-G` 時資料會進入查詢字串）。`-x`（`--proxy`、`--proxy1.0`）不使用：節點直接連接到 URL。
 
 表達式內的引號與空格屬於表達式本身，而非 cURL 指令，因此接受字串引數的方法可內嵌使用：
 

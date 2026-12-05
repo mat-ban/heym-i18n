@@ -13,6 +13,8 @@ Start čvorovi (bez dolaznih rubova) koji iniciraju izvršavanje:
 | [Telegram Trigger](../nodes/telegram-trigger-node.md) | Započinje kada Telegram pošalje ažuriranje webhooka bota na URL specifičan za čvor. |
 | [Discord Trigger](../nodes/discord-trigger-node.md) | Započinje kada Discord pošalje Interactions API webhook na endpoint specifičan za čvor. |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | Provjerava IMAP poštanski sandučić i započinje jednom za svaku novo otkrivenu e-poštu. With **Download attachments to Drive** on, it downloads each attachment to Heym Drive and outputs `attachments` and `file_ids`. |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md) | Dohvaća poštanski sandučić, karticu ili oznaku Gmaila putem Gmail API-ja i pokreće se jednom za svaki novi e-mail. |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md) | Dohvaća poštanski sandučić Outlook ili Microsoft 365, fokusirani pretinac ili mapu putem Microsoft Grapha i pokreće se jednom za svaki novi ili označeni e-mail. |
 | [Heym Trigger](../nodes/heym-trigger-node.md) | Započinje kada Heym objavi događaj platforme. Događaji u jednom prozoru isporuke dolaze zajedno kao niz. |
 | [WebSocket Trigger](../nodes/websocket-trigger-node.md) | Otvara izlaznu klijentsku vezu na vanjskom socketu i započinje na odabranim socket događajima. |
 | [File Upload Trigger](../nodes/file-upload-trigger-node.md) | Stvara URL za jednokratno učitavanje i započinje kada pozivatelj pošalje veliki multipart datoteku. |
@@ -26,9 +28,11 @@ Start čvorovi (bez dolaznih rubova) koji iniciraju izvršavanje:
 | **Webhook/API** | `POST /api/workflows/{id}/execute` | `anonymous` / `jwt` / `header_auth` |
 | **MCP** | `POST /api/mcp/tools/call`, `/message`, `/sse` | `X-MCP-Key` header ili `Authorization: Bearer` (samo zaglavlja) |
 | **Portal** | `POST /api/portal/{slug}/execute` | Token sesije portala |
-| **Board** | [Board](../tabs/board-tab.md) pomak kartice / nastavak izvršavanja u stupcu s workflow lancem (`trigger_source="board"`) | JWT (vlasnik ploče) |
+| **Board** | [Board](../tabs/board-tab.md) pomak kartice / nastavak izvršavanja u stupcu s workflow lancem (`trigger_source="board"`) | JWT (izvršava se kao korisnik koji je premjestio, pokrenuo ili odgovorio na karticu) |
 | **Cron** | Cron raspoređivač (izvršava se svake 60s, evaluira cron izraze) | N/A |
 | **IMAP** | IMAP upravitelj okidača (glavni radnik, interval provjere po čvoru) | IMAP korisničko ime/lozinka |
+| **Gmail** | Upravitelj Gmail triggera (leader worker, interval dohvaćanja po čvoru) | Gmail OAuth2 vjerodajnica |
+| **Outlook** | Upravitelj Outlook triggera (leader worker, interval dohvaćanja po čvoru) | Outlook Mail OAuth2 vjerodajnica |
 | **WebSocket** | Upravitelj izlaznog WebSocket okidača (glavni radnik, trajne klijentske veze) | Opcionalna zaglavlja po čvoru |
 | **File Upload** | `POST /api/file-intake/u/{token}` nakon što je slot stvoren | Token za jednokratnu sposobnost |
 | **RabbitMQ** | RabbitMQ potrošač (glavni radnik) | N/A |
@@ -60,7 +64,15 @@ Cron raspoređivač se izvršava svake 60 sekundi, pronalazi workflows s aktivni
 
 ### IMAP
 
-Upravitelj IMAP okidača radi u glavnom radniku i provjerava aktivne `imapTrigger` čvorove na njihovom konfiguriranom `pollIntervalMinutes`. Svaki čvor pohranjuje IMAP kursor (`UIDVALIDITY` + posljednji viđeni UID). Ulaz uključuje `email`, `triggered_by: "imap"`, `trigger_node_id` i `triggered_at`.
+Upravitelj IMAP okidača radi u glavnom radniku i provjerava aktivne `imapTrigger` čvorove na njihovom konfiguriranom `pollIntervalMinutes`. Svaki čvor pohranjuje IMAP kursor (`UIDVALIDITY` + posljednji viđeni UID). Ulaz uključuje `email`, `triggered_by: "imap"`, `trigger_node_id` i `triggered_at`. Pokazivač također bilježi kojem poštanskom sandučiću pripada; usmjeravanje čvora na drugi sandučić postavlja novu osnovicu.
+
+### Gmail
+
+Upravitelj Gmail triggera radi u leader workeru i provjerava aktivne čvorove `gmailTrigger` prema njihovom konfiguriranom `pollIntervalMinutes`. Svaki čvor u bazi podataka čuva pokazivač: id Gmail povijesti do kojeg je pročitao i račun kojem pripada. Svaki e-mail preuzima se pomicanjem pokazivača prije početka njegovog izvršavanja, pa se izvršava samo jednom na svim workerima i instancama. Ulaz sadrži `email` (s Gmail `id`, `threadId` i `labelIds`), `triggered_by: "gmail"`, `trigger_node_id` i `triggered_at`. Nakon što izvršavanje započne, primjenjuje se radnja čvora nakon izvršavanja (označi kao pročitano, arhiviraj, premjesti u Smeće). Uz uključeno **Download attachments to Drive**, trigger čvor tijekom izvršavanja ponovno dohvaća e-mail prema njegovom Gmail id-u, pa ta izvršavanja ostaju na [glavnoj instanci](./cluster.md).
+
+### Outlook
+
+Upravitelj Outlook triggera radi u leader workeru i provjerava aktivne čvorove `outlookTrigger` prema njihovom konfiguriranom `pollIntervalMinutes`. Microsoft Graph nema id povijesti za cijeli poštanski sandučić, pa svaki čvor u bazi podataka čuva malu snimku: prema zadanim postavkama vrijeme primitka do kojeg je pročitao, plus e-mailove viđene u posljednjih 10 minuta i, uz **Flagged email only**, označene e-mailove sandučića. Svaki e-mail preuzima se ažuriranjem snimke prije početka njegovog izvršavanja, pa se izvršava samo jednom na svim workerima i instancama; ako se izvršavanje ne može pokrenuti, snimka se vraća i sljedeće dohvaćanje pokušava ponovno. Ulaz sadrži `email` (s Outlook `id`, `conversationId`, `folderId` i `flagged`), `triggered_by: "outlook"`, `trigger_node_id` i `triggered_at`. Nakon što izvršavanje započne, primjenjuje se radnja čvora nakon izvršavanja (označi kao pročitano, premjesti u Arhivu, premjesti u Izbrisane stavke). Uz uključeno **Download attachments to Drive**, trigger čvor tijekom izvršavanja ponovno dohvaća e-mail prema njegovom Outlook id-u, pa ta izvršavanja ostaju na [glavnoj instanci](./cluster.md).
 
 ### Heym Platform Događaji
 
@@ -95,7 +107,7 @@ Workflow s [ograničenjem istovremenosti](./webhooks.md#concurrency-limit-and-qu
 | SSE streaming, Quick Drawer, Portal chat | Stream ostaje otvoren i šalje događaje `queued` |
 | Portal without streaming | Zahtjev čeka rezultat |
 | MCP | Rezultat `queued` za anketiranje putem `heym_execution_status` |
-| Cron, IMAP, Google Drive / Sheets, WebSocket, RabbitMQ, Slack, Discord, Telegram, Heym events, error workflows, Dashboard run widgets | Trigger čeka rezultat onoliko dugo koliko bi čekalo pokretanje na drugoj [instanci](./cluster.md). Pokretanje se u svakom slučaju izvršava i zapisuje u povijest |
+| Cron, IMAP, Gmail, Outlook, Google Drive / Sheets, WebSocket, RabbitMQ, Slack, Discord, Telegram, Heym events, error workflows, Dashboard run widgets | Trigger čeka rezultat onoliko dugo koliko bi čekalo pokretanje na drugoj [instanci](./cluster.md). Pokretanje se u svakom slučaju izvršava i zapisuje u povijest |
 
 Kada je red čekanja pun, pokretanje ne započinje i povijest ga bilježi kao `queue_full`. Testna pokretanja u uređivaču, pozivi pod-workflowa (čvor [Execute](../nodes/execute-node.md) i workflow alati agenta), [Evals](../tabs/evals-tab.md), testna pokretanja u načinu izgradnje chata i nastavci nakon pregleda nikada se ne stavljaju u red čekanja. Pokretanja kartica na [Board](../tabs/board-tab.md), pokretanja [File Upload](../nodes/file-upload-trigger-node.md), pokretanja pokrenuta alatom run-workflow AI asistenta i workflowi obavijesti o upozorenjima također započinju bez čekanja na slot.
 
@@ -110,6 +122,8 @@ Povijest izvršenja bilježi `trigger_source` za svaku ulaznu točku:
 | `"Quick Drawer"` | Pokretanje iz panela brze ladice uređivača, uključujući pokretanja s datotekama prenesenim iz njegove zone za ispuštanje |
 | `"cron"` | Cron raspoređivač |
 | `"imap"` | IMAP upravitelj okidača |
+| `"gmail"` | Upravitelj Gmail triggera |
+| `"outlook"` | Upravitelj Outlook triggera |
 | `"websocket"` | Upravitelj izlaznog WebSocket okidača |
 | `"file_upload"` | File Upload Trigger upload endpoint (poveznice kreirane putem HTTP-a, MCP-a ili platna) |
 | `"dashboard"` | Pokretanja widgeta nadzorne ploče i prijenosi iz widgeta za ispuštanje datoteka |
@@ -130,6 +144,8 @@ Povijest izvršenja bilježi `trigger_source` za svaku ulaznu točku:
 - **Telegram**: `update` + `message` + opcionalni `callback_query` + sanitizirani `headers` + `triggered_by: "telegram"` + `trigger_node_id` + `triggered_at`
 - **Discord**: `interaction` + `type` + `data` + sanitizirani `headers` + `triggered_by: "Discord"` + `trigger_node_id` + `triggered_at`
 - **IMAP**: `email` + `triggered_by: "imap"` + `trigger_node_id` + `triggered_at`
+- **Gmail**: `email` (uključujući `id`, `threadId` i `labelIds`) + `triggered_by: "gmail"` + `trigger_node_id` + `triggered_at`
+- **Outlook**: `email` (uključujući `id`, `conversationId`, `folderId` i `flagged`) + `triggered_by: "outlook"` + `trigger_node_id` + `triggered_at`
 - **WebSocket**: `eventName` + `url` + `triggered_by: "websocket"` + `message` / `connection` / `close`
 - **File Upload**: `file` + `uploaded_at` + `triggered_by: "file_upload"`
 - **RabbitMQ**: `message_data` + `triggered_by: "rabbitmq"`
@@ -140,7 +156,7 @@ Povijest izvršenja bilježi `trigger_source` za svaku ulaznu točku:
 
 - [Webhooks](./webhooks.md) – Webhook TTL, cache, ograničenje brzine, autentifikacija
 - [Struktura Workflow-a](./workflow-structure.md) – Čvorovi i rubovi
-- [Tipovi čvorova](./node-types.md) – [Input](../nodes/input-node.md), [Cron](../nodes/cron-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Heym Trigger](../nodes/heym-trigger-node.md), [WebSocket Trigger](../nodes/websocket-trigger-node.md), [File Upload Trigger](../nodes/file-upload-trigger-node.md), [RabbitMQ](../nodes/rabbitmq-node.md)
+- [Tipovi čvorova](./node-types.md) – [Input](../nodes/input-node.md), [Cron](../nodes/cron-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Gmail Trigger](../nodes/gmail-trigger-node.md), [Outlook Trigger](../nodes/outlook-trigger-node.md), [Heym Trigger](../nodes/heym-trigger-node.md), [WebSocket Trigger](../nodes/websocket-trigger-node.md), [File Upload Trigger](../nodes/file-upload-trigger-node.md), [RabbitMQ](../nodes/rabbitmq-node.md)
 - [Discord Trigger](../nodes/discord-trigger-node.md) – Discord interakcije webhook okidač
 - [Brzi početak](../getting-started/quick-start.md) – Izradite workflow s Input
 - [Portal](./portal.md) – Portal okidač i chat UI

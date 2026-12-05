@@ -8,7 +8,7 @@
 |----------|-------|
 | Vhodi | 0 |
 | Izhodi | 1 |
-| Izhod | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Izhod | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Parametri
 
@@ -63,8 +63,6 @@ Po aktivaciji vozlišča lahko spodnja vozlišča dostopajo do:
 | `$nodeLabel.message.from.id` | ID uporabnika Telegrama |
 | `$nodeLabel.callback_query` | Payload povratne informacije, ko je posodobitev prišla iz inline tipkovnice |
 | `$nodeLabel.headers` | Sanitizirane webhook glave |
-| `$nodeLabel.triggered_by` | Oznaka vira sprožitve (`"telegram"`) |
-| `$nodeLabel.trigger_node_id` | ID vozlišča na platnu, ki je prejel Telegram posodobitev |
 | `$nodeLabel.triggered_at` | ISO časovni žig za to izvajanje workflow-a |
 
 ## Primer Workflow-a
@@ -76,7 +74,7 @@ telegramTrigger → llm → telegram
 ```
 
 - **Telegram Trigger** oznaka: `telegramEvent`
-- **LLM** uporabniško sporočilo: `"Odgovorite kratko na to uporabniško sporočilo: $telegramEvent.message.text"`
+- **LLM** uporabniško sporočilo: `"Reply briefly to this user message: $telegramEvent.message.text"`
 - **Telegram** chatId: `$telegramEvent.message.chat.id`
 
 ## Varnost

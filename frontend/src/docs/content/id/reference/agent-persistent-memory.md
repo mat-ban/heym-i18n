@@ -17,6 +17,29 @@ Aktifkan pada properti node Agent (**Persistent memory (graph)**). Ikon **otak**
 
 Dialog ini menampilkan entitas sebagai graph teranimasi berbasis gaya (force-directed) — lingkaran berwarna yang ukurannya ditentukan oleh jumlah koneksi dan dikelompokkan berdasarkan tipe entitas — beserta pengeditan dan navigasi (fit view, tidy layout, pintasan keyboard). Anda dapat **menambah, mengedit, atau menghapus** node dan edge secara manual; pemilih relasi Source/Target dapat dicari untuk graph dengan banyak entitas. Memilih sebuah node akan menampilkan koneksi keluar dan masuknya, yang masing-masing dapat diklik untuk melompat ke node tersebut. Perubahan hanya berlaku pada graph agent **ini** (graph untuk node canvas yang otaknya Anda buka).
 
+### Penyisipan AI dan Hapus semua
+
+Dua tombol berada di sudut kanan atas dialog, di samping **Muat ulang**:
+
+| Tombol | Apa yang dilakukannya |
+|--------|--------------|
+| **Penyisipan AI** (kilau) | Membuka kotak teks. Tempelkan catatan, email, atau dokumen lalu tekan **Sisipkan** (Cmd/Ctrl+Enter). Credential dan model agent membaca teks dan mengekstrak entitas dan hubungan, yang digabungkan ke grafik ini dengan cara yang sama seperti ekstraksi setelah eksekusi: entitas yang sudah ada (nama sama, tanpa membedakan huruf besar-kecil) menerima properti baru, dan pemberi kerja atau lokasi baru menggantikan tautan lama. Penyisipan AI tidak pernah menghapus entitas. Teks dapat berisi hingga 24.000 karakter. |
+| **Hapus semua** (tong sampah) | Setelah konfirmasi, menghapus setiap entitas dan hubungan di grafik agent ini. Grafik peer tidak tersentuh. Ini tidak dapat dibatalkan. |
+
+Penyisipan AI dinonaktifkan hingga node agent memiliki **credential** dan **model** yang dipilih; arahkan kursor ke tombol untuk melihat alasannya. Hapus semua dinonaktifkan selama grafik kosong. Tidak ada tindakan yang masuk ke riwayat Ctrl+Z dialog, dan keduanya mengosongkannya, karena langkah sebelumnya mungkin tidak lagi berlaku. Keduanya memerlukan akses tulis ke workflow.
+
+### Dari Chat dan MCP
+
+[Chat](../tabs/chat-tab.md) dan alat MCP `heym_chat` dapat melakukan penyisipan AI yang sama. Misalnya: "Tambahkan fakta produk ini ke memori agent dukungan: …". Asisten menemukan agent tersebut (ia bertanya yang mana jika workflow memiliki beberapa) dan menyisipkan teks dari pesan Anda. Saat Anda bertanya tanpa memberikan teks, misalnya "Aktifkan memori agent dukungan agar saya bisa mengisinya", ia bertanya apa yang harus disisipkan:
+
+| Di mana | Bagaimana Anda memberikan teks |
+|-------|-----------------------|
+| Tab Chat, Heym Work Chat | Kartu pertanyaan teks bebas dalam percakapan |
+| Klien MCP dengan elicitation formulir | Bidang teks bebas milik klien; panggilan menunggu hingga lima menit |
+| Klien MCP lain | Pertanyaan dalam hasil; jawab dengan teks dan `conversation_id` yang sama |
+
+Credential dan model agent mengekstrak teks (hingga 24.000 karakter per penyisipan) ke grafik ini. Saat `persistentMemoryEnabled` mati, langkah yang sama mengaktifkannya, disimpan sebagai penyimpanan editor, dengan versi sebelumnya dipertahankan di Riwayat edit. Penyisipan yang gagal tidak mengubah apa pun. Penyisipan memerlukan akses tulis ke workflow.
+
 ## Berbagi dengan agent lain
 
 Pada dialog graph memori, **Share memory with other agents** memungkinkan Anda melampirkan **peer** yang dapat mengonsumsi graph ini saat runtime:

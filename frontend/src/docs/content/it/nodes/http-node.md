@@ -47,11 +47,27 @@ Il nodo **HTTP** consente di effettuare richieste HTTP utilizzando la sintassi c
 }
 ```
 
-Utilizzare la sintassi cURL con `-H` per gli header, `-d` per il corpo POST, ecc. Le espressioni possono essere utilizzate in qualsiasi punto della stringa curl, incluso l'URL, un header o un'intera riga di header. Una [credenziale](../reference/credentials.md) di tipo Header viene risolta in `key: value`, pertanto `-H "$credentials.MyApiKey"` invia l'header completo:
+Utilizzare la sintassi cURL con `-H` per gli header, `-d` per il corpo POST, ecc. Come in curl, `-XDELETE` viene letto come `-X DELETE`, e le opzioni brevi si combinano: `-fsSL` segue i redirect e `-sXPOST` è `-s -X POST`. Un redirect seguito con `-L` verso un altro schema, host o porta trasporta solo gli header `Accept`, `Content-Type` e `User-Agent` del comando; gli header di `-H`, `-b`, `-u` o di una credenziale restano con la prima origine. Un redirect verso la prima origine li conserva tutti, compreso un passaggio da http a https sullo stesso host e un redirect che torna dopo aver visitato un'altra origine, e invia i cookie impostati dal server durante l'esecuzione insieme al cookie di `-b`. `--location-trusted` segue i redirect e invia gli header del comando a ogni host, come fa curl; usarlo solo per host di cui ci si fida con quelle credenziali. Un redirect 307 o 308 invia lo stesso metodo e corpo alla nuova posizione, anche verso un'altra origine; 301, 302 e 303 trasformano un POST in GET senza il corpo. Le espressioni possono essere utilizzate in qualsiasi punto della stringa curl, incluso l'URL, un header o un'intera riga di header. Una [credenziale](../reference/credentials.md) di tipo Header viene risolta in `key: value`, pertanto `-H "$credentials.MyApiKey"` invia l'header completo:
 
 ```
 curl -X GET "https://api.example.com/search?q=$query.body.text.urlEncode()" -H "$credentials.MyApiKey"
 ```
+
+`-u user:password` (come Stripe, Twilio e Mailgun documentano per le loro API) invia l'autenticazione HTTP Basic; un `-H "Authorization: ..."` esplicito ha la precedenza e l'output mostra un header Basic come `Basic **`. `--json '{...}'` invia un corpo JSON e imposta `Content-Type` e `Accept` su `application/json`, a meno che il comando non li imposti. Un corpo JSON (`application/json` o qualsiasi tipo `application/*+json`) rende le espressioni sicure per JSON, così un valore con virgolette o interruzioni di riga resta JSON valido. Per i tipi `+json`, un valore di testo fuori dalle virgolette che è già JSON viene inserito così com'è, quindi `-d '$json'` può comunque passare un documento JSON già pronto:
+
+```
+curl https://api.stripe.com/v1/customers -u "$credentials.Stripe:"
+curl https://api.example.com/users --json '{"name": "$input.body.name"}'
+```
+
+Le opzioni `-d` ripetute vengono unite con `&`, come fa curl, quindi `-d name=$input.body.name -d email=$input.body.email` invia entrambi i campi. `--data-urlencode "name=value"` codifica in percentuale la parte dopo il primo `=` una volta compilate le sue espressioni, così un `+`, `&` o `#` in un valore resta in quel valore. `-G` invia i dati come stringa di query dell'URL di un GET invece di un corpo, come Stripe documenta i suoi endpoint di elenco; un `-X` esplicito imposta comunque il metodo. `-A`, `-b 'name=value'` e `-e` impostano `User-Agent`, `Cookie` e `Referer`, e lo stesso header fornito con `-H` ha la precedenza:
+
+```
+curl -G https://api.stripe.com/v1/customers -u "$credentials.Stripe:" -d limit=3
+curl -G "https://quickbooks.api.intuit.com/v3/company/$input.body.realm/query" --data-urlencode "query=SELECT * FROM Customer WHERE PrimaryEmailAddr = '$input.body.email'"
+```
+
+`-I` (`--head`) invia una richiesta `HEAD` a meno che `-X` non imposti il metodo; come curl, rifiuta `-d`, `--data` o `--json` (con `-G` i dati finiscono nella stringa di query). `-x` (`--proxy`, `--proxy1.0`) non viene usato: il nodo si connette direttamente all'URL.
 
 Le virgolette e gli spazi all'interno di un'espressione appartengono all'espressione stessa, non al comando cURL, quindi i metodi che accettano argomenti stringa funzionano inline:
 

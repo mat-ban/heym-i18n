@@ -21,7 +21,7 @@
 | `fallbackCredentialId` | UUID (необов'язково) | Резервні облікові дані на випадок збою основних |
 | `fallbackModel` | string (необов'язково) | Резервна модель на випадок збою основної |
 
-Додайте облікові дані на вкладці [Облікові дані](../tabs/credentials-tab.md). Список моделей завантажується з вибраних облікових даних. Якщо основні облікові дані або модель повертають помилку, вузол автоматично повторює спробу з резервними обліковими даними та моделлю, перш ніж завершитися з помилкою.
+Додайте облікові дані на вкладці [Облікові дані](../tabs/credentials-tab.md). Список моделей завантажується з вибраних облікових даних. Якщо основні облікові дані або модель повертають помилку, вузол автоматично повторює спробу з резервними обліковими даними та моделлю, перш ніж завершитися з помилкою. Коли помилка виникає після того, як агент уже викликав інструменти, резервна модель продовжує з цього моменту з тією самою розмовою, тому ці інструменти не запускаються повторно. Резервний варіант, який використовує інший формат API (наприклад, Chat Completions і Responses API), починає заново з prompt.
 
 ### Prompt
 
@@ -115,9 +115,6 @@ HITL доступний лише для виходу агента в текст�
 ## Інструменти вузлів Canvas
 
 Ви можете під'єднати підтримуваний вузол workflow до ручки **tools** агента, щоб агент міг викликати цей вузол під час виконання. Це перетворює наявні дії та перетворення на canvas на інструменти, які можна викликати, без написання Python.
-
-
-> **Sandbox.** Python tools run as untrusted code in a hardened, isolated sandbox by default (a Docker container, or a restricted pod on Kubernetes) (no network, no Docker socket, read-only filesystem, non-root). Imports are limited to an allowlist of safe standard-library modules. See [Security → Python Tool Sandbox](../reference/security.md#python-tool-sandbox) for configuration (`HEYM_PYTHON_TOOL_SANDBOX`).
 
 
 Використовуйте інструменти вузлів canvas, коли потрібно, щоб агент вирішував, коли запускати налаштований вузол, зберігаючи при цьому облікові дані, статичні поля та специфічні для workflow налаштування в інтерфейсі вузла.
@@ -257,6 +254,7 @@ def count_characters(text: str) -> int:
 |-------|-------------|
 | `url` | URL SSE endpoint. Підтримує вирази (наприклад, `$userInput.serverUrl`). |
 | `headers` | Об'єкт JSON для автентифікації/власних заголовків. Значення підтримують вирази. |
+| OAuth Login | Для конкретної URL-адреси `http` або `https` кнопка **OAuth Login** поруч із **Fetch tools** виконує вхід. Heym зберігає token як облікові дані з назвою `{agent name} - {MCP name}`. Workflow зберігає лише id облікових даних. |
 
 **Streamable HTTP** (віддалений сервер):
 
@@ -264,6 +262,7 @@ def count_characters(text: str) -> int:
 |-------|-------------|
 | `url` | URL MCP endpoint (наприклад, `https://example.com/mcp`). Підтримує вирази. |
 | `headers` | Об'єкт JSON для автентифікації/власних заголовків. Значення підтримують вирази. |
+| OAuth Login | Та сама кнопка **OAuth Login**, що й для SSE. Збережені облікові дані можна поділити з іншим користувачем або командою. |
 
 ## Skills
 
@@ -280,6 +279,8 @@ Skills — це інструкції SKILL.md разом з необов'язк�
 Skills можна додавати, перетягнувши файл `.zip` або `.md` у область Skills.
 Після розгортання картки skill перетягніть будь-який файл на цей skill, щоб прикріпити або замінити вбудований файл, зокрема бінарні ресурси, як-от PDF-файли та зображення.
 Скористайтеся кнопкою завантаження на картці skill, щоб експортувати цей skill як архів `.zip` для резервного копіювання або повторного використання в іншому workflow.
+
+Skill із файлами Python дає агенту один інструмент, `skill_<name>`. Агент викликає його з `script` (будь-який файл `.py` цього Skill за його шляхом), `args` (аргументи командного рядка як окремі рядки) та `input` (стандартний ввід скрипту). Без `script` інструмент запускає `main.py` або `run.py`, інакше перший файл Python. Sandbox не має shell, Node.js, npm або LibreOffice, тому Skill, написаний для shell (`python scripts/fill.py form.pdf out/`), виконується через інструмент: агент передає цей скрипт і ці аргументи. Файли, які скрипт записує до теки, названої змінною середовища `_OUTPUT_DIR`, або до `{output_dir}`, використаного в `args`, зберігаються в Drive, як у [File Generation](../reference/file-generation.md). Виклики Skill в одному запуску агента спільно використовують робочий простір: файл, записаний попереднім викликом, залишається в `{output_dir}` для наступних викликів, тож Skill може створити документ, а потім перевірити або конвертувати його, і повторно зберігаються лише нові або змінені файли. Робочий простір видаляється після завершення вузла агента. Скрипт, який завершується з ненульовим кодом, повідомляється агенту як помилка разом із кінцем його stderr.
 
 Увімкніть **Drive files** для skill лише тоді, коли його код Python потребує читання файлів із Heym Drive. Увімкнені skills отримують згенерований помічник `heym_drive.py` під час виконання та можуть викликати `list_drive_files`, `get_drive_file`, `get_drive_file_path`, `read_drive_file`, `read_drive_text` або `read_drive_base64` з ідентифікатором файлу Drive або точною назвою файлу. Пошук за назвою файлу використовує найновіший доступний збіг. Вимкнені skills не отримують цього помічника.
 
@@ -407,6 +408,8 @@ Completions. За замовчуванням його вимкнено.
 - [Швидкий старт](../getting-started/quick-start.md) – Базовий workflow з LLM та виразами
 - [Вкладка «Облікові дані»](../tabs/credentials-tab.md) – Додавання API-ключів для агента
 - [Вкладка MCP](../tabs/mcp-tab.md) – Налаштування MCP для інструментів workflow
-## File analysis
+## Аналіз файлів
 
-File analysis turns on by itself. When the agent's input or its resolved message carries a file of the run (a PDF, spreadsheet, CSV, DOCX, JSON or text file uploaded through the workflow's File Upload trigger or written by one of its nodes), the agent opens it in an isolated Python sandbox with no network. It gets `list_files`, `inspect_file` and `run_python` tools to explore large files without loading entire documents into context. See [File Analysis](../reference/file-analysis.md).
+Аналіз файлів вмикається сам. Коли вхід агента або його розв'язане повідомлення містить файл запуску (PDF, електронну таблицю, CSV, DOCX, JSON або текстовий файл, завантажений через File upload trigger workflow або записаний одним із його вузлів), агент відкриває його в ізольованому Python sandbox без мережі. Для цих файлів у цьому запуску він отримує `list_files`, `inspect_file` і `run_python`: спочатку оглядає файл, а потім читає лише те, що потрібно завданню, замість того щоб отримати весь файл. Файли, які він записує в `heym_files.out_dir()`, зберігаються в Drive і перелічуються в `_generated_files` агента.
+
+Передайте файл у повідомленні, наприклад `Summarize the risks in $Upload.file.id`. Агент відкриває лише файли, які приніс його вхід; інші файли Drive залишаються для нього закритими, який би id не містило повідомлення. Див. [Аналіз файлів](../reference/file-analysis.md) щодо інструментів, обмежень і моделі безпеки.

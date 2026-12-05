@@ -8,14 +8,14 @@
 |----------|-------|
 | 输入 | 0（出错时触发） |
 | 输出 | 1 |
-| 输出 | `$nodeLabel.error`、`$nodeLabel.errorNode`、`$nodeLabel.errorNodeType`、`$nodeLabel.timestamp` |
+| 输出 | `$nodeLabel.error.message`、`$nodeLabel.error.node_label`、`$nodeLabel.error.node_type`、`$nodeLabel.error.node_id`，以及设置了 `message` 时的 `$nodeLabel.message` |
 
 ## 参数
 
 | 参数 | 类型 | 描述 |
 |-----------|------|-------------|
 | `label` | string | 节点标识符（camelCase） |
-| `message` | expression | 可选。默认值：`$error.message` |
+| `message` | expression | 可选。默认值（画布上预填）：`$error.message`。其文本会作为 `message` 添加到输出中。在其中，`$error.message`、`$error.node_label`、`$error.node_type` 和 `$error.node_id` 描述了失败信息 |
 
 ## 错误上下文
 
@@ -23,10 +23,10 @@
 
 | 字段 | 描述 |
 |-------|-------------|
-| `$errorHandler.error` | 错误消息字符串 |
-| `$errorHandler.errorNode` | 失败节点的 label |
-| `$errorHandler.errorNodeType` | 失败节点的类型 |
-| `$errorHandler.timestamp` | 错误发生的时间 |
+| `$errorHandler.error.message` | 错误消息字符串 |
+| `$errorHandler.error.node_label` | 失败节点的 label |
+| `$errorHandler.error.node_type` | 失败节点的类型 |
+| `$errorHandler.error.node_id` | 失败节点的 ID |
 
 ## 使用场景
 
@@ -49,12 +49,12 @@
 
 连接到 Output 以返回自定义错误响应：
 ```json
-{"message": "Error: $errorHandler.error at $errorHandler.errorNode"}
+{"message": "Error: $errorHandler.error.message at $errorHandler.error.node_label"}
 ```
 
 或连接到 Slack 以发送通知：
 ```json
-{"message": "Workflow failed: $errorHandler.error in $errorHandler.errorNode"}
+{"message": "Workflow failed: $errorHandler.error.message in $errorHandler.error.node_label"}
 ```
 
 ## 相关

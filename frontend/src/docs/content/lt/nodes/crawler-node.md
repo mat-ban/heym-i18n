@@ -8,7 +8,7 @@
 |---------|-------|
 | Įvestys | 1 |
 | Išvestys | 1 |
-| Išvestis | `$nodeLabel.body` (HTML arba ištrauktas turinys) |
+| Išvestis | `$nodeLabel.html`, `$nodeLabel.url`, `$nodeLabel.status` ir `$nodeLabel.extracted` režime `extract` |
 
 ## Parametrai
 
@@ -18,8 +18,8 @@
 | `crawlerUrl` | išraiška | URL, kurį reikia surinkti (palaiko išraiškas) |
 | `crawlerWaitSeconds` | skaičius | Sekundžių skaičius, kurį reikia palaukti prieš renkant informaciją (numatytasis: 0) |
 | `crawlerMaxTimeout` | skaičius | Maksimalus laiko limitas ms (numatytasis: 60000) |
-| `crawlerMode` | tekstas | `"basic"` arba kiti režimai |
-| `crawlerSelectors` | masyvas | CSS selektoriai ištraukimo procesui. Kiekvienas: `{ selector, attribute? }` |
+| `crawlerMode` | string | `"basic"` grąžina puslapio HTML; `"extract"` taip pat vykdo `crawlerSelectors` (numatytasis: `"basic"`) |
+| `crawlerSelectors` | array | Tik režime `extract`. Kiekvienas: `{ name, selector, attributes? }`; selektorius be `name` praleidžiamas |
 
 ## Pavyzdys
 
@@ -31,13 +31,16 @@
     "credentialId": "flaresolverr-credential-uuid",
     "crawlerUrl": "$userInput.body.url",
     "crawlerWaitSeconds": 2,
+    "crawlerMode": "extract",
     "crawlerSelectors": [
-      { "selector": "h1" },
-      { "selector": ".content", "attribute": "innerHTML" }
+      { "name": "title", "selector": "h1" },
+      { "name": "links", "selector": "a.post-link", "attributes": ["href"] }
     ]
   }
 }
 ```
+
+`$scrapePage.extracted.title` yra sąrašas su vienu `{"text": ...}` objektu kiekvienam atitinkančiam elementui, o kiekvienas `$scrapePage.extracted.links` elementas taip pat turi savo `href`. `$scrapePage.html` abiejuose režimuose saugo puslapio HTML.
 
 ## Išėjimo Saugumas
 

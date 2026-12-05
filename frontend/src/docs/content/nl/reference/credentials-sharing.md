@@ -107,6 +107,20 @@ Na uitvoering maskeert `mask_sensitive_output()` referentiewaarden in uitvoer, w
 - [Node Types](./node-types.md) – Nodes die referenties gebruiken ([LLM](../nodes/llm-node.md), [Agent](../nodes/agent-node.md), [Codex](../nodes/codex-node.md), [Jira](../nodes/jira-node.md), [Linear](../nodes/linear-node.md), [RAG](../nodes/rag-node.md), [Playwright](../nodes/playwright-node.md), [HTTP](../nodes/http-node.md), [Notion](../nodes/notion-node.md), [Sentry](../nodes/sentry-node.md), [Supabase](../nodes/supabase-node.md), [ClickHouse](../nodes/clickhouse-node.md), [Telegram](../nodes/telegram-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [Discord](../nodes/discord-node.md), [Discord Trigger](../nodes/discord-trigger-node.md), [Slack](../nodes/slack-node.md))
 - [Agent Node](../nodes/agent-node.md) – Gebruikt `credentialId` voor LLM
 
+## Toegang tot Gmail-postvak
+
+Als u een [Gmail-referentie](../nodes/gmail-trigger-node.md) deelt, kunnen de workflows van de personen met wie u deze deelt elke e-mail in het gekoppelde postvak lezen en een e-mail als gelezen markeren, archiveren of naar de prullenbak verplaatsen via de actie na de uitvoering van een Gmail Trigger. Hun workflows kunnen ook e-mail verzenden als dat account, en als de adressen onder „Send mail as“, via [Gmail verzenden](../nodes/gmail-send-node.md). Permanente verwijdering is niet mogelijk. Deel deze alleen met personen die u dat postvak zou laten lezen en in zijn naam zou laten schrijven. Alleen de eigenaar van de referentie kan de Google-autorisatie opnieuw verbinden.
+
+## Toegang tot Outlook-postvak
+
+Als u een [Outlook-referentie](../nodes/outlook-trigger-node.md) deelt, kunnen de workflows van de personen met wie u deze deelt elke e-mail in het gekoppelde postvak lezen en een e-mail als gelezen markeren of naar Archive of Deleted Items verplaatsen via de actie na de uitvoering van een Outlook Trigger. Eenmaal verbonden met `Mail.Send`, kunnen hun workflows ook e-mail verzenden als dat account via [Outlook verzenden](../nodes/outlook-send-node.md). Permanente verwijdering is niet mogelijk. Deel deze alleen met personen die u dat postvak zou laten lezen en in zijn naam zou laten schrijven. Alleen de eigenaar van de referentie kan de Microsoft-autorisatie opnieuw verbinden.
+
+Een Outlook Mail- of Outlook Calendar-referentie die zich aanmeldt bij een Exchange Server bevat het Windows-wachtwoord van die gebruiker. Als u deze deelt, kunnen workflows als die gebruiker optreden op het postvak of de agenda; het wachtwoord zelf wordt nooit aan iemand getoond, ook niet aan de eigenaar, en alleen de eigenaar kan het wijzigen of de referentie op een andere server richten.
+
+## Outlook Calendar-machtigingen
+
+Als u een [Outlook Calendar-referentie](../nodes/outlook-calendar-node.md) deelt, kunnen workflows die deze gebruiken de agenda's van het gekoppelde account lezen en de vrije/bezette tijd van personen die de organisatie ervan mag zien, en afspraken maken, wijzigen of verwijderen als het gekoppelde Microsoft-account, inclusief het verzenden van uitnodigingen en annuleringen. Het geeft geen toegang tot het postvak. Alleen de eigenaar van de referentie kan de Microsoft-autorisatie opnieuw verbinden.
+
 ## Google Meet-agendatoestemmingen
 
 Het delen van een [Google Meet-referentie](../nodes/google-meet-node.md) stelt workflows in staat om de vrij/bezet-intervallen van toegankelijke agenda's te lezen en afspraken te maken, bij te werken of te verwijderen als het gekoppelde Google-account, inclusief het verzenden van uitnodigingen en annuleringen. Het e-mailadres van de bezoeker verandert niets aan welk account de afspraak bezit of autoriseert. Alleen de eigenaar van de referentie kan de Google-autorisatie opnieuw verbinden.

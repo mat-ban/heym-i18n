@@ -2,33 +2,33 @@
 
 **Error Handler** 노드는 Workflow 내 모든 노드에서 발생한 오류를 포착합니다. 이 노드가 존재하면, 어떤 노드가 실패할 때 자동으로 실행됩니다. 별도의 입력 연결이 필요하지 않으며, Workflow 엔진에 의해 트리거됩니다.
 
-## Overview
+## 개요
 
-| Property | Value |
+| 속성 | 값 |
 |----------|-------|
-| Inputs | 0 (트리거됨: 오류 발생 시) |
-| Outputs | 1 |
-| Output | `$nodeLabel.error`, `$nodeLabel.errorNode`, `$nodeLabel.errorNodeType`, `$nodeLabel.timestamp` |
+| 입력 | 0(오류 시 트리거됨) |
+| 출력 | 1 |
+| Output | `$nodeLabel.error.message`, `$nodeLabel.error.node_label`, `$nodeLabel.error.node_type`, `$nodeLabel.error.node_id`, 그리고 `message`가 설정된 경우 `$nodeLabel.message` |
 
-## Parameters
+## 파라미터
 
-| Parameter | Type | Description |
+| 파라미터 | 타입 | 설명 |
 |-----------|------|-------------|
 | `label` | string | 노드 식별자 (camelCase) |
-| `message` | expression | 선택 사항. 기본값: `$error.message` |
+| `message` | expression | 선택 사항. 기본값(캔버스에서 미리 채워짐): `$error.message`. 해당 텍스트는 `message`로 출력에 추가됩니다. 그 안에서 `$error.message`, `$error.node_label`, `$error.node_type`, `$error.node_id`가 실패를 설명합니다 |
 
-## Error Context
+## 오류 컨텍스트
 
 Error Handler가 실행될 때 다음 필드를 사용할 수 있습니다:
 
-| Field | Description |
+| 필드 | 설명 |
 |-------|-------------|
-| `$errorHandler.error` | 오류 메시지 문자열 |
-| `$errorHandler.errorNode` | 실패한 노드의 레이블 |
-| `$errorHandler.errorNodeType` | 실패한 노드의 유형 |
-| `$errorHandler.timestamp` | 오류가 발생한 시각 |
+| `$errorHandler.error.message` | 오류 메시지 문자열 |
+| `$errorHandler.error.node_label` | 실패한 노드의 레이블 |
+| `$errorHandler.error.node_type` | 실패한 노드의 유형 |
+| `$errorHandler.error.node_id` | 실패한 노드의 ID |
 
-## Use Cases
+## 사용 사례
 
 - 실패 시 [Telegram](./telegram-node.md), [Slack](./slack-node.md), 또는 [Send Email](./send-email-node.md) 알림 전송
 - 외부 시스템에 오류 로깅
@@ -36,7 +36,7 @@ Error Handler가 실행될 때 다음 필드를 사용할 수 있습니다:
 
 Workflow당 Error Handler는 하나만 사용할 수 있습니다.
 
-## Example
+## 예시
 
 ```json
 {
@@ -49,15 +49,15 @@ Workflow당 Error Handler는 하나만 사용할 수 있습니다.
 
 사용자 정의 오류 응답을 위해 Output에 연결:
 ```json
-{"message": "Error: $errorHandler.error at $errorHandler.errorNode"}
+{"message": "Error: $errorHandler.error.message at $errorHandler.error.node_label"}
 ```
 
 또는 알림을 위해 Slack에 연결:
 ```json
-{"message": "Workflow failed: $errorHandler.error in $errorHandler.errorNode"}
+{"message": "Workflow failed: $errorHandler.error.message in $errorHandler.error.node_label"}
 ```
 
-## Related
+## 관련 항목
 
 - [Node Types](../reference/node-types.md) – 모든 노드 유형 개요
 - [Telegram Node](./telegram-node.md) – 오류 발생 시 알림

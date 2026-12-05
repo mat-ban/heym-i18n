@@ -15,7 +15,7 @@
 | 파라미터 | 타입 | 설명 |
 |-----------|------|-------------|
 | `credentialId` | UUID | incoming webhook URL을 포함하는 `discord` credential |
-| `message` | expression | 발신 메시지 텍스트입니다. [expressions](../reference/expression-dsl.md)를 지원합니다. |
+| `message` | expression | 발신 메시지 텍스트입니다. [expressions](../reference/expression-dsl.md)를 지원합니다. 필수입니다. 빈 메시지는 노드를 실패하게 합니다. |
 | `username` | expression | 이 메시지에 대해 선택적으로 재정의할 표시 이름 |
 | `avatarUrl` | expression | 이 메시지에 대해 선택적으로 재정의할 avatar URL |
 

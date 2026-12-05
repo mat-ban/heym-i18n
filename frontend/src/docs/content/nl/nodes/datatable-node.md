@@ -18,9 +18,9 @@ De **DataTable**-node leest, schrijft en beheert gegevens in Heym DataTables. Ge
 | `dataTableOperation` | string | Bewerking: `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove`, `upsert` |
 | `dataTableRowId` | expression | Rij-UUID (voor getById, update, remove) |
 | `dataTableData` | JSON string | Kolomwaarden: `{"column_name": "value"}` |
-| `dataTableFilter` | JSON string | Filter (find/upsert/count). `find` en `count` ondersteunen operatoren `{"age": {"$gt": 18}}`; `upsert` gebruikt exacte overeenkomst `{"column_name": "value"}` |
+| `dataTableFilter` | JSON string | Filter (find/upsert/count). `find` en `count` ondersteunen operatoren `{"age": {"$gt": 18}}`; `upsert` gebruikt exacte overeenkomst `{"column_name": "value"}`. Booleaanse kolommen gebruiken de niet-aangehaalde JSON-waarden `true` en `false`. |
 | `dataTableSort` | string | Sorteerkolom, prefix `-` voor aflopend |
-| `dataTableLimit` | number | Maximaal aantal geretourneerde rijen (standaard: 100) |
+| `dataTableLimit` | number | Maximaal aantal geretourneerde rijen. Een node die vanaf het canvas wordt toegevoegd, begint bij `100`; leeg of `0` retourneert elke overeenkomende rij |
 
 ## Bewerkingen
 
@@ -34,6 +34,8 @@ De **DataTable**-node leest, schrijft en beheert gegevens in Heym DataTables. Ge
 | `update` | dataTableId, dataTableRowId, dataTableData | Rij bijwerken (voegt gegevens samen) |
 | `remove` | dataTableId, dataTableRowId | Een rij verwijderen |
 | `upsert` | dataTableId, dataTableFilter, dataTableData | Bijwerken als een overeenkomst wordt gevonden, anders invoegen |
+
+`insert`, en `upsert` wanneer het invoegt, vullen de standaardwaarden van de tabelkolommen aan voor kolommen die de gegevens weglaten, zoals het DataTable-tabblad doet. De node weigert een rij niet vanwege een ontbrekende verplichte kolom, een waarde van een ander type of een onbekende kolom, zodat een workflow die bijvoorbeeld modeluitvoer naar een getalkolom schrijft, blijft draaien. Unieke kolommen worden afgedwongen, en `update` en `upsert` controleren alleen de waarden die ze wijzigen.
 
 ## Voorbeeld - Rijen vinden
 
@@ -95,7 +97,7 @@ In een `find`- of `count`-filter betekent een gewone waarde gelijk aan; een obje
 | `$contains` | Substring-overeenkomst zonder onderscheid tussen hoofd- en kleine letters |
 | `$in` | Waarde bevindt zich in de opgegeven array |
 
-Voorbeeld met meerdere gecombineerd: `{"status": "active", "is_active": true, "age": {"$gte": 18}, "plan": {"$in": ["pro", "team"]}, "name": {"$contains": "jo"}}`. Onbekende operatoren worden genegeerd. `upsert`-filters gebruiken nog steeds exacte overeenkomstwaarden om de bij te werken rij te vinden.
+Voorbeeld met meerdere gecombineerd: `{"status": "active", "is_active": true, "age": {"$gte": 18}, "plan": {"$in": ["pro", "team"]}, "name": {"$contains": "jo"}}`. Een `null`-waarde komt overeen met cellen die null of ontbrekend zijn, en `{"$ne": null}` komt overeen met de cellen die een waarde bevatten. Een cel die in het Data Tables-raster is gewist, bevat een lege tekenreeks, waarmee `null` niet overeenkomt: gebruik daarvoor `""`. In een `upsert`-filter vindt `{"email": null}` een rij waarvan het e-mailadres null of ontbrekend is en werkt die bij, in plaats van een nieuwe rij in te voegen. Onbekende operatoren worden genegeerd. `upsert`-filters gebruiken nog steeds exacte overeenkomstwaarden om de bij te werken rij te vinden. Booleaanse kolommen gebruiken de niet-aangehaalde JSON-waarden `true` en `false`.
 
 U kunt ook filteren op rijmetadata — `id`, `table_id`, `created_at`, `updated_at`, `created_by`, `updated_by` — die als echte kolommen worden opgeslagen in plaats van binnen uw gegevens. Geef voor datums een volledige waarde door voor bereikvergelijkingen (bijv. `{"created_at": {"$gt": "2026-06-04"}}`) of gebruik `$contains` voor een gedeeltelijke tekstovereenkomst (bijv. `{"created_at": {"$contains": "2026-06-04"}}`). Als een van uw eigen kolommen dezelfde naam heeft als een metadataveld, krijgt de gegevenskolom voorrang.
 

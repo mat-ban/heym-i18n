@@ -8,7 +8,7 @@ Uzol **Telegram Trigger** je vstupný bod s nulovým vstupom, ktorý spustí wor
 |----------|-------|
 | Vstupy | 0 |
 | Výstupy | 1 |
-| Výstup | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Výstup | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Parametre
 
@@ -63,8 +63,6 @@ Po spustení uzla môžu nadväzné uzly pristupovať k:
 | `$nodeLabel.message.from.id` | Telegram user ID |
 | `$nodeLabel.callback_query` | Callback payload, ak update prišiel z inline klávesnice |
 | `$nodeLabel.headers` | Sanitizované hlavičky webhooku |
-| `$nodeLabel.triggered_by` | Označenie zdroja triggera (`"telegram"`) |
-| `$nodeLabel.trigger_node_id` | ID uzla na plátne, ktorý prijal Telegram update |
 | `$nodeLabel.triggered_at` | ISO časová značka pre toto spustenie workflowu |
 
 ## Príklad workflowu

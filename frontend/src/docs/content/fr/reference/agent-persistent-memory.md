@@ -17,6 +17,29 @@ Activez cette option dans les propriétés du Nœud Agent (**Persistent memory (
 
 La boîte de dialogue affiche les entités sous forme de graphe dirigé par forces animé — cercles colorés dimensionnés selon le nombre de connexions et regroupés par type d'entité — ainsi que des fonctions d'édition et de navigation (ajustement de la vue, disposition ordonnée, raccourcis clavier). Vous pouvez **ajouter, modifier ou supprimer** manuellement des nœuds et des arêtes ; les sélecteurs de relation Source/Target sont dotés d'une recherche pour les graphes comportant de nombreuses entités. La sélection d'un nœud affiche ses connexions sortantes et entrantes, chacune cliquable pour accéder à ce nœud. Les modifications s'appliquent uniquement au graphe de **cet** agent (le graphe du nœud du canvas dont vous avez ouvert le cerveau).
 
+### Insertion par l'IA et Tout effacer
+
+Deux boutons se trouvent en haut à droite du dialogue, à côté de **Recharger** :
+
+| Bouton | Ce qu'il fait |
+|--------|--------------|
+| **Insertion par l'IA** (étincelles) | Ouvre une zone de texte. Collez des notes, un e-mail ou un document et appuyez sur **Insérer** (Cmd/Ctrl+Enter). La credential et le modèle de l'agent lisent le texte et extraient les entités et relations, qui sont fusionnées dans ce graphe de la même manière que l'extraction après exécution : une entité qui existe déjà (même nom, insensible à la casse) reçoit les nouvelles propriétés, et un nouvel employeur ou lieu remplace l'ancien lien. L'insertion par l'IA ne supprime jamais d'entité. Le texte peut contenir jusqu'à 24 000 caractères. |
+| **Tout effacer** (corbeille) | Après confirmation, supprime toutes les entités et relations du graphe de cet agent. Les graphes des pairs ne sont pas touchés. Cette action est irréversible. |
+
+L'insertion par l'IA est désactivée tant que le nœud agent n'a pas à la fois une **credential** et un **modèle** sélectionnés ; survolez le bouton pour voir pourquoi. Tout effacer est désactivé tant que le graphe est vide. Aucune des deux actions n'entre dans l'historique Ctrl+Z du dialogue, et les deux l'effacent, car les étapes précédentes peuvent ne plus s'appliquer. Les deux nécessitent un accès en écriture au workflow.
+
+### Depuis Chat et MCP
+
+[Chat](../tabs/chat-tab.md) et l'outil MCP `heym_chat` peuvent exécuter la même insertion par l'IA. Demandez, par exemple : « Ajoute ces faits produit à la mémoire de l'agent support : … ». L'assistant trouve l'agent (il demande lequel lorsque le workflow en a plusieurs) et insère le texte de votre message. Lorsque vous demandez sans fournir le texte, par exemple « Active la mémoire de l'agent support pour que je puisse la remplir », il demande quoi insérer :
+
+| Où | Comment fournir le texte |
+|-------|-----------------------|
+| Onglet Chat, Heym Work Chat | Une carte de question en texte libre dans la conversation |
+| Client MCP avec élicitation de formulaire | Le champ de texte libre propre au client ; l'appel attend jusqu'à cinq minutes |
+| Autres clients MCP | Une question dans le résultat ; répondez avec le texte et le même `conversation_id` |
+
+La credential et le modèle de l'agent extraient le texte (jusqu'à 24 000 caractères par insertion) dans ce graphe. Lorsque `persistentMemoryEnabled` est désactivé, la même étape l'active, enregistré comme un enregistrement d'éditeur, la version précédente étant conservée dans l'historique des modifications. Une insertion échouée ne change rien. L'insertion nécessite un accès en écriture au workflow.
+
 ## Partage avec d'autres agents
 
 Dans la boîte de dialogue du graphe de mémoire, **Share memory with other agents** vous permet d'associer des **pairs** susceptibles de consommer ce graphe à l'exécution :

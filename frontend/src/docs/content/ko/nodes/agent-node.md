@@ -21,7 +21,7 @@
 | `fallbackCredentialId` | UUID (선택) | 기본 credential 실패 시 사용할 대체 credential |
 | `fallbackModel` | string (선택) | 기본 모델 실패 시 사용할 대체 모델 |
 
-[Credentials](../tabs/credentials-tab.md) 탭에서 credential을 추가하십시오. 모델 목록은 선택한 credential에서 로드됩니다. 기본 credential 또는 모델이 오류를 반환하면, 노드는 실패하기 전에 대체 credential과 모델로 자동 재시도합니다.
+[Credentials](../tabs/credentials-tab.md) 탭에서 credential을 추가하십시오. 모델 목록은 선택한 credential에서 로드됩니다. 기본 credential 또는 모델이 오류를 반환하면, 노드는 실패하기 전에 대체 credential과 모델로 자동 재시도합니다.오류가 agent가 이미 도구를 호출한 후에 발생하면, fallback 모델은 동일한 대화로 그 지점부터 계속하므로 해당 도구는 다시 실행되지 않습니다. 다른 API 형식을 사용하는 fallback(예: Chat Completions 및 Responses API)은 prompt부터 다시 시작합니다.
 
 ### Prompt
 
@@ -108,9 +108,6 @@ Orchestrator가 단일 턴에서 여러 Sub-agent를 호출하면, 이들은 병
 ## 캔버스 노드 도구
 
 지원되는 Workflow 노드를 에이전트의 **tools** 핸들에 연결하면 에이전트가 런타임에 해당 노드를 호출할 수 있습니다. 이를 통해 Python을 작성하지 않고도 기존 캔버스 액션과 변환을 호출 가능한 도구로 전환할 수 있습니다.
-
-
-> **Sandbox.** Python tools run as untrusted code in a hardened, isolated sandbox by default (a Docker container, or a restricted pod on Kubernetes) (no network, no Docker socket, read-only filesystem, non-root). Imports are limited to an allowlist of safe standard-library modules. See [Security → Python Tool Sandbox](../reference/security.md#python-tool-sandbox) for configuration (`HEYM_PYTHON_TOOL_SANDBOX`).
 
 
 자격 증명, 정적 필드, Workflow별 설정을 노드 UI에 그대로 유지하면서 에이전트가 구성된 노드의 실행 시점을 결정하도록 하려면 캔버스 노드 도구를 사용하십시오.
@@ -250,6 +247,7 @@ def count_characters(text: str) -> int:
 |-------|-------------|
 | `url` | SSE endpoint URL. 표현식을 지원합니다 (예: `$userInput.serverUrl`). |
 | `headers` | 인증/사용자 정의 헤더용 JSON 객체. 값은 표현식을 지원합니다. |
+| OAuth Login | 구체적인 `http` 또는 `https` URL의 경우 **Fetch tools** 옆의 **OAuth Login**으로 로그인합니다. Heym은 token을 `{agent name} - {MCP name}`이라는 이름의 credential로 저장합니다. Workflow는 credential의 id만 유지합니다. |
 
 **Streamable HTTP** (원격 서버):
 
@@ -257,6 +255,7 @@ def count_characters(text: str) -> int:
 |-------|-------------|
 | `url` | MCP endpoint URL (예: `https://example.com/mcp`). 표현식을 지원합니다. |
 | `headers` | 인증/사용자 정의 헤더용 JSON 객체. 값은 표현식을 지원합니다. |
+| OAuth Login | SSE와 동일한 **OAuth Login** 버튼입니다. 저장된 credential은 다른 사용자나 팀과 공유할 수 있습니다. |
 
 ## Skills
 
@@ -273,6 +272,8 @@ Skills는 SKILL.md 지침과 선택적 Python 파일 및 번들 자산으로 구
 Skills 영역에 `.zip` 또는 `.md` 파일을 드롭하여 Skill을 추가할 수 있습니다.
 Skill 카드를 펼친 후 해당 Skill에 파일을 드롭하면 PDF 및 이미지와 같은 바이너리 자산을 포함한 번들 파일을 첨부하거나 교체할 수 있습니다.
 Skill 카드의 다운로드 버튼을 사용하면 해당 Skill을 `.zip` 아카이브로 내보내 백업하거나 다른 Workflow에서 재사용할 수 있습니다.
+
+Python 파일이 있는 Skill은 agent에 하나의 도구 `skill_<name>`을 제공합니다. agent는 `script`(해당 Skill의 모든 `.py` 파일, 해당 경로 기준), `args`(명령줄 인수, 별도 문자열) 및 `input`(스크립트의 표준 입력)과 함께 이 도구를 호출합니다. `script`가 없으면 도구는 `main.py` 또는 `run.py`를 실행하고, 그렇지 않으면 첫 번째 Python 파일을 실행합니다. sandbox에는 shell, Node.js, npm 또는 LibreOffice가 없으므로 shell용으로 작성된 Skill(`python scripts/fill.py form.pdf out/`)은 대신 도구를 통해 실행됩니다. agent가 해당 스크립트와 인수를 전달합니다. 스크립트가 `_OUTPUT_DIR` 환경 변수로 지정된 폴더 또는 `args`에 사용된 `{output_dir}`에 쓰는 파일은 [File Generation](../reference/file-generation.md)에서처럼 Drive에 저장됩니다. 한 agent 실행에서 Skill 호출은 workspace를 공유합니다. 이전 호출이 쓴 파일은 이후 호출을 위해 `{output_dir}`에 남아 있으므로, Skill이 문서를 만든 다음 확인하거나 변환할 수 있으며 새 파일이나 변경된 파일만 다시 저장됩니다. agent 노드가 끝나면 workspace가 제거됩니다. 0이 아닌 코드로 종료된 스크립트는 stderr의 끝 부분과 함께 agent에 오류로 보고됩니다.
 
 Skill의 Python 코드가 Heym Drive에서 파일을 읽어야 하는 경우에만 **Drive files**를 활성화하십시오. 활성화된 Skill은 런타임에 생성된 `heym_drive.py` 헬퍼를 받으며, Drive 파일 id 또는 정확한 파일명으로 `list_drive_files`, `get_drive_file`, `get_drive_file_path`, `read_drive_file`, `read_drive_text`, `read_drive_base64`를 호출할 수 있습니다. 파일명 조회는 액세스 가능한 가장 최신 일치 항목을 사용합니다. 비활성화된 Skill은 헬퍼를 받지 않습니다.
 
@@ -389,6 +390,8 @@ AI로 편집할 때 Heym은 텍스트 `.md` 및 `.py` Skill 파일만 빌더로 
 - [Quick Start](../getting-started/quick-start.md) – LLM과 표현식을 사용한 기본 Workflow
 - [Credentials Tab](../tabs/credentials-tab.md) – 에이전트용 API 키 추가
 - [MCP Tab](../tabs/mcp-tab.md) – Workflow 도구용 MCP 구성
-## File analysis
+## 파일 분석
 
-File analysis turns on by itself. When the agent's input or its resolved message carries a file of the run (a PDF, spreadsheet, CSV, DOCX, JSON or text file uploaded through the workflow's File Upload trigger or written by one of its nodes), the agent opens it in an isolated Python sandbox with no network. It gets `list_files`, `inspect_file` and `run_python` tools to explore large files without loading entire documents into context. See [File Analysis](../reference/file-analysis.md).
+파일 분석은 자동으로 켜집니다. Agent의 입력이나 해석된 메시지에 실행 파일(workflow의 File upload trigger를 통해 업로드되었거나 해당 노드 중 하나가 작성한 PDF, 스프레드시트, CSV, DOCX, JSON 또는 텍스트 파일)이 포함되어 있으면, Agent는 네트워크가 없는 격리된 Python sandbox에서 해당 파일을 엽니다. 해당 실행에서 이러한 파일에 대해 `list_files`, `inspect_file`, `run_python`을 받습니다. 전체 파일을 받는 대신 먼저 파일을 검사한 다음 작업에 필요한 부분만 읽습니다. `heym_files.out_dir()`에 작성한 파일은 Drive에 저장되고 Agent의 `_generated_files`에 나열됩니다.
+
+메시지에 파일을 전달하십시오. 예: `Summarize the risks in $Upload.file.id`. Agent는 입력이 가져온 파일만 열며, 메시지에 어떤 id가 포함되어 있든 다른 Drive 파일은 열지 않습니다. 도구, 제한 및 보안 모델은 [파일 분석](../reference/file-analysis.md)을 참조하십시오.

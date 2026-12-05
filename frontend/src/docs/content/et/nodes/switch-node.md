@@ -8,7 +8,7 @@
 |----------|-------|
 | Sisendid | 1 |
 | Väljundid | n (üks iga juhtumi kohta + vaikeväärtus) |
-| Väljund | Edastab sisendi sobitatud harule |
+| Väljund | `$nodeLabel.branch` (`case-0`, `case-1`, … või `default`) ja `$nodeLabel.value`. Sisendit ei edastata: lugege varasema sõlme välju selle labeli järgi |
 
 ## Parameetrid
 
@@ -20,8 +20,8 @@
 
 ## Serva käepidemed
 
-- Iga juhtum saab allika käepideme (indeks 0, 1, 2, …)
-- Vaikekäepide mittevastavate väärtuste jaoks
+- Iga juhtum saab allika käepideme, mis on nimetatud selle indeksi järgi: `case-0`, `case-1`, `case-2`, …
+- `default` mittevastavate väärtuste jaoks
 
 ## Näide
 
@@ -36,7 +36,7 @@
 }
 ```
 
-Ühendage servad, määrates `sourceHandle` väärtuseks juhtumi indeksi (0, 1, 2) või vaikekäepideme mittevastavate väärtuste jaoks.
+Ühendage servad, määrates `sourceHandle` väärtuseks `case-0`, `case-1`, `case-2`, … juhtumite jaoks nende järjekorras või `default` mittevastavate väärtuste jaoks.
 
 ## Seotud
 

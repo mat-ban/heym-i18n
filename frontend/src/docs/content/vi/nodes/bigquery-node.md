@@ -9,7 +9,7 @@ Node **BigQuery** chạy các truy vấn SQL và chèn các hàng vào tập d�
 | Đầu vào | 1 |
 | Đầu ra | 1 |
 | Credential | BigQuery (OAuth2) |
-| Đầu ra | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.errors` |
+| Đầu ra | `$nodeLabel.rows`, `$nodeLabel.totalRows`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.success` |
 
 ## Tham số
 
@@ -53,10 +53,15 @@ Token tự động làm mới trong nền — không cần quản lý token th�
 | Thao tác | Trường đầu ra | Kiểu | Mô tả |
 |-----------|-------------|------|-------------|
 | `query` | `.rows` | array | Mảng các đối tượng hàng (tên cột → giá trị) |
-| `query` | `.total` | number | Số hàng được trả về |
-| `query` | `.schema` | array | Các trường schema của bảng |
+| `query` | `.totalRows` | number | Số hàng của toàn bộ kết quả truy vấn. Giá trị này có thể lớn hơn `.rows` khi `bqMaxResults` giới hạn số hàng được trả về. Dùng `.rows.length()` để lấy số hàng được trả về. |
+| `query` | `.schema` | array | Các trường schema của bảng (`name`, `type`) |
 | `insertRows` | `.insertedCount` | number | Số hàng được chèn thành công |
-| `insertRows` | `.errors` | array | Lỗi chèn theo từng hàng (rỗng nếu thành công hoàn toàn) |
+
+Tất cả thao tác trả về `success: true` khi thành công.
+
+### Xử lý lỗi
+
+Lỗi chèn BigQuery (chẳng hạn `insertErrors` do streaming API trả về) khiến quá trình thực thi node thất bại thay vì trả về một mảng lỗi trong đầu ra. Khi một node thất bại, các node downstream được kết nối qua error handle của node sẽ nhận thông báo lỗi trong `$nodeLabel.error`.
 
 ## Ví dụ – Chạy truy vấn
 
@@ -74,7 +79,7 @@ Token tự động làm mới trong nền — không cần quản lý token th�
 }
 ```
 
-Truy cập đầu ra: `$getUsers.rows` (mảng các đối tượng hàng), `$getUsers.rows[0].email`, `$getUsers.total`.
+Truy cập đầu ra: `$getUsers.rows` (mảng các đối tượng hàng), `$getUsers.rows[0].email`, `$getUsers.totalRows` (tổng số hàng của truy vấn), `$getUsers.rows.length()` (số hàng được trả về).
 
 ## Ví dụ – Chèn một hàng
 
@@ -97,6 +102,8 @@ Truy cập đầu ra: `$getUsers.rows` (mảng các đối tượng hàng), `$ge
   }
 }
 ```
+
+Truy cập đầu ra: `$logEvent.insertedCount` (số hàng đã chèn), `$logEvent.success`.
 
 ## Liên quan
 

@@ -29,6 +29,9 @@ Sommige integratienodes vereisen **geen** referenties. [WebSocket Trigger](../no
 | **Google Sheets** | [Google Sheets-node](../nodes/google-sheets-node.md) | `client_id`, `client_secret` + OAuth2-toestemming |
 | **Google Drive** | [Google Drive-node](../nodes/google-drive-node.md) | `client_id`, `client_secret` + OAuth2-toestemming (volledige Drive-scope) |
 | **Google Meet** | [Google Meet node](../nodes/google-meet-node.md) | `client_id`, `client_secret` + OAuth2 consent |
+| **Gmail** | [Gmail Trigger](../nodes/gmail-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md) | `client_id`, `client_secret` + Google OAuth-toestemming (`gmail.modify`) |
+| **Outlook Mail** | [Outlook Trigger](../nodes/outlook-trigger-node.md), [Outlook Send](../nodes/outlook-send-node.md) | `client_id`, `client_secret`, `tenant` + Microsoft OAuth-toestemming (`Mail.ReadWrite`, `Mail.Send`, `User.Read`, `offline_access`) |
+| **Outlook Calendar** | [Outlook Calendar-node](../nodes/outlook-calendar-node.md) | `client_id`, `client_secret`, `tenant` + Microsoft OAuth-toestemming (`Calendars.ReadWrite`, `User.Read`, `offline_access`) |
 | **BigQuery** | [BigQuery-node](../nodes/bigquery-node.md) | `client_id`, `client_secret` + OAuth2-toestemming |
 | **Supabase** | [Supabase-node](../nodes/supabase-node.md) | `supabase_url`, `supabase_key`, optioneel `supabase_schema` |
 | **ClickHouse** | [ClickHouse-node](../nodes/clickhouse-node.md) | `host`, `port`, `username`, `password`, `database`, `secure` |
@@ -604,8 +607,8 @@ De SMTP-referentie slaat verbindingsgegevens van de e-mailserver op voor het ver
 
 | Provider | Host | Poort | Opmerkingen |
 |----------|------|------|-------|
-| Gmail | `smtp.gmail.com` | `587` | Vereist een [App Password](https://support.google.com/accounts/answer/185833) (2FA moet zijn ingeschakeld) |
-| Outlook / Office 365 | `smtp.office365.com` | `587` | Gebruik uw Microsoft-accountreferenties |
+| Gmail | `smtp.gmail.com` | `587` | Vereist een [App Password](https://support.google.com/accounts/answer/185833) (2FA moet zijn ingeschakeld). [Gmail Send](../nodes/gmail-send-node.md) heeft er geen nodig |
+| Outlook / Office 365 | `smtp.office365.com` | `587` | Gebruik uw Microsoft-accountreferenties. [Outlook Send](../nodes/outlook-send-node.md) meldt zich in met OAuth in plaats daarvan |
 | Mailgun | `smtp.mailgun.org` | `587` | Gebruik Mailgun SMTP-referenties uit uw domeininstellingen |
 | SendGrid | `smtp.sendgrid.net` | `587` | Gebruik `apikey` als gebruikersnaam en een API-sleutel als wachtwoord |
 | Aangepast / zelf gehost | uw domein | `587` / `465` | Postfix, Exim, enz. |
@@ -893,6 +896,103 @@ de keuze maakt. Het slaat verwijzingen op, nooit een eigen sleutel.
 
 De beslissingsmodel kiest tussen de optienamen, dus deze moeten onderscheidend zijn. Een
 optie kan niet naar een andere Model Router verwijzen.
+
+## Gmail (OAuth2)
+
+De Gmail-referentie verbindt de [Gmail Trigger](../nodes/gmail-trigger-node.md) en [Gmail Send](../nodes/gmail-send-node.md) met de Gmail API volgens hetzelfde "Bring Your Own App"-model als de andere Google-referenties.
+
+### Configuratie
+
+1. Schakel in [Google Cloud Console](https://console.cloud.google.com) de **Gmail API** in.
+2. Maak een OAuth-client van het type **Web application** aan en registreer `https://your-heym-domain/api/credentials/gmail/oauth/callback` als geautoriseerde redirect-URI.
+3. Ga in het Heym Dashboard naar **Credentials** → **New** → type **Gmail (OAuth2)**, voer een naam, de Client ID en Client Secret in, klik vervolgens op **Connect** en meld u aan met het Gmail-account dat u wilt bewaken.
+
+### Opmerkingen
+
+- De scope is `https://www.googleapis.com/auth/gmail.modify`: e-mail lezen en verzenden, labels wijzigen, naar Trash verplaatsen. De referentie kan e-mail niet permanent verwijderen.
+- Na het verbinden toont de referentie het verbonden adres. Tokens worden versleuteld en automatisch vernieuwd.
+- Verbinden mislukt met "enable the Gmail API" wanneer de Gmail API in het project van de OAuth-client is uitgeschakeld.
+- Geef voor een Gmail-account de voorkeur aan deze referentie boven IMAP of SMTP met een app-wachtwoord: er is geen app-wachtwoord nodig, de trigger krijgt tabbladen, labels, aliassen en acties na de uitvoering, en verzenden verloopt via Gmail Send.
+
+### Gebruikt door
+
+- [Gmail Trigger-node](../nodes/gmail-trigger-node.md)
+- [Gmail Send-node](../nodes/gmail-send-node.md)
+- [HTTP-node](../nodes/http-node.md) via `$credentials.<name>`, wat resulteert in een vers access token voor Gmail API-aanroepen die de nodes niet zelf doen
+
+## Outlook Mail (OAuth2)
+
+De Outlook Mail-referentie verbindt de [Outlook Trigger](../nodes/outlook-trigger-node.md) en [Outlook Send](../nodes/outlook-send-node.md) met Microsoft Graph (of, voor de eigen Exchange Server van een organisatie, met Exchange Web Services) met uw eigen app-registratie, volgens hetzelfde "Bring Your Own App"-model als de Google-referenties. De referentie werkt voor Outlook.com-, Hotmail- en Live-accounts en voor Microsoft 365-werk- of schoolmailboxes.
+
+### Configuratie
+
+1. Ga in het [Microsoft Entra-beheercentrum](https://entra.microsoft.com) naar **App registrations** → **New registration**. Kies de ondersteunde accounttypen die passen bij wie zich gaat verbinden.
+2. Voeg een **Web**-redirect-URI `https://your-heym-domain/api/credentials/outlook/oauth/callback` toe.
+3. Voeg onder **API permissions** de gedelegeerde Microsoft Graph-machtigingen `Mail.ReadWrite`, `Mail.Send`, `User.Read` en `offline_access` toe. Verleen beheerderstoestemming wanneer uw organisatie dit vereist.
+4. Maak onder **Certificates & secrets** een client secret aan en kopieer de **Value** ervan.
+5. Ga in het Heym Dashboard naar **Credentials** → **New** → type **Outlook Mail (OAuth2)**, voer een naam, de Application (client) ID, het client secret en de tenant in, klik vervolgens op **Connect** en meld u aan met de mailbox die u wilt bewaken.
+
+### Opmerkingen
+
+- **Tenant** is standaard `common` (werk-, school- en persoonlijke accounts). Gebruik `organizations`, `consumers` of de tenant-id of het domein van uw organisatie om te beperken wie zich kan verbinden.
+- Met `Mail.ReadWrite` kan Heym e-mail lezen, als gelezen markeren en tussen mappen verplaatsen. Met `Mail.Send` kan Outlook Send verzenden namens het account. Heym verwijdert e-mail nooit permanent.
+- Een referentie die vóór Outlook Send is verbonden, bevat alleen `Mail.ReadWrite`. De triggers blijven werken; om te verzenden voegt u `Mail.Send` toe aan de app en klikt u opnieuw op **Connect** bij de referentie.
+- Na het verbinden toont de referentie het verbonden adres. Tokens worden versleuteld en automatisch vernieuwd; Microsoft roteert refresh tokens en Heym bewaart de nieuwste.
+- Verbinden mislukt met "Allow Heym to read and organize your Outlook mail" wanneer `Mail.ReadWrite` niet is toegekend. Organisaties die gebruikerstoestemming blokkeren, hebben eerst een beheerder nodig die toestemming voor de app verleent.
+- Geef voor Microsoft 365 de voorkeur aan deze referentie boven IMAP en SMTP: Exchange Online accepteert geen wachtwoorden meer via IMAP en schaft deze ook voor SMTP af.
+
+### Exchange Server (on-premises)
+
+Organisaties die hun eigen Exchange Server (2013 of nieuwer) draaien in plaats van Microsoft 365, melden zich aan zonder app-registratie. Kies in de referentie **Sign in with → Exchange Server (on-premises)** en voer het volgende in:
+
+- **Email Address**: de mailbox waaruit Heym leest en verzendt.
+- **User Name** (optioneel): leeg gelaten meldt Heym zich aan met het e-mailadres, zoals Outlook op het web doet. Voer `CONTOSO\jane` alleen in als de organisatie aanmeldt met een domeingebruikersnaam.
+- **Password**: het Windows-wachtwoord van de gebruiker, hetzelfde dat voor Outlook wordt gebruikt.
+- **Server** (optioneel): de host van Outlook op het web zonder `/owa`, zoals `mail.contoso.com`. Leeg gelaten leest Heym de `_autodiscover._tcp`-SRV-record van het domein.
+
+Klik op **Test Connection** om u aan te melden en de inbox te openen voordat u opslaat. Heym maakt verbinding met `https://<server>/EWS/Exchange.asmx` (Exchange Web Services) met NTLM, of Basic wanneer de server niet meer biedt, via HTTPS met een geverifieerd certificaat. Het serveradres doorloopt dezelfde privénetwerkcontrole als de HTTP-node.
+
+- Het wachtwoord wordt versleuteld opgeslagen en nooit meer getoond. Bij het bewerken van de referentie blijft het behouden wanneer de gebruikersnaam en server gelijk blijven; als een van beide wordt gewijzigd, wordt er opnieuw om gevraagd.
+- Wanneer Exchange het wachtwoord weigert, stopt een Outlook Trigger met pollen totdat de referentie is bijgewerkt, zodat een gewijzigd wachtwoord het domeinaccount nooit vergrendelt.
+- Exchange Server heeft geen Focused Inbox, dus de **Focused**- en **Other**-mailboxes van de trigger worden niet aangeboden. **Move to Archive** gebruikt de Archive-map van de mailbox, gevonden op naam.
+- `$credentials.<name>` heeft geen waarde bij een Exchange Server-aanmelding; er is geen token om uit te geven.
+- Microsoft 365-mailboxes gebruiken de Microsoft-accountoptie: Microsoft schakelt Exchange Web Services in Exchange Online uit.
+
+### Gebruikt door
+
+- [Outlook Trigger-node](../nodes/outlook-trigger-node.md)
+- [Outlook Send-node](../nodes/outlook-send-node.md)
+- [HTTP-node](../nodes/http-node.md) via `$credentials.<name>`, wat resulteert in een vers access token voor Microsoft Graph-mailaanroepen die de nodes niet zelf doen
+
+## Outlook Calendar (OAuth2)
+
+De Outlook Calendar-referentie verbindt de [Outlook Calendar-node](../nodes/outlook-calendar-node.md) met Microsoft Graph met uw eigen app-registratie, of met een on-premises Exchange Server. De referentie werkt voor Outlook.com-, Hotmail- en Live-accounts en voor Microsoft 365-werk- of schoolagenda's. Het is een aparte referentie van Outlook Mail, maar dezelfde app-registratie kan beide bedienen.
+
+### Configuratie
+
+1. Open in het [Microsoft Entra-beheercentrum](https://entra.microsoft.com) **App registrations** en selecteer uw Outlook Mail-app of maak een nieuwe registratie aan.
+2. Voeg een **Web**-redirect-URI `https://your-heym-domain/api/credentials/outlook-calendar/oauth/callback` toe.
+3. Voeg onder **API permissions** de gedelegeerde Microsoft Graph-machtigingen `Calendars.ReadWrite`, `User.Read` en `offline_access` toe. Verleen beheerderstoestemming wanneer uw organisatie dit vereist.
+4. Maak onder **Certificates & secrets** een client secret aan en kopieer de **Value** ervan.
+5. Ga in het Heym Dashboard naar **Credentials** → **New** → type **Outlook Calendar (OAuth2)**, voer een naam, de Application (client) ID, het client secret en de tenant in, klik vervolgens op **Connect** en meld u aan met het account van de agenda.
+
+### Opmerkingen
+
+- **Tenant** is standaard `common` (werk-, school- en persoonlijke accounts). Gebruik `organizations`, `consumers` of de tenant-id of het domein van uw organisatie om te beperken wie zich kan verbinden.
+- Met `Calendars.ReadWrite` kan Heym uw agenda's lezen, de vrije/bezette tijd lezen van mensen met wie uw organisatie deze deelt, en afspraken in uw eigen agenda's aanmaken, wijzigen of verwijderen. De machtiging geeft geen schrijftoegang tot de mailbox of de agenda's van anderen.
+- Teams-links vereisen een werk- of schoolaccount; persoonlijke accounts maken afspraken zonder link.
+- Verbinden mislukt met "Allow Heym to read and edit your Outlook calendar" wanneer `Calendars.ReadWrite` niet is toegekend.
+- Na het verbinden toont de referentie het verbonden adres. Tokens worden versleuteld en automatisch vernieuwd; Microsoft roteert refresh tokens en Heym bewaart de nieuwste.
+
+### Exchange Server (on-premises)
+
+Kies **Sign in with → Exchange Server (on-premises)** en voer het e-mailadres van de mailbox, het Windows-wachtwoord en optioneel de gebruikersnaam en server in, zoals bij [Outlook Mail](#exchange-server-on-premises). **Test Connection** opent de agenda. Elke bewerking werkt: vrije tijd komt uit de agenda, de vrije/bezette tijd van een collega uit Exchange-beschikbaarheid, en uitnodigingen en annuleringen worden door Exchange verzonden. Exchange Server heeft geen Teams-vergaderingen, dus afspraken worden zonder link aangemaakt en `teams_status` is `unavailable` wanneer **Add Teams meeting** aan staat.
+
+### Gebruikt door
+
+- [Outlook Calendar-node](../nodes/outlook-calendar-node.md)
+- [HTTP-node](../nodes/http-node.md) via `$credentials.<name>`, wat resulteert in een vers access token voor Microsoft Graph-agendaanroepen die de node niet zelf doet
+
 ## Google Meet
 
 Read availability and create, update or delete calendar meetings with Google Meet conferences through OAuth2. Tokens refresh automatically. See the [Google Meet node](../nodes/google-meet-node.md) for full configuration and calendar permission requirements.

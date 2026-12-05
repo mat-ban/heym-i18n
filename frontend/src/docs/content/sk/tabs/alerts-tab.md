@@ -58,7 +58,7 @@ Vytvorenie upozornenia prechádza piatimi krokmi.
 
 Krok Kontrola odpovedá na otázku, ktorá je pred uložením skutočne dôležitá: *za posledných 24 hodín, ako často by sa toto spustilo?*
 
-Uvádza počet spustení a najvyššiu pozorovanú hodnotu voči vášmu prahu. Ak uvádza, že podmienka by sa spustila 400-krát, upravíte prah pred uložením namiesto po tom, čo vás to alarmuje. Môžete rozšíriť obdobie spätného pohľadu na 3 alebo 7 dní.
+Uvádza počet spustení a najvyššiu pozorovanú hodnotu voči vášmu prahu. Pri predvolenom nastavení opätovných upozornení sa incident, ktorý zasahuje do viacerých okien, počíta raz, pretože upozornenie sa spustí, keď metrika prekročí prah, a čaká na zotavenie, kým sa spustí znova. S cooldownom sa počíta znova v každom období cooldownu, kým porušenie trvá. Ak uvádza, že podmienka by sa spustila 400-krát, upravíte prah pred uložením namiesto po tom, čo vás to alarmuje. Môžete rozšíriť obdobie spätného pohľadu na 3 alebo 7 dní.
 
 ## AI návrh
 

@@ -22,7 +22,15 @@ Nastavitve tabele prav tako delijo tablo z **uporabniki** (po e-pošti) in **sku
 - **pisanje** — polna uporaba tabele: kartice, premiki, komentarji in izvajanja.
 - Le **lastnik** vidi gumba za zobnik in izbris, in le lastnik lahko spremeni nastavitve tabele, njen Agentni Kanban Model ali njeno deljenje.
 
-Verige na skupni tabeli vedno tečejo z **lastnikovimi** poverjenji in Agentnim Kanban Modelom, tako da sodelavci nikoli ne potrebujejo svojih.
+### Čije poverilnice uporablja izvajanje
+
+Veriga se izvaja kot uporabnik, ki jo je **zagnal**: tisti, ki je premaknil kartico, pritisnil **Run** ali odgovoril na kartico, ki je čakala v koraku načrtovanja. Njeni workflowi uporabljajo poverilnice in globalne spremenljivke tega uporabnika, enako kot izvajanje, zagnano iz urejevalnika, ne glede na to, kdo je lastnik table ali kdo je dodal workflow v stolpec. Globalne spremenljivke, ki jih zapiše workflow, se prav tako shranijo za tega uporabnika.
+
+- Samodejno napredovanje ohrani istega uporabnika: kartico, ki jo je premaknila oseba, izvede verigo vsakega naslednjega stolpca kot ta oseba.
+- Ko je [pregled ali vprašanje Codex](#human-in-the-loop-and-codex-questions) odgovorjeno, se preostali del verige še vedno izvaja kot uporabnik, ki jo je zagnal, ne kot tisti, ki je odgovoril.
+- Workflow v verigi mora biti **deljen z** uporabnikom, ki je zagnal izvajanje (ali biti njegov). Če ni, se ta korak ne izvede: kartica prikaže »*Workflow* did not run: it is not shared with the user who started the run«, postane rdeča in preostali koraki se preskočijo.
+- Workflow, ki bere `$credentials.<name>` ali uporablja poverilnice, izbrane v vozlišču, deluje samo za sodelavce, ki lahko uporabljajo te poverilnice: delite jih z njimi ali vsak sodelavec doda svoje poverilnice z istim imenom.
+- Agentic Kanban Model ostaja nastavitev table: preslikava kartic in povzetki izhoda uporabljajo lastnikov model za vse.
 
 ## Priponke kartic
 
@@ -130,6 +138,8 @@ povezave se preskočijo.
 ## Card details
 
 Card details open in a wide dialog on desktop and fit the viewport on phones.
+
+Odpiranje kartice posodobi naslov na `/b/<board-id>/cards/<card-id>`. Kopirajte ta URL za vrnitev h kartici ali za deljenje z nekom, ki ima dostop do table. Zadnji segment je UUID, ki ga [vozlišče Heym](../nodes/heym-node.md#board-reads) prevzame v **Get Board Card by ID**.
 Use **Preview** beside **Description** to view Markdown formatting, including unsaved
 edits. Choose **Edit** to return to the source text, then **Save description** to keep
 your changes. Label chips use brighter text in dark mode; hover over a shortened label

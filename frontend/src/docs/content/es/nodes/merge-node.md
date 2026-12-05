@@ -35,7 +35,7 @@ El nodo **Merge** espera múltiples entradas paralelas y las combina en una úni
 }
 ```
 
-Conecte múltiples ramas al nodo merge. El nodo espera todas las entradas antes de producir la salida.
+Conecte múltiples ramas al nodo merge. El nodo espera todas las entradas antes de producir la salida. Cuando un Condition o un Switch omite la rama detrás de algunas entradas, el nodo Merge se ejecuta con las entradas que llegan, y las omitidas no están en `merged`. Cuando se omiten todas las entradas, el Merge y los nodos posteriores también se omiten.
 
 ## Relacionado
 

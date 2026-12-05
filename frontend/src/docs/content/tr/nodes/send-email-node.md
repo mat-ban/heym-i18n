@@ -1,6 +1,6 @@
 # E-posta Gönder
 
-**E-posta Gönder** düğümü, SMTP üzerinden e-posta gönderir. Bildirimler, uyarılar ve işlemsel e-postalar için kullanın.
+**E-posta Gönder** düğümü, SMTP üzerinden e-posta gönderir. Bildirimler, uyarılar ve işlemsel e-postalar için kullanın. SMTP parolası olmadan bir Gmail hesabından veya Outlook ya da Microsoft 365 posta kutusundan göndermek için [Gmail Send](./gmail-send-node.md) veya [Outlook Send](./outlook-send-node.md) düğümünü kullanın: aynı alanlara sahiptirler.
 
 ## Genel Bakış
 
@@ -30,8 +30,8 @@
 
 Sunucu, port, e-posta ve parola içeren bir SMTP kimlik bilgisi ekleyin. Görünen gönderici, kimlik bilgisinin isteğe bağlı **From** alanıdır; From boş bırakılırsa kullanıcı adı olarak gönderilir. Yaygın SMTP sunucuları:
 
-- Gmail: `smtp.gmail.com`, port 587 (Uygulama Parolası gerekir)
-- Outlook: `smtp.office365.com`, port 587
+- Gmail: `smtp.gmail.com`, port 587 (Uygulama Parolası gerekir). [Gmail Send](./gmail-send-node.md) hiçbirini gerektirmez.
+- Outlook: `smtp.office365.com`, port 587. [Outlook Send](./outlook-send-node.md) bunun yerine OAuth ile oturum açar.
 
 ## Örnek
 
@@ -56,6 +56,8 @@ Yukarıdaki `attachments` değeri, `drive` etiketli bir üst akış [Drive](./dr
 ## İlgili
 
 - [Node Types](../reference/node-types.md) – Tüm düğüm türlerine genel bakış
+- [Gmail Send](./gmail-send-node.md) – Gmail hesabından gönderin
+- [Outlook Send](./outlook-send-node.md) – Outlook veya Microsoft 365 posta kutusundan gönderin
 - [Error Handler](./error-handler-node.md) – Hata durumunda e-posta gönderin
 - [Credentials Tab](../tabs/credentials-tab.md) – SMTP kimlik bilgileri ekleyin
 - [Third-Party Integrations](../reference/integrations.md#smtp-email) – SMTP sağlayıcı kurulumu (Gmail, Outlook, Mailgun, SendGrid)

@@ -12,6 +12,8 @@ Heym ofereix una varietat de tipus de node per construir workflows. Utilitzeu [e
 | [Slack Trigger](../nodes/slack-trigger-node.md) | Trigger quan Slack envia un webhook de l'Events API | 1 |
 | [Discord Trigger](../nodes/discord-trigger-node.md) | Trigger quan Discord envia un webhook d'interacció d'aplicació | 1 |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | Trigger quan arriba un correu nou a una bústia IMAP | 1 |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md) | S'inicia quan arriba un correu nou a una bústia, pestanya o etiqueta de Gmail; pot marcar-lo com a llegit, arxivar-lo o moure'l a la Paperera | 1 |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md) | S'inicia quan arriba un correu nou o marcat a una bústia d'Outlook o Microsoft 365, la safata d'entrada enfocada o una carpeta; pot marcar-lo com a llegit, arxivar-lo o moure'l a Elements eliminats | 1 |
 | [Heym Trigger](../nodes/heym-trigger-node.md) | Trigger quan Heym publica un esdeveniment de plataforma (array per lots) | 1 |
 | [WebSocket Trigger](../nodes/websocket-trigger-node.md) | Trigger des d'una connexió sortint a un servidor WebSocket extern | 1 |
 | [File Upload Trigger](../nodes/file-upload-trigger-node.md) | Genera un enllaç de pujada d'un sol ús i s'inicia quan es puja un fitxer gran | 1 |
@@ -50,7 +52,7 @@ Consulteu [Triggers](./triggers.md) per a tots els punts d'entrada.
 | [Code](../nodes/code-node.md) | Executeu Python en un sandbox d'un sol ús, aïllat de la xarxa, amb el seu propi requirements.txt | 1 | 1 |
 | [Variable](../nodes/variable-node.md) | Establiu o obteniu una variable (local del workflow o [global](./global-variables.md)) | 1 | 1 |
 | [Execute](../nodes/execute-node.md) | Crideu un altre workflow | 1 | 1 |
-| [Heym](../nodes/heym-node.md) | Llegiu workflows de Heym i l'historial d'execucions | 1 | 1 |
+| [Heym](../nodes/heym-node.md) | Llegeix workflows, historial d'execucions i taulers kanban de Heym, o envia un missatge a Heym Chat | 1 | 1 (2 amb Send Chat Message) |
 ## Nodes d'integració
 
 | Node | Descripció | Entrades | Sortides |
@@ -61,6 +63,8 @@ Consulteu [Triggers](./triggers.md) per a tots els punts d'entrada.
 | [Slack](../nodes/slack-node.md) | Envieu missatges de Slack | 1 | 1 |
 | [Discord](../nodes/discord-node.md) | Envieu missatges de webhook de Discord | 1 | 1 |
 | [Send Email](../nodes/send-email-node.md) | Envieu correus electrònics via SMTP | 1 | 1 |
+| [Gmail Send](../nodes/gmail-send-node.md) | Envia correus des d'un compte de Gmail, opcionalment com una de les seves adreces Send mail as | 1 | 1 |
+| [Outlook Send](../nodes/outlook-send-node.md) | Envia correus des d'una bústia d'Outlook o Microsoft 365, opcionalment com a àlies o bústia compartida | 1 | 1 |
 | [Redis](../nodes/redis-node.md) | Operacions de Redis (set, get, hasKey, deleteKey) | 1 | 1 |
 | [Grist](../nodes/grist-node.md) | Llegiu/escrigueu fulls de càlcul de Grist | 1 | 1 |
 | [GitHub](../nodes/github-node.md) | Gestioneu repositoris, usuaris, incidències, sol·licituds d'extracció, revisions, versions, Workflows d'Actions i fitxers mitjançant l'API REST de GitHub | 1 | 1 |
@@ -69,6 +73,7 @@ Consulteu [Triggers](./triggers.md) per a tots els punts d'entrada.
 | [Google Sheets](../nodes/google-sheets-node.md) | Llegiu/escrigueu Google Sheets via OAuth2 | 1 | 1 |
 | [Google Drive](../nodes/google-drive-node.md) | Llisteu, descarregueu, actualitzeu i suprimiu fitxers de Google Drive via OAuth2 | 1 | 1 |
 | [Google Meet](../nodes/google-meet-node.md) | Llegir disponibilitat i crear, actualitzar o eliminar invitacions de Meet | 1 | 1 |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Llegeix la disponibilitat d'Outlook o Microsoft 365 i crea, actualitza o elimina invitacions amb enllaços de Teams | 1 | 1 |
 | [BigQuery](../nodes/bigquery-node.md) | Executeu consultes SQL i inseriu files a BigQuery | 1 | 1 |
 | [Supabase](../nodes/supabase-node.md) | Consulteu i modifiqueu taules de Supabase mitjançant PostgREST | 1 | 1 |
 | [ClickHouse](../nodes/clickhouse-node.md) | Executeu operacions SQL, CRUD i de recompte a ClickHouse | 1 | 1 |

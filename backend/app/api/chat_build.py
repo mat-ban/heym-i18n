@@ -10,6 +10,7 @@ import asyncio
 import json
 import uuid
 from collections.abc import Sequence
+from dataclasses import replace
 from threading import Event
 from typing import Any
 
@@ -29,6 +30,7 @@ from app.api.ai_assistant import (
     get_workflows_for_user_with_inputs,
     run_execute_workflow_tool,
 )
+from app.api.chat_agent_memory import INSERT_AGENT_MEMORY_TOOL_SCHEMA, ChatAgentMemoryTool
 from app.api.chat_evals import ChatEvalTools
 from app.api.workflows import extract_input_fields_from_workflow, get_workflow_for_user
 from app.db.models import Credential, User, Workflow
@@ -40,6 +42,7 @@ from app.services.chat_build_mode import (
     BUDGET_SPENT_MESSAGE,
     BUILD_TOOL_NAMES,
     FINISH_TOOL,
+    INSERT_AGENT_MEMORY_TOOL,
     MAX_BUILD_TEST_RUNS,
     RUN_WORKFLOW_TEST_TOOL,
     SAVE_WORKFLOW_TOOL,
@@ -53,6 +56,11 @@ from app.services.chat_build_mode import (
 from app.services.chat_eval_mode import eval_instructions
 from app.services.chat_image_input import image_input
 from app.services.chat_progress import ToolProgress
+from app.services.chat_skill_turn import (
+    page_loader_problem,
+    skill_save_problem,
+    skill_use_instructions,
+)
 from app.services.collab.saves import queue_collab_saved
 from app.services.credential_access import load_accessible_credential_ids
 from app.services.credential_catalog import (
@@ -91,8 +99,10 @@ from app.services.skill_apply import (
     new_skill_workflow,
     place_skill,
     skill_write_instructions,
+    unchanged_edits,
 )
 from app.services.skill_archive import SkillBundle, decode_zip_payload, read_zip
+from app.services.widget_record_data import keep_stored_record_data
 from app.services.workflow_access import user_can_write_workflow
 from app.services.workflow_dsl_prompt import build_assistant_prompt, workflow_dsl_reference
 from app.services.workflow_save import (
@@ -270,6 +280,7 @@ class ChatBuildSession:
         attachments: Sequence[FileAttachment] = (),
         credential_form: CredentialFormTool | None = None,
         conversation_id: uuid.UUID | None = None,
+        earlier_skill_names: Sequence[str] = (),
     ) -> None:
         self.db = db
         self.user = user
@@ -286,6 +297,10 @@ class ChatBuildSession:
         # MCP turns: credentials are created on a Heym page, never in the chat.
         self.credential_form = credential_form
         self.progress = BuildProgress(workflow_id=request.target_workflow_id)
+        # The skills this chat carries: this message's zips (read once, on first use) and the
+        # ones earlier messages attached, so the skill rules hold for every later message.
+        self.earlier_skill_names = list(earlier_skill_names)
+        self._skill_names: list[str] | None = None
         # Eval suites are part of every build turn; a skill-only turn writes skills only.
         self.evals = (
             None
@@ -294,6 +309,38 @@ class ChatBuildSession:
                 user=user, public_base_url=public_base_url, cancel_event=cancel_event
             )
         )
+        self.memory = (
+            None
+            if request.skill_only
+            else ChatAgentMemoryTool(
+                db=db,
+                user=user,
+                llm_session_id=self.llm_session_id,
+                client=credential_form.client if credential_form is not None else None,
+                cancel_event=cancel_event,
+            )
+        )
+
+    def skill_names(self) -> list[str]:
+        """The skills this chat carries. A chat with one runs it instead of building."""
+        if self._skill_names is None:
+            names: list[str] = []
+            for attachment in self.attachments:
+                if attachment.kind != "zip":
+                    continue
+                raw = decode_zip_payload(attachment.content)
+                if raw is not None:
+                    names.extend(skill.name for skill in read_zip(raw).skills)
+            for name in self.earlier_skill_names:
+                if name not in names:
+                    names.append(name)
+            self._skill_names = names
+        return self._skill_names
+
+    @property
+    def python_allowed(self) -> bool:
+        """run_python is off in a chat that uses a skill: the skill makes the files."""
+        return self.request.skill_only or not self.skill_names()
 
     @property
     def builder_mode(self) -> CredentialPromptMode:
@@ -359,7 +406,9 @@ class ChatBuildSession:
             target.name if target is not None else None,
             target.id if target is not None else None,
         )
-        return f"{instructions}\n{eval_instructions()}\n{skill_block}{user_context}"
+        skills = self.skill_names()
+        use_block = skill_use_instructions(skills) if skills else ""
+        return f"{instructions}\n{eval_instructions()}\n{skill_block}{use_block}{user_context}"
 
     def tools(self, base_tools: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """The chat's own tools without the AI Builder, plus what build mode allows now."""
@@ -370,6 +419,8 @@ class ChatBuildSession:
             return tools + [APPLY_SKILL_TOOL_SCHEMA]
         if self.evals is not None:
             tools += self.evals.schemas()
+        if self.memory is not None:
+            tools.append(INSERT_AGENT_MEMORY_TOOL_SCHEMA)
         if not self.progress.budget_spent:
             return tools + [
                 APPLY_SKILL_TOOL_SCHEMA,
@@ -388,12 +439,16 @@ class ChatBuildSession:
             return name == APPLY_SKILL_TOOL
         if self.evals is not None and self.evals.handles(name):
             return True
+        if name == INSERT_AGENT_MEMORY_TOOL:
+            return self.memory is not None
         return name in BUILD_TOOL_NAMES or name == APPLY_SKILL_TOOL
 
     def display_args(self, name: str, args: dict[str, Any]) -> dict[str, Any]:
         """Arguments for the step row, the stored message and the trace, without the whole DSL."""
         if self.evals is not None and self.evals.handles(name):
             return self.evals.display_args(name, args)
+        if name == INSERT_AGENT_MEMORY_TOOL:
+            return ChatAgentMemoryTool.display_args(args)
         if name == APPLY_SKILL_TOOL:
             edits = args.get("file_edits") if isinstance(args.get("file_edits"), list) else []
             paths = [item.get("path") for item in edits if isinstance(item, dict)]
@@ -419,6 +474,8 @@ class ChatBuildSession:
             return self.evals.step_label(name)
         if name == REQUEST_CREDENTIAL_FORM_TOOL:
             return "Opening the credential form..."
+        if name == INSERT_AGENT_MEMORY_TOOL:
+            return "Inserting into agent memory..."
         if name == APPLY_SKILL_TOOL:
             return "Saving the skill..."
         if name == SAVE_WORKFLOW_TOOL:
@@ -441,6 +498,8 @@ class ChatBuildSession:
             return tool_error("This chat writes skills. It does not build other workflows.")
         if self.evals is not None and self.evals.handles(name):
             return await self.evals.call(name, args)
+        if name == INSERT_AGENT_MEMORY_TOOL:
+            return await self._insert_agent_memory(args)
         if name == SAVE_WORKFLOW_TOOL:
             return await self._save(args)
         if name == RUN_WORKFLOW_TEST_TOOL:
@@ -472,6 +531,23 @@ class ChatBuildSession:
                 return tool_error("Workflow not found or no access")
             if not await user_can_write_workflow(self.db, existing, self.user.id):
                 return tool_error("You have read-only access to this workflow")
+
+        if self.skill_names():
+            if (
+                existing is not None
+                and requested is None
+                and self.request.target_workflow_id is None
+                and page_loader_problem(list(existing.nodes or [])) is not None
+                and page_loader_problem(list(config["nodes"])) is None
+            ):
+                # A page loader saved after apply_skill is a new workflow beside the skill's.
+                existing = None
+            problem = skill_save_problem(
+                list(existing.nodes or []) if existing is not None else None,
+                list(config["nodes"]),
+            )
+            if problem is not None:
+                return tool_error(problem)
 
         catalog = await load_credential_catalog(self.db, self.user.id)
         table_catalog = await load_data_table_catalog(self.db, self.user.id)
@@ -520,6 +596,8 @@ class ChatBuildSession:
                 if not any(node.get("type") == "chartOutput" for node in nodes):
                     return tool_error(DASHBOARD_WIDGET_NEEDS_CHART_ERROR)
             before = WorkflowSnapshot.capture(existing)
+            # Per-record checklists are written only by the dashboards' markdown-task endpoints.
+            nodes = keep_stored_record_data(nodes, before.nodes)
             existing.name = config["name"]
             existing.description = config["description"]
             existing.nodes = nodes
@@ -605,7 +683,10 @@ class ChatBuildSession:
                     if len(zips) == 1
                     else f"The zip {attachment.name} could not be read."
                 )
-            skills.extend(read_zip(raw).skills)
+            found = read_zip(raw).skills
+            if attachment.skill_drive_files:
+                found = tuple(replace(skill, drive_files=True) for skill in found)
+            skills.extend(found)
         if not skills:
             return None
         if len(skills) == 1:
@@ -676,11 +757,17 @@ class ChatBuildSession:
                 nodes = placed.nodes
             return await self._persist_skill(None, title, nodes, edges)
 
+        target_skill = bundle.name if bundle is not None else skill_name
+        unchanged = (
+            unchanged_edits(list(existing.nodes or []), target_skill, edits)
+            if edits and target_skill
+            else []
+        )
         placed = place_skill(
             list(existing.nodes or []),
             bundle,
             agent_id=agent_id,
-            skill_name=bundle.name if bundle is not None else skill_name,
+            skill_name=target_skill,
             edits=edits,
         )
         if placed.status == "needs_choice":
@@ -698,7 +785,7 @@ class ChatBuildSession:
         if placed.status != "saved" or placed.nodes is None:
             return tool_error(placed.message)
         return await self._persist_skill(
-            existing, existing.name, placed.nodes, list(existing.edges or [])
+            existing, existing.name, placed.nodes, list(existing.edges or []), unchanged=unchanged
         )
 
     async def _persist_skill(
@@ -707,6 +794,8 @@ class ChatBuildSession:
         name: str,
         nodes: list[dict[str, Any]],
         edges: list[dict[str, Any]],
+        *,
+        unchanged: list[str] | None = None,
     ) -> BuildToolOutcome:
         """Store a skill change through the same versioned save as the editor."""
         if existing is not None and getattr(existing, "kind", "workflow") == "dashboard_widget":
@@ -716,6 +805,7 @@ class ChatBuildSession:
         version_number: int | None = None
         if existing is not None:
             before = WorkflowSnapshot.capture(existing)
+            nodes = keep_stored_record_data(nodes, before.nodes)
             existing.nodes = nodes
             existing.edges = edges
             if before.nodes != nodes or before.edges != edges:
@@ -754,6 +844,12 @@ class ChatBuildSession:
             extra["version"] = 1
         elif version_number is not None:
             extra["version"] = version_number + 1
+        if unchanged:
+            extra["unchanged_files"] = unchanged
+            extra["note"] = (
+                f"These file_edits changed nothing, their text is the same as before: "
+                f"{', '.join(unchanged)}. Send the new text to change them."
+            )
         result = _build_saved_workflow_payload(
             workflow,
             nodes,
@@ -791,6 +887,26 @@ class ChatBuildSession:
         if target is not None and requested != target:
             return tool_error(f"This turn changes workflow {target}; pass that id or none.")
         return requested
+
+    async def _insert_agent_memory(self, args: dict[str, Any]) -> BuildToolOutcome:
+        if self.memory is None:
+            return tool_error("This chat cannot change agent memory.")
+        requested = self._requested_workflow_id(args.get("workflow_id"))
+        if isinstance(requested, BuildToolOutcome):
+            return requested
+        workflow_id = requested or self.progress.workflow_id
+        if workflow_id is None:
+            return tool_error("Pass workflow_id: the workflow with the agent.")
+        workflow = await get_workflow_for_user(self.db, workflow_id, self.user.id)
+        if workflow is None:
+            return tool_error("Workflow not found or no access")
+        if not await user_can_write_workflow(self.db, workflow, self.user.id):
+            return tool_error("You have read-only access to this workflow")
+        inserted = await self.memory.call(workflow, args)
+        # Memory turned on changes what the last test run ran: finish needs a new passing run.
+        if inserted.saved and self.progress.workflow_id == workflow.id:
+            self.progress.record_save(workflow.id)
+        return inserted.outcome
 
     async def _run_test(
         self, args: dict[str, Any], progress: ToolProgress | None = None

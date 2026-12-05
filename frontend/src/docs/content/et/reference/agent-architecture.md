@@ -101,7 +101,7 @@ Oskused laiendavad agendi süsteemikonteksti ja võivad lisada Python-tööriist
 - **Kuju**: `AgentSkill` = `{ id, name, content, files?, timeoutSeconds? }`
 - **Sisu**: Lisatakse süsteemijuhise ette (ühendatud eraldajaga `---`)
 - **Python-tööriistad**: Iga oskuse jaoks, mis sisaldab `.py` faile, lisatakse tööriist `skill_{skill_name}`
-- **Käivitamine**: `skill_python_executor.py` käivitab skriptid käsuga `uv run python` ajutises kataloogis; argumendid JSON-ina stdin'is, tulemus JSON-ina stdout'is
+- **Käivitamine**: `skill_python_executor.py` käivitab skilli sandboxis. Tööriist võtab `script` (üks skilli enda `.py` failidest; vaikimisi `main.py`, `run.py` või esimene), `args` (argv, mitte kunagi shelli kaudu; `{output_dir}` on kaust, mille failid jõuavad Drive'i) ja `input` (stdin). Ainult `input`-iga kutse säilitab vana kuju: sisend või argumendid JSON-ina stdin'is. Tulemus on skripti stdout, mida loetakse JSON-ina, kui see on JSON
 
 Oskusi saab lisada, lohistades `.zip` või `.md` faili Oskuste alale [Agendi sõlme](../nodes/agent-node.md) konfiguratsioonis.
 

@@ -9,7 +9,7 @@
 | Girişler | 1 |
 | Çıkışlar | 1 |
 | Kimlik Bilgisi | Google Sheets (OAuth2) |
-| Çıkış | `$nodeLabel.values`, `$nodeLabel.updatedRange`, `$nodeLabel.sheets`, `$nodeLabel.success` |
+| Çıkış | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.updatedRange`, `$nodeLabel.updatedRows`, `$nodeLabel.sheets`, `$nodeLabel.success` |
 
 ## Parametreler
 
@@ -23,12 +23,11 @@
 | `gsMaxRows` | expression | `readRange` için: maksimum veri satırı sayısı (0 = tümü). |
 | `gsHasHeader` | boolean | `readRange` için: true olduğunda 1. satırı sütun adları olarak kabul et. |
 | `gsUpdateRow` | expression | Yalnızca `updateRange` için: güncellenecek 1 tabanlı sayfa satır numarası (A–Z sütunları); ayarlanmazsa `gsStartRow` kullanılır. batchUpdate değil — tek bir values API PUT isteği. |
-| `gsRange` | expression | A1 gösteriminde aralık (örn. `A1:D100`). Eski örnekler; düzenleyici okuma/güncelleme için satır alanlarını kullanır. |
 | `gsKeepHeader` | boolean | Yalnızca `clearRange` için: true olduğunda 1. satır korunur ve altındaki veri satırları temizlenir (A–Z sütunları). |
 | `gsAppendPlacement` | `append` \| `prepend` | Yalnızca `appendRows` için: **Bottom** veri bulunan son satırdan sonra ekler; **Top** yeni satırları doğrudan 1. satırın altına ekler (verileri aşağı kaydırır). |
 | `gsValuesInputMode` | `raw` \| `selective` | `appendRows` / `updateRange` için: **Raw** = tam JSON dizisi; **Selective** = tek bir sayfa satırı, yalnızca sütun alanları (A1 etiketleri yok). |
 | `gsValuesSelectiveCols` | string | Selective modu: sütun sayısı (A–Z). |
-| `gsValues` | expression | Değerlerin JSON 2D dizisi (örn. `[["Name","Age"],["Alice",30]]`). `appendRows`, `updateRange` için gereklidir. |
+| `gsValues` | expression | Değerlerin JSON 2D dizisi (örn. `[["Name","Age"],["Alice",30]]`). `appendRows`, `updateRange` için gereklidir. Her hücre ayrı ayrı çözümlenir; bu nedenle tırnak veya satır sonu içeren bir değer, örneğin bir e-posta gövdesi, olduğu gibi yazılır. |
 
 ## Elektronik Tablo ID'si
 
@@ -53,27 +52,28 @@ Token'lar arka planda otomatik olarak yenilenir — manuel token yönetimi gerek
 
 | İşlem | Gerekli Alanlar | Açıklama |
 |-----------|-----------------|-------------|
-| `readRange` | gsSpreadsheetId, gsSheetName, gsStartRow, gsMaxRows, gsHasHeader | Hücre değerlerini okuyun (A–Z); eski akışlarda isteğe bağlı `gsRange` |
+| `readRange` | gsSpreadsheetId, gsSheetName, gsStartRow, gsMaxRows, gsHasHeader | Hücre değerlerini okuyun (A–Z) |
 | `appendRows` | gsSpreadsheetId, gsSheetName, gsValues | Satırları en alta (`gsAppendPlacement` append) veya 1. satırın altına (`prepend`) ekleyin |
 | `updateRange` | gsSpreadsheetId, gsSheetName, gsUpdateRow, gsValues | `gsUpdateRow`'dan başlayarak satır(lar)ı üzerine yazın (A–Z); çok satırlı JSON ardışık satırlara yazar |
 | `clearRange` | gsSpreadsheetId, gsSheetName | Sekme için A–Z sütunlarındaki tüm değerleri temizleyin; isteğe bağlı `gsKeepHeader` ilk satırı korur |
-| `getSheetInfo` | gsSpreadsheetId | Elektronik tablo başlığını ve sayfa sekmelerinin listesini alın |
+| `getSheetInfo` | gsSpreadsheetId | Sayfa sekmelerinin listesini alın |
 
 ## Çıkış Referansı
 
 | İşlem | Çıkış alanı | Tür | Açıklama |
 |-----------|-------------|------|-------------|
-| `readRange` | `.rows` | array | Satır nesneleri: sütun anahtarları (başlık adları veya A, B, …) artı **`rowIndex`** (1 tabanlı sayfa satırı) |
+| `readRange` | `.rows` | array | Satır nesneleri: sütun anahtarları (başlık adları veya A, B, …) artı **`rowIndex`** (1 tabanlı sayfa satırı). Başlık satırı olduğunda, her başlık kendi sütununun hücresini tutar (yinelenen başlık son böyle sütunu, boş başlıklar `""` anahtarını alır); ardından `rowIndex` sonrasında hiçbir başlığın kapsamadığı hücreler (boş başlıklı her sütun, o da `""` tutar; yinelenen başlıklı daha önceki bir sütun; başlık satırının sonunu aşan bir sütun) sütun harfiyle veya bu anahtar alınmışsa `C_2` ile anahtarlanır |
 | `readRange` | `.total` | number | Döndürülen veri satırı sayısı |
 | `appendRows` | `.updatedRange` | string | Yazılan aralık |
-| `appendRows` | `.updates` | number | Eklenen satır sayısı |
+| `appendRows` | `.updatedRows` | number | Eklenen satır sayısı |
+| `appendRows` | `.updatedCells` | number | Güncellenen hücre sayısı (`gsAppendPlacement` `prepend` olduğunda) |
 | `updateRange` | `.updatedRange` | string | Yazılan aralık |
 | `updateRange` | `.updatedCells` | number | Güncellenen hücre sayısı |
 | `clearRange` | `.clearedRange` | string | Temizlenen aralık |
-| `getSheetInfo` | `.title` | string | Elektronik tablo başlığı |
-| `getSheetInfo` | `.sheets` | array | `{sheetId, title}` nesnelerinin listesi |
+| `getSheetInfo` | `.sheets` | array | Sayfa sekmesi nesnelerinin listesi: `{title, sheetId, index}` (bir sekmenin başlığına `.sheets[i].title` ile erişin) |
 
-Tüm işlemler çıktıda `success: true` ve `operation: "<name>"` içerir.
+Tüm işlemler çıktıda `success: true` içerir.
+
 ## Örnek – Bir Aralığı Okuma
 
 ```json
@@ -85,7 +85,9 @@ Tüm işlemler çıktıda `success: true` ve `operation: "<name>"` içerir.
     "gsOperation": "readRange",
     "gsSpreadsheetId": "1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms",
     "gsSheetName": "Sheet1",
-    "gsRange": "A1:D100"
+    "gsStartRow": "1",
+    "gsMaxRows": "100",
+    "gsHasHeader": true
   }
 }
 ```
@@ -108,8 +110,11 @@ Tüm işlemler çıktıda `success: true` ve `operation: "<name>"` içerir.
 }
 ```
 
+Çıktıya erişim: `$logEntry.updatedRange` (yazılan aralık), `$logEntry.updatedRows` (eklenen satır sayısı).
+
 ## İlgili
 
 - [Düğüm Türleri](../reference/node-types.md) – Tüm düğüm türlerine genel bakış
 - [Credentials Sekmesi](../tabs/credentials-tab.md) – Google Sheets OAuth2 credential ekleme
 - [Üçüncü Taraf Entegrasyonları](../reference/integrations.md#google-sheets-oauth2) – Google Sheets credential kurulumu
+- [Google Sheets Trigger](./google-sheets-trigger-node.md): bir satır değiştiğinde bir workflow başlatın

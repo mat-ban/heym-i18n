@@ -16,7 +16,7 @@
 |-----------|------|-------------|
 | `credentialId` | UUID | `telegram` mandaat, mis sisaldab boti tokenit |
 | `chatId` | avaldis | Sihtkoha chat'i, grupi või kanali ID |
-| `message` | avaldis | Väljuva sõnumi tekst. Toetab [avaldisi](../reference/expression-dsl.md). |
+| `message` | avaldis | Väljuva sõnumi tekst. Toetab [avaldisi](../reference/expression-dsl.md). Nõutav: tühi sõnum põhjustab sõlme nurjumise. |
 
 ## Seadistamine
 
@@ -44,7 +44,7 @@
 
 | Avaldis | Kirjeldus |
 |------------|-------------|
-| `$nodeLabel.status` | `"sent"` õnnestumise korral |
+| `$nodeLabel.status` | Telegrami vastuse HTTP olekukood (`200` õnnestumise korral) |
 | `$nodeLabel.ok` | Telegram API õnnestumise lipp |
 | `$nodeLabel.result` | Telegrami töötlemata `sendMessage` tulemuse objekt |
 | `$nodeLabel.result.message_id` | Telegrami sõnumi ID |

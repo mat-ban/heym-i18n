@@ -54,7 +54,7 @@ Komandos dalijimai pagal išteklius:
 - `GET/POST/DELETE /api/workflows/{id}/team-shares` – POST kūnas priima `permission` (`read` arba `write`, numatytasis `write`); pakartotinai pateikus esamą komandą, atnaujinamos jos teisės
 - `GET/POST/DELETE /api/credentials/{id}/team-shares`
 - `GET/POST/DELETE /api/global-variables/{id}/team-shares`
-- `GET/POST/DELETE /api/vector-stores/{id}/team-shares`
+- `GET/POST/DELETE /api/vector-stores/{id}/team-shares` – POST turinys priima `permission` (`read` arba `write`, pagal nutylėjimą `read`); iš naujo pateikus esamą komandą atnaujinama jos teisė
 - `PATCH /api/files/{id}/team-sharing`
 
 ## Susiję

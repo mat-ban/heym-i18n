@@ -15,7 +15,7 @@ Uzol **Discord** odosiela správu do kanála Discord prostredníctvom Incoming W
 | Parameter | Typ | Popis |
 |-----------|------|-------------|
 | `credentialId` | UUID | Prihlasovacie údaje `discord` obsahujúce URL adresu incoming webhooku |
-| `message` | expression | Text odchádzajúcej správy. Podporuje [expressions](../reference/expression-dsl.md). |
+| `message` | expression | Text odchádzajúcej správy. Podporuje [expressions](../reference/expression-dsl.md). Povinné: prázdna správa spôsobí zlyhanie uzla. |
 | `username` | expression | Voliteľné prepísanie zobrazovaného mena pre túto správu |
 | `avatarUrl` | expression | Voliteľné prepísanie URL adresy avatara pre túto správu |
 

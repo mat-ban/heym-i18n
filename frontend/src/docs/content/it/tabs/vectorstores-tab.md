@@ -20,6 +20,10 @@ La scheda **Archivi vettoriali** gestisce gli archivi vettoriali utilizzati dai 
 - **Caricamento file** – Trascinare e rilasciare oppure selezionare i file (PDF, TXT, ecc.)
 - **Gestione dei duplicati** – Scegliere se sovrascrivere o ignorare i nomi di file duplicati
 - **Avanzamento** – L'avanzamento del caricamento viene mostrato durante l'ingestion
+- **Documenti Word** – il corpo viene letto in ordine: paragrafi, righe di tabella, controlli del contenuto e caselle di testo. Le modifiche rilevate contano come accettate. Intestazioni, piè di pagina, note a piè di pagina e commenti sono esclusi
+- **Cartelle di lavoro Excel** – ogni foglio di lavoro viene letto. La sua prima riga non vuota assegna i nomi alle colonne, e ogni riga successiva diventa un chunk, `Column: value | Column: value`, come una riga CSV. Ogni chunk conserva il suo `sheet` e il suo numero di `row` come li mostra Excel. Una colonna senza nome viene indicata con la sua lettera, e le formule vengono lette come l'ultimo valore salvato da Excel
+
+Un'immagine senza testo leggibile, un documento Word o una cartella di lavoro Excel senza testo, un file audio senza parlato e un file binario di altro tipo vengono rifiutati con un messaggio.
 
 ## Gestione dei contenuti
 
@@ -36,9 +40,28 @@ La scheda **Archivi vettoriali** gestisce gli archivi vettoriali utilizzati dai 
 
 ## Condivisione
 
-- Condividere gli archivi vettoriali con altri utenti tramite email
-- Gli archivi condivisi vengono visualizzati con un indicatore
-- Revocare la condivisione dal menu della scheda dell'archivio
+Il proprietario condivide un archivio con utenti tramite email o con un team e sceglie un permesso per ogni condivisione:
+
+| Permesso | Cosa può fare l'utente |
+|------------|----------------------|
+| **Read** | Vedere l'archivio e i suoi documenti, cercarlo e usarlo nelle operazioni RAG `search` |
+| **Write** | Tutto ciò che consente Read, più caricare documenti, eliminare documenti e chunk, ignorare i caricamenti in background non riusciti ed eseguire operazioni RAG `insert`, `upsert` e `delete` |
+
+Modificare il permesso di una condivisione dal menu a tendina della finestra, o rimuovere la condivisione
+Rinominare, eliminare e condividere l'archivio restano al proprietario
+Le condivisioni create prima che esistessero i permessi sono **Read**
+Un utente che raggiunge un archivio tramite più condivisioni ottiene la più forte
+Gli archivi condivisi mostrano il permesso sulla scheda (**Shared · Read** o **Shared · Write**)
+`POST /api/vector-stores/{id}/shares` e `/team-shares` accettano `permission` (`read` o `write`, predefinito `read`); inviare di nuovo un utente o team esistente ne aggiorna il permesso
+
+## Da Chat e MCP
+
+[Chat](./chat-tab.md), il Chat di Heym Work, lo [strumento MCP](./mcp-tab.md) `heym_chat` e [A2A](../reference/a2a.md) trattano i tuoi vector store come basi di conoscenza:
+
+- **Fare una domanda** – Quando il nome o la descrizione di uno store corrisponde a una domanda, ad esempio «cosa dice la nostra politica di rimborso sui beni digitali?», Chat cerca in quello store prima di eseguire un workflow e risponde dai chunk corrispondenti, indicando i documenti usati. Può cercare fino a cinque store in un solo passaggio e lo segnala quando nessuno copre la domanda
+- **Elencare store e documenti** – Chiedi quali basi di conoscenza hai o quali documenti sono in una; Chat elenca ogni documento con il suo numero di chunk
+- **Accesso** – Chat raggiunge gli store che possiedi e quelli condivisi con te direttamente o tramite un team, e li cerca tramite lo stesso endpoint di ricerca di Heym Work
+- **Le descrizioni contano** – Ogni turno mostra a Chat il nome e i primi 200 caratteri della descrizione di fino a 50 store (elenca gli altri su richiesta), quindi una breve descrizione di ciò che contiene uno store lo aiuta a scegliere quello giusto
 
 ## Utilizzo nei workflow
 
@@ -55,7 +78,7 @@ In un [nodo RAG](../nodes/rag-node.md), selezionare l'archivio vettoriale per no
 ## Uploading Documents
 
 - **Upload files** – Drag and drop or pick several files. A store takes:
-  - **Documents** – PDF, Markdown, text, CSV and JSON
+  - **Documents** – PDF, Word (DOCX), Excel (XLSX), Markdown, text, CSV and JSON
   - **Images** – PNG, JPEG, TIFF, WebP and BMP, read with the same Tesseract OCR as the
     [Converter](../nodes/converter-node.md) node, language detected automatically
   - **Audio** – mp3, wav, ogg, opus (WhatsApp voice notes) and flac, transcribed with the Converter's Whisper model on your

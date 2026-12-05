@@ -8,7 +8,7 @@
 |----------|-------|
 | Inputs | 1 |
 | Outputs | 1 |
-| Output | `$nodeLabel.body` (HTML eller ekstraheret indhold) |
+| Output | `$nodeLabel.html`, `$nodeLabel.url`, `$nodeLabel.status` og `$nodeLabel.extracted` i tilstanden `extract` |
 
 ## Parametre
 
@@ -18,8 +18,8 @@
 | `crawlerUrl` | expression | URL der skal scrapes (understøtter expressions) |
 | `crawlerWaitSeconds` | number | Ventetid i sekunder før scraping (standard: 0) |
 | `crawlerMaxTimeout` | number | Maksimal timeout i ms (standard: 60000) |
-| `crawlerMode` | string | `"basic"` eller andre tilstande |
-| `crawlerSelectors` | array | CSS-selectorer til ekstraktion. Hver: `{ selector, attribute? }` |
+| `crawlerMode` | string | `"basic"` returnerer sidens HTML; `"extract"` kører også `crawlerSelectors` (standard: `"basic"`) |
+| `crawlerSelectors` | array | Kun i tilstanden `extract`. Hver: `{ name, selector, attributes? }`; en selector uden `name` springes over |
 
 ## Eksempel
 
@@ -31,13 +31,16 @@
     "credentialId": "flaresolverr-credential-uuid",
     "crawlerUrl": "$userInput.body.url",
     "crawlerWaitSeconds": 2,
+    "crawlerMode": "extract",
     "crawlerSelectors": [
-      { "selector": "h1" },
-      { "selector": ".content", "attribute": "innerHTML" }
+      { "name": "title", "selector": "h1" },
+      { "name": "links", "selector": "a.post-link", "attributes": ["href"] }
     ]
   }
 }
 ```
+
+`$scrapePage.extracted.title` er en liste med ét `{"text": ...}`-objekt pr. matchende element, og hvert `$scrapePage.extracted.links`-element bærer også sin `href`. `$scrapePage.html` indeholder sidens HTML i begge tilstande.
 
 ## Egress-sikkerhed
 

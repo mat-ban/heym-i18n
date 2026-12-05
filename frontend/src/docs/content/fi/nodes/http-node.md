@@ -47,11 +47,27 @@
 }
 ```
 
-Käytä cURL-syntaksia `-H`-optiolla otsakkeille, `-d`-optiolla POST-pyynnön rungolle jne. Lausekkeita voidaan käyttää missä tahansa cURL-merkkijonossa, mukaan lukien URL-osoite, otsake tai koko otsakerivi. [Otsaketunnistetiedot](../reference/credentials.md) muuntuvat muotoon `avain: arvo`, joten `-H "$credentials.MyApiKey"` lähettää koko otsakkeen:
+Käytä cURL-syntaksia `-H`-optiolla otsakkeille, `-d`-optiolla POST-pyynnön rungolle jne. Kuten curlissa, `-XDELETE` luetaan muodossa `-X DELETE`, ja lyhyet valitsimet yhdistyvät: `-fsSL` seuraa uudelleenohjauksia ja `-sXPOST` on `-s -X POST`. Uudelleenohjaus, jota seurataan `-L`-valitsimella toiseen skeemaan, isäntään tai porttiin, kuljettaa vain komennon `Accept`-, `Content-Type`- ja `User-Agent`-otsakkeet; `-H`-, `-b`-, `-u`-valitsimista tai tunnistetiedoista tulevat otsakkeet jäävät ensimmäiselle originille. Uudelleenohjaus ensimmäiseen originin säilyttää ne kaikki, mukaan lukien http–https-päivityksen samalla isännällä ja uudelleenohjauksen, joka palaa toisen originin vierailun jälkeen, ja se lähettää palvelimen ajon aikana asettamat evästeet yhdessä `-b`-evästeen kanssa. `--location-trusted` seuraa uudelleenohjauksia ja lähettää komennon otsakkeet jokaiseen isäntään, kuten curl tekee; käytä sitä vain isäntiin, joihin luotat näiden tunnistetietojen kanssa. 307- tai 308-uudelleenohjaus lähettää saman metodin ja rungon uuteen sijaintiin, myös toiseen originin; 301, 302 ja 303 vaihtavat POSTin GETiksi ilman runkoa. Lausekkeita voidaan käyttää missä tahansa cURL-merkkijonossa, mukaan lukien URL-osoite, otsake tai koko otsakerivi. [Otsaketunnistetiedot](../reference/credentials.md) muuntuvat muotoon `key: value`, joten `-H "$credentials.MyApiKey"` lähettää koko otsakkeen:
 
 ```
 curl -X GET "https://api.example.com/search?q=$query.body.text.urlEncode()" -H "$credentials.MyApiKey"
 ```
+
+`-u user:password` (kuten Stripe, Twilio ja Mailgun dokumentoivat APIensa) lähettää HTTP Basic -todennuksen; eksplisiittinen `-H "Authorization: ..."` on etusijalla, ja tuloste näyttää Basic-otsakkeen muodossa `Basic **`. `--json '{...}'` lähettää JSON-rungon ja asettaa `Content-Type`- ja `Accept`-otsakkeet arvoon `application/json`, ellei komento aseta niitä. JSON-runko (`application/json` tai mikä tahansa `application/*+json` -tyyppi) renderöi lausekkeet JSON-turvallisesti, joten lainausmerkkejä tai rivinvaihtoja sisältävä arvo pysyy kelvollisena JSONina. `+json`-tyypeille tekstiarvo lainausmerkkien ulkopuolella, joka itsessään on JSONia, lisätään sellaisenaan, joten `-d '$json'` voi edelleen välittää valmiin JSON-dokumentin:
+
+```
+curl https://api.stripe.com/v1/customers -u "$credentials.Stripe:"
+curl https://api.example.com/users --json '{"name": "$input.body.name"}'
+```
+
+Toistuvat `-d`-valinnat yhdistetään merkillä `&`, kuten curl tekee, joten `-d name=$input.body.name -d email=$input.body.email` lähettää molemmat kentät. `--data-urlencode "name=value"` prosenttikoodaa ensimmäisen `=`-merkin jälkeisen osan, kun sen lausekkeet on täytetty, joten arvossa oleva `+`, `&` tai `#` pysyy siinä arvossa. `-G` lähettää tiedot GET-pyynnön URL:n kyselymerkkijonona rungon sijaan, kuten Stripe dokumentoi listapäätepisteensä; eksplisiittinen `-X` asettaa silti menetelmän. `-A`, `-b 'name=value'` ja `-e` asettavat `User-Agent`-, `Cookie`- ja `Referer`-otsakkeet, ja sama `-H`-otsake on etusijalla:
+
+```
+curl -G https://api.stripe.com/v1/customers -u "$credentials.Stripe:" -d limit=3
+curl -G "https://quickbooks.api.intuit.com/v3/company/$input.body.realm/query" --data-urlencode "query=SELECT * FROM Customer WHERE PrimaryEmailAddr = '$input.body.email'"
+```
+
+`-I` (`--head`) lähettää `HEAD`-pyynnön, ellei `-X` aseta menetelmää; kuten curl, se hylkää `-d`, `--data` tai `--json` (`-G`:n kanssa tiedot menevät kyselymerkkijonoon). `-x` (`--proxy`, `--proxy1.0`) ei ole käytössä: solmu yhdistää suoraan URL:ään.
 
 Lausekkeiden sisällä olevat lainausmerkit ja välilyönnit kuuluvat lausekkeeseen, ei cURL-komentoon, joten merkkijonoargumentteja hyväksyvät metodit toimivat suoraan:
 
@@ -61,17 +77,17 @@ curl "https://r.jina.ai/$url.text.replaceAll("\n", "").strip()" -H "Authorizatio
 
 ## Tunnistetietojen käyttö
 
-`$credentials.Nimi` muuntuu eri arvoksi kunkin [tunnistetietotyypin](../reference/credentials.md) mukaan, joten otsakerivi riippuu tyypistä:
+`$credentials.Name` muuntuu eri arvoksi kunkin [tunnistetietotyypin](../reference/credentials.md) mukaan, joten otsakerivi riippuu tyypistä:
 
-| Tunnistetietotyyppi | `$credentials.Nimi` muuntuu muotoon | Otsake |
+| Tunnistetietotyyppi | `$credentials.Name` muuntuu muotoon | Otsake |
 |-----------------|---------------------------------|--------|
-| Bearer | `Bearer <token>` | `-H "Authorization: $credentials.Nimi"` |
-| Header | `<Otsake-Nimi>: <arvo>` | `-H "$credentials.Nimi"` |
-| OpenAI, Custom, Cohere | Raaka API-avain | `-H "Authorization: Bearer $credentials.Nimi"` |
-| Google | Raaka API-avain | `-H "x-goog-api-key: $credentials.Nimi"` |
-| ElevenLabs | Raaka API-avain | `-H "xi-api-key: $credentials.Nimi"` |
-| Google Sheets, Google Drive | Päivitetty OAuth-käyttöoikeustunnus, joka uusitaan vanhetessaan | `-H "Authorization: Bearer $credentials.Nimi"` |
-| GitHub, Notion, Sentry | Käyttöoikeustunnus | `-H "Authorization: Bearer $credentials.Nimi"` |
+| Bearer | `Bearer <token>` | `-H "Authorization: $credentials.Name"` |
+| Header | `<Header-Name>: <value>` | `-H "$credentials.Name"` |
+| OpenAI, Custom, Cohere | Raaka API-avain | `-H "Authorization: Bearer $credentials.Name"` |
+| Google | Raaka API-avain | `-H "x-goog-api-key: $credentials.Name"` |
+| ElevenLabs | Raaka API-avain | `-H "xi-api-key: $credentials.Name"` |
+| Google Sheets, Google Drive | Päivitetty OAuth-käyttöoikeustunnus, joka uusitaan vanhetessaan | `-H "Authorization: Bearer $credentials.Name"` |
+| GitHub, Notion, Sentry | Käyttöoikeustunnus | `-H "Authorization: Bearer $credentials.Name"` |
 
 Bearer-tunnistetiedot sisältävät jo `Bearer `-etuliitteen, joten toisen lisääminen lähettää `Bearer Bearer …`. Google Sheets- ja Google Drive -tunnistetiedoilla voit kutsua Google API -rajapintoja, joita niiden omat solmut eivät kata, kuten taulukon välilehden lisäämisen, tunnistetiedoille myönnettyjen käyttöoikeusalueiden puitteissa. Kun nimi ei ole yksinkertainen tunniste (sisältää `-`, alkaa numerolla tai on varattu sana), käytä hakasulkumuotoa: `-H "Authorization: $credentials["my-api-key"]"`.
 

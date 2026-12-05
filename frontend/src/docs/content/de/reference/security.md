@@ -40,6 +40,10 @@ Wenn `REDIS_URL` konfiguriert ist, werden die Rate Limits über alle Backend-Wor
 
 Alle API-Schlüssel, Webhook-URLs und Bearer-Token, die im [Anmeldedaten](../tabs/credentials-tab.md)-Panel gespeichert sind, werden im Ruhezustand mit AES-256 (Fernet) verschlüsselt, bevor sie in die Datenbank geschrieben werden. Der Schlüssel wird aus der Umgebungsvariable `ENCRYPTION_KEY` abgeleitet. Die Skripte `run.sh` und `deploy.sh` generieren automatisch einen starken Wert, wenn dieser leer ist; die Anwendung verweigert den Start, wenn `ENCRYPTION_KEY` leer ist oder auf einem bekannten Platzhalter belassen wurde.
 
+## Verschlüsselung des Ausführungsverlaufs
+
+Ein Workflow-Eigentümer kann **Encrypt run history** aktivieren, damit die Eingaben, Ausgaben und Knotenergebnisse neuer Läufe mit AES-256-GCM unter einem Schlüssel pro Eigentümer gespeichert werden. Das Geheimnis des Schlüssels wird mit `ENCRYPTION_KEY` umschlossen, verlässt niemals den Server und wird durch [Schlüsselrotation](#rotating-the-key) neu verschlüsselt. Das Anzeigen eines verschlüsselten Laufs erfordert eine ausdrückliche, protokollierte Entsperrung. Siehe [Run History Encryption](./run-history-encryption.md).
+
 ## MCP-API-Schlüssel
 
 Der MCP-API-Schlüssel wird verwendet, um externe MCP-Clients zu authentifizieren, die sich mit dem Endpoint `/api/mcp/sse` verbinden. Wenn die SSE-Verbindung hergestellt wird, wird ein kurzlebiges (1 Stunde gültiges) Sitzungs-Token ausgestellt und in die URL des Nachrichten-Endpoints eingebettet, anstatt des echten API-Schlüssels, wodurch verhindert wird, dass der Schlüssel in den Server-Zugriffsprotokollen erscheint. Siehe [MCP-Reiter](../tabs/mcp-tab.md) für die Einrichtung.
@@ -116,6 +120,7 @@ Sandbox-Limits sind Konstanten statt Umgebungsvariablen — 512 MB Speicher, ein
 - [Code-Knoten](../nodes/code-node.md) – Sandboxed Python-Ausführung mit eigenen Abhängigkeiten
 - [Agent-Knoten](../nodes/agent-node.md) – Benutzerdefinierte Python-Tools, die in der Sandbox ausgeführt werden
 - [Ausführungs-Token](./execution-tokens.md) – Bereichsbezogene JWTs zum Aufrufen von Workflows aus externen Systemen
+- [Run History Encryption](./run-history-encryption.md): Verschlüsselter Ausführungsverlauf mit protokollierter Entsperrung
 - [Guardrails](./guardrails.md) – Blockieren Sie unsichere Inhalte in LLM- und Agent-Knoten
 - [Einstellungen](./user-settings.md) – Ändern Sie Ihr Passwort
 - [Reiter „Anmeldedaten"](../tabs/credentials-tab.md) – Verwalten Sie API-Schlüssel

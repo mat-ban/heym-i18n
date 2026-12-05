@@ -28,10 +28,13 @@
 - **Credentials** – Chat'in oluşturduğu veya düzenlediği bir workflow bir credential gerektirdiğinde, Chat hangisinin kullanılacağını sorar, sohbet içinde yeni bir tane oluşturmayı önerir veya credentialsız devam etmenize izin verir. Ayrıca Chat'ten bir credential oluşturmasını veya sahip olduğunuz birini güncellemesini isteyebilirsiniz; credential formunu sohbet içinde açar. Model, credential'ın adını ve türünü görür, değerlerini asla görmez; bu durum hem sahip olduğunuz hem de sizinle paylaşılan kimlik bilgileri için geçerlidir. Chat'in eklediği LLM ve Agent düğümleri, paylaşılan kimlik bilgileri de dahil olmak üzere sohbet için seçilen kimlik bilgisi ve model üzerinde çalışır; Chat bir workflow'u düzenlediğinde, mevcut LLM ve Agent düğümleri kendi kimlik bilgilerini ve modellerini korur. Bkz. [AI Assistant › Credentials](../reference/ai-assistant.md#credentials)
 - **Dashboards** – Hangi [dashboards](./dashboard-tab.md) panellerine sahip olduğunuzu, birinde ne olduğunu veya bir workflow'un hangi panoda olduğunu sorun. Chat'ten bir panoya yeni bir pencere öğesi eklemesini (oraya boş bir pencere öğesi yerleştirir, ardından workflow'unu oluşturur ve test eder), mevcut bir workflow'u bir panoya pencere öğesi olarak yerleştirmesini, bir pencere öğesini yeniden adlandırmasını veya silmesini ya da bir panonun düzenini toplamasını isteyin. Heym Work bu panoları kendi sayfaları olarak gösterir. Bkz. [Dashboard › Chat ve MCP'den](./dashboard-tab.md#chat-ve-mcp-den)
 - **Veri tabloları** – Chat'in oluşturduğu veya düzenlediği bir workflow kayıtları sakladığında, Chat hangi [veri tablosunun](./datatable-tab.md) kullanılacağını sorar veya gerekli sütunlara sahip yeni bir tane oluşturmayı önerir. Ayrıca satırları inceleyebilir, sütun ekleyip kaldırabilir ve sahip olduğunuz veya düzenleyebileceğiniz tablolarda doğrudan satır ekleyebilir, güncelleyebilir veya silebilir. Ona bir tablo adı veya DataTable bağlantısı verin. Sütunların kaldırılması ve tüm satırların temizlenmesi onay ister; sütun ekleme mevcut verileri korur. Bkz. [AI Asistanı › Veri tabloları](../reference/ai-assistant.md#data-tables)
+- **Agent belleği** – Chat'ten bir agent'ın belleğine notlar, olgular veya bir belge eklemesini isteyin, örneğin "bu ürün olgularını destek agent'ının belleğine ekle". Agent'ın kendi modeli varlıkları ve ilişkileri [kalıcı bellek grafiğine](../reference/agent-persistent-memory.md#chat-ve-mcpden) çıkarır, ekleme başına en fazla 24.000 karakter. Metni vermeden sorarsanız Chat bunu serbest metinli bir soruda ister. Agent'ın kalıcı belleği kapalıysa ekleme onu normal bir kaydetme gibi açar
+- **Bilgi tabanları** – Belgelerinizin yanıtladığı bir soru sorun, örneğin "iade politikamız dijital ürünler hakkında ne diyor?", Chat bir workflow çalıştırmadan önce adı veya açıklaması uyan [vector store](./vectorstores-tab.md#chat-ve-mcpden)larda arama yapar ve kullandığı belgeleri adlandırarak eşleşen pasajlardan yanıtlar. Sahip olduğunuz store'larda ve doğrudan veya bir ekip aracılığıyla sizinle paylaşılanlarda, Vector Stores sekmesinin aramasıyla aynı şekilde arar. Hangi bilgi tabanlarınız olduğunu veya birinde hangi belgelerin bulunduğunu da sorabilirsiniz. Her store'da iyi bir açıklama Chat'in doğru olanı seçmesine yardımcı olur. Bkz. [Vector Stores › Chat ve MCP'den](./vectorstores-tab.md#chat-ve-mcpden)
 - **Streaming yanıtlar** – Modelin çıktısını akış hâlinde görün
 - **Yanıtı durdur** – Geçerli streaming yanıtını istediğiniz zaman kesintiye uğratın; durdurmak o sohbete ait kuyruğa alınan mesajları da temizler
 - **Markdown oluşturma** – Yanıtlar, satır içi görseller dahil olmak üzere markdown biçimlendirmesini destekler
 - **Görsel gösterimi** – Yanıtlara gömülü görseller (örn. LLM görsel üretiminden) satır içinde görünür; herhangi bir görsele tıklayarak tam ekranda görüntüleyin. Tam ekran görünümünü kapatmak için **Esc** tuşuna veya (mobilde) geri düğmesine basın
+- **Mesaj saatleri** – Her mesajın altında, onu gönderdiğiniz veya yanıtın geldiği saat, tarayıcınızın saat diliminde ve dilinde gösterilir; örneğin `14:32`, `Dün 14:32` veya `27 Kas 14:32`. Bir yanıt ayrıca mesajınızdan sonra ne kadar sürdüğünü gösterir; örneğin `14:33 · 48s`. Tam tarihi saniyeler ve saat dilimiyle görmek için bir saatin üzerine gelin. Heym Work'ün Chat'i aynı saatleri gösterir
 - **Mesajları kopyala** – Herhangi bir mesajı panoya kopyalayın
 - **Sohbeti temizle** – Yeni bir sohbet başlatın
 - **Sesli giriş** – Konuşmadan metne dönüştürme için mikrofon düğmesini kullanın (tarayıcı destekli). Kayıt durduğunda, Heym göndermeden önce transkripti hafifçe temizleyebilir
@@ -44,13 +47,17 @@
 
 ## Bir MCP İstemcisinden Chat Kullanma
 
-Chat motoruna tarayıcı dışından da erişilebilir. [MCP / A2A sekmesinde](./mcp-tab.md) **Heym Agent** özelliğini açın; MCP istemcileri (Claude, Cursor ve MCP destekleyen diğer tüm araçlar), bu motoru tüm yetenekleriyle çalıştıran tek bir `heym_chat` aracı elde eder. Ayrıca **A2A'yı Etkinleştir** seçeneğini işaretleyin; böylece diğer agent'lar [A2A](../reference/a2a.md) üzerinden görev gönderebilir; bu konuşmalar listede bir ağ simgesi gösterir.
+Chat motoruna tarayıcı dışından da erişilebilir. [MCP / A2A sekmesinde](./mcp-tab.md) **Heym Agent** özelliğini açın; MCP istemcileri (Claude, Cursor ve MCP destekleyen diğer tüm araçlar), bu motoru tüm yetenekleriyle çalıştıran tek bir `heym_chat` aracı elde eder. Ayrıca **A2A'yı Etkinleştir** seçeneğini işaretleyin; böylece diğer agent'lar [A2A](../reference/a2a.md) üzerinden görev gönderebilir; bu konuşmalar listede bir ağ simgesi gösterir. Bir workflow, [Heym düğümü](../nodes/heym-node.md)nün **Send Chat Message** işlemiyle bu motora mesaj da gönderebilir; bu konuşmalar bir workflow simgesi gösterir.
 
 Bu konuşmalar, bu sekmenin geçmişine düşer ve konuşma listesinde fiş simgesiyle işaretlenir. Birini açarak istemcinin ne sorduğunu okuyabilir, tetiklediği araç kartlarını görebilir ve konuşmayı kendiniz sürdürebilirsiniz. Bir netleştirme sorusunu yanıtlamak, tur buradan ya da bir MCP istemcisinden başlamış olsun, aynı şekilde çalışır.
 
 MCP üzerinden Chat, kimlik bilgilerini listelemez, seçmez veya oluşturmaz. Oluşturduğu Workflow'lar kimlik bilgisi alanlarını boş bırakır ve yanıt, bir kimlik bilgisi gerektiren node'ları adlandırır; böylece bunları editörde ayarlayabilirsiniz.
 
 Veri tabloları MCP üzerinden de çalışır: Chat sütunları ve satırları doğrudan düzenleyebilir, tablolar oluşturabilir ve bunları workflow'lara bağlayabilir. Tablo soruları ve silme onayları sonuçta metin olarak gelir; aynı `conversation_id` ile yanıt verin.
+
+Bilgi tabanları MCP üzerinden de çalışır: `heym_chat`e belgelerinizin yanıtladığı bir soru sorun; eşleşen bilgi tabanlarında arama yapar ve yanıtla birlikte kaynak belgeleri döndürür.
+
+Agent belleği MCP üzerinden de çalışır. Eklenecek metin eksikse, MCP form elicitation destekleyen bir istemci bunu serbest metin alanında ister; diğer istemciler soruyu sonuçta alır. Bkz. [MCP sekmesi › Agent belleği](./mcp-tab.md#agent-belleği).
 
 ## Bağlam Sınırı
 
@@ -74,6 +81,20 @@ ilk sütununda oluşturur.
 Çalışma alanınızda birkaç board varsa ve birini belirtmezseniz, Chat tek seçenekli bir
 board seçiciyle duraklar. Kartı oluşturmayı tamamlamak için bir board seçin. Herhangi bir slash komutu
 veya özel mesaj biçimi gerekmez.
+
+## Heym Work Hakkında Soru Sorma
+
+Heym Work bağlıysa [Heym Work](../reference/heym-work.md) Chat sizin adınıza oradan yanıt verebilir. Sıradan dille sorun; örneğin "kaç flow'um var ve en son nasıl çalıştılar?", "dünyamın Orders köşesinde ne var?", "kaç skill'im var ve hangileri benimle paylaşıldı?", "son Discover aramam ne buldu?" veya "fatura okuyan bir skill için Discover araması başlat".
+
+| Şunu sorarsınız | Chat şununla yanıtlar |
+|---------------|-------------------|
+| **World** | Sektör dünyanızın köşelerini, her birinin arkasındaki veri tablosu veya workflow'larla birlikte. Bir köşenin tablosundaki satırlar için Chat o [veri tablosunu](./datatable-tab.md) Heym'de okur, böylece Heym erişiminizi yeniden denetler. |
+| **Flows** | Kaç flow'unuz olduğunu (her birinin trigger'ı canlı olduğundan hepsi etkin sayılır), her flow'un trigger'ını, adımlarını ve son çalıştırmasını. Şu anda çalışan bir flow için Chat [neyin çalıştığını](#neyin-çalıştığını-sorma) sorar. |
+| **Skills** | Kaç skill'iniz olduğunu, kaçının size ait olduğunu ve kaçının sizinle paylaşıldığını, klasör başına sayıyı ve bir skill'in ayrıntılarını: `SKILL.md`'si, dosyaları ve Discover'ın onun hakkında söylediklerini. |
+| **Discover** | Son aramalarınızı ve her birinin ne bulduğunu, ayrıca bir bağlantıdan veya açıklamadan yeni bir arama. Bir arama Heym Work'te arka planda çalışır; sonuçlarını okumak için tekrar sorun ve Heym Work'ün Discover ekranında bir sonucu içe aktarın. |
+| **Documentation** | Heym Work'ün kendi makalelerini, Heym Work'e bağlantılarla. |
+
+Heym Work, Heym Work rolünüzü ekranlarındaki gibi uygular: bir Viewer dünya ve belgeler hakkında soru sorabilir; Flows, Skills ve Discover için Editor veya Owner gerekir. Heym Work üyesi olmayan biri veya lisansı etkin olmayan bir kurulum yalnızca Heym Work belgelerinde arama yapabilir. Devre dışı bir Heym hesabı hiçbir şey alamaz. Heym Work yanıt vermezse Chat tahmin etmek yerine bunu söyler.
 
 ## Neyin Çalıştığını Sorma
 

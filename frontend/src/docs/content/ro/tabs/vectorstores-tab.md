@@ -18,7 +18,7 @@ Fila **Vectorstores** gestionează vector store-urile utilizate de nodurile [RAG
 ## Încărcarea documentelor
 
 - **Upload files** – Drag and drop or pick several files. A store takes:
-  - **Documents** – PDF, Markdown, text, CSV and JSON
+  - **Documents** – PDF, Word (DOCX), Excel (XLSX), Markdown, text, CSV and JSON
   - **Images** – PNG, JPEG, TIFF, WebP and BMP, read with the same Tesseract OCR as the
     [Converter](../nodes/converter-node.md) node, language detected automatically
   - **Audio** – mp3, wav, ogg, opus (WhatsApp voice notes) and flac, transcribed with the Converter's Whisper model on your
@@ -26,6 +26,8 @@ Fila **Vectorstores** gestionează vector store-urile utilizate de nodurile [RAG
     (`start_seconds`, `end_seconds`)
   - **Any other plain-text file** – a file such as `notes` or `README` is read as text when
     it is valid UTF-8
+- **Documente Word** – corpul este citit în ordine: paragrafe, rânduri de tabel, controale de conținut și casete de text. Modificările urmărite contează ca acceptate. Anteturile, subsolurile, notele de subsol și comentariile sunt omise
+- **Registre Excel** – fiecare foaie de calcul este citită. Primul său rând nevid numește coloanele, iar fiecare rând ulterior devine un chunk, `Column: value | Column: value`, ca un rând CSV. Fiecare chunk păstrează `sheet`-ul și numărul său `row` așa cum le afișează Excel. O coloană fără nume este denumită prin litera sa, iar formulele sunt citite ca ultima valoare salvată de Excel
 - **Scanned PDFs** – pages without a text layer are read with OCR, up to 200 such pages per file
 - **Background uploads** – audio and PDFs with scanned pages take minutes, so Heym reads them in
   the background. They show at the top of the store's items as *Transcribing* or *Reading scanned
@@ -34,6 +36,8 @@ Fila **Vectorstores** gestionează vector store-urile utilizate de nodurile [RAG
   one is ready
 - **Duplicate handling** – Alegeți să suprascrieți sau să omiteți numele de fișiere duplicate
 - **Progress** – Progresul încărcării este afișat în timpul ingestiei
+
+O imagine fără text lizibil, un document Word sau un registru Excel fără text, un fișier audio fără voce și un fișier binar de alt tip sunt refuzate cu un mesaj.
 
 ## Gestionarea conținutului
 
@@ -50,9 +54,28 @@ Fila **Vectorstores** gestionează vector store-urile utilizate de nodurile [RAG
 
 ## Partajarea
 
-- Partajați vector store-urile cu alți utilizatori prin email
-- Store-urile partajate apar cu un indicator
-- Revocați partajarea din meniul cardului store-ului
+Proprietarul partajează un store cu utilizatori prin e-mail sau cu o echipă și alege o permisiune pentru fiecare partajare:
+
+| Permisiune | Ce poate face utilizatorul |
+|------------|----------------------|
+| **Read** | Să vadă store-ul și documentele sale, să îl caute și să îl folosească în operații RAG `search` |
+| **Write** | Tot ce permite Read, plus încărcarea de documente, ștergerea documentelor și chunk-urilor, eliminarea încărcărilor de fundal eșuate și rularea operațiilor RAG `insert`, `upsert` și `delete` |
+
+Schimbați permisiunea unei partajări din lista derulantă a dialogului sau eliminați partajarea
+Redenumirea, ștergerea și partajarea store-ului rămân la proprietar
+Partajările create înainte de existența permisiunilor sunt **Read**
+Un utilizator care ajunge la un store prin mai multe partajări obține cea mai puternică
+Store-urile partajate își afișează permisiunea pe card (**Shared · Read** sau **Shared · Write**)
+`POST /api/vector-stores/{id}/shares` și `/team-shares` acceptă `permission` (`read` sau `write`, implicit `read`); repostarea unui utilizator sau a unei echipe existente îi actualizează permisiunea
+
+## Din Chat și MCP
+
+[Chat](./chat-tab.md), Chat-ul Heym Work, [instrumentul MCP](./mcp-tab.md) `heym_chat` și [A2A](../reference/a2a.md) tratează vector store-urile tale ca baze de cunoștințe:
+
+- **Pune o întrebare** – Când numele sau descrierea unui store se potrivește cu o întrebare, de exemplu „ce spune politica noastră de rambursare despre bunurile digitale?”, Chat caută în acel store înainte de a rula un workflow și răspunde din chunk-urile potrivite, numind documentele folosite. Poate căuta în până la cinci store-uri într-un singur pas și spune acest lucru când niciunul nu acoperă întrebarea
+- **Listează store-urile și documentele** – Întreabă ce baze de cunoștințe ai sau ce documente sunt într-una; Chat listează fiecare document cu numărul său de chunk-uri
+- **Acces** – Chat ajunge la store-urile pe care le deții și la cele partajate cu tine direct sau printr-o echipă, și le caută prin același endpoint de căutare ca Heym Work
+- **Descrierile contează** – Fiecare tură îi arată lui Chat numele și primii 200 de caractere ai descrierii a până la 50 de store-uri (restul le listează la cerere), așa că o scurtă descriere a ceea ce conține un store îl ajută să îl aleagă pe cel potrivit
 
 ## Utilizarea în Workflow-uri
 

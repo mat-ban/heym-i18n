@@ -1,6 +1,6 @@
 # E-mail küldése
 
-A **E-mail küldése** csomópont e-maileket küld SMTP-n keresztül. Használja értesítésekhez, riasztásokhoz és tranzakciós e-mailekhez.
+A **E-mail küldése** csomópont e-maileket küld SMTP-n keresztül. Használja értesítésekhez, riasztásokhoz és tranzakciós e-mailekhez. Ha Gmail-fiókból vagy Outlook- vagy Microsoft 365-postafiókból szeretne SMTP-jelszó nélkül küldeni, használja a [Gmail Send](./gmail-send-node.md) vagy az [Outlook Send](./outlook-send-node.md) elemet: ugyanazokkal a mezőkkel rendelkeznek.
 
 ## Áttekintés
 
@@ -30,8 +30,8 @@ Csatoljon fájlokat a [Drive](./drive-node.md) tárhelyéről úgy, hogy egy vag
 
 Adjon hozzá egy SMTP hitelesítési adatot a szerverrel, porttal, e-mail-címmel és jelszóval. A látható feladó a hitelesítési adat opcionális **From** mezője; üres From esetén a rendszer a felhasználónévvel küldi el az üzenetet. Gyakori SMTP szerverek:
 
-- Gmail: `smtp.gmail.com`, 587-es port (alkalmazásjelszó szükséges)
-- Outlook: `smtp.office365.com`, 587-es port
+- Gmail: `smtp.gmail.com`, 587-es port (alkalmazásjelszó szükséges). A [Gmail Send](./gmail-send-node.md) nem igényel ilyet.
+- Outlook: `smtp.office365.com`, 587-es port. Az [Outlook Send](./outlook-send-node.md) ehelyett OAuth-tal jelentkezik be.
 
 ## Példa
 
@@ -56,6 +56,8 @@ A fenti `attachments` érték egy `drive` címkével ellátott korábbi [Drive](
 ## Kapcsolódó
 
 - [Csomóponttípusok](../reference/node-types.md) – Az összes csomóponttípus áttekintése
+- [Gmail Send](./gmail-send-node.md) – Küldés Gmail-fiókból
+- [Outlook Send](./outlook-send-node.md) – Küldés Outlook- vagy Microsoft 365-postafiókból
 - [Hibakezelő](./error-handler-node.md) – E-mail küldése hiba esetén
 - [Hitelesítési adatok lap](../tabs/credentials-tab.md) – SMTP hitelesítési adatok hozzáadása
 - [Külső integrációk](../reference/integrations.md#smtp-email) – SMTP szolgáltató beállítása (Gmail, Outlook, Mailgun, SendGrid)

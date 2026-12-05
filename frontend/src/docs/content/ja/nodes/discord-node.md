@@ -15,7 +15,7 @@
 | パラメータ | 型 | 説明 |
 |-----------|------|-------------|
 | `credentialId` | UUID | Incoming Webhook URL を含む `discord` credential |
-| `message` | expression | 送信するメッセージ本文。[expressions](../reference/expression-dsl.md) をサポートします。 |
+| `message` | expression | 送信するメッセージ本文。[expressions](../reference/expression-dsl.md) をサポートします。必須です。空のメッセージはノードを失敗させます。 |
 | `username` | expression | このメッセージに限り表示名を上書きする任意設定 |
 | `avatarUrl` | expression | このメッセージに限りアバター URL を上書きする任意設定 |
 

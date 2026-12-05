@@ -16,7 +16,7 @@
 |-----------|------|-------------|
 | `credentialId` | UUID | bot token を含む `telegram` credential |
 | `chatId` | expression | 送信先のチャット、グループ、またはチャンネル ID |
-| `message` | expression | 送信するメッセージ本文。[expressions](../reference/expression-dsl.md) をサポートします。 |
+| `message` | expression | 送信するメッセージ本文。[expressions](../reference/expression-dsl.md) をサポートします。必須です。空のメッセージはノードを失敗させます。 |
 
 ## セットアップ
 
@@ -44,7 +44,7 @@
 
 | Expression | 説明 |
 |------------|-------------|
-| `$nodeLabel.status` | 成功時は `"sent"` |
+| `$nodeLabel.status` | Telegram のレスポンスの HTTP ステータスコード（成功時は `200`） |
 | `$nodeLabel.ok` | Telegram API の成功フラグ |
 | `$nodeLabel.result` | Telegram からの生の `sendMessage` 結果オブジェクト |
 | `$nodeLabel.result.message_id` | Telegram メッセージ ID |

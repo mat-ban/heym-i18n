@@ -8,7 +8,7 @@
 |----------|-------|
 | Syötteet | 1 |
 | Lähtöportit | 2 (true, false) |
-| Lähtö | Läpäisee syötteen valittuun haaraan |
+| Lähtö | `$nodeLabel.branch` (`"true"` tai `"false"`). Syöte ei välity eteenpäin: lue aiemman solmun kentät sen labelin perusteella, esimerkiksi `$userInput.body.text` |
 
 ## Parametrit
 

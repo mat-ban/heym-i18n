@@ -22,7 +22,7 @@ Mezglam ir nepieciešami arī **GitHub** akreditācijas dati, lai klonētu priv�
 Izpildes izolāciju nosaka `HEYM_OPENCODE_CLI_COMMAND`, tieši tāpat kā Codex mezglā:
 
 - **Vietējā izstrāde (`run.sh`)** atstāj to noklusējuma vērtībā `opencode`, tāpēc OpenCode darbojas kā resursdatora apakšprocess pret klonēto darbvietu — nav nepieciešams Docker, nav papildu karodziņu.
-- **Docker izvietojumi (`deploy.sh` un vienotais GHCR attēls)** iestata to uz `/usr/local/bin/heym-opencode-docker`, iesaiņotāju, kas palaiž `opencode run` **drošinātā, vienreizlietojamā blakus konteinerā**, kas koplieto OpenCode darbvietas nosaukto sējumu. On [Kubernetes](../getting-started/kubernetes.md) the same wrapper runs it as a restricted pod.
+- **Docker izvietojumi (`deploy.sh` un vienotais GHCR attēls)** iestata to uz `/usr/local/bin/heym-opencode-docker`, iesaiņotāju, kas palaiž `opencode run` **drošinātā, vienreizlietojamā blakus konteinerā**, kas koplieto OpenCode darbvietas nosaukto sējumu. [Kubernetes](../getting-started/kubernetes.md) vidē tas pats wrapper izpilda to kā ierobežotu podu. No OpenCode darbvietas sējuma tiek montēta tikai šīs izpildes darbvieta un tās `.oc-home` direktorijs.
 
 Drošinātais izpildītāja konteiners atmet visas Linux iespējas, iestata `no-new-privileges`, izmanto tikai lasāmu sakni ar tmpfs `/tmp` un piemēro pid/atmiņas/CPU ierobežojumus. Tīkla izeja ir atļauta (OpenCode ir jāsasniedz modeļu vārteja). **GitHub token nekad netiek ievietots konteinerā** — visas git un GitHub darbības tiek veiktas resursdatora pusē, tāpēc konteinerā vienmēr atrodas tikai OpenCode API atslēga un repozitorija faili.
 
@@ -41,7 +41,7 @@ OpenCode Go modeļu saraksts mainās bieži, tāpēc lauks **Model** tiek aizpil
 | Repository URL | HTTPS GitHub repozitorija URL; atbalsta izteiksmes |
 | Base Branch | Zarš, kas jāklonē pirms OpenCode palaišanas, pēc noklusējuma `main` |
 | Model | OpenCode Go modelis (tiešsaistes meklējams nolaižamais saraksts, `opencode-go/<model>`); tukšs izmanto izpildītāja noklusējumu |
-| Reasoning Variant | Neobligāts; kartē uz `opencode run --variant` modeļiem, kas atbalsta reasoning effort |
+| Reasoning Variant | Neobligāts; nosūtīts kā `--model provider/model#variant`. Modelis bez šī varianta darbojas ar savu noklusējuma vērtību |
 | Task Prompt | Kodēšanas uzdevums OpenCode; atbalsta izteiksmes, piemēram, `$input.text` |
 | Publish Mode | Kā tiek piegādātas izmaiņas (skatiet tabulu zemāk) |
 | Branch Name | Darba zars PR/commit režīmiem, pēc noklusējuma `opencode/$executionId` |

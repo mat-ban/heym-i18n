@@ -30,18 +30,20 @@ cible. Consultez [Custom Embeddings](../reference/integrations.md#custom-embeddi
 | `vectorStoreId` | UUID | Vector store issu de l'onglet [Vectorstores](../tabs/vectorstores-tab.md) |
 | `ragOperation` | `"insert"` \| `"upsert"` \| `"delete"` \| `"search"` | Type d'opération (également `operation`) |
 | `documentContent` | expression | Texte du document à stocker (insert, upsert) |
-| `documentMetadata` | chaîne JSON | Métadonnées des documents stockés (insert, upsert) ; les valeurs prennent en charge les expressions |
+| `documentMetadata` | chaîne JSON | Métadonnées des documents stockés (insert, upsert) ; les valeurs prennent en charge les expressions, ou le champ entier peut être une seule expression telle que `$start.meta`. Un texte qui n'est pas un JSON valide, ou une valeur qui n'est pas un objet, fait échouer le nœud au lieu de stocker le document sans métadonnées |
 | `documentIdField` | string | Champ du payload contenant l'id unique (upsert, delete ; par défaut `doc_id`) |
 | `documentId` | expression | Valeur de l'id unique (upsert, delete) |
 | `queryText` | expression | Requête de recherche (search uniquement) |
 | `searchLimit` | number | Nombre maximal de résultats (par défaut : 5) |
-| `metadataFilters` | chaîne JSON | Filtres de métadonnées pour la recherche (les valeurs prennent en charge les expressions) |
+| `metadataFilters` | chaîne JSON | Filtres de métadonnées pour la recherche (les valeurs prennent en charge les expressions, ou le champ entier peut être une seule expression telle que `$start.filter`). Un texte qui n'est pas un JSON valide, ou une valeur qui n'est pas un objet, fait échouer le nœud au lieu de rechercher sans filtre |
 | `hybridSearch` | boolean | Combiner la recherche vectorielle avec la recherche par mots-clés BM25 (search uniquement ; par défaut : désactivé) |
 | `enableReranker` | boolean | Utiliser Cohere pour reranker les résultats de recherche |
 | `rerankerCredentialId` | UUID | Identifiant Cohere pour le reranking |
 | `rerankerTopN` | number | Nombre de meilleurs résultats à conserver après le reranking |
 
 ## Opérations
+
+Sur un magasin partagé avec vous, **Search** nécessite un partage en lecture. **Insert**, **Upsert** et **Delete** nécessitent un partage en écriture ; avec un partage en lecture, le nœud échoue avec « Write access required for this operation ». Voir [Vectorstores › Sharing](../tabs/vectorstores-tab.md#sharing).
 
 ### Insert
 
@@ -52,7 +54,7 @@ Ajoute des documents au vector store.
 | `documentContent` | oui | Texte à embedder et à stocker |
 | `documentMetadata` | non | Objet JSON, par ex. `{"source": "user", "category": "general"}` |
 
-**Sortie :** `$nodeLabel.status`, `$nodeLabel.inserted_ids`
+**Sortie :** `$nodeLabel.success`, `$nodeLabel.point_id` (l'id du point stocké)
 
 ### Expressions dans les métadonnées
 
@@ -65,6 +67,10 @@ Les valeurs de métadonnées acceptent des expressions, ce qui permet de stocker
 Les expressions sont résolues après l'analyse du JSON, et non par substitution de texte dans celui-ci, de sorte qu'une valeur contenant un guillemet ou un saut de ligne ne peut pas briser l'objet. Une valeur constituée d'une seule expression conserve son type résolu — `{"count": "$start.count"}` stocke un nombre, et non `"7"` — ce qui est important car les `metadataFilters` de recherche s'appuient sur le type exact. Un texte mixte tel que `"page $start.count"` se résout en chaîne, et les objets et tableaux imbriqués sont également parcourus.
 
 Il en va de même pour `upsert` et pour les `metadataFilters` de la recherche : ces derniers sont d'abord analysés, puis leurs valeurs résolues selon les mêmes règles. Ainsi, un filtre écrit sous la forme `{"count": "$start.count"}` correspond au nombre stocké par un insert, plutôt qu'à la chaîne `"7"`.
+
+Le champ entier peut aussi être une seule expression, telle que `$start.meta`, pour prendre l'objet du run. Elle est résolue une fois : un objet, ou un texte contenant un objet JSON, est utilisé tel quel. Ses valeurs viennent déjà du run, donc un `$` à l'intérieur est conservé comme texte, et les nombres restent des nombres.
+
+Vide, `{}` et `null` ne stockent aucune métadonnée de votre part (et recherchent sans filtre). Tout le reste qui n'est pas un objet JSON fait échouer le nœud : un texte qui n'est pas un JSON valide, un tableau ou une valeur, et une expression qui ne produit pas un objet. Stocker le document sans ses métadonnées le laisserait hors de toute recherche filtrée sur ces métadonnées.
 
 ### Quel workflow a stocké un document
 

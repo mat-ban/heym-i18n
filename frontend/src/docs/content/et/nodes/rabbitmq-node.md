@@ -8,7 +8,7 @@
 |----------|-------|
 | Inputs | 1 |
 | Outputs | 1 |
-| Output | `$nodeLabel.status`, `$nodeLabel.message_id`, `$nodeLabel.body` (receive) |
+| Output | `$nodeLabel.status`, `$nodeLabel.message_id` (saatmine); `$nodeLabel.body`, `$nodeLabel.headers`, `$nodeLabel.message_id`, `$nodeLabel.routing_key`, `$nodeLabel.exchange`, `$nodeLabel.timestamp` (vastuvõtmine) |
 
 ## Parameetrid
 
@@ -40,9 +40,31 @@ Avaldab sõnumi järjekorda või exchange'i.
 
 ### Receive
 
-Trigger režiim: workflow käivitub, kui sõnum saabub. Triggerina kasutamisel ei ole sisendserva vaja.
+Triggeri režiim: workflow käivitub, kui konfigureeritud järjekorrast saabub sõnum. Triggerina kasutamisel pole sissetulevat serva vaja.
 
-**Output:** `$nodeLabel.body` (sõnumi payload), `$nodeLabel.message_id`, `$nodeLabel.queue`
+**Väljundväljad:**
+- `$nodeLabel.body`: Sõnumi payload (parsitud JSON-väärtus või algne tekst, kui JSON on kehtetu)
+- `$nodeLabel.headers`: Sõnumi päiste sõnastik (JSON-ühilduvuse jaoks normaliseeritud väärtused)
+- `$nodeLabel.message_id`: Sõnumi ID stringina või `null`
+- `$nodeLabel.routing_key`: Routing key stringina
+- `$nodeLabel.exchange`: Exchange'i nimi stringina
+- `$nodeLabel.timestamp`: Sõnumi ajatempel ISO 8601 stringina või `null`
+
+#### Päiste normaliseerimine
+
+RabbitMQ päiseid normaliseeritakse sõnumite kohaletoimetamisel täieliku JSON-ühilduvuse tagamiseks:
+- **datetime / date**: Teisendatakse ISO 8601 stringideks
+- **bytes / bytearray**: Dekodeeritakse UTF-8 tekstiks, kehtetud baidijadad asendatakse
+- **Decimal**: Teisendatakse stringideks, et säilitada täpne numbriline täpsus ilma ujukoma ümardamiseta
+- **Pesastatud konteinerid**: Sõnastikud, massiivid ja loendid teisendatakse rekursiivselt
+
+#### Korduskatsete ja dead-letteri käsitlemine
+
+Kui sõnumeid suunatakse RabbitMQ dead-letter exchange'ist (DLX), lisab RabbitMQ päistele `x-death` massiivi. Järgnevad sõlmed (näiteks Condition-sõlm) saavad avaldiste abil kontrollida korduskatsete arvu või marsruutimise metaandmeid (kus `trigger` on vastuvõtva sõlme silt):
+
+```javascript
+$trigger.headers["x-death"][0].count > 3
+```
 
 ## Näide – Send
 
@@ -55,6 +77,20 @@ Trigger režiim: workflow käivitub, kui sõnum saabub. Triggerina kasutamisel e
     "rabbitmqOperation": "send",
     "rabbitmqQueueName": "tasks",
     "rabbitmqMessageBody": "$userInput.body"
+  }
+}
+```
+
+## Näide – Vastuvõtmine
+
+```json
+{
+  "type": "rabbitmq",
+  "data": {
+    "label": "incomingTask",
+    "credentialId": "rabbitmq-credential-uuid",
+    "rabbitmqOperation": "receive",
+    "rabbitmqQueueName": "tasks"
   }
 }
 ```

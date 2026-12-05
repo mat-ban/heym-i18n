@@ -29,6 +29,9 @@ Některé integrační uzly **nevyžadují** přihlašovací údaje. [WebSocket 
 | **Google Sheets** | [Uzel Google Sheets](../nodes/google-sheets-node.md) | `client_id`, `client_secret` + souhlas OAuth2 |
 | **Google Drive** | [Uzel Google Drive](../nodes/google-drive-node.md) | `client_id`, `client_secret` + souhlas OAuth2 (plný rozsah Drive) |
 | **Google Meet** | [Google Meet node](../nodes/google-meet-node.md) | `client_id`, `client_secret` + OAuth2 consent |
+| **Gmail** | [Gmail Trigger](../nodes/gmail-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md) | `client_id`, `client_secret` + souhlas Google OAuth (`gmail.modify`) |
+| **Outlook Mail** | [Outlook Trigger](../nodes/outlook-trigger-node.md), [Outlook Send](../nodes/outlook-send-node.md) | `client_id`, `client_secret`, `tenant` + souhlas Microsoft OAuth (`Mail.ReadWrite`, `Mail.Send`, `User.Read`, `offline_access`) |
+| **Outlook Calendar** | [Outlook Calendar node](../nodes/outlook-calendar-node.md) | `client_id`, `client_secret`, `tenant` + souhlas Microsoft OAuth (`Calendars.ReadWrite`, `User.Read`, `offline_access`) |
 | **BigQuery** | [Uzel BigQuery](../nodes/bigquery-node.md) | `client_id`, `client_secret` + souhlas OAuth2 |
 | **Supabase** | [Uzel Supabase](../nodes/supabase-node.md) | `supabase_url`, `supabase_key`, volitelně `supabase_schema` |
 | **ClickHouse** | [Uzel ClickHouse](../nodes/clickhouse-node.md) | `host`, `port`, `username`, `password`, `database`, `secure` |
@@ -606,8 +609,8 @@ Přihlašovací údaje SMTP ukládají podrobnosti připojení k e-mailovému se
 
 | Poskytovatel | Hostitel | Port | Poznámky |
 |----------|------|------|-------|
-| Gmail | `smtp.gmail.com` | `587` | Vyžaduje [App Password](https://support.google.com/accounts/answer/185833) (musí být zapnuto 2FA) |
-| Outlook / Office 365 | `smtp.office365.com` | `587` | Použijte přihlašovací údaje svého účtu Microsoft |
+| Gmail | `smtp.gmail.com` | `587` | Vyžaduje [App Password](https://support.google.com/accounts/answer/185833) (musí být zapnuto 2FA). [Gmail Send](../nodes/gmail-send-node.md) jej nevyžaduje |
+| Outlook / Office 365 | `smtp.office365.com` | `587` | Použijte přihlašovací údaje svého účtu Microsoft. [Outlook Send](../nodes/outlook-send-node.md) se místo toho přihlašuje přes OAuth |
 | Mailgun | `smtp.mailgun.org` | `587` | Použijte přihlašovací údaje SMTP Mailgun z nastavení své domény |
 | SendGrid | `smtp.sendgrid.net` | `587` | Použijte `apikey` jako uživatelské jméno a API klíč jako heslo |
 | Vlastní / Self-hosted | vaše doména | `587` / `465` | Postfix, Exim atd. |
@@ -892,6 +895,103 @@ Směruje každý požadavek na jeden z Vašich stávajících přihlašovacích 
 ### Poznámky
 
 Názvy možností jsou to, mezi čím decision model volí, proto musí být jedinečné. Možnost nemůže odkazovat na jiný Model Router.
+
+## Gmail (OAuth2)
+
+Přihlašovací údaj Gmail propojuje [Gmail Trigger](../nodes/gmail-trigger-node.md) a [Gmail Send](../nodes/gmail-send-node.md) s Gmail API ve stejném modelu „Bring Your Own App" jako ostatní přihlašovací údaje Google.
+
+### Nastavení
+
+1. V [Google Cloud Console](https://console.cloud.google.com) zapněte **Gmail API**.
+2. Vytvořte OAuth klienta typu **Web application** a zaregistrujte `https://your-heym-domain/api/credentials/gmail/oauth/callback` jako autorizovaný URI přesměrování.
+3. V Heym Dashboard přejděte na **Credentials → New → Gmail (OAuth2)**, zadejte název, Client ID a Client Secret, poté klikněte na **Connect** a přihlaste se účtem Gmail, který má být sledován.
+
+### Poznámky
+
+- Rozsah je `https://www.googleapis.com/auth/gmail.modify`: čtení a odesílání pošty, změna štítků, přesun do koše. Trvale mazat poštu nedokáže.
+- Po připojení přihlašovací údaj zobrazuje připojenou adresu. Tokeny jsou šifrovány a automaticky obnovovány.
+- Připojení selže s chybou „enable the Gmail API", když má projekt OAuth klienta vypnuté Gmail API.
+- Pro účet Gmail upřednostněte tento přihlašovací údaj před IMAP nebo SMTP s heslem aplikace: nevyžaduje App Password, dává triggeru karty, štítky, aliasy a akce po spuštění a odesílá přes Gmail Send.
+
+### Používáno v
+
+- [Gmail Trigger node](../nodes/gmail-trigger-node.md)
+- [Gmail Send node](../nodes/gmail-send-node.md)
+- [HTTP node](../nodes/http-node.md) prostřednictvím `$credentials.<name>`, které se vyhodnotí na čerstvý přístupový token pro volání Gmail API, která uzly neprovádějí
+
+## Outlook Mail (OAuth2)
+
+Přihlašovací údaj Outlook Mail propojuje [Outlook Trigger](../nodes/outlook-trigger-node.md) a [Outlook Send](../nodes/outlook-send-node.md) s Microsoft Graph (nebo, v případě vlastního Exchange Server organizace, s Exchange Web Services) pomocí vlastní registrace aplikace, ve stejném modelu „Bring Your Own App" jako přihlašovací údaje Google. Funguje pro účty Outlook.com, Hotmail a Live i pro pracovní nebo školní schránky Microsoft 365.
+
+### Nastavení
+
+1. V [Microsoft Entra admin center](https://entra.microsoft.com) zvolte **App registrations → New registration**. Vyberte podporované typy účtů podle toho, kdo se bude připojovat.
+2. Přidejte URI přesměrování typu **Web** `https://your-heym-domain/api/credentials/outlook/oauth/callback`.
+3. V části **API permissions** přidejte delegovaná oprávnění Microsoft Graph `Mail.ReadWrite`, `Mail.Send`, `User.Read` a `offline_access`. Udělte souhlas správce, pokud to organizace vyžaduje.
+4. V části **Certificates & secrets** vytvořte klientský secret a zkopírujte jeho **Value**.
+5. V Heym Dashboard přejděte na **Credentials → New → Outlook Mail (OAuth2)**, zadejte název, Application (client) ID, klientský secret a tenant, poté klikněte na **Connect** a přihlaste se ke schránce, která má být sledována.
+
+### Poznámky
+
+- **Tenant** má ve výchozím nastavení hodnotu `common` (pracovní, školní a osobní účty). Pomocí `organizations`, `consumers` nebo ID či domény tenanta Vaší organizace omezíte, kdo se může připojit.
+- `Mail.ReadWrite` umožňuje Heymu číst poštu, označovat ji jako přečtenou a přesouvat mezi složkami. `Mail.Send` umožňuje uzlu Outlook Send odesílat jako účet. Heym nikdy trvale nemaže poštu.
+- Přihlašovací údaj připojený před přidáním Outlook Send má pouze `Mail.ReadWrite`. Jeho triggery fungují dál; pro odesílání přidejte do aplikace `Mail.Send` a v přihlašovacím údaji znovu klikněte na **Connect**.
+- Po připojení přihlašovací údaj zobrazuje připojenou adresu. Tokeny jsou šifrovány a automaticky obnovovány; Microsoft rotuje obnovovací tokeny a Heym uchovává nejnovější.
+- Připojení selže s chybou „Allow Heym to read and organize your Outlook mail", když nebylo uděleno `Mail.ReadWrite`. Organizace, které blokují souhlas uživatele, potřebují nejprve souhlas správce aplikace.
+- Pro Microsoft 365 upřednostněte tento přihlašovací údaj před IMAP a SMTP: Exchange Online již nepřijímá hesla přes IMAP a ruší je i pro SMTP.
+
+### Exchange Server (on-premises)
+
+Organizace, které místo Microsoft 365 provozují vlastní Exchange Server (2013 nebo novější), se přihlašují bez registrace aplikace. V přihlašovacím údaji zvolte **Sign in with → Exchange Server (on-premises)** a zadejte:
+
+- **Email Address**: schránka, ze které Heym čte a odesílá poštu.
+- **User Name** (volitelné): ponecháno prázdné, Heym se přihlásí e-mailovou adresou, stejně jako Outlook na webu. Zadejte `CONTOSO\jane` pouze tehdy, když se organizace přihlašuje doménovým uživatelským jménem.
+- **Password**: heslo Windows uživatele, stejné, které se používá pro Outlook.
+- **Server** (volitelné): hostitel Outlooku na webu bez `/owa`, například `mail.contoso.com`. Ponecháno prázdné, Heym přečte SRV záznam `_autodiscover._tcp` domény.
+
+Klikněte na **Test Connection**, abyste se přihlásili a otevřeli schránku před uložením. Heym se připojuje k `https://<server>/EWS/Exchange.asmx` (Exchange Web Services) přes NTLM, nebo Basic, když to server nabízí jen to, přes HTTPS s ověřeným certifikátem. Adresa serveru prochází stejnou kontrolou privátní sítě jako u uzlu HTTP.
+
+- Heslo je uloženo šifrované a už se nikdy nezobrazí. Úprava přihlašovacího údaje jej zachová, pokud uživatelské jméno a server zůstanou stejné; změna kteréhokoli z nich vyžádá jeho zadání znovu.
+- Když Exchange heslo odmítne, Outlook Trigger přestane dotazovat, dokud se přihlašovací údaj neaktualizuje, takže změněné heslo nikdy nezablokuje doménový účet.
+- Exchange Server nemá Focused Inbox, proto se schránky **Focused** a **Other** u triggeru nenabízejí. **Move to Archive** používá složku Archive schránky nalezenou podle názvu.
+- `$credentials.<name>` nemá pro přihlášení Exchange Server žádnou hodnotu; neexistuje token, který by se dal vydat.
+- Schránky Microsoft 365 používají volbu účtu Microsoft: Microsoft vypíná Exchange Web Services v Exchange Online.
+
+### Používáno v
+
+- [Outlook Trigger node](../nodes/outlook-trigger-node.md)
+- [Outlook Send node](../nodes/outlook-send-node.md)
+- [HTTP node](../nodes/http-node.md) prostřednictvím `$credentials.<name>`, které se vyhodnotí na čerstvý přístupový token pro volání pošty Microsoft Graph, která uzly neprovádějí
+
+## Outlook Calendar (OAuth2)
+
+Přihlašovací údaj Outlook Calendar propojuje [Outlook Calendar node](../nodes/outlook-calendar-node.md) s Microsoft Graph pomocí vlastní registrace aplikace nebo s lokálním Exchange Server. Funguje pro účty Outlook.com, Hotmail a Live i pro pracovní nebo školní kalendáře Microsoft 365. Je to samostatný přihlašovací údaj od Outlook Mail, ale stejná registrace aplikace může obsluhovat oba.
+
+### Nastavení
+
+1. V [Microsoft Entra admin center](https://entra.microsoft.com) otevřete **App registrations** a vyberte aplikaci Outlook Mail nebo vytvořte novou registraci.
+2. Přidejte URI přesměrování typu **Web** `https://your-heym-domain/api/credentials/outlook-calendar/oauth/callback`.
+3. V části **API permissions** přidejte delegovaná oprávnění Microsoft Graph `Calendars.ReadWrite`, `User.Read` a `offline_access`. Udělte souhlas správce, pokud to organizace vyžaduje.
+4. V části **Certificates & secrets** vytvořte klientský secret a zkopírujte jeho **Value**.
+5. V Heym Dashboard přejděte na **Credentials → New → Outlook Calendar (OAuth2)**, zadejte název, Application (client) ID, klientský secret a tenant, poté klikněte na **Connect** a přihlaste se k účtu kalendáře.
+
+### Poznámky
+
+- **Tenant** má ve výchozím nastavení hodnotu `common` (pracovní, školní a osobní účty). Pomocí `organizations`, `consumers` nebo ID či domény tenanta Vaší organizace omezíte, kdo se může připojit.
+- `Calendars.ReadWrite` umožňuje Heymu číst Vaše kalendáře, číst volný/zaneprázdněný čas lidí, se kterými je organizace sdílí, a vytvářet, aktualizovat nebo mazat události ve vlastních kalendářích. Nedosáhne na schránku ani na kalendáře jiných lidí pro zápis.
+- Odkazy Teams vyžadují pracovní nebo školní účet; osobní účty vytvářejí události bez odkazu.
+- Připojení selže s chybou „Allow Heym to read and edit your Outlook calendar", když nebylo uděleno `Calendars.ReadWrite`.
+- Po připojení přihlašovací údaj zobrazuje připojenou adresu. Tokeny jsou šifrovány a automaticky obnovovány; Microsoft rotuje obnovovací tokeny a Heym uchovává nejnovější.
+
+### Exchange Server (on-premises)
+
+Zvolte **Sign in with → Exchange Server (on-premises)** a zadejte e-mailovou adresu schránky, heslo Windows a volitelně uživatelské jméno a server, stejně jako u [Outlook Mail](#exchange-server-on-premises). **Test Connection** otevře kalendář. Všechny operace fungují: volný čas pochází z kalendáře, volný/zaneprázdněný čas kolegy z dostupnosti Exchange a pozvánky a zrušení odesílá Exchange. Exchange Server nemá schůzky Teams, takže se události vytvářejí bez odkazu a `teams_status` má hodnotu `unavailable`, když je zapnuto **Add Teams meeting**.
+
+### Používáno v
+
+- [Outlook Calendar node](../nodes/outlook-calendar-node.md)
+- [HTTP node](../nodes/http-node.md) prostřednictvím `$credentials.<name>`, které se vyhodnotí na čerstvý přístupový token pro volání kalendáře Microsoft Graph, která uzel neprovádí
+
 ## Google Meet
 
 Read availability and create, update or delete calendar meetings with Google Meet conferences through OAuth2. Tokens refresh automatically. See the [Google Meet node](../nodes/google-meet-node.md) for full configuration and calendar permission requirements.

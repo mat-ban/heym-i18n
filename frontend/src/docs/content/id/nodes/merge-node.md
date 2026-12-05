@@ -35,7 +35,7 @@ Node **Merge** menunggu beberapa input paralel dan menggabungkannya menjadi satu
 }
 ```
 
-Hubungkan beberapa cabang ke node merge. Node menunggu semua input sebelum menghasilkan output.
+Hubungkan beberapa cabang ke node merge. Node menunggu semua input sebelum menghasilkan output. Saat Condition atau Switch melewati cabang di belakang sebagian input, node Merge berjalan dengan input yang tiba, dan yang dilewati tidak ada di `merged`. Saat semua input dilewati, Merge dan node setelahnya juga dilewati.
 
 ## Terkait
 

@@ -20,10 +20,10 @@ Der **Grist**-Knoten liest, schreibt und verwaltet Daten in Grist-Tabellen. Verw
 | `gristTableId` | expression | Tabellen-ID |
 | `gristRecordId` | expression | Datensatz-ID (Operationen für einzelne Datensätze) |
 | `gristRecordData` | JSON string | Feldwerte für Erstellen/Aktualisieren. Verwende **Spalten-IDs** (z. B. `User_Name`), nicht Beschriftungen. |
-| `gristRecordsData` | JSON string | Array von Datensätzen für Batch-Operationen |
+| `gristRecordsData` | JSON string | Array von Datensätzen für Batch-Operationen. Bei `updateRecords` ist jeder Datensatz `{"id": 1, "fields": {"Status": "Done"}}` oder die flache Form `{"id": 1, "Status": "Done"}`, wobei jeder Schlüssel außer `id` eine Spalte ist |
 | `gristFilter` | JSON string | Filter: `{"Column_ID": [values]}` |
 | `gristSort` | string | Sortierung: `Column_ID` oder `-Column_ID` (absteigend) |
-| `gristLimit` | number | Maximale Anzahl Datensätze (Standard: 100) |
+| `gristLimit` | number | Maximale Anzahl Datensätze. Ein aus dem Canvas hinzugefügter Knoten startet bei `100`; leer liefert jeden Datensatz |
 
 ## Spalten-IDs vs. Beschriftungen
 

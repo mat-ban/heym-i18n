@@ -15,7 +15,7 @@ Node **Discord** gửi tin nhắn đến một kênh Discord thông qua Incoming
 | Tham số | Kiểu | Mô tả |
 |-----------|------|-------------|
 | `credentialId` | UUID | Credential `discord` chứa incoming webhook URL |
-| `message` | expression | Nội dung tin nhắn gửi đi. Hỗ trợ [expressions](../reference/expression-dsl.md). |
+| `message` | expression | Nội dung tin nhắn gửi đi. Hỗ trợ [expressions](../reference/expression-dsl.md). Bắt buộc: tin nhắn trống khiến nút thất bại. |
 | `username` | expression | Tên hiển thị tùy chọn ghi đè cho tin nhắn này |
 | `avatarUrl` | expression | URL avatar tùy chọn ghi đè cho tin nhắn này |
 

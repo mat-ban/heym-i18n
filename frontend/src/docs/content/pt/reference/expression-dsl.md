@@ -216,6 +216,7 @@ Criar objetos/dicionários utilizando a sintaxe de chavetas com quaisquer chaves
 - `join(separator, list)` - Juntar lista
 - `replace(text, old, new)` - Substituir texto
 - `regexReplace(text, pattern, replacement)` - Substituir com padrão regex
+- `hash(text)` - Hash MD5 do texto
 - `base64Encode(text)` - Codificar texto UTF-8 como Base64 padrão
 - `base64Decode(text)` - Descodificar Base64 padrão para texto UTF-8
 - `toJson(text)` - Analisar uma string JSON para um objeto, array ou valor
@@ -231,7 +232,7 @@ Criar objetos/dicionários utilizando a sintaxe de chavetas com quaisquer chaves
 - `.contains(text)` - Verificar se contém a substring
 - `.startswith(prefix)` / `.endswith(suffix)` - Verificar prefixo/sufixo
 - `.indexOf(text)` - Encontrar posição (devolve -1 se não encontrado)
-- `.replace(old, new)` - Substituir a primeira ocorrência
+- `.replace(old, new)` - Substituir todas as ocorrências (o mesmo que `.replaceAll`)
 - `.replaceAll(old, new)` - Substituir todas as ocorrências
 - `.regexReplace(pattern, replacement)` - Substituir com padrão regex
 - `.hash()` - Hash MD5 da string

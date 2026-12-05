@@ -20,7 +20,7 @@ HTTP/1.1 405 Method Not Allowed
 Allow: GET
 ```
 
-Ett undantag: förfrågningar med `?test_run=true` hoppar över kontrollen. Det är vad editorns **Run**-knapp och debug-panelen skickar, så en workflow inställd på `GET` förblir testbar inifrån produkten.
+Ett undantag: editorns egna testkörningar hoppar över kontrollen. **Run**-knappen och felsökningspanelen skickar `?test_run=true` från en inloggad session som kan öppna workflowet, så ett workflow inställt på `GET` förblir testbart inifrån produkten. För alla andra anropare kontrolleras `test_run=true` som ett normalt anrop.
 
 ### Metoder utan body
 
@@ -46,8 +46,10 @@ Request-body skickas som `body` till [Input](../nodes/input-node.md)-noder. Heym
 
 - **Rå JSON** – t.ex. `{"userId": "123", "action": "create"}`
 - **Inpackat format** – `{"inputs": {...}, "test_run": false}`
+- **Form-encoded** – `application/x-www-form-urlencoded`, som Twilio, Slack-slashkommandon och Mailgun skickar. Fälten kommer in som ett objekt (`$input.body.From`, `$input.body.Body`); ett fält som skickas mer än en gång är en lista.
 
-Vid användning av det inpackade formatet extraheras `inputs` och skickas som `body`. `test_run` kringgår rate limiting och response-cachning. Det går även att skicka `?test_run=true` som query-parameter vid postning av rå JSON.
+
+När du använder det omslutna formatet extraheras `inputs` och skickas som `body`. `test_run` markerar editorns egen testkörning, som hoppar över hastighetsbegränsning och svars caching och använder fästa nodutdata. Det räknas bara från en inloggad session som kan öppna workflowet; för alla andra anropare körs begäran som ett normalt produktionsanrop. Du kan också skicka `?test_run=true` som en query-parameter när du postar rå JSON.
 
 ## Request Body-lägen
 
@@ -90,7 +92,7 @@ Konfigurera `cache_ttl_seconds` per workflow. När den är satt och större än 
 | `cache_ttl_seconds` = 0 eller null | Cachning inaktiverad |
 | `cache_ttl_seconds` > 0 | Svar cachas i detta antal sekunder |
 
-`test_run`-förfrågningar kringgår cachen (ingen läsning, ingen skrivning).
+Editorns egna testkörningar hoppar över cachen (ingen läsning, ingen skrivning). En `test_run=true` från alla andra anropare läser och skriver den som ett normalt anrop.
 
 När response-cachning är aktiverad i cURL-dialogen rensar **Clear cache** omedelbart den aktuella workflowens cachade svar.
 
@@ -107,12 +109,12 @@ Konfigureras per workflow: `rate_limit_requests` och `rate_limit_window_seconds`
 | `rate_limit_requests` | Max antal förfrågningar som tillåts i fönstret |
 | `rate_limit_window_seconds` | Fönstrets varaktighet i sekunder |
 
-`test_run`-förfrågningar kringgår rate limiting.
+Editorns egna testkörningar hoppar över hastighetsbegränsningen. En `test_run=true` som skickas utan en inloggad session som kan öppna workflowet begränsas precis som alla andra anrop.
 <a id="concurrency-limit-and-queued-runs"></a>
 
 ## Concurrency-gräns och köade körningar
 
-Ett workflow kan begränsa hur många produktionskörningar som utförs samtidigt. Aktivera **Concurrency-gräns** i panelen **Properties** på workflow-nivå och ställ in **Max samtidiga körningar**. Ägare och medarbetare med redigeringsbehörighet kan ändra detta. Gränsen är avstängd som standard.
+Ett workflow kan begränsa hur många produktionskörningar som utförs samtidigt. Aktivera **Concurrency-gräns** i panelen **Properties** på workflow-nivå och ställ in **Max samtidiga körningar**. Endast workflowets ägare kan ändra detta; medarbetare ser det skrivskyddat. Gränsen är avstängd som standard.
 
 När gränsen nås väntar nya körningar i en FIFO-kö (först in, först ut). Detta omfattar alla startpunkter i produktion: denna endpoint, [streaming-endpointen](./sse-streaming.md), [Portal](./portal.md), [Quick Drawer](./quick-drawer.md), [MCP](../tabs/mcp-tab.md) och varje [trigger](./triggers.md). Editorns egna testkörningar startar alltid omedelbart och tar ingen plats. Att skicka `test_run=true` utan en inloggad session med behörighet att öppna workflowet kringgår inte kön.
 
@@ -142,11 +144,13 @@ Ett anrop som startar direkt fungerar precis som beskrivs under Svarsformat. Ett
 | `queue.size` | Körningar som väntar just nu |
 | `queue.running` | Körningar som upptar en plats just nu |
 | `queue.limit` | Workflowets concurrency-gräns |
-| `status_token` | Endast anonyma workflows. Returneras endast en gång i detta svar |
+| `status_token` | Anonyma workflow och workflow med [krypterad körningshistorik](./run-history-encryption.md). Returneras en gång, i detta svar |
 
 ### Status URL
 
 `GET /api/workflows/{workflow_id}/executions/{execution_id}/status` svarar med körningens tillstånd. Anropa det med samma autentiseringsuppgifter som startade körningen: en session eller JWT, en [körningstoken](./execution-tokens.md) eller workflowets anpassade header. Ett anonymt workflow har inga autentiseringsuppgifter att validera; skicka därför `status_token` från 202-svaret i `X-Heym-Run-Token`-headern. Token läses aldrig från frågesträngen. En felaktig eller saknad token får `404`, precis som en okänd körning.
+
+För ett workflow med [krypterad körningshistorik](./run-history-encryption.md) returneras utdata endast när begäran också innehåller körningens `status_token` i `X-Heym-Run-Token`, oavsett vilken credential som används. Utan den innehåller brödtexten statusen, `encrypted: true` och `outputs: null`.
 
 ```json
 {

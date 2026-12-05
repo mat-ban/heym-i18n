@@ -98,7 +98,7 @@ Heym include un [Nod RAG / Vector Store](../nodes/rag-node.md) și o filă gesti
 - Alege backend-ul vectorial: **Qdrant** (server extern) sau **Postgres (pgvector)**, care stochează vectorii în baza de date proprie Heym fără a rula un serviciu suplimentar
 - Inserta documente într-un vector store direct dintr-un nod de flux de lucru
 - Efectua căutări semantice și alimenta rezultatele într-un nod LLM sau Agent
-- Referi rezultatele cu expresii precum `$ragNode.results.map("item.payload.content").join("\n\n")`
+- Referi rezultatele cu expresii precum `$ragNode.results.map("item.text").join("\n\n")`
 
 În Heym, RAG înseamnă două noduri cu control complet asupra embedding-urilor și recuperării.
 
@@ -156,7 +156,7 @@ Consultați [Execuția paralelă](../reference/parallel-execution.md).
 - **Lanțuri de workflow pe coloane** – Mutarea unui card într-o coloană declanșează lanțul de workflow al acelei coloane; un **Agentic Kanban Model** (credențialele și modelul dumneavoastră) mapează conținutul cardului către intrările workflow-ului și transformă rezultatele înapoi în text lizibil
 - **Atașamente la carduri** – Trageți fișiere pe un card; documentele sunt extrase în text, iar imaginile sunt transmise modelelor cu capabilități de vision înainte de fiecare rulare
 - **Canvas de rulare live** – Deschideți rularea activă în interiorul unui card și urmăriți-o executându-se pe canvas-ul real al workflow-ului, nod cu nod
-- **Partajare în echipă** – Partajați panourile cu utilizatori sau echipe cu permisiuni de citire/scriere; lanțurile de pe panourile partajate rulează cu credențialele proprietarului, astfel încât colaboratorii nu au nevoie niciodată de propriile credențiale
+- **Partajare în echipă** – Partajați panourile cu utilizatori sau echipe cu permisiuni de citire/scriere; un lanț rulează ca utilizatorul care l-a pornit, cu propriile credențiale și variabile globale, ca în editor
 - **Vizibilitatea eșecurilor** – Cardurile eșuate afișează un indicator de istoric al erorilor, iar rulările ulterioare se pot opri pentru a aștepta comentarii
 
 Panoul este o suprafață nativă a platformei: cardurile, workflow-urile, credențialele și rulările live se află toate într-un singur loc.

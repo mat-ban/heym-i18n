@@ -27,18 +27,20 @@ Kedua backend juga dapat diakses melalui kredensial *RAG: Custom Embeddings*, ya
 | `vectorStoreId` | UUID | Vector store dari tab [Vectorstores](../tabs/vectorstores-tab.md) |
 | `ragOperation` | `"insert"` \| `"upsert"` \| `"delete"` \| `"search"` | Jenis operasi (juga `operation`) |
 | `documentContent` | expression | Teks dokumen yang akan disimpan (insert, upsert) |
-| `documentMetadata` | JSON string | Metadata untuk dokumen yang disimpan (insert, upsert); nilai mendukung expression |
+| `documentMetadata` | JSON string | Metadata untuk dokumen yang disimpan (insert, upsert); nilai mendukung ekspresi, atau seluruh bidang dapat berupa satu ekspresi seperti `$start.meta`. Teks yang bukan JSON valid, atau nilai yang bukan objek, membuat node gagal alih-alih menyimpan dokumen tanpa metadata |
 | `documentIdField` | string | Field payload yang menyimpan id unik (upsert, delete; default `doc_id`) |
 | `documentId` | expression | Nilai id unik (upsert, delete) |
 | `queryText` | expression | Query pencarian (hanya search) |
 | `searchLimit` | number | Hasil maksimum (default: 5) |
-| `metadataFilters` | JSON string | Filter metadata untuk pencarian (nilai mendukung expression) |
+| `metadataFilters` | JSON string | Filter metadata untuk pencarian (nilai mendukung ekspresi, atau seluruh bidang dapat berupa satu ekspresi seperti `$start.filter`). Teks yang bukan JSON valid, atau nilai yang bukan objek, membuat node gagal alih-alih mencari tanpa filter |
 | `hybridSearch` | boolean | Gabungkan pencarian vektor dengan pencarian kata kunci BM25 (hanya search; default: nonaktif) |
 | `enableReranker` | boolean | Gunakan Cohere untuk melakukan reranking hasil pencarian |
 | `rerankerCredentialId` | UUID | Kredensial Cohere untuk reranking |
 | `rerankerTopN` | number | Jumlah hasil teratas yang dipertahankan setelah reranking |
 
 ## Operasi
+
+Pada penyimpanan yang dibagikan kepada Anda, **Search** memerlukan berbagi baca. **Insert**, **Upsert**, dan **Delete** memerlukan berbagi tulis; pada berbagi baca node gagal dengan „Write access required for this operation”. Lihat [Vectorstores › Sharing](../tabs/vectorstores-tab.md#sharing).
 
 ### Insert
 
@@ -49,7 +51,7 @@ Menambahkan dokumen ke vector store.
 | `documentContent` | ya | Teks yang akan di-embed dan disimpan |
 | `documentMetadata` | tidak | Objek JSON, misalnya `{"source": "user", "category": "general"}` |
 
-**Output:** `$nodeLabel.status`, `$nodeLabel.inserted_ids`
+**Output:** `$nodeLabel.success`, `$nodeLabel.point_id` (id titik yang disimpan)
 
 ### Expression metadata
 
@@ -62,6 +64,10 @@ Nilai metadata menerima expression, sehingga sebuah dokumen dapat disimpan denga
 Expression diselesaikan setelah JSON di-parse, bukan dengan menyubstitusi teks ke dalamnya, sehingga nilai yang berisi tanda kutip atau baris baru tidak dapat memecah objek tersebut. Nilai yang merupakan satu expression utuh akan mempertahankan tipe hasilnya — `{"count": "$start.count"}` menyimpan sebuah number, bukan `"7"` — hal ini penting karena `metadataFilters` pada pencarian mencocokkan berdasarkan tipe yang persis. Teks campuran seperti `"page $start.count"` akan menghasilkan string, dan objek serta array bersarang juga ditelusuri.
 
 Hal yang sama berlaku untuk `upsert`, dan untuk `metadataFilters` pada search: JSON di-parse terlebih dahulu dan nilainya diselesaikan setelahnya, dengan aturan yang sama. Jadi filter yang ditulis sebagai `{"count": "$start.count"}` akan mencocokkan number yang disimpan oleh insert, bukan string `"7"`.
+
+Seluruh bidang juga dapat berupa satu ekspresi, seperti `$start.meta`, untuk mengambil objek dari eksekusi. Bidang ini diselesaikan sekali: objek, atau teks yang berisi objek JSON, digunakan apa adanya. Nilainya sudah berasal dari eksekusi, sehingga `$` di dalamnya dipertahankan sebagai teks, dan angka tetap berupa angka.
+
+Kosong, `{}`, dan `null` tidak menyimpan metadata Anda sendiri (dan mencari tanpa filter). Apa pun selain objek JSON membuat node gagal: teks yang bukan JSON valid, array atau nilai, dan ekspresi yang tidak menghasilkan objek. Menyimpan dokumen tanpa metadatanya akan membuatnya tidak muncul di setiap pencarian yang difilter berdasarkan metadata tersebut.
 
 ### Workflow mana yang menyimpan sebuah dokumen
 

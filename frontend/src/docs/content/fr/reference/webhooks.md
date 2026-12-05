@@ -20,7 +20,7 @@ HTTP/1.1 405 Method Not Allowed
 Allow: GET
 ```
 
-Une exception : les requêtes portant `?test_run=true` ignorent cette vérification. C'est ce qu'envoient le bouton **Run** de l'éditeur et le panneau de débogage, de sorte qu'un workflow configuré sur `GET` reste testable depuis l'intérieur du produit.
+Une exception : les exécutions de test de l'éditeur lui-même ignorent cette vérification. Le bouton **Run** et le panneau de débogage envoient `?test_run=true` depuis une session authentifiée qui peut ouvrir le workflow, de sorte qu'un workflow configuré sur `GET` reste testable depuis le produit. Pour tout autre appelant, `test_run=true` est vérifié comme un appel normal.
 
 ### Méthodes sans corps
 
@@ -46,8 +46,10 @@ Le corps de la requête est transmis en tant que `body` aux nœuds [Input](../no
 
 - **JSON brut** – par exemple `{"userId": "123", "action": "create"}`
 - **Format encapsulé** – `{"inputs": {...}, "test_run": false}`
+- **Form-encoded** – `application/x-www-form-urlencoded`, comme l'envoient Twilio, les commandes slash Slack et Mailgun. Les champs arrivent sous forme d'objet (`$input.body.From`, `$input.body.Body`) ; un champ envoyé plusieurs fois est une liste.
 
-Lors de l'utilisation du format encapsulé, `inputs` est extrait et transmis en tant que `body`. `test_run` contourne la limitation de débit et la mise en cache des réponses. Vous pouvez également envoyer `?test_run=true` en tant que paramètre de requête lors de l'envoi de JSON brut.
+
+Lors de l'utilisation du format encapsulé, `inputs` est extrait et transmis en tant que `body`. `test_run` marque l'exécution de test de l'éditeur lui-même, qui ignore la limitation de débit et la mise en cache des réponses et utilise les sorties épinglées des nœuds. Il ne compte que depuis une session authentifiée qui peut ouvrir le workflow ; pour tout autre appelant, la requête s'exécute comme un appel de production normal. Vous pouvez également envoyer `?test_run=true` en tant que paramètre de requête lors de l'envoi de JSON brut.
 
 ## Modes de corps de requête
 
@@ -90,7 +92,7 @@ Configurez `cache_ttl_seconds` par workflow. Lorsque ce paramètre est défini e
 | `cache_ttl_seconds` = 0 ou null | Mise en cache désactivée |
 | `cache_ttl_seconds` > 0 | Réponses mises en cache pendant ce nombre de secondes |
 
-Les requêtes `test_run` contournent le cache (ni lecture, ni écriture).
+Les exécutions de test de l'éditeur lui-même contournent le cache (ni lecture, ni écriture). Un `test_run=true` provenant de tout autre appelant le lit et l'écrit comme un appel normal.
 
 Lorsque la mise en cache des réponses est activée dans la boîte de dialogue cURL, **Clear cache** évince immédiatement les réponses mises en cache du workflow courant.
 
@@ -107,13 +109,13 @@ Se configure par workflow : `rate_limit_requests` et `rate_limit_window_seconds`
 | `rate_limit_requests` | Nombre maximal de requêtes autorisées dans la fenêtre |
 | `rate_limit_window_seconds` | Durée de la fenêtre en secondes |
 
-Les requêtes `test_run` contournent la limitation de débit.
+Les exécutions de test de l'éditeur lui-même contournent la limitation de débit. Un `test_run=true` envoyé sans session authentifiée pouvant ouvrir le workflow est soumis à la limitation de débit comme tout autre appel.
 
 <a id="concurrency-limit-and-queued-runs"></a>
 
 ## Limite de simultanéité et exécutions en file d'attente
 
-Un workflow peut plafonner le nombre d'exécutions de production simultanées. Activez **Limite de simultanéité** dans le panneau **Properties** au niveau du workflow et définissez **Exécutions simultanées max**. Les propriétaires et collaborateurs disposant d'un accès en édition peuvent le modifier. La limite est désactivée par défaut.
+Un workflow peut plafonner le nombre d'exécutions de production simultanées. Activez **Limite de simultanéité** dans le panneau **Properties** au niveau du workflow et définissez **Exécutions simultanées max**. Seul le propriétaire du workflow peut le modifier ; les collaborateurs le voient en lecture seule. La limite est désactivée par défaut.
 
 Lorsque la limite est atteinte, les nouvelles exécutions attendent dans une file d'attente premier entré, premier sorti (FIFO). Cela couvre chaque point d'entrée de production : cet endpoint, l'[endpoint de streaming](./sse-streaming.md), le [Portal](./portal.md), le [Quick Drawer](./quick-drawer.md), [MCP](../tabs/mcp-tab.md) et chaque [trigger](./triggers.md). Les exécutions de test de l'éditeur démarrent toujours immédiatement et ne consomment pas de slot. Envoyer `test_run=true` sans session connectée autorisée à ouvrir le workflow n'évite pas la file d'attente.
 
@@ -143,11 +145,13 @@ Un appel qui démarre immédiatement se comporte exactement comme décrit dans F
 | `queue.size` | Exécutions actuellement en attente |
 | `queue.running` | Exécutions occupant actuellement un emplacement |
 | `queue.limit` | Limite de simultanéité du workflow |
-| `status_token` | Workflows anonymes uniquement. Renvoyé une seule fois, dans cette réponse |
+| `status_token` | Workflows anonymes et workflows avec [historique d'exécution chiffré](./run-history-encryption.md). Renvoyé une seule fois, dans cette réponse |
 
 ### Status URL
 
 `GET /api/workflows/{workflow_id}/executions/{execution_id}/status` répond avec l'état de l'exécution. Appelez-le avec les mêmes identifiants que ceux ayant démarré l'exécution : une session ou un JWT, un [jeton d'exécution](./execution-tokens.md) ou l'en-tête personnalisé du workflow. Un workflow anonyme n'ayant aucun identifiant à vérifier, envoyez le `status_token` reçu du 202 dans l'en-tête `X-Heym-Run-Token`. Le jeton n'est jamais lu depuis la query string. Un jeton erroné ou manquant reçoit `404`, tout comme une exécution inconnue.
+
+Pour un workflow avec [historique d'exécution chiffré](./run-history-encryption.md), les sorties ne sont renvoyées que si la requête porte également le `status_token` de l'exécution dans `X-Heym-Run-Token`, quels que soient les identifiants utilisés. Sans cela, le corps contient le statut, `encrypted: true` et `outputs: null`.
 
 ```json
 {

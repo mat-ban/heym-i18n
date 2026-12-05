@@ -20,7 +20,7 @@ HTTP/1.1 405 Method Not Allowed
 Allow: GET
 ```
 
-Üks erand: päringud, mis sisaldavad `?test_run=true`, jätavad kontrolli vahele. Seda saadab redaktori **Run** nupp ja debug-paneel, seega `GET`-ile seatud workflow jääb toote sees testitavaks.
+Üks erand: redaktori enda testkäivitused jätavad kontrolli vahele. **Run** nupp ja silumispaneel saadavad `?test_run=true` sisselogitud seansist, mis saab workflow'd avada, nii et `GET`-ile seatud workflow jääb toote seest testitavaks. Kõigi teiste kutsujate puhul kontrollitakse `test_run=true` nagu tavalist kutset.
 
 ### Kehata meetodid
 
@@ -46,8 +46,10 @@ Päringu keha edastatakse `body`-na [Input](../nodes/input-node.md) sõlmedele. 
 
 - **Toores JSON** – nt `{"userId": "123", "action": "create"}`
 - **Mähitud formaat** – `{"inputs": {...}, "test_run": false}`
+- **Form-encoded** – `application/x-www-form-urlencoded`, nii nagu seda saadab Twilio, Slacki kaldkriipsukäsud ja Mailgun. Väljad saabuvad objektina (`$input.body.From`, `$input.body.Body`); rohkem kui korra saadetud väli on loend.
 
-Mähitud formaadi kasutamisel eraldatakse `inputs` ja edastatakse `body`-na. `test_run` möödub rate limitingust ja vastuse vahemällu salvestamisest. Toore JSON-i postitamisel võite saata ka `?test_run=true` query-parameetrina.
+
+Pakitletud vormingu kasutamisel eraldatakse `inputs` ja edastatakse `body`-na. `test_run` tähistab redaktori enda testkäivitust, mis jätab vahele kiiruspiirangu ja vastuste vahemällu salvestamise ning kasutab kinnitatud sõlmede väljundeid. See loetakse ainult sisselogitud seansist, mis saab workflow'd avada; kõigi teiste kutsujate puhul käivitatakse päring tavalise produktsioonikutsena. `?test_run=true` saate saata ka query-parameetrina, kui postitate toor-JSONi.
 
 ## Päringu keha režiimid
 
@@ -90,7 +92,7 @@ Konfigureerige `cache_ttl_seconds` iga workflow jaoks. Kui see on seatud ja suur
 | `cache_ttl_seconds` = 0 või null | Vahemällu salvestamine on keelatud |
 | `cache_ttl_seconds` > 0 | Vastused salvestatakse vahemällu selle arvu sekundite jooksul |
 
-`test_run` päringud mööduvad vahemälust (ei lugemist, ei kirjutamist).
+Redaktori enda testkäivitused jätavad vahemälu vahele (ei lugemist, ei kirjutamist). Mis tahes muu kutsuja `test_run=true` loeb ja kirjutab seda nagu tavalist kutset.
 
 Kui vastuse vahemällu salvestamine on cURL-dialoogis lubatud, eemaldab **Clear cache** koheselt praeguse workflow vahemällu salvestatud vastused.
 
@@ -107,12 +109,12 @@ Konfigureerige iga workflow jaoks: `rate_limit_requests` ja `rate_limit_window_s
 | `rate_limit_requests` | Maksimaalne lubatud päringute arv aknas |
 | `rate_limit_window_seconds` | Akna kestus sekundites |
 
-`test_run` päringud mööduvad rate limitingust.
+Redaktori enda testkäivitused jätavad kiiruspiirangu vahele. Ilma sisselogitud seansita, mis saab workflow'd avada, saadetud `test_run=true` on kiiruspiiratud nagu iga teine kutse.
 <a id="concurrency-limit-and-queued-runs"></a>
 
 ## Paralleelsuse limiit ja järjekorras käivitused
 
-Workflow saab piirata korraga toimuvate produktsioonikäivituste arvu. Lülitage sisse **Paralleelsuse limiit** workflow taseme **Properties** paneelil ja määrake **Maksimaalselt paralleelseid käivitusi**. Omanikud ja muutmisõigusega kaastöötajad saavad seda muuta. Limiit on vaikimisi välja lülitatud.
+Workflow saab piirata korraga toimuvate produktsioonikäivituste arvu. Lülitage sisse **Paralleelsuse limiit** workflow taseme **Properties** paneelil ja määrake **Maksimaalselt paralleelseid käivitusi**. Seda saab muuta ainult workflow omanik; kaastöötajad näevad seda ainult lugemiseks. Limiit on vaikimisi välja lülitatud.
 
 Kui limiit on täis, ootavad uued käivitused FIFO-järjekorras (esimesena sisse, esimesena välja). See hõlmab kõiki produktsiooni sisenemispunkte: seda endpointi, [streaming endpointi](./sse-streaming.md), [Portali](./portal.md), [Quick Draweri](./quick-drawer.md), [MCP-d](../tabs/mcp-tab.md) ja kõiki [triggereid](./triggers.md). Redaktori enda testkäivitused algavad alati kohe ega võta vaba pesa. Päringu `test_run=true` saatmine ilma sisselogitud sessioonita, millel on õigus workflow avada, ei lähe järjekorrast mööda.
 
@@ -142,11 +144,13 @@ Kohe algav väljakutse käitub täpselt nii, nagu on kirjeldatud jaotises Vastus
 | `queue.size` | Hetkel järjekorras ootavad käivitused |
 | `queue.running` | Hetkel pesa hõivavad käivitused |
 | `queue.limit` | Workflow paralleelsuse limiit |
-| `status_token` | Ainult anonüümsete workflow'de puhul. Tagastatakse ainult üks kord selles vastuses |
+| `status_token` | Anonüümsed workflow'd ja workflow'd, millel on [krüpteeritud käivituste ajalugu](./run-history-encryption.md). Tagastatakse üks kord selles vastuses |
 
 ### Status URL
 
 `GET /api/workflows/{workflow_id}/executions/{execution_id}/status` vastab käivituse olekuga. Kutsuge seda välja samade mandaatidega, mis käivituse algatasid: sessiooni või JWT, [käivitustokeni](./execution-tokens.md) või workflow kohandatud päisega. Anonüümsel workflow'l pole kontrollitavaid volitusi, seega saatke 202 vastusest saadud `status_token` päises `X-Heym-Run-Token`. Tokenit ei loeta kunagi päringustringist. Vale või puuduv token saab vastuse `404`, täpselt nagu tundmatu täitmine.
+
+Workflow' puhul, millel on [krüpteeritud käivituste ajalugu](./run-history-encryption.md), tagastatakse väljundid ainult siis, kui päring sisaldab ka käivituse `status_token` väärtust päises `X-Heym-Run-Token`, sõltumata kasutatud credentialist. Ilma selleta sisaldab keha olekut, `encrypted: true` ja `outputs: null`.
 
 ```json
 {

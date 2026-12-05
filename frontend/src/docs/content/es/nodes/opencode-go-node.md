@@ -22,7 +22,7 @@ El nodo también requiere una credencial de **GitHub** para clonar repositorios 
 El aislamiento de la ejecución se selecciona mediante `HEYM_OPENCODE_CLI_COMMAND`, exactamente igual que en el nodo Codex:
 
 - **Desarrollo local (`run.sh`)** lo deja en el valor predeterminado `opencode`, por lo que OpenCode se ejecuta como un subproceso del host contra el espacio de trabajo clonado, sin necesidad de Docker ni de flags adicionales.
-- **Despliegues con Docker (`deploy.sh` y la imagen única de GHCR)** lo establecen en `/usr/local/bin/heym-opencode-docker`, un wrapper que ejecuta `opencode run` dentro de un **contenedor hermano desechable y reforzado** que comparte el volumen nombrado del espacio de trabajo de OpenCode. On [Kubernetes](../getting-started/kubernetes.md) the same wrapper runs it as a restricted pod.
+- **Despliegues con Docker (`deploy.sh` y la imagen única de GHCR)** lo establecen en `/usr/local/bin/heym-opencode-docker`, un wrapper que ejecuta `opencode run` dentro de un **contenedor hermano desechable y reforzado** que comparte el volumen nombrado del espacio de trabajo de OpenCode. En [Kubernetes](../getting-started/kubernetes.md), el mismo wrapper lo ejecuta como un pod restringido. Solo se montan desde el volumen de espacio de trabajo de OpenCode el espacio de trabajo de esta ejecución y su directorio `.oc-home`.
 
 El contenedor de ejecución reforzado elimina todas las capacidades de Linux, establece `no-new-privileges`, utiliza una raíz de solo lectura con un tmpfs `/tmp` y aplica límites de pid, memoria y CPU. Se permite la salida de red (OpenCode debe alcanzar la pasarela de modelos). El **token de GitHub nunca se coloca dentro del contenedor**: todas las operaciones de git y GitHub se ejecutan en el host, por lo que solo la clave API de OpenCode y los archivos del repositorio están dentro.
 
@@ -41,7 +41,7 @@ El catálogo de modelos de OpenCode Go cambia con frecuencia, por lo que el camp
 | URL del repositorio | URL HTTPS del repositorio de GitHub; admite expresiones |
 | Rama base | Rama que se clona antes de que se ejecute OpenCode; por defecto `main` |
 | Model | Modelo de OpenCode Go (desplegable con búsqueda en vivo, `opencode-go/<model>`); vacío usa el valor predeterminado del ejecutor |
-| Variante de razonamiento | Opcional; se asigna a `opencode run --variant` para modelos que admiten esfuerzo de razonamiento |
+| Variante de razonamiento | Opcional; se envía como `--model provider/model#variant`. Un modelo sin esa variante se ejecuta con su valor predeterminado |
 | Prompt de tarea | Tarea de programación para OpenCode; admite expresiones como `$input.text` |
 | Modo de publicación | Cómo se entregan los cambios (consulte la tabla a continuación) |
 | Nombre de rama | Rama de trabajo para los modos PR/commit; por defecto `opencode/$executionId` |

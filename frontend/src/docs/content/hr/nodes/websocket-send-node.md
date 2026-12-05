@@ -21,7 +21,7 @@
 
 ## Pravila serijalizacije poruka
 
-- Ako `websocketMessage` rezultira u **string**, Heym šalje tekstni okvir.
+- Ako `websocketMessage` rezultira u **string**, Heym šalje tekstni okvir. Obavezno: prazna poruka uzrokuje neuspjeh čvora.
 - Ako rezultira u **objekt**, **niz**, **broj**, **boolean** ili `null`, Heym ga serijalizira kao JSON tekst.
 - Ako rezultira u **bajtovima**, Heym šalje binarni okvir.
 - Cjeloviti izrazi kao što su `$input` čuvaju izvorne tipove prije serijalizacije.

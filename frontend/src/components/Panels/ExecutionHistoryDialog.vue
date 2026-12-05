@@ -9,6 +9,8 @@ import {
   Clock,
   Database,
   Loader2,
+  Lock,
+  LockOpen,
   Trash2,
   CheckCircle2,
   XCircle,
@@ -27,8 +29,10 @@ import {
 import ActiveExecutionStatusLabel from "@/components/Panels/ActiveExecutionStatusLabel.vue";
 import { activeExecutionStatus } from "@/components/Panels/activeExecutionStatus";
 import ExecutionHistoryAskAiButton from "@/components/Panels/ExecutionHistoryAskAiButton.vue";
+import ExecutionHistoryStarterBadge from "@/components/Panels/ExecutionHistoryStarterBadge.vue";
 import ExecutionHistoryTimeline from "@/components/Panels/ExecutionHistoryTimeline.vue";
 import ExecutionHistoryViewToggle from "@/components/Panels/ExecutionHistoryViewToggle.vue";
+import RunHistoryUnlockNotice from "@/components/Panels/RunHistoryUnlockNotice.vue";
 import Button from "@/components/ui/Button.vue";
 import Dialog from "@/components/ui/Dialog.vue";
 import ImageLightbox from "@/components/ui/ImageLightbox.vue";
@@ -40,6 +44,7 @@ import {
 } from "@/composables/useAutoRefresh";
 import {
   getHistoryStatusBadgeClass,
+  getHistoryTriggerSourceBadgeClass,
   localizeHistoryStatusOptions,
 } from "@/lib/executionHistoryStatus";
 import { collectRunImageSrcs, getOutputImageSrcs } from "@/lib/executionImages";
@@ -50,11 +55,17 @@ import {
 } from "@/lib/executionLog";
 import { isOpenInNewTab } from "@/lib/paletteNavigate";
 import { cn } from "@/lib/utils";
+import { type UnlockedRunCandidate, withUnlockedMatches } from "@/lib/unlockedRunSearch";
 import { followedSignals, localFollowSignals } from "@/features/collab/followSignals";
 import { workflowApi } from "@/services/api";
 import { useAuthStore } from "@/stores/auth";
 import { useWorkflowStore } from "@/stores/workflow";
-import type { ActiveExecutionItem, ExecutionHistoryEntry, NodeResult } from "@/types/workflow";
+import type {
+  ActiveExecutionItem,
+  AllExecutionHistoryEntry,
+  ExecutionHistoryEntry,
+  NodeResult,
+} from "@/types/workflow";
 
 interface Props {
   open: boolean;
@@ -194,7 +205,42 @@ const instanceOptions = computed<Array<{ value: string | undefined; label: strin
   ];
 });
 
-const filteredExecutionHistoryList = computed(() => executionHistoryList.value);
+const unlockedCandidates = computed<UnlockedRunCandidate[]>(() =>
+  [...workflowStore.executionHistoryDetails.values()]
+    .filter((entry) => entry.unlocked)
+    .map((entry) => ({
+      item: {
+        id: entry.id,
+        workflow_id: entry.result?.workflow_id ?? workflowStore.currentWorkflow?.id ?? null,
+        workflow_name: workflowStore.currentWorkflow?.name ?? "Workflow",
+        run_type: "workflow" as const,
+        started_at: entry.started_at,
+        status: entry.status,
+        execution_time_ms: entry.result?.execution_time_ms ?? 0,
+        trigger_source: entry.trigger_source,
+        recovered: entry.recovered,
+        encrypted: true,
+        executed_by_instance_id: entry.executed_by_instance_id,
+        executed_by_instance_name: entry.executed_by_instance_name,
+      },
+      data: [entry.inputs, entry.result?.outputs, entry.result?.node_results],
+    })),
+);
+
+/** The server cannot search encrypted content; runs unlocked here are matched in the browser. */
+const filteredExecutionHistoryList = computed(() =>
+  withUnlockedMatches(executionHistoryList.value, searchQuery.value, unlockedCandidates.value, {
+    status: selectedStatus.value,
+    triggerSource: selectedTriggerSource.value,
+    instanceId: selectedInstanceId.value,
+  }),
+);
+const displayedHistoryTotal = computed(
+  () =>
+    executionHistoryTotal.value +
+    filteredExecutionHistoryList.value.length -
+    executionHistoryList.value.length,
+);
 const hasActiveFilters = computed<boolean>(
   () =>
     Boolean(searchQuery.value.trim()) ||
@@ -341,6 +387,15 @@ function formatTime(value: string): string {
   return new Date(value).toLocaleString();
 }
 
+/** An encrypted run the user has not unlocked: its data sections stay hidden. */
+const runLocked = computed(
+  () => Boolean(selectedEntry.value?.encrypted && !selectedEntry.value.unlocked),
+);
+
+function onRunUnlocked(entry: AllExecutionHistoryEntry): void {
+  workflowStore.applyUnlockedHistoryEntry(entry);
+}
+
 async function selectEntry(entryId: string): Promise<void> {
   selectedId.value = entryId;
   expandedNodes.value = new Set();
@@ -450,6 +505,24 @@ async function clearHistory(): Promise<void> {
     cancelScheduledSearchReload();
   } catch {
     // Error is handled/toasted by store
+  }
+}
+
+async function deleteEntry(entryId: string): Promise<void> {
+  if (!confirm("Delete this run? This cannot be undone.")) return;
+  const visibleIds = filteredExecutionHistoryList.value.map((item) => item.id);
+  const index = visibleIds.indexOf(entryId);
+  const neighborId = visibleIds[index + 1] ?? visibleIds[index - 1] ?? null;
+  try {
+    await workflowStore.deleteExecutionHistoryEntry(entryId);
+  } catch {
+    return;
+  }
+  if (selectedId.value !== entryId) return;
+  selectedId.value = neighborId;
+  expandedNodes.value = new Set();
+  if (neighborId) {
+    await workflowStore.fetchExecutionHistoryEntry(neighborId);
   }
 }
 
@@ -763,6 +836,8 @@ async function openEntryOnCanvas(entryId: string): Promise<void> {
 }
 
 function bringToCanvas(): void {
+  // A locked encrypted run has no data to bring; it stays selected with its Unlock notice.
+  if (runLocked.value) return;
   if (!selectedEntry.value || !workflowStore.currentWorkflow?.id) return;
   const nodeResultsFromHistory = selectedEntry.value.result?.node_results || [];
   const executionResultFromHistory = selectedEntry.value.result || undefined;
@@ -805,7 +880,7 @@ function bringToCanvas(): void {
           {{ $t('common.loading') }}
         </template>
         <template v-else>
-          {{ $t('history.runsCount', { count: executionHistoryTotal }) }}
+          {{ $t('history.runsCount', { count: displayedHistoryTotal }) }}
         </template>
       </p>
       <div class="order-2 ml-auto flex items-center gap-0.5 sm:order-3 sm:col-start-3 sm:gap-1 shrink-0 flex-wrap justify-end">
@@ -990,58 +1065,89 @@ function bringToCanvas(): void {
           class="overflow-y-auto flex-1 space-y-1 pr-1"
           @scroll.passive="onListScroll"
         >
-          <button
+          <div
             v-for="entry in filteredExecutionHistoryList"
             :key="entry.id"
-            class="w-full text-left p-2.5 rounded-md border bg-muted/20 hover:bg-muted/40 transition-colors"
-            :class="cn(selectedEntry?.id === entry.id && 'border-primary/60 bg-primary/10')"
-            :title="$t('history.doubleClickOrOpenNewTab')"
-            :data-testid="`execution-history-entry-${entry.id}`"
-            @click="handleEntryClick($event, entry.id)"
-            @dblclick="handleEntryDoubleClick($event, entry.id)"
+            class="group relative"
           >
-            <div class="flex items-center gap-1.5 min-w-0">
-              <component
-                :is="getStatusIcon(entry.status)"
-                class="w-3.5 h-3.5 shrink-0"
-                :class="getStatusColor(entry.status)"
-              />
-              <span class="text-xs font-medium truncate flex-1">{{ formatTime(entry.started_at) }}</span>
-            </div>
-            <div class="flex flex-wrap items-center gap-x-1.5 gap-y-1 mt-0.5 pl-5">
-              <span class="text-[10px] text-muted-foreground">
-                <template v-if="entry.status === 'pending'">{{ $t('history.pendingReview') }}</template>
-                <template v-else>{{ entry.execution_time_ms.toFixed(2) }}ms</template>
-              </span>
-              <span
-                v-if="getHistoryStatusBadgeClass(entry.status)"
-                class="px-1 py-0 text-[9px] font-semibold rounded uppercase"
-                :class="getHistoryStatusBadgeClass(entry.status)"
+            <button
+              class="w-full text-left p-2.5 rounded-md border bg-muted/20 hover:bg-muted/40 transition-colors"
+              :class="cn(selectedEntry?.id === entry.id && 'border-primary/60 bg-primary/10')"
+              :title="$t('history.doubleClickOrOpenNewTab')"
+              :data-testid="`execution-history-entry-${entry.id}`"
+              @click="handleEntryClick($event, entry.id)"
+              @dblclick="handleEntryDoubleClick($event, entry.id)"
+            >
+              <div
+                class="flex items-center gap-1.5 min-w-0"
+                :class="entry.can_delete && 'pr-6'"
               >
-                {{ entry.status }}
-              </span>
-              <span
-                v-if="entry.trigger_source"
-                class="px-1 py-0 text-[9px] font-semibold rounded bg-violet-500/20 text-violet-400 uppercase"
-              >
-                {{ entry.trigger_source }}
-              </span>
-              <span
-                v-if="entry.executed_by_instance_name"
-                :title="entry.executed_by_instance_id ?? ''"
-                class="max-w-full truncate px-1 py-0 text-[9px] font-semibold rounded bg-sky-500/20 text-sky-400"
-              >
-                {{ entry.executed_by_instance_name }}
-              </span>
-              <span
-                v-if="entry.recovered"
-                class="px-1 py-0.5 rounded bg-amber-500/20 text-amber-400 inline-flex items-center"
-                :title="$t('history.recoveredSuccess')"
-              >
-                <RotateCcw class="w-2.5 h-2.5" />
-              </span>
-            </div>
-          </button>
+                <component
+                  :is="getStatusIcon(entry.status)"
+                  class="w-3.5 h-3.5 shrink-0"
+                  :class="getStatusColor(entry.status)"
+                />
+                <span class="text-xs font-medium truncate flex-1">{{ formatTime(entry.started_at) }}</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-x-1.5 gap-y-1 mt-0.5 pl-5">
+                <span class="text-[10px] text-muted-foreground">
+                  <template v-if="entry.status === 'pending'">{{ $t('history.pendingReview') }}</template>
+                  <template v-else>{{ entry.execution_time_ms.toFixed(2) }}ms</template>
+                </span>
+                <span
+                  v-if="getHistoryStatusBadgeClass(entry.status)"
+                  class="px-1 py-0 text-[9px] font-semibold rounded uppercase"
+                  :class="getHistoryStatusBadgeClass(entry.status)"
+                >
+                  {{ entry.status }}
+                </span>
+                <span
+                  v-if="entry.trigger_source"
+                  class="px-1 py-0 text-[9px] font-semibold rounded uppercase"
+                  :class="getHistoryTriggerSourceBadgeClass(entry.trigger_source)"
+                >
+                  {{ entry.trigger_source }}
+                </span>
+                <ExecutionHistoryStarterBadge
+                  :user-id="entry.executed_by_user_id"
+                  :name="entry.executed_by_user_name"
+                />
+                <span
+                  v-if="entry.executed_by_instance_name"
+                  :title="entry.executed_by_instance_id ?? ''"
+                  class="max-w-full truncate px-1 py-0 text-[9px] font-semibold rounded bg-sky-500/20 text-sky-400"
+                >
+                  {{ entry.executed_by_instance_name }}
+                </span>
+                <span
+                  v-if="entry.recovered"
+                  class="px-1 py-0.5 rounded bg-amber-500/20 text-amber-400 inline-flex items-center"
+                  :title="$t('history.recoveredSuccess')"
+                >
+                  <RotateCcw class="w-2.5 h-2.5" />
+                </span>
+                <span
+                  v-if="entry.encrypted"
+                  class="px-1 py-0.5 rounded bg-primary/15 text-primary dark:text-violet-300 inline-flex items-center"
+                  title="Encrypted run"
+                  data-testid="run-history-encrypted-badge"
+                >
+                  <Lock class="w-2.5 h-2.5" />
+                </span>
+              </div>
+            </button>
+            <button
+              v-if="entry.can_delete"
+              type="button"
+              class="absolute right-1.5 top-1.5 rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:bg-destructive/10 hover:text-destructive focus-visible:opacity-100 group-hover:opacity-100"
+              title="Delete this run"
+              aria-label="Delete this run"
+              :data-testid="`execution-history-delete-${entry.id}`"
+              @click.stop="deleteEntry(entry.id)"
+            >
+              <Trash2 class="w-3.5 h-3.5" />
+            </button>
+          </div>
           <div
             v-if="isHistoryLoadingMore"
             class="flex justify-center py-2"
@@ -1086,70 +1192,85 @@ function bringToCanvas(): void {
               {{ $t('history.recoveredSuccess') }}
             </span>
           </div>
-          <!-- Inputs -->
-          <div class="flex items-center justify-between gap-2">
-            <div class="text-sm font-semibold">
-              {{ $t('common.input') }}
+          <RunHistoryUnlockNotice
+            v-if="selectedEntry.encrypted && !selectedEntry.unlocked"
+            :key="selectedEntry.id"
+            :entry-id="selectedEntry.id"
+            @unlocked="onRunUnlocked"
+          />
+          <div
+            v-else-if="selectedEntry.encrypted"
+            class="flex items-center gap-2 px-3 py-2 rounded-md bg-primary/10 text-primary dark:text-violet-300 text-xs"
+          >
+            <LockOpen class="w-3.5 h-3.5 shrink-0" />
+            <span>Unlocked encrypted run. This view was written to the audit log.</span>
+          </div>
+          <template v-if="!runLocked">
+            <!-- Inputs -->
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-sm font-semibold">
+                {{ $t('common.input') }}
+              </div>
+              <div class="flex items-center gap-0.5 sm:gap-1 flex-wrap justify-end">
+                <Button
+                  v-if="pendingHitlUrl"
+                  variant="ghost"
+                  size="sm"
+                  class="h-6 px-2 gap-1 text-amber-500 hover:text-amber-400"
+                  @click="openExternal(pendingHitlUrl)"
+                >
+                  <ExternalLink class="w-3 h-3" />
+                  <span class="text-xs">{{ $t('history.hitlReview') }}</span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  class="h-6 px-2 gap-1"
+                  @click="bringToCanvas"
+                >
+                  <ArrowDownToLine class="w-3 h-3" />
+                  <span class="text-xs">{{ $t('history.bringToCanvas') }}</span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  class="h-6 px-2 gap-1"
+                  @click="copyToClipboard(selectedEntry?.inputs ?? {}, 'inputs')"
+                >
+                  <component
+                    :is="copiedField === 'inputs' ? Check : Copy"
+                    class="w-3 h-3"
+                  />
+                  <span class="text-xs">{{ copiedField === 'inputs' ? $t('common.copied') : $t('common.copy') }}</span>
+                </Button>
+              </div>
             </div>
-            <div class="flex items-center gap-0.5 sm:gap-1 flex-wrap justify-end">
-              <Button
-                v-if="pendingHitlUrl"
-                variant="ghost"
-                size="sm"
-                class="h-6 px-2 gap-1 text-amber-500 hover:text-amber-400"
-                @click="openExternal(pendingHitlUrl)"
-              >
-                <ExternalLink class="w-3 h-3" />
-                <span class="text-xs">{{ $t('history.hitlReview') }}</span>
-              </Button>
+            <pre class="text-xs bg-muted/30 p-3 rounded-md max-h-40 overflow-auto whitespace-pre-wrap break-all">{{ JSON.stringify(selectedEntry?.inputs ?? {}, null, 2) }}</pre>
+
+            <!-- Outputs -->
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-sm font-semibold">
+                {{ $t('common.output') }}
+              </div>
               <Button
                 variant="ghost"
                 size="sm"
                 class="h-6 px-2 gap-1"
-                @click="bringToCanvas"
-              >
-                <ArrowDownToLine class="w-3 h-3" />
-                <span class="text-xs">{{ $t('history.bringToCanvas') }}</span>
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                class="h-6 px-2 gap-1"
-                @click="copyToClipboard(selectedEntry?.inputs ?? {}, 'inputs')"
+                @click="copyToClipboard(selectedEntry?.result?.outputs ?? {}, 'outputs')"
               >
                 <component
-                  :is="copiedField === 'inputs' ? Check : Copy"
+                  :is="copiedField === 'outputs' ? Check : Copy"
                   class="w-3 h-3"
                 />
-                <span class="text-xs">{{ copiedField === 'inputs' ? $t('common.copied') : $t('common.copy') }}</span>
+                <span class="text-xs">{{ copiedField === 'outputs' ? $t('common.copied') : $t('common.copy') }}</span>
               </Button>
             </div>
-          </div>
-          <pre class="text-xs bg-muted/30 p-3 rounded-md max-h-40 overflow-auto whitespace-pre-wrap break-all">{{ JSON.stringify(selectedEntry?.inputs ?? {}, null, 2) }}</pre>
-
-          <!-- Outputs -->
-          <div class="flex items-center justify-between gap-2">
-            <div class="text-sm font-semibold">
-              {{ $t('common.output') }}
-            </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              class="h-6 px-2 gap-1"
-              @click="copyToClipboard(selectedEntry?.result?.outputs ?? {}, 'outputs')"
-            >
-              <component
-                :is="copiedField === 'outputs' ? Check : Copy"
-                class="w-3 h-3"
-              />
-              <span class="text-xs">{{ copiedField === 'outputs' ? $t('common.copied') : $t('common.copy') }}</span>
-            </Button>
-          </div>
-          <pre class="text-xs bg-muted/30 p-3 rounded-md max-h-40 overflow-auto whitespace-pre-wrap break-all">{{ JSON.stringify(selectedEntry?.result?.outputs ?? {}, null, 2) }}</pre>
+            <pre class="text-xs bg-muted/30 p-3 rounded-md max-h-40 overflow-auto whitespace-pre-wrap break-all">{{ JSON.stringify(selectedEntry?.result?.outputs ?? {}, null, 2) }}</pre>
+          </template>
 
           <!-- Screenshots -->
           <div
-            v-if="runScreenshots.length > 0"
+            v-if="runScreenshots.length > 0 && !runLocked"
             class="space-y-2"
           >
             <div class="text-sm font-semibold">
@@ -1169,7 +1290,7 @@ function bringToCanvas(): void {
 
           <!-- Steps -->
           <div
-            v-if="nodeResults.length > 0"
+            v-if="nodeResults.length > 0 && !runLocked"
             class="space-y-2"
           >
             <div class="flex items-center justify-between gap-2">

@@ -55,7 +55,7 @@
 - `GET/POST/DELETE /api/workflows/{id}/team-shares` – тіло POST приймає `permission` (`read` або `write`, типово `write`); повторне надсилання наявної команди оновлює її дозвіл
 - `GET/POST/DELETE /api/credentials/{id}/team-shares`
 - `GET/POST/DELETE /api/global-variables/{id}/team-shares`
-- `GET/POST/DELETE /api/vector-stores/{id}/team-shares`
+- `GET/POST/DELETE /api/vector-stores/{id}/team-shares` – тіло POST приймає `permission` (`read` або `write`, типово `read`); повторне надсилання наявної команди оновлює її дозвіл
 - `PATCH /api/files/{id}/team-sharing`
 
 ## Пов'язані розділи

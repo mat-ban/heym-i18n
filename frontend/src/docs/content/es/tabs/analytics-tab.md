@@ -15,11 +15,13 @@ La pestaña **Analytics** muestra métricas de ejecución y tendencias de sus wo
 
 ## Rango temporal
 
-- **1h**, **3h**, **6h** – Última hora, 3 horas o 6 horas. Las analíticas se guardan por hora, por lo que estas cuentan la hora en que inicia la ventana completa: Última hora a las 15:20 cubre desde las 14:00 hasta ahora
+- **1h**, **3h**, **6h** – Última hora, 3 horas o 6 horas
 - **24h** – Últimas 24 horas
 - **7d** – Últimos 7 días
 - **30d** – Últimos 30 días
 - **All** – Todo el historial disponible
+
+Las analíticas se guardan por hora, por lo que cada ventana cuenta entera la hora en que comienza: Última hora a las 15:20 cubre desde las 14:00 hasta ahora, y 24h a las 15:20 cubre desde las 15:00 del día anterior hasta ahora.
 
 ## Filtro de workflow
 

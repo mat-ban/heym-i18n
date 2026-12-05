@@ -29,6 +29,11 @@ Placering afgøres ud fra workflowets noder før kørslen starter. En kørsel fo
 | File Upload trigger | Upload lander på main's disk |
 | Send Email | Virksomheders SMTP-relæer tillader ofte kun én afsenderadresse |
 | Plugin-noder | Et plugin er installeret på én instances disk |
+| Slack-filoperationer | Downloadede og sendte filer ligger i Heym Drive |
+| IMAP Trigger med **Download attachments to Drive** slået til | Vedhæftningerne gemmes i Heym Drive under kørslen |
+| Gmail Trigger med **Download attachments to Drive** slået til | Vedhæftningerne gemmes i Heym Drive under kørslen |
+| Outlook Trigger med **Download attachments to Drive** slået til | Vedhæftningerne gemmes i Heym Drive under kørslen |
+| Gmail Send eller Outlook Send med **Attachments** angivet (eller overladt til en agent) | Vedhæftningerne læses fra Heym Drive på mains disk |
 
 **Alt andet distribueres** - inklusive Code-node, Playwright og Agent Python-værktøjer. Hver instance kører det samme image med sin egen Docker-socket, så en sandkasse er ikke en årsag til at holde en kørsel på main, og disse er de mest CPU-krævende noder i produktet.
 

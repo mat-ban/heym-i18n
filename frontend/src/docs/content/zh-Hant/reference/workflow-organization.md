@@ -65,11 +65,15 @@ Authentication 是此區塊僅限擁有者的原因：`Anonymous` 允許未經�
 
 Workflow 層級 **Properties** 面板中的 **On error, run workflow**（`error_workflow_id`）基於相同原因僅限擁有者：該 [error workflow](./features.md#error-workflow) 會以失敗執行的 Credentials 與全域變數執行，而對於觸發及匿名執行而言，這些屬於擁有者。協作者會看到該設定為唯讀，且非擁有者新增、取代或清除它時，將以 `403` 拒絕。
 
+該面板中的其他執行設定同樣僅限擁有者，因為它們會影響每次正式環境執行以及擁有者的分析：**Time saved per run**（`minutes_saved_per_run`）、**Workflow timeout**（`workflow_timeout_seconds`）、**Concurrency limit**（`concurrency_limit`、`concurrency_max_queue`、`concurrency_max_wait_seconds`）、**Encrypt run history** 和 **Auto-recover runs**（`auto_recover_runs`）。協作者以唯讀方式檢視這些設定，API 會以 `403` 拒絕非擁有者的變更，無論由哪個用戶端傳送。重複已儲存值的請求仍會儲存。
+
 編輯畫布、名稱及描述則不受影響。
 
 ### 執行 Token
 
 協作者可為共享給他們的 Workflow 鑄造執行 Token。該次執行會歸屬於**鑄造該 Token 的人**，因此使用該使用者的 Credentials 與全域變數，而非擁有者的。唯有真正匿名的呼叫——`auth_type: anonymous` 且無呼叫者——才會以擁有者的情境執行。
+
+[Heym 節點](../nodes/heym-node.md#access-scope)遵循相同規則。當協作者執行 workflow 時，它會讀取該協作者可觸及的 workflow 和執行歷程。Cron 或其他觸發執行沒有呼叫方，因此以擁有者的觸及範圍讀取，具有 **Write** 權限的協作者可以新增此類 trigger。將 **Read** 分享給不應觸及你可觸及內容的人。
 
 ## 排程刪除
 

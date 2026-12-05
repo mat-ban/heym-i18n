@@ -15,7 +15,8 @@
 | Parametre | Tür | Açıklama |
 |-----------|------|-------------|
 | `credentialId` | UUID | [Credentials](../tabs/credentials-tab.md) bölümünden Slack credential (webhook URL) |
-| `message` | expression | Mesaj metni. [expressions](../reference/expression-dsl.md) destekler. |
+| `message` | expression | Mesaj metni. [expressions](../reference/expression-dsl.md) destekler. Webhook kimlik bilgileriyle boş bir mesaj, mesaj gerektiren Bot işlemlerinde olduğu gibi düğümün başarısız olmasına neden olur. |
+| `slackAllowedUsers` | expression | Onay, düğmeler veya bir formu kimlerin yanıtlayabileceği: kullanıcı kimlikleri veya e-postalar (virgülle ayrılmış, bir ifade veya liste). Boş bırakıldığında kanaldaki herkes yanıtlayabilir; kimseye çözümlenmeyen bir ifade adımı başarısız kılar. |
 
 ## Kurulum
 
@@ -38,7 +39,7 @@
 
 Hata bildirimleri için [Error Handler](./error-handler-node.md) ile birlikte kullanın:
 ```json
-"message": "Error in $errorHandler.errorNode: $errorHandler.error"
+"message": "Error in $errorHandler.error.node_label: $errorHandler.error.message"
 ```
 
 ## Egress Güvenliği

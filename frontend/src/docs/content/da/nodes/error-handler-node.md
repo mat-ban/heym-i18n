@@ -1,21 +1,21 @@
 # Error Handler
 
-**Error Handler**-noden fanger fejl fra enhver node i workflowet. Når den er til stede, køres den automatisk, når en node fejler. Der kræves ingen indgående forbindelser - den trigges af workflow-motoren.
+**Error Handler**-noden fanger fejl fra enhver node i workflowet. Når den er til stede, køres den automatisk, når en node fejler. Der kræves ingen indgående forbindelser - den udløses af workflow-motoren.
 
 ## Oversigt
 
 | Egenskab | Værdi |
 |----------|-------|
-| Inputs | 0 (trigges ved fejl) |
+| Inputs | 0 (udløses ved fejl) |
 | Outputs | 1 |
-| Output | `$nodeLabel.error`, `$nodeLabel.errorNode`, `$nodeLabel.errorNodeType`, `$nodeLabel.timestamp` |
+| Output | `$nodeLabel.error.message`, `$nodeLabel.error.node_label`, `$nodeLabel.error.node_type`, `$nodeLabel.error.node_id` og `$nodeLabel.message`, når `message` er angivet |
 
 ## Parametre
 
 | Parameter | Type | Beskrivelse |
 |-----------|------|-------------|
 | `label` | string | Node-identifikator (camelCase) |
-| `message` | expression | Valgfri. Standard: `$error.message` |
+| `message` | expression | Valgfri. Standard (forudfyldt på canvas): `$error.message`. Dens tekst føjes til outputtet som `message`. Indeni beskriver `$error.message`, `$error.node_label`, `$error.node_type` og `$error.node_id` fejlen |
 
 ## Fejlkontekst
 
@@ -23,10 +23,10 @@ Når error handler kører, er disse felter tilgængelige:
 
 | Felt | Beskrivelse |
 |-------|-------------|
-| `$errorHandler.error` | Fejlmeddelelse som streng |
-| `$errorHandler.errorNode` | Label på den node, der fejlede |
-| `$errorHandler.errorNodeType` | Type af den fejlende node |
-| `$errorHandler.timestamp` | Tidspunkt for fejlen |
+| `$errorHandler.error.message` | Fejlmeddelelse som streng |
+| `$errorHandler.error.node_label` | Label på den node, der fejlede |
+| `$errorHandler.error.node_type` | Type af den fejlende node |
+| `$errorHandler.error.node_id` | ID på den node, der fejlede |
 
 ## Anvendelsestilfælde
 
@@ -49,12 +49,12 @@ Kun én Error Handler pr. workflow.
 
 Forbind til Output for tilpasset fejlrespons:
 ```json
-{"message": "Fejl: $errorHandler.error i $errorHandler.errorNode"}
+{"message": "Error: $errorHandler.error.message at $errorHandler.error.node_label"}
 ```
 
 Eller forbind til Slack for notifikationer:
 ```json
-{"message": "Workflow fejlede: $errorHandler.error i $errorHandler.errorNode"}
+{"message": "Workflow failed: $errorHandler.error.message in $errorHandler.error.node_label"}
 ```
 
 ## Relateret

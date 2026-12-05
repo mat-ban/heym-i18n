@@ -65,11 +65,15 @@ Autentificarea este motivul pentru care blocul este rezervat proprietarului: `An
 
 **On error, run workflow** (`error_workflow_id`) din panoul **Properties** la nivel de workflow este rezervat proprietarului din același motiv: [error workflow](./features.md#error-workflow) rulează cu acreditările și variabilele globale ale rulării eșuate, care sunt ale proprietarului pentru rulările declanșate și anonime. Colaboratorii văd setarea ca read-only, iar adăugarea, înlocuirea sau golirea acesteia de către un non-proprietar este respinsă cu `403`.
 
+Celelalte setări de rulare din acel panou sunt și ele exclusive proprietarului, deoarece modelează fiecare rulare de producție și analizele proprietarului: **Time saved per run** (`minutes_saved_per_run`), **Workflow timeout** (`workflow_timeout_seconds`), **Concurrency limit** (`concurrency_limit`, `concurrency_max_queue`, `concurrency_max_wait_seconds`), **Encrypt run history** și **Auto-recover runs** (`auto_recover_runs`). Colaboratorii le văd ca doar pentru citire, iar API-ul respinge modificarea unui non-proprietar cu `403`, indiferent de clientul care o trimite. O cerere care repetă valorile stocate este totuși salvată.
+
 Editarea canvas-ului, a numelui și a descrierii nu este afectată.
 
 ### Token-uri de execuție
 
 Un colaborator poate genera un token de execuție pentru un workflow partajat cu el. Rularea este atribuită **celui care a generat token-ul**, astfel încât folosește acreditările și variabilele globale ale acelui utilizator, nu ale proprietarului. Doar un apel cu adevărat anonim — `auth_type: anonymous` fără apelant — rulează în contextul proprietarului.
+
+[Nodul Heym](../nodes/heym-node.md#access-scope) urmează aceeași regulă. Când un colaborator rulează workflow-ul, citește workflow-urile și istoricul de execuție la care poate ajunge acel colaborator. O rulare Cron sau o altă rulare declanșată nu are apelant, așa că citește cu aria de acces a proprietarului, iar un colaborator cu **Write** poate adăuga un astfel de trigger. Partajați **Read** cu persoanele care nu ar trebui să ajungă la ceea ce puteți ajunge dvs.
 
 ## Programate pentru ștergere
 

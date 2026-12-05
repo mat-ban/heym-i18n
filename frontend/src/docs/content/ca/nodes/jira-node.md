@@ -1,6 +1,6 @@
 # Node Jira
 
-El node **Jira** connecta els workflows a l'API REST de Jira per a l'automatització de projectes, incidències, comentaris, fitxers adjunts, usuaris, notificacions i transicions. L'operació per defecte és **Search Issues**.
+El node **Jira** connecta els workflows a l'API REST de Jira per a l'automatització de projectes, incidències, comentaris, fitxers adjunts, usuaris, notificacions i transicions. Un node Jira nou comença a **Search Issues**; un node sense operació falla amb «Jira node requires an operation».
 
 ## Visió general
 
@@ -83,7 +83,7 @@ Els camps de text compatibles amb expressions admeten [expressions](../reference
 | Camp | Utilitzat per | Notes |
 | --- | --- | --- |
 | `credentialId` | Totes les operacions | UUID de la credencial Jira pròpia |
-| `jiraOperation` | Totes les operacions | Per defecte, `searchIssues` |
+| `jiraOperation` | Totes les operacions | Obligatori. L'editor estableix `searchIssues` en un node nou |
 | `jiraProjectKey` | Create Issue | Clau de projecte com ara `ENG` |
 | `jiraIssueKey` | Operacions d'issue, comentari, adjunció, notificació i transició | Clau d'issue com ara `ENG-123` o ID numèric d'issue |
 | `jiraIssueType` | Create Issue | Per defecte, `Task` |

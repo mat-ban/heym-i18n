@@ -16,7 +16,7 @@ Der Reiter **Warnungen** (Alerts) ermöglicht das Definieren von Schwellenwerten
 
 ## Assistent & Backtest
 
-Das Erstellen von Warnungen erfolgt in 5 einfachen Schritten: Typ wählen, Geltungsbereich festlegen, Bedingung und Zeitfenster definieren, Benachrichtigungs-Workflow verknüpfen und im Review-Schritt den **Backtest** prüfen. Der Backtest zeigt sofort, wie oft der Alarm in den letzten 24 Stunden, 3 Tagen oder 7 Tagen ausgelöst hätte.
+Das Erstellen von Warnungen erfolgt in 5 einfachen Schritten: Typ wählen, Geltungsbereich festlegen, Bedingung und Zeitfenster definieren, Benachrichtigungs-Workflow verknüpfen und im Review-Schritt den **Backtest** prüfen. Der Backtest zeigt sofort, wie oft der Alarm in den letzten 24 Stunden, 3 Tagen oder 7 Tagen ausgelöst hätte. Mit der standardmäßigen erneuten Benachrichtigung zählt ein Vorfall, der mehrere Zeitfenster umspannt, nur einmal, da der Alarm auslöst, wenn die Metrik den Schwellenwert überschreitet, und erst wieder auslöst, nachdem sie sich erholt hat. Mit einer Abkühlphase (Cooldown) zählt er während der anhaltenden Überschreitung in jeder Abkühlphase erneut.
 
 ## Automatische Benachrichtigungs-Workflows
 
@@ -38,4 +38,4 @@ Beim Auslösen eines Alarms kann Heym automatisch einen Benachrichtigungs-Workfl
 ## Verwandte Themen
 
 - [Reiter Analysen](./analytics-tab.md) – Latenz- und Fehlermetriken
-- [Reiter Ausführungen](./traces-tab.md) – Kostenursachen analysieren\n
+- [Reiter Ausführungen](./traces-tab.md) – Kostenursachen analysieren

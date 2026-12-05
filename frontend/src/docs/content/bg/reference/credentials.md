@@ -18,6 +18,7 @@
 | [Codex](../nodes/codex-node.md) | OpenAI Codex + GitHub | Вход с ChatGPT абонамент (OAuth) или Codex access token за runner-а, плюс GitHub PAT за операции с repository |
 | [OpenCode Go](../nodes/opencode-go-node.md) | OpenCode Go + GitHub | API ключ за OpenCode Go gateway (опционален base URL) за runner-а, плюс GitHub PAT за операции с repository |
 | [Agent](../nodes/agent-node.md), [HTTP](../nodes/http-node.md), [GitHub](../nodes/github-node.md) | GitHub | GitHub personal access token (PAT) за GitHub API заявки, операции на GitHub node и MCP интеграции |
+| [Agent](../nodes/agent-node.md), [MCP Call](../nodes/mcp-call-node.md) | MCP OAuth Login | Създава се от **OAuth Login** за един отдалечен MCP сървър. Нарича се `{agent} - {mcp}` на agent или `{mcp} - login` при MCP Call. Не се създава ръчно, споделя се като всеки друг credential и не е достъпен като `$credentials`. |
 | [Jira](../nodes/jira-node.md) | Jira | Cloud email/API token, Data Center потребителско име/парола или personal access token, base URL на Jira сайт, режим на внедряване и опционална REST API версия |
 | [Linear](../nodes/linear-node.md) | Linear | Personal API ключ или OAuth2 за екипи, проекти, issues и коментари |
 | [HTTP](../nodes/http-node.md) | Bearer, Header | Удостоверяване за заявки |
@@ -27,12 +28,15 @@
 | [RAG](../nodes/rag-node.md) | RAG: Qdrant + OpenAI, RAG: Psql + OpenAI, RAG: Custom Embeddings | Връзка към векторно хранилище (външен Qdrant или собствения Postgres на Heym чрез pgvector), с OpenAI или всеки OpenAI-съвместим embedding endpoint |
 | [Slack](../nodes/slack-node.md) | Slack | Webhook или API token |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | IMAP | Връзка към входяща пощенска кутия |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md) | Gmail (OAuth2) | Client ID + Client Secret + OAuth2 съгласие |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md), [Outlook Send](../nodes/outlook-send-node.md) | Outlook Mail (OAuth2) | ID на приложение (клиент) + Client Secret + Tenant + съгласие за OAuth2 (`Mail.Send` за изпращане) или [вход в Exchange Server](./integrations.md#exchange-server-on-premises): имейл, `DOMAIN\user` и парола |
 | [Send Email](../nodes/send-email-node.md) | SMTP | Пощенски сървър |
 | [Redis](../nodes/redis-node.md) | Redis | Връзка |
 | [Grist](../nodes/grist-node.md) | Grist | API ключ + URL на сървъра |
 | [Google Sheets](../nodes/google-sheets-node.md) | Google Sheets (OAuth2) | Client ID + Client Secret + OAuth2 съгласие |
 | [Google Drive](../nodes/google-drive-node.md) | Google Drive (OAuth2) | Client ID + Client Secret + OAuth2 съгласие |
 | [Google Meet](../nodes/google-meet-node.md) | `google_meet` | OAuth2 (`client_id`, `client_secret`) |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Outlook Calendar (OAuth2) | Вход в Exchange Server (имейл, `DOMAIN\user`, парола) или ID на приложение (клиент) + Client Secret + Tenant + съгласие за OAuth2 |
 | [BigQuery](../nodes/bigquery-node.md) | BigQuery (OAuth2) | Client ID + Client Secret + OAuth2 съгласие |
 | [Supabase](../nodes/supabase-node.md) | Supabase | URL на проекта + API ключ (+ опционална схема по подразбиране) |
 | [ClickHouse](../nodes/clickhouse-node.md) | ClickHouse | Host + port + потребителско име/парола + база данни (+ secure) |

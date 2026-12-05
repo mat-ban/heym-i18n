@@ -20,11 +20,13 @@ Cada coluna tem:
 |----------|-------------|
 | Nome | Nome de apresentação da coluna |
 | Tipo | `string`, `number`, `boolean`, `date` ou `json` |
-| Obrigatório | Se as novas linhas têm de incluir esta coluna |
+| Obrigatório | Indica se as novas linhas devem ter um valor nesta coluna. `null` e um texto vazio contam como ausentes; `0` e `false` são valores |
 | Único | Se os valores têm de ser únicos entre linhas |
-| Valor predefinido | Preenchido automaticamente quando uma linha omite esta coluna |
+| Valor predefinido | Preenchido automaticamente quando uma linha omite esta coluna ou deixa vazia uma coluna obrigatória |
 
 Adicione, edite ou remova colunas a partir do cabeçalho da vista de detalhe da tabela.
+
+As regras aplicam-se quando as linhas são adicionadas, importadas de CSV ou criadas em massa. A edição de uma linha verifica apenas os valores alterados pela edição, pelo que uma linha que já viole uma regra (por exemplo, uma escrita antes de a regra ser ativada) continua editável. Ativar **Unique** numa coluna, ou alterar o tipo de uma coluna única, é recusado enquanto duas linhas partilharem um valor nela, e a mensagem indica um desses valores. A comparação é a usada pelas linhas: `1` e `1.0` são um só número, e valores vazios e colunas booleanas são ignorados.
 
 ## Gerar colunas com IA
 

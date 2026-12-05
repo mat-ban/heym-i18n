@@ -8,7 +8,7 @@ El node **Switch** encamina l'execució cap a diferents camins basant-se en la c
 |----------|-------|
 | Entrades | 1 |
 | Sortides | n (una per cas + per defecte) |
-| Sortida | Transmet l'entrada a la branca coincident |
+| Sortida | `$nodeLabel.branch` (`case-0`, `case-1`, … o `default`) i `$nodeLabel.value`. L'entrada no es transmet: llegiu els camps d'un node anterior pel seu label |
 
 ## Paràmetres
 
@@ -20,8 +20,8 @@ El node **Switch** encamina l'execució cap a diferents camins basant-se en la c
 
 ## Handles de connexió
 
-- Cada cas obté un handle d'origen (índex 0, 1, 2, …)
-- Handle per defecte per als valors que no coincideixen
+- Cada cas obté un handle d'origen amb el nom del seu índex: `case-0`, `case-1`, `case-2`, …
+- `default` per als valors que no coincideixen
 
 ## Exemple
 
@@ -36,7 +36,7 @@ El node **Switch** encamina l'execució cap a diferents camins basant-se en la c
 }
 ```
 
-Connecteu les arestes amb `sourceHandle` establert a l'índex del cas (0, 1, 2) o al handle per defecte per als valors que no coincideixen.
+Connecteu les arestes amb `sourceHandle` establert a `case-0`, `case-1`, `case-2`, … per als casos en ordre, o `default` per als valors que no coincideixen.
 
 ## Relacionat
 

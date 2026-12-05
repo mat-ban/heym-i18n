@@ -29,6 +29,11 @@ Yerleşim, çalıştırma başlamadan önce workflow'un düğümlerinden belirle
 | File Upload trigger | Yükleme main'in diskine iner |
 | Send Email | Kurumsal SMTP relay'leri genellikle tek bir kaynak adresine izin verir |
 | Plugin düğümleri | Bir eklenti, bir örneğin diskine kurulur |
+| Slack dosya işlemleri | İndirilen ve gönderilen dosyalar Heym Drive'da bulunur |
+| **Download attachments to Drive** açık IMAP Trigger | Ekler çalıştırma sırasında Heym Drive'a kaydedilir |
+| **Download attachments to Drive** açık Gmail Trigger | Ekler çalıştırma sırasında Heym Drive'a kaydedilir |
+| **Download attachments to Drive** açık Outlook Trigger | Ekler çalıştırma sırasında Heym Drive'a kaydedilir |
+| **Attachments** ayarlanmış (veya bir agent'a bırakılmış) Gmail Send veya Outlook Send | Ekler main'in diskindeki Heym Drive'dan okunur |
 
 **Diğer her şey dağıtılır** — Code düğümü, Playwright ve Agent Python araçları dahil. Her örnek, kendi Docker socket'i ile aynı image'ı çalıştırır, bu nedenle bir sandbox bir çalıştırmayı main üzerinde tutmak için bir neden değildir ve bunlar üründeki en çok CPU tüketen düğümlerdir.
 

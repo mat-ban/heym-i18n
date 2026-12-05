@@ -30,8 +30,7 @@
 - **Entity relationships (DB)**（資料表、欄位、主鍵/外鍵與連線）
 - **Bar gauge**（每列一個水平量測條，搭配紅→綠漸層與數值，例如可用磁碟空間）
 - **Text**（markdown 訊息，例如「Last execution at 19:47」這類狀態備註；當 markdown 為靜態時支援[互動式核取方塊](../nodes/chart-output-node.md#interactive-task-lists)，並支援[明確編號清單](../nodes/chart-output-node.md#numbered-lists)以自訂或遞減編號）
-- **HTML** (your own HTML, CSS and JavaScript, filled in like the [HTML output mapper](../nodes/html-output-mapper-node.md) node. It runs in a sandboxed frame without network access or your Heym session; see [HTML widgets](#html-widgets))
-
+- **HTML**（您自己的 HTML、CSS 和 JavaScript，在沙箱框架中執行。使用 [Action 輸出](../nodes/chart-output-node.md#action-output)將按鈕點擊和 JSON 資料傳送到 Workflow，並以結果更新卡片。）
 - **HITL**（您待處理的人工審核。標題會顯示 `1/n pending`。Workflow 名稱會於畫布上開啟該次執行。**Approve**、**Request changes** 與 **Reject** 可解決該項目。小工具標題旁的歷史圖示會於此頁面的歷史對話框中開啟該次執行。此小工具不使用上游資料列，且每個人只會看到自己的佇列。 也可以改為顯示單一 Workflow 的審查，面向所有能夠開啟該 Workflow 的人員；請參閱 [HITL 元件](#hitl-yuan-jian)）
 
 除了圖表之外，**Run a workflow** 小工具還能直接從 Dashboard 執行您的其中一個 Workflow：透過拖放檔案、填寫其輸入欄位，或點擊 Run 按鈕；請參閱[執行類小工具](#run-widgets)。
@@ -77,6 +76,7 @@
 - **記錄格式。** 記錄來自 URL，因此由詳細資料 Dashboard 決定接受哪些內容。在其設定中，**Detail page records** 為下列其中一種：ID（字母、數字、`-`、`_` 與 `.`，最多 128 個字元；預設值）、數字、UUID 或電子郵件地址。任何其他值都會在小工具執行前被拒絕，且小工具會顯示「This page does not accept that record」。
 - **仍以擁有者身分執行。** 在詳細資料頁面上，小工具同樣會以 Dashboard 擁有者的身分執行。建立者應僅在節點會將該值進行跳脫（escape）的位置傳入 `$page.record`，切勿直接放入查詢文字中。
 - **快取。** 每個小工具會依記錄快取其圖表，存活時間（TTL）與小工具相同，並保留最近使用過的 50 筆記錄。
+- **檢查清單。**在詳情頁勾選文字 Widget 的核取方塊只會為該記錄儲存；其他記錄以及無記錄時的 Dashboard 保留各自的狀態（參見[互動式任務清單](../nodes/chart-output-node.md#interactive-task-lists)）。
 
 ## 執行類小工具
 

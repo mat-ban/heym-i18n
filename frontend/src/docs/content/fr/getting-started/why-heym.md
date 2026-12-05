@@ -99,7 +99,7 @@ Heym inclut un [Nœud RAG / Vector Store](../nodes/rag-node.md) et un onglet man
 - Choisir votre backend vectoriel : **Qdrant** (serveur externe) ou **Postgres (pgvector)**, qui stocke les vecteurs dans la base de données de Heym sans service supplémentaire à exécuter
 - Insérer des documents dans une base vectorielle directement depuis un nœud de workflow
 - Effectuer une recherche sémantique et alimenter un nœud LLM ou Agent avec les résultats
-- Référencer les résultats avec des expressions telles que `$ragNode.results.map("item.payload.content").join("\n\n")`
+- Référencer les résultats avec des expressions telles que `$ragNode.results.map("item.text").join("\n\n")`
 
 Dans Heym, le RAG se résume à deux nœuds avec un contrôle total sur les embeddings et la récupération.
 
@@ -158,7 +158,7 @@ L'onglet [Board](../tabs/board-tab.md) est un tableau Kanban intégré où les c
 - **Chaînes de workflows par colonne** – Déplacer une carte dans une colonne déclenche la chaîne de workflows de cette colonne ; un **Agentic Kanban Model** (votre identifiant + modèle) mappe le contenu de la carte vers les entrées du workflow et retransforme les sorties en texte lisible
 - **Pièces jointes des cartes** – Déposez des fichiers sur une carte ; les documents sont extraits en texte et les images sont transmises aux modèles compatibles vision avant chaque exécution
 - **Canvas d'exécution en direct** – Ouvrez l'exécution active au sein d'une carte et observez-la s'exécuter sur le canvas réel du workflow, nœud par nœud
-- **Partage en équipe** – Partagez des boards avec des utilisateurs ou des équipes avec des permissions de lecture/écriture ; les chaînes sur les boards partagés s'exécutent avec les identifiants du propriétaire, de sorte que les collaborateurs n'ont jamais besoin des leurs
+- **Partage en équipe** – Partagez des boards avec des utilisateurs ou des équipes avec des permissions de lecture/écriture ; une chaîne s'exécute en tant qu'utilisateur qui l'a démarrée, avec ses propres identifiants et variables globales, comme dans l'éditeur
 - **Visibilité des échecs** – Les cartes en échec affichent un indicateur d'historique d'erreurs, et les exécutions de suivi peuvent se mettre en pause pour attendre des commentaires
 
 Le board est une surface native de la plateforme : cartes, workflows, identifiants et exécutions en direct résident tous au même endroit.

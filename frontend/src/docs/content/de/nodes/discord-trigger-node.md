@@ -8,7 +8,7 @@ Der **Discord Trigger**-Knoten ist ein Eingangspunkt ohne Eingabe, der Discord I
 |----------|-------|
 | Eingaben | 0 |
 | Ausgaben | 1 |
-| Ausgabe | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Ausgabe | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Parameter
 
@@ -54,8 +54,6 @@ Nachdem der Knoten ausgelöst wurde, können nachgelagerte Knoten auf Folgendes 
 | `$nodeLabel.data.name` | Name des Slash-Befehls, sofern zutreffend |
 | `$nodeLabel.data.options` | Options-Array des Slash-Befehls |
 | `$nodeLabel.headers` | Bereinigte Webhook-Header |
-| `$nodeLabel.triggered_by` | Bezeichnung der Trigger-Quelle (`"Discord"`) |
-| `$nodeLabel.trigger_node_id` | Canvas-Knoten-ID, die die Discord-Interaktion empfangen hat |
 | `$nodeLabel.triggered_at` | ISO-Zeitstempel für diese Workflow-Ausführung |
 
 ## Beispiel-Workflow

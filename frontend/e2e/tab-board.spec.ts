@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 
+import { contrastRatio } from "./color-contrast";
 import {
   createWorkflow,
   deleteAllBoards,
@@ -97,31 +98,6 @@ async function createBoardWithCard(
   return { boardId: board.id, cardId: card.id, columns };
 }
 
-async function contrastRatio(locator: Locator): Promise<number> {
-  return locator.evaluate((element) => {
-    const rgba = (value: string): number[] => value.match(/[\d.]+/g)!.map(Number);
-    const luminance = (rgb: number[]): number => {
-      const linear = rgb.map((channel) => {
-        const value = channel / 255;
-        return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-      });
-      return linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722;
-    };
-    const backgrounds: number[][] = [];
-    for (let node: Element | null = element; node; node = node.parentElement) {
-      backgrounds.unshift(rgba(getComputedStyle(node).backgroundColor));
-    }
-    const background = backgrounds.reduce((base, color) => {
-      const alpha = color[3] ?? 1;
-      return base.map((channel, index) => color[index] * alpha + channel * (1 - alpha));
-    }, [255, 255, 255]);
-    const foreground = rgba(getComputedStyle(element).color).slice(0, 3);
-    const light = luminance(foreground);
-    const dark = luminance(background);
-    return (Math.max(light, dark) + 0.05) / (Math.min(light, dark) + 0.05);
-  });
-}
-
 async function dispatchSingleTouch(
   target: Locator,
   type: "touchstart" | "touchmove" | "touchend" | "touchcancel",
@@ -170,6 +146,17 @@ async function waitForCard(
     await page.waitForTimeout(500);
   }
   return { column, status };
+}
+
+async function cancelBoardRun(
+  page: Page,
+  workflowId: string,
+  executionId: string,
+  boardCard: { boardId: string; cardId: string },
+): Promise<void> {
+  await page.request.post(`/api/workflows/${workflowId}/executions/${executionId}/cancel`);
+  const settled = await waitForCard(page, boardCard.boardId, boardCard.cardId);
+  expect(["success", "failed"]).toContain(settled.status);
 }
 
 async function createSetOutputWorkflow(page: Page): Promise<{ id: string }> {
@@ -230,6 +217,12 @@ test("creates and reopens a board with a Model Router and Auto model", async ({ 
   const decision = (await decisionResponse.json()) as { id: string };
   let routerId: string | undefined;
   try {
+    // The create response can arrive before the credential's transaction commits.
+    await expect.poll(async () => {
+      const response = await page.request.get("/api/credentials");
+      const credentials = await response.json() as Array<{ id: string }>;
+      return credentials.some(({ id }) => id === decision.id);
+    }).toBe(true);
     const routerResponse = await page.request.post("/api/credentials", {
       data: {
         name: "Board Model Router",
@@ -486,26 +479,86 @@ test("mobile Back closes card detail without leaving the board", async ({ page }
   const { boardId, cardId } = await createBoardWithCard(page, "Mobile detail");
   await page.goto(`/?tab=board&board=${boardId}`);
   const boardUrl = page.url();
+  const cardPath = `/b/${boardId}/cards/${cardId}`;
+  const dialog = page.getByRole("dialog", { name: "Mobile detail" });
 
   await page.getByTestId(`board-card-${cardId}`).click();
-  await expect(page.getByPlaceholder("Describe the job for this card")).toBeVisible();
-  await expect
-    .poll(() => page.evaluate(() => window.history.state?.heymDialog ?? null))
-    .not.toBeNull();
+  await expect(dialog).toBeVisible();
+  await expect(page).toHaveURL(cardPath);
 
-  await page.evaluate(() => window.history.back());
-  await expect(page.getByPlaceholder("Describe the job for this card")).not.toBeVisible();
-  expect(page.url()).toBe(boardUrl);
+  await page.goBack();
+  await expect(dialog).not.toBeVisible();
+  await expect(page).toHaveURL(boardUrl);
 
-  // A normal close consumes the synthetic entry too, so the next Back is never wasted.
-  await page.getByTestId(`board-card-${cardId}`).click();
-  await expect(page.getByPlaceholder("Describe the job for this card")).toBeVisible();
+  await page.goForward();
+  await expect(dialog).toBeVisible();
+  await expect(page).toHaveURL(cardPath);
+  await page.reload();
+  await expect(dialog).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.getByPlaceholder("Describe the job for this card")).not.toBeVisible();
-  await expect
-    .poll(() => page.evaluate(() => window.history.state?.heymDialog ?? null))
-    .toBeNull();
-  expect(page.url()).toBe(boardUrl);
+  await expect(dialog).not.toBeVisible();
+  await expect(page).toHaveURL(boardUrl);
+});
+
+test("opens a shared card URL directly and keeps the card scoped to its board", async ({ page }) => {
+  const { boardId, cardId } = await createBoardWithCard(page, "Linked card");
+  const other = await createBoardWithCard(page, "Card on another board");
+  await page.goto(`/b/${boardId}/cards/${cardId}`);
+  await expect(page.getByRole("dialog", { name: "Linked card" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(`/?tab=board&board=${boardId}`);
+
+  await page.goto(`/b/${boardId}/cards/${other.cardId}`);
+  await expect(page.getByRole("alert").filter({ hasText: "Card not found or not accessible." })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Card on another board" })).toHaveCount(0);
+});
+
+test("restores the board and target selectors after saving and reloading a Heym node", async ({ page }) => {
+  const { cardId, columns } = await createBoardWithCard(page, "Saved card");
+  const other = await page.request.post("/api/boards", { data: { name: "Other board" } });
+  expect(other.ok()).toBeTruthy();
+  const workflow = await createWorkflow(page, "Saved board targets", [
+    { id: "reader", type: "heym", position: { x: 0, y: 0 }, data: { label: "reader", heymOperation: "getBoardColumn" } },
+  ]);
+  const panel = page.locator(".properties-panel");
+  const board = panel.getByPlaceholder("Select a board…", { exact: true });
+  const node = page.locator('.vue-flow__node[data-id="reader"]');
+
+  async function openProperties(): Promise<void> {
+    await expect(node).toBeVisible();
+    await page.getByRole("button", { name: "Properties", exact: true }).click();
+    await node.click();
+  }
+
+  try {
+    await page.goto(`/workflows/${workflow.id}`);
+    await openProperties();
+    await board.click();
+    await page.getByRole("option", { name: "Test", exact: true }).click();
+
+    for (const target of [
+      { operation: "getBoardColumn", picker: "Select a column…", label: "Backlog", field: "heymBoardColumnId", id: columns[0].id },
+      { operation: "getBoardCardId", picker: "Select a card…", label: "Saved card", field: "heymBoardCardId", id: cardId },
+    ]) {
+      await panel.getByTestId("heym-operation").locator("select").selectOption(target.operation);
+      const picker = panel.getByPlaceholder(target.picker, { exact: true });
+      await picker.click();
+      await page.getByRole("option").filter({ hasText: target.label }).click();
+      const saved = page.waitForResponse((response) =>
+        response.request().method() === "PUT" && new URL(response.url()).pathname === `/api/workflows/${workflow.id}`,
+      );
+      await page.getByTestId("save-workflow-button").click();
+      expect((await saved).ok()).toBeTruthy();
+
+      await page.reload();
+      await openProperties();
+      await expect(board).toHaveValue("Test");
+      await expect(picker).toHaveValue(target.label);
+      await expect(panel.getByTestId(`heym-field-${target.field}`).locator("textarea")).toHaveValue(target.id);
+    }
+  } finally {
+    await deleteWorkflow(page, workflow.id);
+  }
 });
 
 test("drags a card between columns with touch and shows drop feedback", async ({ page }) => {
@@ -688,6 +741,183 @@ test("refuses to overwrite a card someone else changed", async ({ page }) => {
   await expect(page.locator("#card-field-priority")).toHaveValue("High");
 });
 
+test("refuses to overwrite a description someone else changed", async ({ page }) => {
+  const mapperCredentialId = await setUpMapperCredential(page);
+  const { boardId, cardId } = await createBoardWithCard(page, "Shared description", {
+    mapperCredentialId,
+  });
+  await page.goto(`/?tab=board&board=${boardId}`);
+  await page.getByTestId(`board-card-${cardId}`).click();
+  const editor = page.getByPlaceholder("Describe the job for this card");
+  await editor.fill("My draft");
+
+  // Someone else writes the description while the dialog is open.
+  const other = await page.request.patch(`/api/boards/${boardId}/cards/${cardId}`, {
+    data: { content: "Their version" },
+  });
+  expect(other.ok()).toBeTruthy();
+
+  await page.getByTestId("card-description-save").click();
+  await expect(page.getByText("This card was changed by someone else.")).toBeVisible();
+  await expect(editor).toHaveValue("Their version");
+  const saved = await page.request.get(`/api/boards/${boardId}/cards/${cardId}`);
+  expect((await saved.json()).card.content).toBe("Their version");
+});
+
+test("keeps a description draft when someone else changed another field", async ({ page }) => {
+  const mapperCredentialId = await setUpMapperCredential(page);
+  const { boardId, cardId } = await createBoardWithCard(page, "Draft and priority", {
+    mapperCredentialId,
+  });
+  await page.goto(`/?tab=board&board=${boardId}`);
+  await page.getByTestId(`board-card-${cardId}`).click();
+  const editor = page.getByPlaceholder("Describe the job for this card");
+  await editor.fill("My draft");
+
+  // Someone else changes only the priority while the description is being edited.
+  const other = await page.request.patch(`/api/boards/${boardId}/cards/${cardId}`, {
+    data: { priority: "high" },
+  });
+  expect(other.ok()).toBeTruthy();
+
+  await page.getByTestId("card-description-save").click();
+  await expect(page.getByTestId("card-description-saved")).toBeVisible();
+  await expect(page.getByText("This card was changed by someone else.")).toHaveCount(0);
+  await expect(editor).toHaveValue("My draft");
+  const saved = (await (await page.request.get(`/api/boards/${boardId}/cards/${cardId}`)).json()).card;
+  expect(saved.content).toBe("My draft");
+  expect(saved.fields.priority).toBe("high");
+});
+
+test("refuses a description saved elsewhere after the card reloaded", async ({ page }) => {
+  const mapperCredentialId = await setUpMapperCredential(page);
+  const { boardId, cardId } = await createBoardWithCard(page, "Draft across a reload", {
+    mapperCredentialId,
+  });
+  await page.goto(`/?tab=board&board=${boardId}`);
+  await page.getByTestId(`board-card-${cardId}`).click();
+  const editor = page.getByPlaceholder("Describe the job for this card");
+  await editor.fill("My draft");
+
+  const other = await page.request.patch(`/api/boards/${boardId}/cards/${cardId}`, {
+    data: { content: "Their version" },
+  });
+  expect(other.ok()).toBeTruthy();
+  // A comment reloads the card; the draft is kept and must still be checked against the
+  // version it started from.
+  await page.getByTestId("card-comment-input").fill("Looking at it");
+  await page.getByTestId("card-comment-submit").click();
+  await expect(page.getByText("Looking at it")).toBeVisible();
+  await expect(editor).toHaveValue("My draft");
+
+  await page.getByTestId("card-description-save").click();
+  await expect(page.getByText("This card was changed by someone else.")).toBeVisible();
+  await expect(editor).toHaveValue("Their version");
+  const saved = await page.request.get(`/api/boards/${boardId}/cards/${cardId}`);
+  expect((await saved.json()).card.content).toBe("Their version");
+});
+
+test("keeps someone else's priority when the details form was loaded before it", async ({
+  page,
+}) => {
+  const mapperCredentialId = await setUpMapperCredential(page);
+  const { boardId, cardId } = await createBoardWithCard(page, "Details across a reload", {
+    mapperCredentialId,
+  });
+  await page.goto(`/?tab=board&board=${boardId}`);
+  await page.getByTestId(`board-card-${cardId}`).click();
+  await page.getByTestId("card-field-labels").fill("Acme");
+
+  const other = await page.request.patch(`/api/boards/${boardId}/cards/${cardId}`, {
+    data: { priority: "high" },
+  });
+  expect(other.ok()).toBeTruthy();
+  await page.getByTestId("card-comment-input").fill("Looking at it");
+  await page.getByTestId("card-comment-submit").click();
+  await expect(page.getByText("Looking at it")).toBeVisible();
+
+  // Only the labels are saved; the priority someone else set stays.
+  await page.getByTestId("card-fields-save").click();
+  await expect(page.getByText("Details saved")).toBeVisible();
+  await expect(page.getByText("This card was changed by someone else.")).toHaveCount(0);
+  const saved = (await (await page.request.get(`/api/boards/${boardId}/cards/${cardId}`)).json()).card;
+  expect(saved.fields.labels).toEqual(["Acme"]);
+  expect(saved.fields.priority).toBe("high");
+});
+
+test("refuses details when someone else changed the same field", async ({ page }) => {
+  const mapperCredentialId = await setUpMapperCredential(page);
+  const { boardId, cardId } = await createBoardWithCard(page, "Same field elsewhere", {
+    mapperCredentialId,
+  });
+  await page.goto(`/?tab=board&board=${boardId}`);
+  await page.getByTestId(`board-card-${cardId}`).click();
+  await page.getByTestId("card-field-labels").fill("Acme");
+
+  const other = await page.request.patch(`/api/boards/${boardId}/cards/${cardId}`, {
+    data: { labels: ["Globex"] },
+  });
+  expect(other.ok()).toBeTruthy();
+
+  await page.getByTestId("card-fields-save").click();
+  await expect(page.getByText("This card was changed by someone else.")).toBeVisible();
+  await expect(page.getByTestId("card-field-labels")).toHaveValue("Globex");
+  const saved = (await (await page.request.get(`/api/boards/${boardId}/cards/${cardId}`)).json()).card;
+  expect(saved.fields.labels).toEqual(["Globex"]);
+});
+
+test("saves the description and then the details in the same dialog", async ({ page }) => {
+  const mapperCredentialId = await setUpMapperCredential(page);
+  const { boardId, cardId } = await createBoardWithCard(page, "Both editors", {
+    mapperCredentialId,
+  });
+  await page.goto(`/?tab=board&board=${boardId}`);
+  await page.getByTestId(`board-card-${cardId}`).click();
+  await page.locator("#card-field-priority").click();
+  await page.getByRole("option", { name: "High", exact: true }).click();
+  await page.getByPlaceholder("Describe the job for this card").fill("Scope and dates");
+
+  await page.getByTestId("card-description-save").click();
+  await expect(page.getByTestId("card-description-saved")).toBeVisible();
+  await page.getByTestId("card-fields-save").click();
+  await expect(page.getByText("Details saved")).toBeVisible();
+  await expect(page.getByText("This card was changed by someone else.")).toHaveCount(0);
+  await expect(page.locator("#card-field-priority")).toHaveValue("High");
+  const saved = (await (await page.request.get(`/api/boards/${boardId}/cards/${cardId}`)).json()).card;
+  expect(saved.content).toBe("Scope and dates");
+  expect(saved.fields.priority).toBe("high");
+});
+
+test("keeps description text typed while the save is on the way", async ({ page }) => {
+  const mapperCredentialId = await setUpMapperCredential(page);
+  const { boardId, cardId } = await createBoardWithCard(page, "Typing during a save", {
+    mapperCredentialId,
+  });
+  await page.goto(`/?tab=board&board=${boardId}`);
+  await page.getByTestId(`board-card-${cardId}`).click();
+  const editor = page.getByPlaceholder("Describe the job for this card");
+  await editor.fill("First line");
+
+  // Hold the save until more text has been typed.
+  let release: () => void = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(`**/api/boards/${boardId}/cards/${cardId}`, async (route) => {
+    if (route.request().method() === "PATCH") await held;
+    await route.continue();
+  });
+  await page.getByTestId("card-description-save").click();
+  await editor.fill("First line and a second one");
+  release();
+  await expect(page.getByTestId("card-description-saved")).toBeVisible();
+
+  await expect(editor).toHaveValue("First line and a second one");
+  await expect(page.getByTestId("card-description-save")).toBeVisible();
+  const saved = await page.request.get(`/api/boards/${boardId}/cards/${cardId}`);
+  expect((await saved.json()).card.content).toBe("First line");
+});
+
 test("runs a column workflow chain to completion when a card enters", async ({ page }) => {
   const wf = await createSetOutputWorkflow(page);
   try {
@@ -745,10 +975,12 @@ test("opens a running card workflow on the live canvas", async ({ page }) => {
   );
 
   let activeExecutionId = "";
+  let boardCard: { boardId: string; cardId: string } | undefined;
   let cardRunId = "";
   let liveInputText = "";
   try {
     const { boardId, cardId, columns } = await createBoardWithCard(page, "watch live");
+    boardCard = { boardId, cardId };
     const planning = columns.find((column) => column.name === "Planning")!;
     await page.request.patch(`/api/boards/${boardId}/columns/${planning.id}`, {
       data: { workflow_ids: [wf.id] },
@@ -795,10 +1027,8 @@ test("opens a running card workflow on the live canvas", async ({ page }) => {
     );
     await expect(page.getByPlaceholder("Enter board...")).toHaveValue(liveInputText);
   } finally {
-    if (activeExecutionId) {
-      await page.request.post(
-        `/api/workflows/${wf.id}/executions/${activeExecutionId}/cancel`,
-      );
+    if (activeExecutionId && boardCard) {
+      await cancelBoardRun(page, wf.id, activeExecutionId, boardCard);
     }
     await deleteAllBoards(page);
     await deleteWorkflow(page, wf.id);
@@ -833,8 +1063,10 @@ test("shows the live canvas action after starting a card from its dialog", async
   );
 
   let activeExecutionId = "";
+  let boardCard: { boardId: string; cardId: string } | undefined;
   try {
     const { boardId, cardId, columns } = await createBoardWithCard(page, "run live from dialog");
+    boardCard = { boardId, cardId };
     const backlog = columns.find((column) => column.name === "Backlog")!;
     await page.request.patch(`/api/boards/${boardId}/columns/${backlog.id}`, {
       data: { workflow_ids: [wf.id] },
@@ -862,8 +1094,8 @@ test("shows the live canvas action after starting a card from its dialog", async
       .poll(() => new URL(page.url()).pathname)
       .toBe(`/workflows/${wf.id}/${activeExecutionId}`);
   } finally {
-    if (activeExecutionId) {
-      await page.request.post(`/api/workflows/${wf.id}/executions/${activeExecutionId}/cancel`);
+    if (activeExecutionId && boardCard) {
+      await cancelBoardRun(page, wf.id, activeExecutionId, boardCard);
     }
     await deleteAllBoards(page);
     await deleteWorkflow(page, wf.id);

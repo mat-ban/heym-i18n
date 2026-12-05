@@ -35,7 +35,7 @@
 }
 ```
 
-Prijunkite kelias šakas prie sujungimo mazgo. Mazgas laukia visų įėjimų prieš generuodamas išėjimą.
+Prijunkite kelias šakas prie sujungimo mazgo. Mazgas laukia visų įėjimų prieš generuodamas išėjimą. Kai Condition ar Switch praleidžia šaką už kai kurių įvesčių, Merge mazgas vykdomas su atvykstančiomis įvestimis, o praleistos `merged` nėra. Kai praleidžiamos visos įvestys, praleidžiamas ir Merge bei po jo einantys mazgai.
 
 ## Susiję
 

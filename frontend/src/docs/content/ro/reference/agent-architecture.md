@@ -101,7 +101,7 @@ Skills extind contextul de sistem al agentului și pot adăuga instrumente Pytho
 - **Structură**: `AgentSkill` = `{ id, name, content, files?, timeoutSeconds? }`
 - **Conținut**: Adăugat înaintea instrucțiunii de sistem (concatenat cu `---`)
 - **Instrumente Python**: Pentru fiecare skill cu fișiere `.py`, se adaugă un instrument `skill_{skill_name}`
-- **Execuție**: `skill_python_executor.py` rulează scripturi cu `uv run python` într-un director temporar; argumentele sunt transmise ca JSON prin stdin, iar rezultatul este returnat ca JSON prin stdout
+- **Execuție**: `skill_python_executor.py` rulează skillul în sandbox. Instrumentul primește `script` (unul dintre fișierele `.py` proprii ale skillului; implicit `main.py`, `run.py` sau primul), `args` (argv, niciodată printr-un shell; `{output_dir}` este folderul ale cărui fișiere ajung în Drive) și `input` (stdin). Un apel doar cu `input` păstrează forma veche: intrarea, sau argumentele ca JSON, pe stdin. Rezultatul este stdout-ul scriptului, citit ca JSON atunci când este JSON
 
 Skills pot fi adăugate prin plasarea unui fișier `.zip` sau `.md` în zona Skills din configurația [Agent Node](../nodes/agent-node.md).
 

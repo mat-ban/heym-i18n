@@ -1,6 +1,6 @@
 # Odeslání e-mailu
 
-Uzel **Odeslání e-mailu** odesílá e-maily prostřednictvím SMTP. Použijte jej pro oznámení, výstrahy a transakční e-maily.
+Uzel **Odeslání e-mailu** odesílá e-maily prostřednictvím SMTP. Použijte jej pro oznámení, výstrahy a transakční e-maily. Chcete-li odesílat z účtu Gmail nebo schránky Outlook či Microsoft 365 bez hesla SMTP, použijte [Gmail Send](./gmail-send-node.md) nebo [Outlook Send](./outlook-send-node.md): mají stejná pole.
 
 ## Přehled
 
@@ -33,8 +33,8 @@ nepřístupné ID způsobí selhání uzlu namísto odeslání částečného e-
 
 Přidejte SMTP přihlašovací údaje se serverem, portem, e-mailem a heslem. Viditelným odesílatelem je volitelné pole **From** v přihlašovacích údajích; prázdné pole From odešle zprávu pod uživatelským jménem. Běžné SMTP servery:
 
-- Gmail: `smtp.gmail.com`, port 587 (vyžadováno App Password)
-- Outlook: `smtp.office365.com`, port 587
+- Gmail: `smtp.gmail.com`, port 587 (vyžadováno App Password). [Gmail Send](./gmail-send-node.md) žádné nepotřebuje.
+- Outlook: `smtp.office365.com`, port 587. [Outlook Send](./outlook-send-node.md) se místo toho přihlašuje přes OAuth.
 
 ## Příklad
 
@@ -60,6 +60,8 @@ a přikládá soubor, který vytvořil.
 ## Související
 
 - [Typy uzlů](../reference/node-types.md) – Přehled všech typů uzlů
+- [Gmail Send](./gmail-send-node.md) – Odesílání z účtu Gmail
+- [Outlook Send](./outlook-send-node.md) – Odesílání ze schránky Outlook nebo Microsoft 365
 - [Error Handler](./error-handler-node.md) – Odeslání e-mailu při selhání
 - [Záložka Přihlašovací údaje](../tabs/credentials-tab.md) – Přidání SMTP přihlašovacích údajů
 - [Integrace třetích stran](../reference/integrations.md#smtp-email) – Nastavení SMTP poskytovatele (Gmail, Outlook, Mailgun, SendGrid)

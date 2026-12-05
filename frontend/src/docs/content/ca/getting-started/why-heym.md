@@ -98,7 +98,7 @@ Heym inclou un [Node RAG / Vector Store](../nodes/rag-node.md) i una pestanya ge
 - Triar el vostre backend vectorial: **Qdrant** (servidor extern) o **Postgres (pgvector)**, que emmagatzema vectors a la base de dades pròpia de Heym sense cap servei addicional per executar
 - Inserir documents en un vector store directament des d'un Node de Workflow
 - Realitzar cerca semàntica i alimentar els resultats a un Node LLM o Agent
-- Referenciar resultats amb expressions com `$ragNode.results.map("item.payload.content").join("\n\n")`
+- Referenciar resultats amb expressions com `$ragNode.results.map("item.text").join("\n\n")`
 
 A Heym, RAG són dos Nodes amb control total sobre els embeddings i la recuperació.
 
@@ -156,7 +156,7 @@ La [pestanya Board](../tabs/board-tab.md) és un tauler Kanban integrat on les m
 - **Cadenes de Workflow per columna** – Moure una targeta a una columna activa la cadena de Workflow d'aquella columna; un **Agentic Kanban Model** (la vostra credencial + model) mapeja el contingut de la targeta als inputs del Workflow i converteix les sortides de nou en text llegible
 - **Adjunts de targeta** – Arrossegueu fitxers sobre una targeta; els documents s'extreuen a text i les imatges es passen a models amb capacitat de visió abans de cada execució
 - **Canvas d'execució en directe** – Obriu l'execució activa dins d'una targeta i observeu com s'executa al canvas real del Workflow, Node a Node
-- **Compartició amb equips** – Compartiu taulers amb usuaris o equips amb permisos de lectura/escriptura; les cadenes en taulers compartits s'executen amb les credencials del propietari, de manera que els col·laboradors no necessiten les seves pròpies
+- **Compartició amb equips** – Compartiu taulers amb usuaris o equips amb permisos de lectura/escriptura; una cadena s'executa com l'usuari que l'ha iniciada, amb les seves pròpies credencials i variables globals, com a l'editor
 - **Visibilitat de fallades** – Les targetes fallides mostren un indicador d'historial d'errors, i les execucions de seguiment poden pausar-se per esperar comentaris
 
 El tauler és una superfície nativa de la plataforma: targetes, Workflows, credencials i execucions en directe conviuen en un sol lloc.

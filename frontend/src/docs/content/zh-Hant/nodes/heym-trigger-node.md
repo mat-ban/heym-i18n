@@ -24,7 +24,7 @@
 | `heym.started` | Heym 平台啟動時 | 執行個體範圍：每位訂閱者都會收到 |
 | `workflow.created` | 建立 Workflow 時 | 僅限該 Workflow 擁有者的訂閱者 |
 | `workflow.updated` | 儲存 Workflow 時 | 僅限該 Workflow 擁有者的訂閱者 |
-| `workflow.deleted` | 刪除 Workflow 時 | 僅限該 Workflow 擁有者的訂閱者 |
+| `workflow.deleted` | Workflow 被刪除時，可能是立即刪除，也可能是其排程刪除執行時 | 僅限該 Workflow 擁有者的訂閱者 |
 
 Dashboard 小工具在內部是以 Workflow 的形式儲存，但它們永遠不會產生 `workflow.*` 事件。
 
@@ -82,7 +82,7 @@ Heym 每五秒派送一次事件。**在一次派送階段中被取用的所有�
 { "version": "1.4.2", "started_at": "2026-08-11T09:30:00+00:00" }
 ```
 
-`workflow.deleted` 會帶有刪除前所擷取的名稱，因為當你讀取該事件時，Workflow 資料列已經不存在了。
+`workflow.deleted` 會帶有刪除前所擷取的名稱，因為當你讀取該事件時，Workflow 資料列已經不存在了。 當刪除是排程刪除、由夜間清理執行而非由人執行時，`actor_user_id` 為 `null`；使用 `owner_id` 查看該 Workflow 屬於誰。
 
 ## 範例 Workflow
 

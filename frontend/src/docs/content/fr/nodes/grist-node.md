@@ -20,10 +20,10 @@ Le nœud **Grist** permet de lire, d'écrire et de gérer des données dans des 
 | `gristTableId` | expression | ID de la table |
 | `gristRecordId` | expression | ID de l'enregistrement (opérations sur un seul enregistrement) |
 | `gristRecordData` | JSON string | Valeurs des champs pour la création/mise à jour. Utilisez les **ID de colonnes** (ex. `User_Name`), et non les libellés. |
-| `gristRecordsData` | JSON string | Tableau d'enregistrements pour les opérations par lots |
+| `gristRecordsData` | JSON string | Tableau d'enregistrements pour les opérations par lots. Pour `updateRecords`, chaque enregistrement est `{"id": 1, "fields": {"Status": "Done"}}` ou la forme plate `{"id": 1, "Status": "Done"}`, où chaque clé sauf `id` est une colonne |
 | `gristFilter` | JSON string | Filtre : `{"Column_ID": [values]}` |
 | `gristSort` | string | Tri : `Column_ID` ou `-Column_ID` (décroissant) |
-| `gristLimit` | number | Nombre maximal d'enregistrements (par défaut : 100) |
+| `gristLimit` | number | Nombre maximal d'enregistrements. Un nœud ajouté depuis le canvas démarre à `100` ; vide renvoie tous les enregistrements |
 
 ## ID de colonnes vs libellés
 

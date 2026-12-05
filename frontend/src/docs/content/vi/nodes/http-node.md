@@ -47,11 +47,27 @@ Node **HTTP** thực hiện các yêu cầu HTTP bằng cú pháp cURL. Nó có 
 }
 ```
 
-Sử dụng cú pháp cURL với `-H` cho header, `-d` cho nội dung POST, v.v. Biểu thức có thể được dùng ở bất kỳ đâu trong chuỗi curl, bao gồm URL, một header, hoặc toàn bộ dòng header. Một [Header credential](../reference/credentials.md) phân giải thành `key: value`, vì vậy `-H "$credentials.MyApiKey"` sẽ gửi toàn bộ header:
+Sử dụng cú pháp cURL với `-H` cho header, `-d` cho nội dung POST, v.v. Như trong curl, `-XDELETE` được đọc là `-X DELETE`, và các tùy chọn ngắn kết hợp với nhau: `-fsSL` theo dõi chuyển hướng và `-sXPOST` là `-s -X POST`. Một chuyển hướng được theo dõi với `-L` đến scheme, host hoặc cổng khác chỉ mang các header `Accept`, `Content-Type` và `User-Agent` của lệnh; các header từ `-H`, `-b`, `-u` hoặc credential vẫn ở lại origin đầu tiên. Chuyển hướng đến origin đầu tiên giữ lại tất cả, bao gồm nâng cấp http lên https trên cùng host và chuyển hướng quay lại sau khi ghé thăm origin khác, đồng thời gửi các cookie mà máy chủ đặt trong quá trình chạy cùng với cookie của `-b`. `--location-trusted` theo dõi chuyển hướng và gửi header của lệnh đến mọi host, như curl làm; chỉ dùng nó cho những host mà bạn tin tưởng với các thông tin xác thực đó. Chuyển hướng 307 hoặc 308 gửi cùng phương thức và body đến vị trí mới, kể cả đến origin khác; 301, 302 và 303 chuyển POST thành GET mà không có body. Biểu thức có thể được dùng ở bất kỳ đâu trong chuỗi curl, bao gồm URL, một header, hoặc toàn bộ dòng header. Một [Header credential](../reference/credentials.md) phân giải thành `key: value`, vì vậy `-H "$credentials.MyApiKey"` sẽ gửi toàn bộ header:
 
 ```
 curl -X GET "https://api.example.com/search?q=$query.body.text.urlEncode()" -H "$credentials.MyApiKey"
 ```
+
+`-u user:password` (như Stripe, Twilio và Mailgun mô tả cho API của họ) gửi xác thực HTTP Basic; `-H "Authorization: ..."` rõ ràng sẽ được ưu tiên, và đầu ra hiển thị header Basic dưới dạng `Basic **`. `--json '{...}'` gửi body JSON và đặt `Content-Type` và `Accept` thành `application/json` trừ khi lệnh tự đặt chúng. Body JSON (`application/json` hoặc bất kỳ kiểu `application/*+json` nào) hiển thị biểu thức an toàn với JSON, vì vậy giá trị có dấu ngoặc kép hoặc ngắt dòng vẫn là JSON hợp lệ. Với các kiểu `+json`, giá trị văn bản nằm ngoài dấu ngoặc kép mà bản thân đã là JSON sẽ được chèn nguyên trạng, nên `-d '$json'` vẫn có thể truyền một tài liệu JSON đã sẵn sàng:
+
+```
+curl https://api.stripe.com/v1/customers -u "$credentials.Stripe:"
+curl https://api.example.com/users --json '{"name": "$input.body.name"}'
+```
+
+Các tùy chọn `-d` lặp lại được nối bằng `&`, như curl làm, nên `-d name=$input.body.name -d email=$input.body.email` gửi cả hai trường. `--data-urlencode "name=value"` mã hóa phần trăm phần sau dấu `=` đầu tiên sau khi các biểu thức của nó được điền, để dấu `+`, `&` hoặc `#` trong một giá trị vẫn nằm trong giá trị đó. `-G` gửi dữ liệu dưới dạng chuỗi truy vấn của URL trong một GET thay vì body, như Stripe mô tả cho các endpoint danh sách của mình; một `-X` rõ ràng vẫn đặt phương thức. `-A`, `-b 'name=value'` và `-e` đặt `User-Agent`, `Cookie` và `Referer`, và cùng header được cung cấp bằng `-H` sẽ được ưu tiên:
+
+```
+curl -G https://api.stripe.com/v1/customers -u "$credentials.Stripe:" -d limit=3
+curl -G "https://quickbooks.api.intuit.com/v3/company/$input.body.realm/query" --data-urlencode "query=SELECT * FROM Customer WHERE PrimaryEmailAddr = '$input.body.email'"
+```
+
+`-I` (`--head`) gửi yêu cầu `HEAD` trừ khi `-X` đặt phương thức; giống như curl, nó từ chối `-d`, `--data` hoặc `--json` (với `-G`, dữ liệu đi vào chuỗi truy vấn). `-x` (`--proxy`, `--proxy1.0`) không được dùng: node kết nối trực tiếp đến URL.
 
 Dấu ngoặc kép và khoảng trắng bên trong một biểu thức thuộc về biểu thức đó, không thuộc lệnh cURL, vì vậy các phương thức nhận đối số chuỗi hoạt động inline:
 

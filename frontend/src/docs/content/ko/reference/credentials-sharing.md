@@ -107,6 +107,20 @@ executor는 데이터베이스에서 ID로 credential을 직접 로드하고 con
 - [노드 유형](./node-types.md) – Credential을 사용하는 노드 ([LLM](../nodes/llm-node.md), [Agent](../nodes/agent-node.md), [Codex](../nodes/codex-node.md), [Jira](../nodes/jira-node.md), [Linear](../nodes/linear-node.md), [RAG](../nodes/rag-node.md), [Playwright](../nodes/playwright-node.md), [HTTP](../nodes/http-node.md), [Notion](../nodes/notion-node.md), [Sentry](../nodes/sentry-node.md), [Supabase](../nodes/supabase-node.md), [ClickHouse](../nodes/clickhouse-node.md), [Telegram](../nodes/telegram-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [Discord](../nodes/discord-node.md), [Discord Trigger](../nodes/discord-trigger-node.md), [Slack](../nodes/slack-node.md))
 - [Agent 노드](../nodes/agent-node.md) – LLM에 `credentialId` 사용
 
+## Gmail 메일함 액세스
+
+[Gmail 자격 증명](../nodes/gmail-trigger-node.md)을 공유하면 공유받은 사람의 워크플로가 연결된 메일함의 모든 이메일을 읽고, Gmail Trigger의 실행 후 작업으로 이메일을 읽음으로 표시하거나 보관하거나 휴지통으로 이동할 수 있습니다. 또한 해당 워크플로가 해당 계정 및 해당 계정의 Send mail as 주소로 [Gmail Send](../nodes/gmail-send-node.md)를 통해 이메일을 보낼 수 있습니다. 영구 삭제는 허용되지 않습니다. 해당 메일함을 읽고 그 이름으로 쓰도록 허용할 사람에게만 공유하십시오. Google 인증을 다시 연결할 수 있는 사람은 자격 증명 소유자뿐입니다.
+
+## Outlook 메일함 액세스
+
+[Outlook 자격 증명](../nodes/outlook-trigger-node.md)을 공유하면 공유받은 사람의 워크플로가 연결된 메일함의 모든 이메일을 읽고, Outlook Trigger의 실행 후 작업으로 이메일을 읽음으로 표시하거나 Archive 또는 Deleted Items로 이동할 수 있습니다. `Mail.Send`로 연결하면 해당 워크플로가 해당 계정으로 [Outlook Send](../nodes/outlook-send-node.md)를 통해 이메일을 보낼 수도 있습니다. 영구 삭제는 허용되지 않습니다. 해당 메일함을 읽고 그 이름으로 쓰도록 허용할 사람에게만 공유하십시오. Microsoft 인증을 다시 연결할 수 있는 사람은 자격 증명 소유자뿐입니다.
+
+Exchange Server에 로그인하는 Outlook Mail 또는 Outlook Calendar 자격 증명에는 해당 사용자의 Windows 암호가 저장됩니다. 이를 공유하면 워크플로가 메일함이나 캘린더에서 해당 사용자로 작업할 수 있습니다. 암호 자체는 소유자를 포함해 누구에게도 표시되지 않으며, 소유자만 암호를 변경하거나 자격 증명을 다른 서버로 지정할 수 있습니다.
+
+## Outlook Calendar 권한
+
+[Outlook Calendar 자격 증명](../nodes/outlook-calendar-node.md)을 공유하면 이를 사용하는 워크플로가 연결된 계정의 캘린더와 조직에서 볼 수 있도록 허용한 사람의 한가함/바쁨 상태를 읽고, 초대 및 취소 전송을 포함하여 연결된 Microsoft 계정으로 일정을 만들거나 변경하거나 삭제할 수 있습니다. 메일함에 대한 액세스 권한은 부여되지 않습니다. Microsoft 인증을 다시 연결할 수 있는 사람은 자격 증명 소유자뿐입니다.
+
 ## Google Meet 캘린더 권한
 
 [Google Meet credential](../nodes/google-meet-node.md)을 공유하면 이를 사용하는 워크플로가 접근 가능한 캘린더의 한가함/바쁨 간격을 읽고, 초대 및 취소 전송을 포함하여 연결된 Google 계정으로 일정을 생성, 수정 또는 삭제할 수 있습니다. 방문자의 참석자 이메일은 일정을 소유하거나 승인하는 계정을 변경하지 않습니다. credential 소유자만이 Google 인증을 다시 연결할 수 있습니다.

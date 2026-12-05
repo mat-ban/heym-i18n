@@ -36,6 +36,7 @@ Cada workflow pode ser exposto como uma ferramenta MCP:
 
 Os cartões dos workflows apresentam a descrição e uma pré-visualização dos nomes dos campos de entrada, para que possa ver o que cada ferramenta espera antes de a ativar.
 
+O nome de ferramenta de um workflow é o seu nome em minúsculas, com espaços e hífenes convertidos em underscores e os restantes sinais de pontuação removidos: “Invoice sync” passa a `invoice_sync`. Quando dois workflows expostos acabam com o mesmo nome, cada um continua a ter a sua própria ferramenta: um mantém o nome simples e os outros recebem `_2`, `_3` e assim por diante. Os seus próprios workflows vêm antes dos partilhados consigo (num servidor com nome, os do proprietário do servidor) e, dentro de cada grupo, o mais antigo vem primeiro. Um workflow mais bem posicionado pode ainda assim ficar com o nome simples: um workflow seu mais antigo renomeado para esse nome, ou um partilhado mais antigo quando o nome simples estava noutro partilhado. Um workflow cujo nome se torne uma das ferramentas próprias do Heym, `heym_chat` ou `heym_execution_status`, começa em `_2`. Dê nomes distintos aos workflows expostos quando os clientes os chamam pelo nome.
 
 ### Execuções em fila e heym_execution_status
 
@@ -50,7 +51,7 @@ Um workflow com um [limite de concorrência](../reference/webhooks.md#concurrenc
 }
 ```
 
-O cliente consulta a ferramenta `heym_execution_status` com esse `execution_id`. Ela retorna o mesmo corpo do [URL de estado](../reference/webhooks.md#status-url): `queued` com a posição atual, `running`, e depois `success` ou `error` com as saídas. Só localiza execuções de workflows expostos pelo mesmo servidor. A ferramenta é listada no servidor predefinido e em cada servidor nomeado apenas enquanto pelo menos um dos seus workflows tiver um limite de concorrência. Quando a fila do workflow está cheia, a chamada retorna o erro "Concurrency queue is full".
+O cliente consulta a ferramenta `heym_execution_status` com esse `execution_id`. Ela retorna o mesmo corpo do [URL de estado](../reference/webhooks.md#status-url): `queued` com a posição atual, `running`, e depois `success` ou `error` com as saídas. Num workflow com [histórico de execução encriptado](../reference/run-history-encryption.md), o resultado em fila também traz um `run_token`; passe-o a `heym_execution_status` como `run_token` para obter as saídas, que de contrário voltam como `null` com `encrypted: true`. Só localiza execuções de workflows expostos pelo mesmo servidor. A ferramenta é listada no servidor predefinido e em cada servidor nomeado apenas enquanto pelo menos um dos seus workflows tiver um limite de concorrência. Quando a fila do workflow está cheia, a chamada retorna o erro "Concurrency queue is full".
 ## Agente Heym
 
 A secção **Capacidades do Heym** transforma o motor do separador Chat numa única ferramenta MCP denominada `heym_chat`. Ative-a no servidor predefinido, em qualquer servidor nomeado, ou em ambos — cada superfície mantém a sua própria ativação e seleção de modelo.
@@ -63,12 +64,14 @@ Quando está ativada, `heym_chat` aparece em `tools/list` juntamente com as ferr
 - Explicar onde os workflows falham e por que motivo são lentos: os workflows que mais executaram, que mais falharam e os mais lentos, bem como os tipos de nós com maior tempo, erros e chamadas nas últimas 1, 3 ou 6 horas, 24 horas, 7 ou 30 dias, ou desde sempre
 - Reportar o histórico de execuções de um workflow: quantas vezes foi executado, contagens por estado, quando foi executado e, a pedido, as entradas, saídas e erros por nó de uma única execução
 - Reportar o que está a ser executado neste momento: quantas execuções estão ativas, os nomes dos respetivos workflows, há quanto tempo cada uma está em execução, o nó em que cada uma se encontra atualmente e uma ligação para a execução em direto
-- Listar quadros, criar cartões e ler o detalhe dos cartões no [separador Board](./board-tab.md)
+- Ler boards, colunas e detalhes dos cartões diretamente com as ferramentas de board, e criar cartões quando solicitado. Consulte o [separador Board](./board-tab.md).
 - Listar os seus dashboards (páginas do Heym Work) e respetivos widgets, identificar em que dashboard se encontra um workflow, adicionar um novo widget e criar o seu workflow, colocar um workflow existente como widget num dashboard, renomear ou eliminar widgets ou organizar o esquema (ver [Dashboard › A partir do Chat e MCP](./dashboard-tab.md#from-chat-and-mcp))
 - Inspecionar tabelas de dados e linhas, criar tabelas, adicionar ou remover colunas, inserir, atualizar ou eliminar linhas e interligar tabelas em workflows
+- Listar as suas bases de conhecimento ([vector stores](./vectorstores-tab.md)) e os documentos de cada uma, e responder a perguntas a partir do seu conteúdo com os documentos de origem: quando o nome ou a descrição de uma base de conhecimento se adequa a uma pergunta, `heym_chat` pesquisa-a antes de executar um workflow
 - Criar, editar e executar suites de avaliação de prompts e de agentes ([Eval suites](./evals-tab.md#from-chat-and-mcp)), incluindo a linha de base de um agente: reportada, construída a partir de execuções ou especificada numericamente. O resultado lista a ligação de Evals de cada suite guardada.
 - Criar ou atualizar as suas credenciais na página própria do Heym (consulte [Credenciais](#credenciais))
 - Ler equipas e variáveis globais e pesquisar na documentação
+- Quando o [Heym Work](../reference/heym-work.md) está ligado, responder a partir dele como você: os cantos do seu mundo e as suas tabelas de dados, quantos flows tem e como correram pela última vez, as suas skills com contagens e detalhes, as pesquisas Discover e os seus resultados, iniciar uma nova pesquisa Discover e pesquisar a documentação do Heym Work (ver [Chat › Perguntar sobre o Heym Work](./chat-tab.md#perguntar-sobre-o-heym-work))
 - Aprovar, editar ou recusar revisões pendentes de human-in-the-loop
 
 As capacidades adicionadas posteriormente ao separador Chat ficam automaticamente disponíveis através de `heym_chat` — não existe qualquer ativação por capacidade a manter sincronizada.
@@ -101,6 +104,19 @@ Para adicionar uma credencial ou atualizar uma sua, o assistente abre o formulá
 
 A página só abre para a conta Heym que iniciou o pedido, pelo que uma ligação reencaminhada é inútil para qualquer outra pessoa. Um formulário fica disponível durante 24 horas e pode ser recusado a partir da página. Assim que guardar ou recusar, o passo na conversa do separador Chat mostra o resultado.
 
+
+### Memória do agente
+
+Peça ao `heym_chat` para adicionar conhecimento a um agente, por exemplo: «Adiciona estes factos de produto à memória do agente de suporte: …». O texto é inserido no [grafo de memória persistente](../reference/agent-persistent-memory.md) desse agente com as credenciais e o modelo do próprio agente, tal como **AI insert** no editor de grafos, no máximo 24.000 caracteres por inserção. Se a memória persistente do agente estiver desativada, o mesmo passo ativa-a como um salvamento normal, guardado no Edit History do workflow.
+
+Quando a sua mensagem já contém o conhecimento, este é inserido imediatamente. Quando não, por exemplo «Ativa a memória do agente de suporte, quero adicionar alguns factos», o Heym pergunta o que inserir:
+
+| Cliente | O que acontece |
+|--------|--------------|
+| Suporta elicitation de formulários MCP | O cliente mostra um campo de texto livre que indica o workflow, o agente e se a memória é ativada. A chamada espera até cinco minutos; o que escrever é inserido. Recusar ou deixar vazio não altera nada. |
+| Qualquer outro | O resultado contém a pergunta. Responda com o texto e o mesmo `conversation_id`, e o assistente insere-o. |
+
+Inserir exige acesso de escrita ao workflow, e o agente precisa de uma credencial e de um modelo.
 
 ### Credencial e modelo
 

@@ -1,6 +1,6 @@
 # Jira node
 
-**Jira** node ühendab workflow'd Jira REST API-ga, võimaldades projektide, issue'de, kommentaaride, manuste, kasutajate, teavituste ja üleminekute automatiseerimist. Vaikeoperatsioon on **Search Issues**.
+**Jira** node ühendab workflow'd Jira REST API-ga, võimaldades projektide, issue'de, kommentaaride, manuste, kasutajate, teavituste ja üleminekute automatiseerimist. Uus Jira sõlm algab operatsiooniga **Search Issues**; operatsioonita sõlm ebaõnnestub veaga "Jira node requires an operation".
 
 ## Ülevaade
 
@@ -86,7 +86,7 @@ Avaldisi toetavad tekstiväljad toetavad [avaldisi](../reference/expression-dsl.
 | Väli | Kasutaja | Märkused |
 | --- | --- | --- |
 | `credentialId` | Kõik toimingud | Omanduses olev Jira mandaadi UUID |
-| `jiraOperation` | Kõik toimingud | Vaikeväärtus on `searchIssues` |
+| `jiraOperation` | Kõik toimingud | Nõutav. Redaktor määrab uuele sõlmele `searchIssues` |
 | `jiraProjectKey` | Create Issue | Projekti võti, näiteks `ENG` |
 | `jiraIssueKey` | Teema, kommentaari, manuse, teavituse ja ülemineku toimingud | Teema võti, näiteks `ENG-123`, või numbriline teema ID |
 | `jiraIssueType` | Create Issue | Vaikeväärtus on `Task` |

@@ -1,8 +1,11 @@
 import csv
 import io
 import json
+import math
 import re
 import uuid
+from datetime import timedelta
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
@@ -52,6 +55,7 @@ from app.services.llm_service import execute_llm
 from app.services.llm_trace import LLMTraceContext
 from app.services.model_router import build_router_for_credential
 from app.services.upload_limits import read_upload_file_limited
+from app.services.user_lookup import find_user_by_email
 
 router = APIRouter()
 
@@ -191,6 +195,17 @@ def _row_sort_clause(sort_by: str, sort_direction: str) -> Any:
     return column.asc() if sort_direction == "asc" else column.desc()
 
 
+def _parse_number_text(value: str) -> int | float:
+    """Parse a number cell: an integer stays an int, `1.5` and `1e-05` become floats."""
+    try:
+        return int(value)
+    except ValueError:
+        number = float(value)
+    if not math.isfinite(number):
+        raise ValueError(f"could not convert string to a finite number: {value!r}")
+    return number
+
+
 def _coerce_row_data(data: dict, columns: list[dict]) -> tuple[dict, list[str]]:
     """Coerce row values to their declared column types, returning (coerced_data, errors)."""
     import json as _json
@@ -206,7 +221,7 @@ def _coerce_row_data(data: dict, columns: list[dict]) -> tuple[dict, list[str]]:
         try:
             if col_type == "number":
                 if isinstance(value, str):
-                    result[key] = float(value) if "." in value else int(value)
+                    result[key] = _parse_number_text(value)
                 elif isinstance(value, bool):
                     result[key] = int(value)
             elif col_type == "boolean":
@@ -232,7 +247,8 @@ def _validate_row_data(data: dict, columns: list[dict]) -> list[str]:
     for col in columns:
         name = col["name"]
         required = col.get("required", False)
-        if required and name not in data and col.get("defaultValue") is None:
+        # null and "" are missing too; 0 and false are values.
+        if required and _is_blank(data.get(name)) and col.get("defaultValue") is None:
             errors.append(f"Missing required field: {name}")
     for key in data:
         if key not in col_map:
@@ -240,14 +256,58 @@ def _validate_row_data(data: dict, columns: list[dict]) -> list[str]:
     return errors
 
 
+def _reject_duplicate_column_names(columns: list) -> None:
+    """Two columns with one name would read and write the same row key."""
+    seen: set[str] = set()
+    for column in columns:
+        if column.name in seen:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Duplicate column name: {column.name}",
+            )
+        seen.add(column.name)
+
+
 def _apply_defaults(data: dict, columns: list[dict]) -> dict:
-    """Fill in default values for missing columns."""
+    """Fill in default values for missing columns, and for a required column left blank."""
     result = dict(data)
     for col in columns:
         name = col["name"]
-        if name not in result and col.get("defaultValue") is not None:
+        if col.get("defaultValue") is None:
+            continue
+        if name not in result or (col.get("required") and _is_blank(result[name])):
             result[name] = col["defaultValue"]
     return result
+
+
+def _is_blank(value: object) -> bool:
+    """null and "" leave a column empty; 0 and false do not."""
+    return value is None or value == ""
+
+
+def _validate_row_changes(changes: dict, columns: list[dict]) -> list[str]:
+    """Validate the values a row update changes: known columns, and no required one emptied."""
+    col_map = {col["name"]: col for col in columns}
+    errors: list[str] = []
+    for key, value in changes.items():
+        col = col_map.get(key)
+        if col is None:
+            errors.append(f"Unknown column: {key}")
+        elif col.get("required") and _is_blank(value):
+            errors.append(f"Missing required field: {key}")
+    return errors
+
+
+def _changed_values(stored: object, sent: dict) -> dict:
+    """The values a row update changes, compared with what the row stores.
+
+    Heym Work sends the whole row on every edit, so a row that already breaks a rule
+    has to stay editable: only the values that change are checked.
+    """
+    current = stored if isinstance(stored, dict) else {}
+    return {
+        key: value for key, value in sent.items() if key not in current or current[key] != value
+    }
 
 
 def _column_names(columns: list[dict]) -> set[str]:
@@ -259,28 +319,128 @@ def _column_names(columns: list[dict]) -> set[str]:
     }
 
 
+def _renamed_columns(old_columns: object, new_columns: list[dict]) -> dict[str, str]:
+    """Old name -> new name for each column whose id stays and whose name changes.
+
+    A new name that another column also has is left out: moving the values there would
+    overwrite that column's own values.
+    """
+    new_names = {str(col.get("id")): col.get("name") for col in new_columns}
+    renamed: dict[str, str] = {}
+    for col in old_columns if isinstance(old_columns, list) else []:
+        if not isinstance(col, dict) or not col.get("name"):
+            continue
+        column_id = str(col.get("id"))
+        new_name = new_names.get(column_id)
+        if not new_name or new_name == col["name"]:
+            continue
+        if any(name == new_name and cid != column_id for cid, name in new_names.items()):
+            continue
+        renamed[str(col["name"])] = str(new_name)
+    return renamed
+
+
 async def _prune_rows_to_columns(
     table_id: uuid.UUID,
     columns: list[dict],
     db: AsyncSession,
     updated_by: uuid.UUID,
-) -> None:
-    """Remove row JSON keys that no longer exist in the table schema."""
+    renamed: dict[str, str] | None = None,
+) -> list[dict]:
+    """Remove row JSON keys that no longer exist in the table schema, returning the rows' data.
+
+    A renamed column's values move to its new name instead of being removed.
+    """
     allowed_names = _column_names(columns)
+    renamed = renamed or {}
+    # A key that a renamed column moves into only takes the renamed column's value.
+    moved_keys = set(renamed) | set(renamed.values())
     result = await db.execute(select(DataTableRow).where(DataTableRow.table_id == table_id))
     rows = result.scalars().all()
+    kept: list[dict] = []
     for row in rows:
         row_data = row.data if isinstance(row.data, dict) else {}
-        pruned_data = {key: value for key, value in row_data.items() if key in allowed_names}
+        pruned_data = {
+            key: value
+            for key, value in row_data.items()
+            if key in allowed_names and key not in moved_keys
+        }
+        for old_name, new_name in renamed.items():
+            if old_name in row_data:
+                pruned_data[new_name] = row_data[old_name]
         if pruned_data != row_data:
             row.data = pruned_data
             row.updated_by = updated_by
+        kept.append(pruned_data)
+    return kept
+
+
+def _new_unique_duplicate(
+    old_columns: object, new_columns: list[dict], rows: list[dict]
+) -> str | None:
+    """A message naming a value two rows share in a column that becomes unique, if any.
+
+    Checked when a column turns unique or a unique column changes type, with the row
+    checks' comparison: 1 and 1.0 are one number, empty values and boolean columns skip.
+    """
+    old = (
+        [col for col in old_columns if isinstance(col, dict)]
+        if isinstance(old_columns, list)
+        else []
+    )
+    old_by_id = {str(col.get("id")): col for col in old}
+    old_by_name = {col.get("name"): col for col in old}
+    for col in new_columns:
+        col_type = str(col.get("type", "string")).lower()
+        if not col.get("unique") or col_type == "boolean":
+            continue
+        before = old_by_id.get(str(col.get("id"))) or old_by_name.get(col.get("name"))
+        if (
+            before is not None
+            and before.get("unique")
+            and str(before.get("type", "string")).lower() == col_type
+        ):
+            continue
+        seen: set[str] = set()
+        for data in rows:
+            value = data.get(col["name"])
+            if _is_blank(value):
+                continue
+            normalized = _normalize_unique_value(value, col_type)
+            if normalized in seen:
+                return (
+                    f"Cannot make '{col['name']}' unique: more than one row has the value "
+                    f"{normalized}"
+                )
+            seen.add(normalized)
+    return None
+
+
+def _row_timestamps(index: int) -> dict:
+    """Timestamps for the index-th row one request writes, so the rows keep their order.
+
+    `now()` is the transaction's start time: every row of one import or clone got the
+    same created_at, and listing them fell back to the random row id.
+    """
+    stamp = func.now() + timedelta(microseconds=index)
+    return {"created_at": stamp, "updated_at": stamp}
 
 
 def _normalize_unique_value(value: Any, col_type: str = "string") -> str:
     """Normalize unique column value for comparison with PostgreSQL JSONB text."""
     if isinstance(value, bool) or col_type == "boolean":
         return "true" if (value is True or str(value).lower() in ("true", "1", "yes")) else "false"
+    if col_type == "number":
+        # 1, 1.0 and "1.00" are one number; JSONB keeps them as written.
+        try:
+            number = Decimal(str(value))
+        except InvalidOperation:
+            return str(value)
+        # A value past float range (1e200000) is left as written, as before.
+        if number.is_finite() and math.isfinite(float(number)):
+            if number == number.to_integral_value():
+                return str(int(number))
+            return format(number.normalize(), "f")
     return str(value)
 
 
@@ -318,6 +478,9 @@ def _prepare_unique_checks(
     return unique_checks, col_type_map
 
 
+_JSON_NUMBER = re.compile(r"-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?")
+
+
 def _unique_lock_statement(table_id: str | uuid.UUID) -> tuple[str, dict]:
     """Build the statement that serialises unique-constraint checks for one table.
 
@@ -337,16 +500,32 @@ def _unique_lock_statement(table_id: str | uuid.UUID) -> tuple[str, dict]:
     )
 
 
+def _compares_as_number(col_value: str, col_type: object) -> bool:
+    """Whether a number column's value is also compared as a jsonb number.
+
+    String columns compare text only, and a value too large for a float (1e200000)
+    would overflow PostgreSQL's numeric cast.
+    """
+    if str(col_type).lower() != "number" or not _JSON_NUMBER.fullmatch(col_value):
+        return False
+    return math.isfinite(float(col_value))
+
+
 def _build_unique_query(
     table_id: str | uuid.UUID,
     unique_checks: list[tuple[str, str]],
     exclude_row_id: str | uuid.UUID | None = None,
+    col_type_map: dict[str, str] | None = None,
 ) -> tuple[str, dict]:
     """Build the SQL query and parameter dict for checking unique constraints."""
     conditions = []
     params: dict = {"table_id": str(table_id)}
     for i, (col_name, col_value) in enumerate(unique_checks):
-        conditions.append(f"data ->> :cn{i} = :cv{i}")
+        condition = f"data ->> :cn{i} = :cv{i}"
+        if _compares_as_number(col_value, (col_type_map or {}).get(col_name)):
+            # A number stored as 1.0 reads back as the text "1.0"; jsonb compares it as 1.
+            condition = f"({condition} OR CAST(data -> :cn{i} AS jsonb) = CAST(:cv{i} AS jsonb))"
+        conditions.append(condition)
         params[f"cn{i}"] = col_name
         params[f"cv{i}"] = col_value
 
@@ -397,7 +576,7 @@ async def _check_unique_constraints(
     lock_sql, lock_params = _unique_lock_statement(table_id)
     await db.execute(text(lock_sql), lock_params)
 
-    sql, params = _build_unique_query(table_id, unique_checks, exclude_row_id)
+    sql, params = _build_unique_query(table_id, unique_checks, exclude_row_id, col_type_map)
     result = await db.execute(text(sql), params)
     existing_rows = result.fetchall()
 
@@ -422,7 +601,7 @@ def _check_unique_constraints_sync(
     lock_sql, lock_params = _unique_lock_statement(table_id)
     db.execute(text(lock_sql), lock_params)
 
-    sql, params = _build_unique_query(table_id, unique_checks, exclude_row_id)
+    sql, params = _build_unique_query(table_id, unique_checks, exclude_row_id, col_type_map)
     result = db.execute(text(sql), params)
     existing_rows = result.fetchall()
 
@@ -536,6 +715,7 @@ async def create_data_table(
             detail="Data table with this name already exists",
         )
 
+    _reject_duplicate_column_names(data.columns)
     columns_json = [col.model_dump(mode="json") for col in data.columns]
     for i, col in enumerate(columns_json):
         col["id"] = str(col.get("id", uuid.uuid4()))
@@ -627,11 +807,16 @@ async def update_data_table(
         table.description = data.description
 
     if data.columns is not None:
+        _reject_duplicate_column_names(data.columns)
         columns_json = [col.model_dump(mode="json") for col in data.columns]
         for i, col in enumerate(columns_json):
             col["id"] = str(col.get("id", uuid.uuid4()))
             col["order"] = col.get("order", i)
-        await _prune_rows_to_columns(table_id, columns_json, db, current_user.id)
+        renamed = _renamed_columns(table.columns, columns_json)
+        rows = await _prune_rows_to_columns(table_id, columns_json, db, current_user.id, renamed)
+        duplicate = _new_unique_duplicate(table.columns, columns_json, rows)
+        if duplicate:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=duplicate)
         table.columns = columns_json
 
     await db.flush()
@@ -714,7 +899,11 @@ async def clone_data_table(
     db.add(new_table)
     await db.flush()
 
-    source_rows = await db.execute(select(DataTableRow).where(DataTableRow.table_id == source.id))
+    source_rows = await db.execute(
+        select(DataTableRow)
+        .where(DataTableRow.table_id == source.id)
+        .order_by(DataTableRow.created_at.asc(), DataTableRow.id.asc())
+    )
     row_count = 0
     for src_row in source_rows.scalars():
         db.add(
@@ -723,6 +912,7 @@ async def clone_data_table(
                 data=src_row.data,
                 created_by=current_user.id,
                 updated_by=current_user.id,
+                **_row_timestamps(row_count),
             )
         )
         row_count += 1
@@ -853,19 +1043,19 @@ async def update_row(
     if row is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Row not found")
 
-    merged = {**row.data, **row_data.data}
-    merged, coerce_errors = _coerce_row_data(merged, table.columns or [])
-    errors = coerce_errors + _validate_row_data(merged, table.columns or [])
+    changes = _changed_values(row.data, row_data.data)
+    changes, coerce_errors = _coerce_row_data(changes, table.columns or [])
+    errors = coerce_errors + _validate_row_changes(changes, table.columns or [])
     if errors:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="; ".join(errors))
 
     unique_errors = await _check_unique_constraints(
-        table_id, merged, table.columns or [], db, exclude_row_id=row_id
+        table_id, changes, table.columns or [], db, exclude_row_id=row_id
     )
     if unique_errors:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="; ".join(unique_errors))
 
-    row.data = merged
+    row.data = {**(row.data or {}), **changes}
     row.updated_by = current_user.id
     await db.flush()
     await db.refresh(row)
@@ -957,7 +1147,11 @@ async def bulk_create_rows(
             errors.append({"row": i + 1, "errors": unique_errors})
             continue
         row = DataTableRow(
-            table_id=table_id, data=data, created_by=current_user.id, updated_by=current_user.id
+            table_id=table_id,
+            data=data,
+            created_by=current_user.id,
+            updated_by=current_user.id,
+            **_row_timestamps(imported),
         )
         db.add(row)
         await db.flush()
@@ -996,7 +1190,10 @@ async def import_csv(
     except UnicodeDecodeError:
         text = content.decode("latin-1")
 
-    reader = csv.DictReader(io.StringIO(text))
+    # DictReader takes the first record as the header, even when it is blank.
+    # Drop whole blank lines only, so a header may still start with a space.
+    text = re.sub(r"\A(?:[ \t]*(?:\r\n|\r|\n))+", "", text)
+    reader = csv.DictReader(io.StringIO(text, newline=""))
     imported = 0
     errors: list[dict] = []
     total = 0
@@ -1005,8 +1202,13 @@ async def import_csv(
         total += 1
         data: dict = {}
         for key, value in csv_row.items():
-            if key and key in col_names:
-                data[key] = value
+            if not isinstance(key, str):
+                continue
+            # The exact header first (a column name may start with a space), then the
+            # trimmed one, as the import dialog shows it matched.
+            name = key if key in col_names else key.strip()
+            if name and name in col_names:
+                data[name] = value
         data = _apply_defaults(data, columns)
         data, coerce_errors = _coerce_row_data(data, columns)
         row_errors = coerce_errors + _validate_row_data(data, columns)
@@ -1018,7 +1220,11 @@ async def import_csv(
             errors.append({"row": i + 1, "errors": unique_errors})
             continue
         row = DataTableRow(
-            table_id=table_id, data=data, created_by=current_user.id, updated_by=current_user.id
+            table_id=table_id,
+            data=data,
+            created_by=current_user.id,
+            updated_by=current_user.id,
+            **_row_timestamps(imported),
         )
         db.add(row)
         await db.flush()
@@ -1047,6 +1253,7 @@ async def export_csv(
     table = await _get_data_table_with_access(table_id, current_user.id, db)
     columns = table.columns or []
     col_names = [col["name"] for col in sorted(columns, key=lambda c: c.get("order", 0))]
+    json_cols = {col["name"] for col in columns if col.get("type") == "json"}
 
     result = await db.execute(
         select(DataTableRow)
@@ -1059,7 +1266,12 @@ async def export_csv(
     writer = csv.DictWriter(output, fieldnames=col_names, extrasaction="ignore")
     writer.writeheader()
     for row in rows:
-        writer.writerow(row.data or {})
+        data = dict(row.data or {})
+        for name in json_cols:
+            # Write JSON cells as JSON, the format import_csv reads back; str() gives Python repr.
+            if data.get(name) is not None:
+                data[name] = json.dumps(data[name], ensure_ascii=False)
+        writer.writerow(data)
 
     output.seek(0)
     filename = f"{table.name}.csv".replace(" ", "_")
@@ -1124,8 +1336,7 @@ async def create_share(
     if result.scalar_one_or_none() is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Data table not found")
 
-    user_result = await db.execute(select(User).where(User.email == share_data.email))
-    target_user = user_result.scalar_one_or_none()
+    target_user = await find_user_by_email(db, share_data.email)
     if target_user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
     if target_user.id == current_user.id:

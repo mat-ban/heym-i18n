@@ -80,7 +80,7 @@ Brauser teatab tee, seega näitab rida `page.view`, kuhu kasutaja enda sõnul li
 
 ### Workflow'd
 
-`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_clear` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
+`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_unlock` · `workflow.live_run_unlock` · `workflow.history_clear` · `workflow.history_delete` · `workflow.run_history_encryption` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
 
 `workflow.run` kirjutatakse, kui käivitamine algatatakse API kaudu: redaktori nupp Käivita, execute-lõpp-punkt seansi, API-võtme või veebihaagiga (webhook), vestlusportaal ja MCP-tööriistad. See salvestab, kes selle käivitas, kuidas ja kuidas see lõppes:
 
@@ -92,10 +92,16 @@ Brauser teatab tee, seega näitab rida `page.view`, kuhu kasutaja enda sõnul li
 
 Ajakava, päästikusõlme, järjekorra või sündmuse käivitatud käivitused ei ole auditiread. Need käivitatakse eksemplaris, mis need vastu võttis, ja salvestatakse Käivitusajalukku koos nende päästikuallika ja käivitanud eksemplariga.
 
+`workflow.history_delete` kirjutatakse, kui keegi kustutab ajaloost ühe käivituse. See sisaldab `execution_id` ja workflow käivituse puhul `encrypted`; collaborator, kes proovib, saab `outcome=denied` ja `reason=not_owner`. Enda chat-käivituse kustutamine kirjutatakse `run_type=chat`.
+
 `workflow.history_view` kirjutatakse, kui keegi avab töövoo käivitusajaloo. Väikest päringut, mis kuvab töövoo viimast käivitust lõuendil või loendis, ei auditeerita.
 
 
 `workflow.history_view` salvestab `owned=false`, kui kaastöötaja loeb kellegi teise käivituste ajalugu. `workflow.delete` salvestab `outcome=denied` koos `reason=not_owner`, kui kaastöötaja üritab kustutada.
+
+`workflow.history_unlock` kirjutatakse iga kord, kui keegi avab [krüptitud käivituse](./run-history-encryption.md) luku, kes iganes ta on: omanik, collaborator või instantsi administraator. See sisaldab `execution_id`, `owned`, `permission` (`write` või `read`) ja `admin`. Workflow'le juurdepääsuta kasutaja saab `outcome=denied`, ja käivitus, mida enam dekrüpteerida ei saa, saab `outcome=failure` ja `reason=undecryptable`. `workflow.live_run_unlock` kirjutatakse, kui keegi kinnitab veel käimasoleva krüptitud käivituse vaatamist canvasel, samade väljadega. `workflow.run_history_encryption` kirjutatakse, kui omanik lülitab krüpteerimise sisse või välja, väljadega `enabled` ja `previous`; collaborator, kes proovib, saab `outcome=denied` ja `reason=not_owner`.
+
+[winston.audit] audit action=workflow.history_unlock outcome=success actor_id=8f2c1b04-3d5a-4f21-9c7e-1a2b3c4d5e6f actor_email=alex@example.com target=workflow:3a91d7e2-55c8-4b19-b0a1-9e8d7c6b5a43 target_name="Payroll intake" execution_id=c1d2e3f4-0a1b-4c2d-8e3f-5a6b7c8d9e0f owned=false permission=read admin=false
 
 ### Mandaadid
 
@@ -107,7 +113,7 @@ Ajakava, päästikusõlme, järjekorra või sündmuse käivitatud käivitused ei
 | Ressurss | Toimingud |
 |----------|---------|
 | Muutujad | `variable.create` · `update` · `delete` · `bulk_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
-| Vektorhoidlad | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
+| Vektorhoidlad | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_update` · `share_remove` · `team_share_add` · `team_share_update` · `team_share_remove` |
 | Teavitused | `alert.create` · `update` · `delete` · `event_acknowledge` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` · `disable_on_access_revoke` |
 | Andmetabelid | `data_table.create` · `update` · `delete` · `clone` · `row_create` · `row_update` · `row_delete` · `rows_clear` · `rows_bulk_create` · `import_csv` · `export_csv` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
 | Töölauad | `dashboard.create` · `update` · `delete` · `widget_create` · `widget_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |

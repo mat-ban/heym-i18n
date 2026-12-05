@@ -20,10 +20,10 @@
 | `gristTableId` | lauseke | Taulukon tunniste |
 | `gristRecordId` | lauseke | Tietueen tunniste (yksittäistietueoperaatiot) |
 | `gristRecordData` | JSON-merkkijono | Kenttäarvot luontia/päivitystä varten. Käytä **saraketunnisteita** (esim. `User_Name`), ei näkyviä otsikoita. |
-| `gristRecordsData` | JSON-merkkijono | Tietuematriisi eräoperaatioita varten |
+| `gristRecordsData` | JSON-merkkijono | Tietuematriisi eräoperaatioita varten. `updateRecords`-toiminnossa jokainen tietue on `{"id": 1, "fields": {"Status": "Done"}}` tai litteä muoto `{"id": 1, "Status": "Done"}`, jossa jokainen avain paitsi `id` on sarake |
 | `gristFilter` | JSON-merkkijono | Suodatin: `{"Saraketunniste": [arvot]}` |
 | `gristSort` | merkkijono | Lajittelu: `Saraketunniste` tai `-Saraketunniste` (laskeva) |
-| `gristLimit` | numero | Enimmäismäärä tietueita (oletus: 100) |
+| `gristLimit` | numero | Tietueiden enimmäismäärä. Canvasilta lisätty solmu alkaa arvosta `100`; tyhjä palauttaa kaikki tietueet |
 
 ## Saraketunnisteet vs. näkyvät otsikot
 

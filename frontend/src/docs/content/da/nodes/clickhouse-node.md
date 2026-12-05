@@ -18,13 +18,13 @@
 | `credentialId` | UUID | ClickHouse-legitimationsoplysninger fra [Legitimationsoplysninger](../tabs/credentials-tab.md) |
 | `clickhouseOperation` | string | Operation: `query`, `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove` eller `upsert` |
 | `clickhouseTable` | udtryk | Simpelt tabelnavn. Påkrævet for alle operationer undtagen `query`. |
-| `clickhouseQuery` | udtryk | Rå SQL for `query`. `SELECT`/`SHOW`/`DESCRIBE` returnerer rækker; andre statements køres som kommandoer. |
+| `clickhouseQuery` | expression | Rå SQL til `query`. `SELECT`/`WITH`/`SHOW`/`DESCRIBE`/`EXPLAIN` returnerer rækker, også efter indledende kommentarer; andre sætninger køres som kommandoer. |
 | `clickhouseFilter` | udtryk | JSON-objekt med lighedsfiltre, f.eks. `{"status":"active"}`. Anvendes af `find`, `count`, `update` og `remove`. Værdier er parameteriserede. |
 | `clickhouseLimit` | string | Maksimalt antal rækker for `find` / `getAll` (`0` = ubegrænset, ingen LIMIT-klausul). Standardværdi `100`. |
 | `clickhouseSort` | udtryk | Valgfri `column` eller `column ASC\|DESC` for `find` |
 | `clickhouseRowId` | udtryk | Værdi, der matches mod tabellens `id`-kolonne for `getById` |
 | `clickhouseInputMode` | string | For `insert`/`upsert`: `raw` JSON array-tilstand eller `selective` nøgle/værdi-felt-tilstand |
-| `clickhouseData` | udtryk | JSON-array med rækkeobjekter for `insert`/`upsert`, eller JSON-objekt med kolonneværdier for `update` |
+| `clickhouseData` | expression | JSON-array af rækkeobjekter til `insert`/`upsert` (en kolonne, som ingen række nævner, udelades fra indsættelsen og får sin standardværdi; en nøgle, som en anden række nævner, men denne række udelader, eller en `null`, er NULL, og en non-Nullable-kolonne afviser det, og kørslen mislykkes), eller JSON-objekt med kolonneværdier til `update` (`null` sætter kolonnen til NULL; en non-Nullable-kolonne afviser det, og kørslen mislykkes) |
 | `clickhouseMappings` | array | `{key, value}`-par, der anvendes, når `clickhouseInputMode` er `selective` |
 
 ## Opsætning af legitimationsoplysninger
@@ -55,7 +55,7 @@ Noden forbinder via den officielle `clickhouse-connect` HTTP-klient. Anvend **Te
 
 ## Filtersyntaks
 
-`clickhouseFilter` er et fladt JSON-objekt med kolonnelighedstjek. Værdier sendes som bundne forespørgselsparametre, så de er sikre mod injection.
+`clickhouseFilter` er et fladt JSON-objekt med lighedskontroller pr. kolonne. Værdier sendes som bundne forespørgselsparametre, så de er sikre mod injection. En `null`-værdi matcher rækker, hvor kolonnen er NULL (`{"note": null}` kompileres til `note IS NULL`). Filterbyggeren understøtter kun lighed — til intervaller, joins eller aggregeringer skal du bruge operationen `query` med rå SQL.
 
 ```json
 { "status": "active", "tenant_id": 42 }
@@ -65,8 +65,8 @@ Dette kompileres til `WHERE status = {…:String} AND tenant_id = {…:Int64}`. 
 
 ## Input-tilstande (insert / upsert)
 
-- **JSON-array** (`raw`): angiv et JSON-array med rækkeobjekter i `clickhouseData`. Nøgler, der mangler i en given række, indsættes som `NULL`. Kolonnesættet er foreningen af nøgler på tværs af alle rækker.
-- **Nøgle-værdi** (`selective`): efter valg af legitimationsoplysninger og tabel opdager editoren tabelkolonnerne og opretter ét værdifelt pr. kolonne. En række indsættes pr. kørsel; hver værdi understøtter udtryk.
+- **JSON-array** (`raw`): angiv et JSON-array med rækkeobjekter i `clickhouseData`. Kolonnesættet er foreningen af nøglerne i alle rækker. En kolonne, som ingen række nævner, udelades fra indsættelsen og får sin standardværdi. En nøgle, som en anden række nævner, men en given række udelader, indsættes som `NULL` i den række, ligesom en `null`-værdi; en non-Nullable-kolonne afviser det, og kørslen mislykkes, uden at nogen række i batchen indsættes, som ved `update`.
+- **Nøgle-værdi** (`selective`): når du har valgt en credential og en tabel, registrerer editoren tabellens kolonner og opretter ét værdifelt pr. kolonne. Der indsættes én række pr. kørsel; hver værdi understøtter udtryk. Hver værdi læses som sin kolonnes type: `true`/`false` for Bool, tal, Decimal, Date og DateTime fra ISO-tekst, og en tom værdi er NULL i en Nullable-kolonne. En DateTime uden offset læses i kolonnens tidszone (`DateTime('Asia/Tokyo')`), eller UTC når kolonnen ikke angiver nogen.
 
 ## Mutationer og ClickHouse-semantik
 

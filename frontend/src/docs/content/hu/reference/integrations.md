@@ -29,6 +29,9 @@ Egyes integrációs csomópontok **nem** igényelnek hitelesítési adatokat. A 
 | **Google Sheets** | [Google Sheets csomópont](../nodes/google-sheets-node.md) | `client_id`, `client_secret` + OAuth2 hozzájárulás |
 | **Google Drive** | [Google Drive csomópont](../nodes/google-drive-node.md) | `client_id`, `client_secret` + OAuth2 hozzájárulás (teljes Drive hatókör) |
 | **Google Meet** | [Google Meet node](../nodes/google-meet-node.md) | `client_id`, `client_secret` + OAuth2 consent |
+| **Gmail** | [Gmail Trigger](../nodes/gmail-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md) | `client_id`, `client_secret` + Google OAuth hozzájárulás (`gmail.modify`) |
+| **Outlook Mail** | [Outlook Trigger](../nodes/outlook-trigger-node.md), [Outlook Send](../nodes/outlook-send-node.md) | `client_id`, `client_secret`, `tenant` + Microsoft OAuth hozzájárulás (`Mail.ReadWrite`, `Mail.Send`, `User.Read`, `offline_access`) |
+| **Outlook Calendar** | [Outlook Calendar node](../nodes/outlook-calendar-node.md) | `client_id`, `client_secret`, `tenant` + Microsoft OAuth hozzájárulás (`Calendars.ReadWrite`, `User.Read`, `offline_access`) |
 | **BigQuery** | [BigQuery csomópont](../nodes/bigquery-node.md) | `client_id`, `client_secret` + OAuth2 hozzájárulás |
 | **Supabase** | [Supabase csomópont](../nodes/supabase-node.md) | `supabase_url`, `supabase_key`, opcionális `supabase_schema` |
 | **ClickHouse** | [ClickHouse csomópont](../nodes/clickhouse-node.md) | `host`, `port`, `username`, `password`, `database`, `secure` |
@@ -606,8 +609,8 @@ Az SMTP hitelesítési adatok az e-mail-kiszolgáló kapcsolati adatait tárolj�
 
 | Szolgáltató | Host | Port | Megjegyzések |
 |----------|------|------|-------|
-| Gmail | `smtp.gmail.com` | `587` | [Alkalmazásjelszót](https://support.google.com/accounts/answer/185833) igényel (a 2FA-nak engedélyezve kell lennie) |
-| Outlook / Office 365 | `smtp.office365.com` | `587` | Használja a Microsoft-fiókja hitelesítési adatait |
+| Gmail | `smtp.gmail.com` | `587` | [Alkalmazásjelszót](https://support.google.com/accounts/answer/185833) igényel (a 2FA-nak engedélyezve kell lennie). A [Gmail Send](../nodes/gmail-send-node.md) nem igényel ilyet |
+| Outlook / Office 365 | `smtp.office365.com` | `587` | Használja a Microsoft-fiókja hitelesítési adatait. Az [Outlook Send](../nodes/outlook-send-node.md) ehelyett OAuth-val jelentkezik be |
 | Mailgun | `smtp.mailgun.org` | `587` | Használja a Mailgun SMTP-hitelesítési adatait a domain beállításaiból |
 | SendGrid | `smtp.sendgrid.net` | `587` | Használja az `apikey` értéket felhasználónévként és egy API-kulcsot jelszóként |
 | Egyéni / saját üzemeltetésű | az Ön domainje | `587` / `465` | Postfix, Exim stb. |
@@ -892,6 +895,103 @@ Minden kérést az Ön meglévő modell-hitelesítési adatai közül az egyikhe
 ### Megjegyzések
 
 A lehetőségek nevei azok, amelyek között a döntési modell választ, ezért ezeknek különbözőeknek kell lenniük. Egy lehetőség nem mutathat egy másik Model Routerre.
+
+## Gmail (OAuth2)
+
+A Gmail hitelesítési adat a [Gmail Trigger](../nodes/gmail-trigger-node.md) és a [Gmail Send](../nodes/gmail-send-node.md) csomópontot kapcsolja össze a Gmail API-val, ugyanazzal a "Bring Your Own App" modellel, mint a többi Google hitelesítési adat.
+
+### Beállítás
+
+1. A [Google Cloud Console](https://console.cloud.google.com) oldalon engedélyezze a **Gmail API**-t.
+2. Hozzon létre egy **Web application** OAuth klienst, és regisztrálja a `https://your-heym-domain/api/credentials/gmail/oauth/callback` címet engedélyezett átirányítási URI-ként.
+3. A Heym Dashboardon → **Credentials** → **New** → típus: **Gmail (OAuth2)**. Adjon meg egy nevet, a Client ID-t és a Client Secretet, majd kattintson a **Connect** gombra, és jelentkezzen be a figyelni kívánt Gmail-fiókkal.
+
+### Megjegyzések
+
+- A hatókör a `https://www.googleapis.com/auth/gmail.modify`: levelek olvasása és küldése, címkék módosítása, áthelyezés a Lomtárba. Leveleket véglegesen nem tud törölni.
+- Csatlakoztatás után a hitelesítési adat megjeleníti a csatlakoztatott címet. A tokenek titkosítva vannak, és automatikusan frissülnek.
+- A csatlakoztatás az "enable the Gmail API" üzenettel hiúsul meg, ha az OAuth kliens projektjében a Gmail API ki van kapcsolva.
+- Gmail-fiók esetén részesítse előnyben ezt a hitelesítési adatot az IMAP-pal vagy az alkalmazásjelszót használó SMTP-vel szemben: nem igényel alkalmazásjelszót, lapokat, címkéket, álneveket és futtatás utáni műveleteket biztosít a trigger számára, és a Gmail Senden keresztül küld.
+
+### Felhasználja
+
+- [Gmail Trigger csomópont](../nodes/gmail-trigger-node.md)
+- [Gmail Send csomópont](../nodes/gmail-send-node.md)
+- [HTTP csomópont](../nodes/http-node.md) a `$credentials.<name>` útvonalon keresztül, amely friss hozzáférési tokent old fel azokhoz a Gmail API hívásokhoz, amelyeket a csomópontok nem végeznek el
+
+## Outlook Mail (OAuth2)
+
+Az Outlook Mail hitelesítési adat az [Outlook Trigger](../nodes/outlook-trigger-node.md) és az [Outlook Send](../nodes/outlook-send-node.md) csomópontot kapcsolja össze a Microsoft Graphszal (illetve egy szervezet saját Exchange Serverje esetén az Exchange Web Services-szel) a saját alkalmazásregisztrációjával, ugyanazzal a "Bring Your Own App" modellel, mint a Google hitelesítési adatok. Outlook.com, Hotmail és Live fiókokhoz, valamint Microsoft 365 munkahelyi vagy iskolai postaládákhoz működik.
+
+### Beállítás
+
+1. A [Microsoft Entra admin center](https://entra.microsoft.com) oldalon válassza az **App registrations → New registration** lehetőséget. Válassza ki a csatlakozó felhasználókhoz illő támogatott fióktípusokat.
+2. Adjon hozzá egy **Web** átirányítási URI-t: `https://your-heym-domain/api/credentials/outlook/oauth/callback`.
+3. Az **API permissions** alatt adja hozzá a Microsoft Graph delegált engedélyeit: `Mail.ReadWrite`, `Mail.Send`, `User.Read` és `offline_access`. Adjon rendszergazdai jóváhagyást, ha a szervezete megköveteli.
+4. A **Certificates & secrets** alatt hozzon létre egy ügyfélkulcsot, és másolja ki a **Value** értékét.
+5. A Heym Dashboardon → **Credentials** → **New** → típus: **Outlook Mail (OAuth2)**. Adjon meg egy nevet, az Application (client) ID-t, az ügyfélkulcsot és a bérlőt (tenant), majd kattintson a **Connect** gombra, és jelentkezzen be a figyelni kívánt postaládával.
+
+### Megjegyzések
+
+- A **Tenant** alapértelmezés szerint `common` (munkahelyi, iskolai és személyes fiókok). Az `organizations`, a `consumers`, vagy a szervezete bérlőazonosítójának vagy domainjének használatával szűkítheti, ki csatlakozhat.
+- A `Mail.ReadWrite` lehetővé teszi a Heym számára a levelek olvasását, olvasottként jelölését és mappák közötti áthelyezését. A `Mail.Send` teszi lehetővé, hogy az Outlook Send a fiók nevében küldjön. A Heym soha nem töröl levelet véglegesen.
+- Az Outlook Send előtt csatlakoztatott hitelesítési adat csak `Mail.ReadWrite` engedéllyel rendelkezik. A triggerjei továbbra is működnek; a küldéshez adja hozzá a `Mail.Send` engedélyt az alkalmazáshoz, és kattintson újra a **Connect** gombra a hitelesítési adaton.
+- Csatlakoztatás után a hitelesítési adat megjeleníti a csatlakoztatott címet. A tokenek titkosítva vannak, és automatikusan frissülnek; a Microsoft rotálja a refresh tokeneket, és a Heym a legújabbat tartja meg.
+- A csatlakoztatás az "Allow Heym to read and organize your Outlook mail" üzenettel hiúsul meg, ha a `Mail.ReadWrite` engedélyt nem adták meg. A felhasználói hozzájárulást blokkoló szervezeteknek először rendszergazdának kell megadnia a hozzájárulást az alkalmazáshoz.
+- Microsoft 365 esetén részesítse előnyben ezt a hitelesítési adatot az IMAP-pal és az SMTP-vel szemben: az Exchange Online már nem fogad el jelszavakat IMAP-on keresztül, és az SMTP-hez is megszünteti azokat.
+
+### Exchange Server (on-premises)
+
+A saját Exchange Servert (2013 vagy újabb) Microsoft 365 helyett futtató szervezetek alkalmazásregisztráció nélkül jelentkeznek be. A hitelesítési adatban válassza a **Sign in with → Exchange Server (on-premises)** lehetőséget, és adja meg:
+
+- **Email Address**: az a postaláda, amelyből a Heym olvas és küld.
+- **User Name** (opcionális): üresen hagyva a Heym az e-mail-címmel jelentkezik be, ahogy az Outlook on the web is. Csak akkor adja meg a `CONTOSO\jane` értéket, ha a szervezet tartományi felhasználónévvel jelentkezik be.
+- **Password**: a felhasználó Windows-jelszava, ugyanaz, amelyet az Outlookhoz is használ.
+- **Server** (opcionális): az Outlook on the web gazdagépe a `/owa` nélkül, például `mail.contoso.com`. Üresen hagyva a Heym a domain `_autodiscover._tcp` SRV rekordját olvassa.
+
+Mentés előtt kattintson a **Test Connection** gombra a bejelentkezéshez és a beérkező levelek megnyitásához. A Heym a `https://<server>/EWS/Exchange.asmx` (Exchange Web Services) címhez csatlakozik NTLM-mel, vagy Basic hitelesítéssel, ha a szerver csak azt kínálja, ellenőrzött tanúsítványú HTTPS-en keresztül. A kiszolgálócím ugyanazon a privát hálózati ellenőrzésen esik át, mint a HTTP csomópont esetében.
+
+- A jelszó titkosítva tárolódik, és soha többé nem jelenik meg. A hitelesítési adat szerkesztése megtartja, amíg a felhasználónév és a szerver változatlan marad; bármelyik módosítása újból bekéri.
+- Amikor az Exchange elutasítja a jelszót, az Outlook Trigger leállítja a lekérdezést, amíg a hitelesítési adatot frissítik, így egy megváltozott jelszó soha nem zárja ki a tartományi fiókot.
+- Az Exchange Servernek nincs Fókuszált beérkező levelek nézete, ezért a trigger **Focused** és **Other** postaládái nem érhetők el. A **Move to Archive** a postaláda Archívum mappáját használja, amelyet név alapján talál meg.
+- A `$credentials.<name>` értékének nincs tartalma Exchange Server bejelentkezés esetén; nincs kiadható token.
+- A Microsoft 365 postaládák a Microsoft-fiók lehetőséget használják: a Microsoft kikapcsolja az Exchange Web Services-t az Exchange Online-ban.
+
+### Felhasználja
+
+- [Outlook Trigger csomópont](../nodes/outlook-trigger-node.md)
+- [Outlook Send csomópont](../nodes/outlook-send-node.md)
+- [HTTP csomópont](../nodes/http-node.md) a `$credentials.<name>` útvonalon keresztül, amely friss hozzáférési tokent old fel azokhoz a Microsoft Graph levelezési hívásokhoz, amelyeket a csomópontok nem végeznek el
+
+## Outlook Calendar (OAuth2)
+
+Az Outlook Calendar hitelesítési adat az [Outlook Calendar csomópont](../nodes/outlook-calendar-node.md) csomópontot kapcsolja össze a Microsoft Graphszal a saját alkalmazásregisztrációjával, vagy egy helyszíni Exchange Serverrel. Outlook.com, Hotmail és Live fiókokhoz, valamint Microsoft 365 munkahelyi vagy iskolai naptárakhoz működik. Az Outlook Mail hitelesítési adattól különálló hitelesítési adat, de ugyanaz az alkalmazásregisztráció mindkettőt kiszolgálhatja.
+
+### Beállítás
+
+1. A [Microsoft Entra admin center](https://entra.microsoft.com) oldalon nyissa meg az **App registrations** menüpontot, és válassza ki az Outlook Mail alkalmazását, vagy hozzon létre egy új regisztrációt.
+2. Adjon hozzá egy **Web** átirányítási URI-t: `https://your-heym-domain/api/credentials/outlook-calendar/oauth/callback`.
+3. Az **API permissions** alatt adja hozzá a Microsoft Graph delegált engedélyeit: `Calendars.ReadWrite`, `User.Read` és `offline_access`. Adjon rendszergazdai jóváhagyást, ha a szervezete megköveteli.
+4. A **Certificates & secrets** alatt hozzon létre egy ügyfélkulcsot, és másolja ki a **Value** értékét.
+5. A Heym Dashboardon → **Credentials** → **New** → típus: **Outlook Calendar (OAuth2)**. Adjon meg egy nevet, az Application (client) ID-t, az ügyfélkulcsot és a bérlőt, majd kattintson a **Connect** gombra, és jelentkezzen be a naptár fiókjával.
+
+### Megjegyzések
+
+- A **Tenant** alapértelmezés szerint `common` (munkahelyi, iskolai és személyes fiókok). Az `organizations`, a `consumers`, vagy a szervezete bérlőazonosítójának vagy domainjének használatával szűkítheti, ki csatlakozhat.
+- A `Calendars.ReadWrite` lehetővé teszi a Heym számára a naptárai olvasását, azoknak a személyeknek a szabad/foglalt idejének olvasását, akikkel a szervezete megosztja azt, valamint események létrehozását, frissítését vagy törlését a saját naptáraiban. A postaládához vagy mások naptáraihoz írásra nem fér hozzá.
+- A Teams hivatkozásokhoz munkahelyi vagy iskolai fiók szükséges; a személyes fiókok hivatkozás nélkül hozzák létre az eseményeket.
+- A csatlakoztatás az "Allow Heym to read and edit your Outlook calendar" üzenettel hiúsul meg, ha a `Calendars.ReadWrite` engedélyt nem adták meg.
+- Csatlakoztatás után a hitelesítési adat megjeleníti a csatlakoztatott címet. A tokenek titkosítva vannak, és automatikusan frissülnek; a Microsoft rotálja a refresh tokeneket, és a Heym a legújabbat tartja meg.
+
+### Exchange Server (on-premises)
+
+Válassza a **Sign in with → Exchange Server (on-premises)** lehetőséget, és adja meg a postaláda e-mail-címét, a Windows-jelszót, valamint opcionálisan a felhasználónevet és a szervert, az [Outlook Mail](#exchange-server-on-premises) esetében leírtak szerint. A **Test Connection** megnyitja a naptárt. Minden művelet működik: a szabad idő a naptárból származik, egy kolléga szabad/foglalt ideje az Exchange elérhetőségéből, a meghívókat és lemondásokat pedig az Exchange küldi. Az Exchange Servernek nincsenek Teams-meetingjei, ezért az események hivatkozás nélkül jönnek létre, és a `teams_status` értéke `unavailable`, amikor az **Add Teams meeting** be van kapcsolva.
+
+### Felhasználja
+
+- [Outlook Calendar csomópont](../nodes/outlook-calendar-node.md)
+- [HTTP csomópont](../nodes/http-node.md) a `$credentials.<name>` útvonalon keresztül, amely friss hozzáférési tokent old fel azokhoz a Microsoft Graph naptárhívásokhoz, amelyeket a csomópont nem végez el
+
 ## Google Meet
 
 Read availability and create, update or delete calendar meetings with Google Meet conferences through OAuth2. Tokens refresh automatically. See the [Google Meet node](../nodes/google-meet-node.md) for full configuration and calendar permission requirements.

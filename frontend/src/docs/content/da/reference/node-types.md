@@ -12,6 +12,8 @@ Heym tilbyder en række node typer til opbygning af workflows. Det er muligt at 
 | [Slack Trigger](../nodes/slack-trigger-node.md) | Trigger når Slack sender en Events API webhook | 1 |
 | [Discord Trigger](../nodes/discord-trigger-node.md) | Trigger når Discord sender en applikationsinteraktionswebhook | 1 |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | Trigger når en ny e-mail ankommer i en IMAP-mailboks | 1 |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md) | Starter, når en ny e-mail ankommer til en Gmail-postkasse, fane eller etiket; kan markere den som læst, arkivere den eller flytte den til Papirkurven | 1 |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md) | Starter, når en ny eller markeret e-mail ankommer til en Outlook- eller Microsoft 365-postkasse, den fokuserede indbakke eller en mappe; kan markere den som læst, arkivere den eller flytte den til Slettede elementer | 1 |
 | [Heym Trigger](../nodes/heym-trigger-node.md) | Trigger når Heym udgiver en platformbegivenhed (batch-array) | 1 |
 | [WebSocket Trigger](../nodes/websocket-trigger-node.md) | Trigger fra en udgående forbindelse til en ekstern WebSocket-server | 1 |
 | [File Upload Trigger](../nodes/file-upload-trigger-node.md) | Generer et engangs-uploadlink og start når en stor fil uploades | 1 |
@@ -50,7 +52,7 @@ Se [Triggers](./triggers.md) for alle indgangspunkter.
 | [Code](../nodes/code-node.md) | Kør Python i en engangsbrugt, netværksisoleret sandkasse med eget requirements.txt | 1 | 1 |
 | [Variable](../nodes/variable-node.md) | Sæt eller hent en variabel (workflow-lokal eller [global](./global-variables.md)) | 1 | 1 |
 | [Execute](../nodes/execute-node.md) | Kald et andet workflow | 1 | 1 |
-| [Heym](../nodes/heym-node.md) | Læs Heym workflows og kørselshistorik | 1 | 1 |
+| [Heym](../nodes/heym-node.md) | Læser Heym-workflows, kørselshistorik og kanbantavler eller sender en besked til Heym Chat | 1 | 1 (2 med Send Chat Message) |
 ## Integrationsnoder
 
 | Node | Beskrivelse | Inputs | Outputs |
@@ -61,6 +63,8 @@ Se [Triggers](./triggers.md) for alle indgangspunkter.
 | [Slack](../nodes/slack-node.md) | Send Slack-beskeder | 1 | 1 |
 | [Discord](../nodes/discord-node.md) | Send Discord-webhookbeskeder | 1 | 1 |
 | [Send Email](../nodes/send-email-node.md) | Send e-mails via SMTP | 1 | 1 |
+| [Gmail Send](../nodes/gmail-send-node.md) | Sender e-mails fra en Gmail-konto, eventuelt som en af dens Send mail as-adresser | 1 | 1 |
+| [Outlook Send](../nodes/outlook-send-node.md) | Sender e-mails fra en Outlook- eller Microsoft 365-postkasse, eventuelt som alias eller delt postkasse | 1 | 1 |
 | [Redis](../nodes/redis-node.md) | Redis-operationer (set, get, hasKey, deleteKey) | 1 | 1 |
 | [Grist](../nodes/grist-node.md) | Læs/skriv Grist-regneark | 1 | 1 |
 | [GitHub](../nodes/github-node.md) | Håndter repositories, brugere, issues, pull requests, reviews, releases, Actions-workflows og filer via GitHub REST API | 1 | 1 |
@@ -69,6 +73,7 @@ Se [Triggers](./triggers.md) for alle indgangspunkter.
 | [Google Sheets](../nodes/google-sheets-node.md) | Læs/skriv Google Sheets via OAuth2 | 1 | 1 |
 | [Google Drive](../nodes/google-drive-node.md) | List, download, opdater og slet Google Drive-filer via OAuth2 | 1 | 1 |
 | [Google Meet](../nodes/google-meet-node.md) | Læs tilgængelighed og opret, opdater eller slet Meet-invitationer | 1 | 1 |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Læser Outlook- eller Microsoft 365-tilgængelighed og opretter, opdaterer eller sletter invitationer med Teams-links | 1 | 1 |
 | [BigQuery](../nodes/bigquery-node.md) | Kør SQL-forespørgsler og indsæt rækker i BigQuery | 1 | 1 |
 | [Supabase](../nodes/supabase-node.md) | Forespørg og muter Supabase-tabeller via PostgREST | 1 | 1 |
 | [ClickHouse](../nodes/clickhouse-node.md) | Udfør SQL, CRUD og tæloperationer mod ClickHouse | 1 | 1 |

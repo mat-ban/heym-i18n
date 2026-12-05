@@ -1,6 +1,6 @@
 # Trimitere Email
 
-Nodul **Trimitere Email** trimite emailuri prin SMTP. Utilizați-l pentru notificări, alerte și emailuri tranzacționale.
+Nodul **Trimitere Email** trimite emailuri prin SMTP. Utilizați-l pentru notificări, alerte și emailuri tranzacționale. Pentru a trimite dintr-un cont Gmail sau dintr-o căsuță poștală Outlook sau Microsoft 365 fără parolă SMTP, utilizați [Gmail Send](./gmail-send-node.md) sau [Outlook Send](./outlook-send-node.md): au aceleași câmpuri.
 
 ## Prezentare generală
 
@@ -33,8 +33,8 @@ inaccesibil cauzează eșecul nodului în loc să trimită un email parțial.
 
 Adăugați o acreditare SMTP cu server, port, email și parolă. Expeditorul vizibil este câmpul opțional **From** al acreditării; dacă From este lăsat gol, trimiterea se face cu numele de utilizator. Servere SMTP comune:
 
-- Gmail: `smtp.gmail.com`, port 587 (necesită App Password)
-- Outlook: `smtp.office365.com`, port 587
+- Gmail: `smtp.gmail.com`, port 587 (necesită App Password). [Gmail Send](./gmail-send-node.md) nu are nevoie de niciuna.
+- Outlook: `smtp.office365.com`, port 587. [Outlook Send](./outlook-send-node.md) se autentifică în schimb cu OAuth.
 
 ## Exemplu
 
@@ -60,6 +60,8 @@ atașând fișierul pe care acesta l-a produs.
 ## Resurse conexe
 
 - [Tipuri de noduri](../reference/node-types.md) – Prezentare generală a tuturor tipurilor de noduri
+- [Gmail Send](./gmail-send-node.md) – Trimitere dintr-un cont Gmail
+- [Outlook Send](./outlook-send-node.md) – Trimitere dintr-o căsuță poștală Outlook sau Microsoft 365
 - [Error Handler](./error-handler-node.md) – Trimiteți email la eșec
 - [Fila Acreditări](../tabs/credentials-tab.md) – Adăugați acreditări SMTP
 - [Integrări terțe](../reference/integrations.md#smtp-email) – Configurare furnizor SMTP (Gmail, Outlook, Mailgun, SendGrid)

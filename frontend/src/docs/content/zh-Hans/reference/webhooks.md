@@ -20,7 +20,7 @@ HTTP/1.1 405 Method Not Allowed
 Allow: GET
 ```
 
-唯一的例外：携带 `?test_run=true` 的请求会跳过该检查。编辑器的 **Run** 按钮和调试面板发送的正是此类请求，因此设置为 `GET` 的 Workflow 在产品内部仍可进行测试。
+唯一的例外：编辑器自身的测试运行会跳过该检查。**Run** 按钮和调试面板会从可打开该 workflow 的已登录会话发送 `?test_run=true`，因此设置为 `GET` 的 workflow 在产品内部仍可测试。对于任何其他调用方，`test_run=true` 会像普通调用一样接受检查。
 
 ### 无请求体的方法
 
@@ -46,8 +46,10 @@ curl -X GET "https://your-host/api/workflows/<workflow-id>/execute?name=Ada"
 
 - **原始 JSON** – 例如 `{"userId": "123", "action": "create"}`
 - **包装格式** – `{"inputs": {...}, "test_run": false}`
+- **Form-encoded** – `application/x-www-form-urlencoded`，即 Twilio、Slack 斜杠命令和 Mailgun 发送的形式。字段以对象形式到达（`$input.body.From`、`$input.body.Body`）；多次发送的字段是列表。
 
-使用包装格式时，`inputs` 会被提取并作为 `body` 传递。`test_run` 会绕过速率限制和响应缓存。在发送原始 JSON 时，也可以通过查询参数发送 `?test_run=true`。
+
+使用包装格式时，`inputs` 会被提取并作为 `body` 传递。`test_run` 标记编辑器自身的测试运行，它会跳过速率限制和响应缓存，并使用固定的节点输出。只有在可打开该 workflow 的已登录会话中发送时才会生效；对于任何其他调用方，请求会作为普通生产调用运行。在发送原始 JSON 时，也可以通过查询参数发送 `?test_run=true`。
 
 ## 请求体模式
 
@@ -90,7 +92,7 @@ Headers 和查询参数可在表达式中通过 `$input.headers` 和 `$input.que
 | `cache_ttl_seconds` = 0 或 null | 缓存禁用 |
 | `cache_ttl_seconds` > 0 | 响应缓存该秒数 |
 
-`test_run` 请求会绕过缓存（不读取，不写入）。
+编辑器自身的测试运行会绕过缓存（不读取，不写入）。来自任何其他调用方的 `test_run=true` 会像普通调用一样读取和写入缓存。
 
 在 cURL 对话框中启用响应缓存后，**Clear cache** 会立即清除当前 Workflow 的缓存响应。
 
@@ -107,13 +109,13 @@ Headers 和查询参数可在表达式中通过 `$input.headers` 和 `$input.que
 | `rate_limit_requests` | 窗口内允许的最大请求数 |
 | `rate_limit_window_seconds` | 窗口时长（秒） |
 
-`test_run` 请求会绕过速率限制。
+编辑器自身的测试运行会绕过速率限制。在没有可打开该 workflow 的已登录会话的情况下发送的 `test_run=true`，会像任何其他调用一样受到速率限制。
 
 <a id="concurrency-limit-and-queued-runs"></a>
 
 ## 并发限制与排队运行
 
-Workflow 可以限制同时执行的生产运行数量。在 workflow 级别的 **Properties** 面板中开启 **并发限制**，并设置 **最大并发运行数**。所有者和具有编辑权限的协作者可以修改它。该限制默认处于关闭状态。
+Workflow 可以限制同时执行的生产运行数量。在 workflow 级别的 **Properties** 面板中开启 **并发限制**，并设置 **最大并发运行数**。只有 workflow 所有者可以修改它；协作者以只读方式查看。该限制默认处于关闭状态。
 
 当达到限制时，新的运行将在先进先出（FIFO）队列中等待。这涵盖了每个生产入口点：此 endpoint、[流式 endpoint](./sse-streaming.md)、[Portal](./portal.md)、[Quick Drawer](./quick-drawer.md)、[MCP](../tabs/mcp-tab.md) 以及每个 [trigger](./triggers.md)。编辑器本身的测试运行总是立即启动，不占用并发插槽。在没有可以打开 workflow 的登录会话的情况下发送 `test_run=true` 不会绕过队列。
 
@@ -143,11 +145,13 @@ Workflow 可以限制同时执行的生产运行数量。在 workflow 级别的 
 | `queue.size` | 当前正在等待的运行数 |
 | `queue.running` | 当前占用插槽的运行数 |
 | `queue.limit` | 该 workflow 的并发限制 |
-| `status_token` | 仅限匿名 workflow。在此响应中仅返回一次 |
+| `status_token` | 匿名 workflow 以及具有[加密运行历史](./run-history-encryption.md)的 workflow。在此响应中返回一次 |
 
 ### Status URL
 
 `GET /api/workflows/{workflow_id}/executions/{execution_id}/status` 返回运行状态。使用启动运行的相同凭据调用它：会话或 JWT、[执行 token](./execution-tokens.md) 或 workflow 的自定义请求头。匿名 workflow 无需检查凭据，因此请在 `X-Heym-Run-Token` 头中发送来自 202 的 `status_token`。token 绝不会从查询字符串中读取。错误或缺失的 token 将获得 `404`，与未知执行相同。
+
+对于具有[加密运行历史](./run-history-encryption.md)的 workflow，只有当请求同时在 `X-Heym-Run-Token` 中携带该运行的 `status_token` 时才会返回输出，无论使用何种凭据。否则，响应正文包含状态、`encrypted: true` 和 `outputs: null`。
 
 ```json
 {

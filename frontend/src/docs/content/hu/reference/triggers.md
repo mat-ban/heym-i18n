@@ -13,6 +13,8 @@ Olyan kezdő csomópontok (nincs bejövő élük), amelyek elindítják a végre
 | [Telegram Trigger](../nodes/telegram-trigger-node.md) | Akkor indul, amikor a Telegram bot webhook frissítést küld a csomópont-specifikus webhook URL-re. |
 | [Discord Trigger](../nodes/discord-trigger-node.md) | Akkor indul, amikor a Discord Interactions API webhookot küld a csomópont-specifikus endpointra. |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | Egy IMAP postaládát figyel, és minden újonnan észlelt e-mail esetén egyszer indul el. With **Download attachments to Drive** on, it downloads each attachment to Heym Drive and outputs `attachments` and `file_ids`. |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md) | Egy Gmail-postafiókot, -lapot vagy -címkét kérdez le a Gmail API-n keresztül, és minden új e-mailnél egyszer indul. |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md) | Egy Outlook- vagy Microsoft 365-postafiókot, a Kiemelt beérkezőket vagy egy mappát kérdez le a Microsoft Graphon keresztül, és minden új vagy megjelölt e-mailnél egyszer indul. |
 | [Heym Trigger](../nodes/heym-trigger-node.md) | Akkor indul, amikor a Heym platform eseményt publikál. Egy dispatch ablakban érkező események együtt, tömbként érkeznek. |
 | [WebSocket Trigger](../nodes/websocket-trigger-node.md) | Kimenő klienskapcsolatot nyit egy külső socket felé, és a kiválasztott socket eseményekre indul el. |
 | [File Upload Trigger](../nodes/file-upload-trigger-node.md) | Egyszer használatos feltöltési URL-t generál, és akkor indul el, amikor a hívó egy nagy, multipart fájlt küld be. |
@@ -26,9 +28,11 @@ Olyan kezdő csomópontok (nincs bejövő élük), amelyek elindítják a végre
 | **Webhook/API** | `POST /api/workflows/{id}/execute` | `anonymous` / `jwt` / `header_auth` |
 | **MCP** | `POST /api/mcp/tools/call`, `/message`, `/sse` | `X-MCP-Key` fejléc vagy `Authorization: Bearer` (csak fejlécek) |
 | **Portal** | `POST /api/portal/{slug}/execute` | Portal munkamenet token |
-| **Board** | [Board](../tabs/board-tab.md) kártya mozgatása / follow-up futtatás egy workflow láncot tartalmazó oszlopba (`trigger_source="board"`) | JWT (board tulajdonos) |
+| **Board** | [Board](../tabs/board-tab.md) kártya mozgatása / follow-up futtatás egy workflow láncot tartalmazó oszlopba (`trigger_source="board"`) | JWT (a kártyát áthelyező, futtató vagy arra válaszoló felhasználóként fut) |
 | **Cron** | Cron ütemező (60 másodpercenként fut, cron kifejezéseket értékel ki) | N/A |
 | **IMAP** | IMAP trigger kezelő (leader worker, csomópontonkénti lekérdezési intervallum) | IMAP felhasználónév/jelszó |
+| **Gmail** | Gmail-triggerkezelő (leader worker, node-onkénti lekérdezési időköz) | Gmail OAuth2-hitelesítő adat |
+| **Outlook** | Outlook-triggerkezelő (leader worker, node-onkénti lekérdezési időköz) | Outlook Mail OAuth2-hitelesítő adat |
 | **WebSocket** | Kimenő WebSocket trigger kezelő (leader worker, állandó klienskapcsolatok) | Opcionális csomópontonkénti fejlécek |
 | **File Upload** | `POST /api/file-intake/u/{token}` egy slot létrehozása után | Egyszer használatos capability token |
 | **RabbitMQ** | RabbitMQ fogyasztó (leader worker) | N/A |
@@ -60,7 +64,15 @@ A cron ütemező 60 másodpercenként fut, megkeresi az aktív `cron` csomópont
 
 ### IMAP
 
-Az IMAP trigger kezelő a leader workerben fut, és a beállított `pollIntervalMinutes` értéknek megfelelően ellenőrzi az aktív `imapTrigger` csomópontokat. Minden csomópont egy IMAP kurzort tárol (`UIDVALIDITY` + utoljára látott UID). A bemenet tartalmazza az `email`, `triggered_by: "imap"`, `trigger_node_id` és `triggered_at` értékeket.
+Az IMAP trigger kezelő a leader workerben fut, és a beállított `pollIntervalMinutes` értéknek megfelelően ellenőrzi az aktív `imapTrigger` csomópontokat. Minden csomópont egy IMAP kurzort tárol (`UIDVALIDITY` + utoljára látott UID). A bemenet tartalmazza az `email`, `triggered_by: "imap"`, `trigger_node_id` és `triggered_at` értékeket. A kurzor azt is rögzíti, melyik postafiókhoz tartozik; a node másik postafiókra állítása új kiindulópontot hoz létre.
+
+### Gmail
+
+A Gmail-triggerkezelő a leader workerben fut, és a beállított `pollIntervalMinutes` szerint ellenőrzi az aktív `gmailTrigger` node-okat. Minden node kurzort tárol az adatbázisban: a Gmail-historikus azonosítót, ameddig olvasott, és azt, hogy melyik fiókhoz tartozik. Minden e-mail akkor kerül átvételre, amikor a kurzort a futtatása előtt továbblépteti, így az összes workeren és példányon át csak egyszer fut. A bemenet tartalmazza az `email` mezőt (a Gmail `id`, `threadId` és `labelIds` értékeivel), a `triggered_by: "gmail"`, a `trigger_node_id` és a `triggered_at` mezőt. A futtatás megkezdése után a node futtatás utáni művelete alkalmazódik (olvasottként jelölés, archiválás, áthelyezés a Lomtárba). Ha a **Download attachments to Drive** be van kapcsolva, a trigger node a futtatás során a Gmail-azonosító alapján újra letölti az e-mailt, így ezek a futtatások a [fő példányon](./cluster.md) maradnak.
+
+### Outlook
+
+Az Outlook-triggerkezelő a leader workerben fut, és a beállított `pollIntervalMinutes` szerint ellenőrzi az aktív `outlookTrigger` node-okat. A Microsoft Graphnak nincs postafiók-szintű historikus azonosítója, ezért minden node egy kis pillanatképet tart az adatbázisban: alapértelmezés szerint a beérkezési időt, ameddig olvasott, valamint az elmúlt 10 percben látott e-maileket, és a **Flagged email only** esetén a postafiók megjelölt e-mailjeit. Minden e-mail akkor kerül átvételre, amikor a pillanatképet a futtatása előtt frissíti, így az összes workeren és példányon át csak egyszer fut; ha a futtatás nem tud elindulni, a pillanatkép visszaáll, és a következő lekérdezés újra próbálja. A bemenet tartalmazza az `email` mezőt (az Outlook `id`, `conversationId`, `folderId` és `flagged` értékeivel), a `triggered_by: "outlook"`, a `trigger_node_id` és a `triggered_at` mezőt. A futtatás megkezdése után a node futtatás utáni művelete alkalmazódik (olvasottként jelölés, áthelyezés az Archívumba, áthelyezés a Törölt elemekbe). Ha a **Download attachments to Drive** be van kapcsolva, a trigger node a futtatás során az Outlook-azonosító alapján újra letölti az e-mailt, így ezek a futtatások a [fő példányon](./cluster.md) maradnak.
 
 ### Heym platform események
 
@@ -95,7 +107,7 @@ Egy [párhuzamossági korláttal](./webhooks.md#concurrency-limit-and-queued-run
 | SSE streaming, Quick Drawer, Portal chat | A stream nyitva marad és `queued` eseményeket küld |
 | Portal without streaming | A kérés megvárja az eredményt |
 | MCP | Egy `queued` eredmény, amelyet a `heym_execution_status` segítségével lehet lekérdezni |
-| Cron, IMAP, Google Drive / Sheets, WebSocket, RabbitMQ, Slack, Discord, Telegram, Heym events, error workflows, Dashboard run widgets | A trigger megvárja az eredményt, ameddig egy másik [példányon](./cluster.md) futó végrehajtás várna. A futtatás mindenképpen lezajlik és bekerül az előzményekbe |
+| Cron, IMAP, Gmail, Outlook, Google Drive / Sheets, WebSocket, RabbitMQ, Slack, Discord, Telegram, Heym events, error workflows, Dashboard run widgets | A trigger megvárja az eredményt, ameddig egy másik [példányon](./cluster.md) futó végrehajtás várna. A futtatás mindenképpen lezajlik és bekerül az előzményekbe |
 
 Ha a sor megtelt, a futtatás nem indul el, és az előzményekben `queue_full` állapotként rögzül. A szerkesztő tesztfuttatásai, az al-workflow hívások ([Execute](../nodes/execute-node.md) csomópont és ágens workflow eszközök), az [Evals](../tabs/evals-tab.md), a chat build-módú tesztfuttatásai és a felülvizsgálati folytatások soha nem kerülnek sorba. A [Board](../tabs/board-tab.md) kártyafuttatások, a [File Upload](../nodes/file-upload-trigger-node.md) futtatások, az AI asszisztens run-workflow eszköze által indított futtatások, valamint a riasztási értesítési workflow-k szintén várakozás nélkül indulnak el.
 
@@ -110,6 +122,8 @@ A futtatások előzményei minden belépési pontnál rögzítik a `trigger_sour
 | `"Quick Drawer"` | Futtatás a szerkesztő quick-drawer paneljéről, beleértve a feltöltési zónájából feltöltött fájlos futtatásokat is |
 | `"cron"` | Cron ütemező |
 | `"imap"` | IMAP trigger kezelő |
+| `"gmail"` | Gmail-triggerkezelő |
+| `"outlook"` | Outlook-triggerkezelő |
 | `"websocket"` | Kimenő WebSocket trigger kezelő |
 | `"file_upload"` | Fájlfeltöltés Trigger feltöltési végpont (HTTP-n, MCP-n vagy a vásznon keresztül létrehozott hivatkozások) |
 | `"dashboard"` | Irányítópult-widgetek futtatásai és fájlfeltöltő widgetből indított feltöltések |
@@ -130,6 +144,8 @@ A futtatások előzményei minden belépési pontnál rögzítik a `trigger_sour
 - **Telegram**: `update` + `message` + opcionális `callback_query` + sanitizált `headers` + `triggered_by: "telegram"` + `trigger_node_id` + `triggered_at`
 - **Discord**: `interaction` + `type` + `data` + sanitizált `headers` + `triggered_by: "Discord"` + `trigger_node_id` + `triggered_at`
 - **IMAP**: `email` + `triggered_by: "imap"` + `trigger_node_id` + `triggered_at`
+- **Gmail**: `email` (a `id`, `threadId` és `labelIds` mezőkkel) + `triggered_by: "gmail"` + `trigger_node_id` + `triggered_at`
+- **Outlook**: `email` (a `id`, `conversationId`, `folderId` és `flagged` mezőkkel) + `triggered_by: "outlook"` + `trigger_node_id` + `triggered_at`
 - **WebSocket**: `eventName` + `url` + `triggered_by: "websocket"` + `message` / `connection` / `close`
 - **Fájlfeltöltés**: `file` + `uploaded_at` + `triggered_by: "file_upload"`
 - **RabbitMQ**: `message_data` + `triggered_by: "rabbitmq"`
@@ -140,7 +156,7 @@ A futtatások előzményei minden belépési pontnál rögzítik a `trigger_sour
 
 - [Webhookok](./webhooks.md) – Webhook TTL, cache, rate limit, auth
 - [Workflow struktúra](./workflow-structure.md) – Csomópontok és élek
-- [Csomópont típusok](./node-types.md) – [Bemenet](../nodes/input-node.md), [Cron](../nodes/cron-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Heym Trigger](../nodes/heym-trigger-node.md), [WebSocket Trigger](../nodes/websocket-trigger-node.md), [Fájlfeltöltés Trigger](../nodes/file-upload-trigger-node.md), [RabbitMQ](../nodes/rabbitmq-node.md)
+- [Csomópont típusok](./node-types.md) – [Bemenet](../nodes/input-node.md), [Cron](../nodes/cron-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Gmail Trigger](../nodes/gmail-trigger-node.md), [Outlook Trigger](../nodes/outlook-trigger-node.md), [Heym Trigger](../nodes/heym-trigger-node.md), [WebSocket Trigger](../nodes/websocket-trigger-node.md), [Fájlfeltöltés Trigger](../nodes/file-upload-trigger-node.md), [RabbitMQ](../nodes/rabbitmq-node.md)
 - [Discord Trigger](../nodes/discord-trigger-node.md) – Discord interakciós webhook trigger
 - [Gyors kezdés](../getting-started/quick-start.md) – Workflow építése Bemenettel
 - [Portal](./portal.md) – Portal trigger és chat felület

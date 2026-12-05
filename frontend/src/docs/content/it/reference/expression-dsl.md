@@ -216,6 +216,7 @@ Creare oggetti/dizionari utilizzando la sintassi con parentesi graffe con qualsi
 - `join(separator, list)` - Unisce la lista
 - `replace(text, old, new)` - Sostituisce il testo
 - `regexReplace(text, pattern, replacement)` - Sostituisce con pattern regex
+- `hash(text)` - Hash MD5 del testo
 - `base64Encode(text)` - Codifica il testo UTF-8 come Base64 standard
 - `base64Decode(text)` - Decodifica il Base64 standard in testo UTF-8
 - `toJson(text)` - Analizza una stringa JSON in un oggetto, array o valore
@@ -231,7 +232,7 @@ Creare oggetti/dizionari utilizzando la sintassi con parentesi graffe con qualsi
 - `.contains(text)` - Verifica se contiene la sottostringa
 - `.startswith(prefix)` / `.endswith(suffix)` - Verifica prefisso/suffisso
 - `.indexOf(text)` - Trova la posizione (restituisce -1 se non trovata)
-- `.replace(old, new)` - Sostituisce la prima occorrenza
+- `.replace(old, new)` - Sostituisce tutte le occorrenze (come `.replaceAll`)
 - `.replaceAll(old, new)` - Sostituisce tutte le occorrenze
 - `.regexReplace(pattern, replacement)` - Sostituisce con pattern regex
 - `.hash()` - Hash MD5 della stringa

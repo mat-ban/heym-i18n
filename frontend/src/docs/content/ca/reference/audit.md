@@ -80,7 +80,7 @@ Com que el navegador informa de la ruta, una línia `page.view` reflecteix on l'
 
 ### Workflows
 
-`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_clear` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
+`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_unlock` · `workflow.live_run_unlock` · `workflow.history_clear` · `workflow.history_delete` · `workflow.run_history_encryption` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
 
 `workflow.run` s'escriu quan s'inicia una execució a través de l'API: el botó Executar de l'editor, l'endpoint d'execució amb una sessió, clau d'API o webhook, el portal de chat i les eines MCP. Registra qui la va iniciar, com i com va acabar:
 
@@ -92,10 +92,16 @@ Com que el navegador informa de la ruta, una línia `page.view` reflecteix on l'
 
 Les execucions iniciades per una planificació, un node trigger, una cua o un esdeveniment no són línies d'auditoria. S'executen a la instància que les ha reclamat i es registren a l'Historial d'execucions amb el seu origen de trigger i la instància executora.
 
+`workflow.history_delete` s'escriu quan algú elimina una execució de l'historial. Inclou `execution_id`, i `encrypted` per a una execució de workflow; un col·laborador que ho intenta rep `outcome=denied` amb `reason=not_owner`. L'eliminació de la teva pròpia execució de xat s'escriu amb `run_type=chat`.
+
 `workflow.history_view` es registra quan algú obre l'historial d'execucions d'un workflow. La petita consulta que mostra l'última execució al llenç o en una llista no s'audita.
 
 
 `workflow.history_view` enregistra `owned=false` quan un col·laborador consulta l'historial d'execucions d'una altra persona. `workflow.delete` enregistra `outcome=denied` amb `reason=not_owner` quan un col·laborador intenta eliminar.
+
+`workflow.history_unlock` s'escriu cada vegada que algú desbloqueja una [execució xifrada](./run-history-encryption.md), sigui qui sigui: el propietari, un col·laborador o un administrador d'instància. Inclou `execution_id`, `owned`, `permission` (`write` o `read`) i `admin`. Un usuari sense accés al workflow rep `outcome=denied`, i una execució que ja no es pot desxifrar rep `outcome=failure` amb `reason=undecryptable`. `workflow.live_run_unlock` s'escriu quan algú confirma que està veient una execució xifrada en curs al canvas, amb els mateixos camps. `workflow.run_history_encryption` s'escriu quan el propietari activa o desactiva el xifratge, amb `enabled` i `previous`; un col·laborador que ho intenta rep `outcome=denied` amb `reason=not_owner`.
+
+[winston.audit] audit action=workflow.history_unlock outcome=success actor_id=8f2c1b04-3d5a-4f21-9c7e-1a2b3c4d5e6f actor_email=alex@example.com target=workflow:3a91d7e2-55c8-4b19-b0a1-9e8d7c6b5a43 target_name="Payroll intake" execution_id=c1d2e3f4-0a1b-4c2d-8e3f-5a6b7c8d9e0f owned=false permission=read admin=false
 
 ### Credencials
 
@@ -107,7 +113,7 @@ Les execucions iniciades per una planificació, un node trigger, una cua o un es
 | Recurs | Accions |
 |----------|---------|
 | Variables | `variable.create` · `update` · `delete` · `bulk_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
-| Magatzems vectorials | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
+| Magatzems vectorials | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_update` · `share_remove` · `team_share_add` · `team_share_update` · `team_share_remove` |
 | Alertes | `alert.create` · `update` · `delete` · `event_acknowledge` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` · `disable_on_access_revoke` |
 | Taules de dades | `data_table.create` · `update` · `delete` · `clone` · `row_create` · `row_update` · `row_delete` · `rows_clear` · `rows_bulk_create` · `import_csv` · `export_csv` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
 | Dashboards | `dashboard.create` · `update` · `delete` · `widget_create` · `widget_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |

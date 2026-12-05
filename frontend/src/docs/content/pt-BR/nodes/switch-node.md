@@ -8,7 +8,7 @@ O nó **Switch** encaminha a execução para diferentes caminhos com base na cor
 |----------|-------|
 | Entradas | 1 |
 | Saídas | n (uma por caso + default) |
-| Saída | Passa a entrada para o ramo correspondente |
+| Saída | `$nodeLabel.branch` (`case-0`, `case-1`, … ou `default`) e `$nodeLabel.value`. A entrada não é repassada: leia os campos de um nó anterior pelo label dele |
 
 ## Parâmetros
 
@@ -20,8 +20,8 @@ O nó **Switch** encaminha a execução para diferentes caminhos com base na cor
 
 ## Handles de Borda
 
-- Cada caso recebe um handle de origem (índice 0, 1, 2, …)
-- Handle padrão (default) para valores sem correspondência
+- Cada caso recebe um handle de origem nomeado com base no seu índice: `case-0`, `case-1`, `case-2`, …
+- `default` para valores sem correspondência
 
 ## Exemplo
 
@@ -36,7 +36,7 @@ O nó **Switch** encaminha a execução para diferentes caminhos com base na cor
 }
 ```
 
-Conecte as bordas com `sourceHandle` definido como o índice do caso (0, 1, 2) ou o handle padrão (default) para valores sem correspondência.
+Conecte as bordas com `sourceHandle` definido como `case-0`, `case-1`, `case-2`, … para os casos na ordem, ou `default` para valores sem correspondência.
 
 ## Relacionados
 

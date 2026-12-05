@@ -12,6 +12,8 @@
 | [Slack Trigger](../nodes/slack-trigger-node.md) | Trigger όταν το Slack στέλνει webhook του Events API | 1 |
 | [Discord Trigger](../nodes/discord-trigger-node.md) | Trigger όταν το Discord στέλνει webhook αλληλεπίδρασης εφαρμογής | 1 |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | Trigger όταν φτάνει νέο email σε γραμματοκιβώτιο IMAP | 1 |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md) | Εκκινεί όταν ένα νέο email φτάνει σε γραμματοκιβώτιο, καρτέλα ή ετικέτα του Gmail· μπορεί να το επισημάνει ως αναγνωσμένο, να το αρχειοθετήσει ή να το μετακινήσει στα Πρόχειρα | 1 |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md) | Εκκινεί όταν ένα νέο ή επισημασμένο email φτάνει σε γραμματοκιβώτιο Outlook ή Microsoft 365, στα Εστιασμένα εισερχόμενα ή σε φάκελο· μπορεί να το επισημάνει ως αναγνωσμένο, να το αρχειοθετήσει ή να το μετακινήσει στα Διαγραμμένα | 1 |
 | [Heym Trigger](../nodes/heym-trigger-node.md) | Trigger όταν το Heym δημοσιεύει συμβάν της πλατφόρμας (ομαδοποιημένος πίνακας) | 1 |
 | [WebSocket Trigger](../nodes/websocket-trigger-node.md) | Trigger από εξερχόμενη σύνδεση προς εξωτερικό διακομιστή WebSocket | 1 |
 | [File Upload Trigger](../nodes/file-upload-trigger-node.md) | Δημιουργία συνδέσμου μεταφόρτωσης μίας χρήσης και έναρξη όταν μεταφορτωθεί μεγάλο αρχείο | 1 |
@@ -50,7 +52,7 @@
 | [Code](../nodes/code-node.md) | Εκτέλεση Python σε απορριπτόμενο, απομονωμένο από δίκτυο sandbox με δικό του requirements.txt | 1 | 1 |
 | [Variable](../nodes/variable-node.md) | Ορισμός ή λήψη μεταβλητής (τοπικής workflow ή [καθολικής](./global-variables.md)) | 1 | 1 |
 | [Execute](../nodes/execute-node.md) | Κλήση άλλου workflow | 1 | 1 |
-| [Heym](../nodes/heym-node.md) | Ανάγνωση workflows και ιστορικού εκτελέσεων του Heym | 1 | 1 |
+| [Heym](../nodes/heym-node.md) | Διαβάζει workflows, ιστορικό εκτελέσεων και πίνακες kanban του Heym ή στέλνει μήνυμα στο Heym Chat | 1 | 1 (2 με Send Chat Message) |
 ## Κόμβοι Ενσωμάτωσης
 
 | Κόμβος | Περιγραφή | Είσοδοι | Έξοδοι |
@@ -61,6 +63,8 @@
 | [Slack](../nodes/slack-node.md) | Αποστολή μηνυμάτων Slack | 1 | 1 |
 | [Discord](../nodes/discord-node.md) | Αποστολή μηνυμάτων Discord webhook | 1 | 1 |
 | [Send Email](../nodes/send-email-node.md) | Αποστολή email μέσω SMTP | 1 | 1 |
+| [Gmail Send](../nodes/gmail-send-node.md) | Στέλνει email από λογαριασμό Gmail, προαιρετικά ως μία από τις διευθύνσεις Send mail as | 1 | 1 |
+| [Outlook Send](../nodes/outlook-send-node.md) | Στέλνει email από γραμματοκιβώτιο Outlook ή Microsoft 365, προαιρετικά ως ψευδώνυμο ή κοινόχρηστο γραμματοκιβώτιο | 1 | 1 |
 | [Redis](../nodes/redis-node.md) | Λειτουργίες Redis (set, get, hasKey, deleteKey) | 1 | 1 |
 | [Grist](../nodes/grist-node.md) | Ανάγνωση/εγγραφή υπολογιστικών φύλλων Grist | 1 | 1 |
 | [GitHub](../nodes/github-node.md) | Διαχείριση αποθετηρίων, χρηστών, issues, pull requests, reviews, releases, Actions workflows και αρχείων μέσω του GitHub REST API | 1 | 1 |
@@ -69,6 +73,7 @@
 | [Google Sheets](../nodes/google-sheets-node.md) | Ανάγνωση/εγγραφή Google Sheets μέσω OAuth2 | 1 | 1 |
 | [Google Drive](../nodes/google-drive-node.md) | Καταγραφή, λήψη, ενημέρωση και διαγραφή αρχείων Google Drive μέσω OAuth2 | 1 | 1 |
 | [Google Meet](../nodes/google-meet-node.md) | Ανάγνωση διαθεσιμότητας και δημιουργία, ενημέρωση ή διαγραφή προσκλήσεων Meet | 1 | 1 |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Διαβάζει τη διαθεσιμότητα Outlook ή Microsoft 365 και δημιουργεί, ενημερώνει ή διαγράφει προσκλήσεις με συνδέσμους Teams | 1 | 1 |
 | [BigQuery](../nodes/bigquery-node.md) | Εκτέλεση ερωτημάτων SQL και εισαγωγή γραμμών στο BigQuery | 1 | 1 |
 | [Supabase](../nodes/supabase-node.md) | Υποβολή ερωτημάτων και τροποποίηση πινάκων Supabase μέσω PostgREST | 1 | 1 |
 | [ClickHouse](../nodes/clickhouse-node.md) | Εκτέλεση λειτουργιών SQL, CRUD και count στο ClickHouse | 1 | 1 |

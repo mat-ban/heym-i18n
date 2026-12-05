@@ -13,6 +13,8 @@ Các node bắt đầu (không có cạnh đi vào) khởi tạo quá trình th�
 | [Telegram Trigger](../nodes/telegram-trigger-node.md) | Khởi động khi Telegram gửi bản cập nhật webhook của bot đến URL webhook riêng của node. |
 | [Discord Trigger](../nodes/discord-trigger-node.md) | Khởi động khi Discord gửi webhook của Interactions API đến endpoint riêng của node. |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | Poll một hộp thư IMAP và khởi động một lần cho mỗi email mới được phát hiện. With **Download attachments to Drive** on, it downloads each attachment to Heym Drive and outputs `attachments` and `file_ids`. |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md) | Truy vấn hộp thư, thẻ hoặc nhãn Gmail qua Gmail API và khởi động một lần cho mỗi email mới. |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md) | Truy vấn hộp thư Outlook hoặc Microsoft 365, Hộp thư đến Ưu tiên hoặc thư mục qua Microsoft Graph và khởi động một lần cho mỗi email mới hoặc được gắn cờ. |
 | [Heym Trigger](../nodes/heym-trigger-node.md) | Khởi động khi Heym phát hành một sự kiện nền tảng. Các sự kiện trong cùng một cửa sổ dispatch đến cùng nhau dưới dạng một mảng. |
 | [WebSocket Trigger](../nodes/websocket-trigger-node.md) | Mở một kết nối client hướng ra đến socket bên ngoài và khởi động theo các sự kiện socket được chọn. |
 | [File Upload Trigger](../nodes/file-upload-trigger-node.md) | Tạo một URL upload dùng một lần và khởi động khi bên gọi gửi lên một tệp multipart lớn. |
@@ -26,9 +28,11 @@ Các node bắt đầu (không có cạnh đi vào) khởi tạo quá trình th�
 | **Webhook/API** | `POST /api/workflows/{id}/execute` | `anonymous` / `jwt` / `header_auth` |
 | **MCP** | `POST /api/mcp/tools/call`, `/message`, `/sse` | Header `X-MCP-Key` hoặc `Authorization: Bearer` (chỉ headers) |
 | **Portal** | `POST /api/portal/{slug}/execute` | Portal session token |
-| **Board** | [Board](../tabs/board-tab.md) di chuyển card / chạy follow-up vào một cột có workflow chain (`trigger_source="board"`) | JWT (board owner) |
+| **Board** | [Board](../tabs/board-tab.md) di chuyển card / chạy follow-up vào một cột có workflow chain (`trigger_source="board"`) | JWT (chạy với tư cách người dùng đã di chuyển, chạy hoặc trả lời thẻ) |
 | **Cron** | Cron scheduler (chạy mỗi 60 giây, đánh giá cron expression) | N/A |
 | **IMAP** | IMAP trigger manager (leader worker, khoảng poll theo từng node) | IMAP username/password |
+| **Gmail** | Trình quản lý trigger Gmail (leader worker, khoảng thời gian poll theo từng nút) | Thông tin xác thực OAuth2 Gmail |
+| **Outlook** | Trình quản lý trigger Outlook (leader worker, khoảng thời gian poll theo từng nút) | Thông tin xác thực OAuth2 Outlook Mail |
 | **WebSocket** | WebSocket trigger manager hướng ra (leader worker, kết nối client liên tục) | Headers tùy chọn theo từng node |
 | **File Upload** | `POST /api/file-intake/u/{token}` sau khi một slot được tạo | Single-use capability token |
 | **RabbitMQ** | RabbitMQ consumer (leader worker) | N/A |
@@ -60,7 +64,15 @@ Cron scheduler chạy mỗi 60 giây, tìm các workflow có node `cron` đang h
 
 ### IMAP
 
-IMAP trigger manager chạy trong leader worker và kiểm tra các node `imapTrigger` đang hoạt động theo `pollIntervalMinutes` đã cấu hình. Mỗi node lưu một IMAP cursor (`UIDVALIDITY` + UID nhìn thấy lần cuối). Input bao gồm `email`, `triggered_by: "imap"`, `trigger_node_id` và `triggered_at`.
+IMAP trigger manager chạy trong leader worker và kiểm tra các node `imapTrigger` đang hoạt động theo `pollIntervalMinutes` đã cấu hình. Mỗi node lưu một IMAP cursor (`UIDVALIDITY` + UID nhìn thấy lần cuối). Input bao gồm `email`, `triggered_by: "imap"`, `trigger_node_id` và `triggered_at`. Con trỏ cũng ghi nhớ hộp thư mà nó thuộc về; khi trỏ nút sang hộp thư khác, một mốc cơ sở mới được thiết lập.
+
+### Gmail
+
+Trình quản lý trigger Gmail chạy trong leader worker và kiểm tra các nút `gmailTrigger` đang hoạt động theo `pollIntervalMinutes` đã cấu hình. Mỗi nút lưu một con trỏ trong cơ sở dữ liệu: ID lịch sử Gmail mà nó đã đọc đến và tài khoản mà con trỏ thuộc về. Mỗi email được nhận bằng cách nâng con trỏ trước khi quá trình chạy của nó bắt đầu, vì vậy nó chỉ chạy một lần trên tất cả worker và instance. Đầu vào bao gồm `email` (với `id`, `threadId` và `labelIds` của Gmail), `triggered_by: "gmail"`, `trigger_node_id` và `triggered_at`. Sau khi quá trình chạy bắt đầu, hành động sau chạy của nút (đánh dấu đã đọc, lưu trữ, chuyển vào Thùng rác) được áp dụng. Khi bật **Download attachments to Drive**, nút trigger sẽ tải lại email theo ID Gmail của nó trong quá trình chạy, để các lần chạy đó vẫn ở trên [instance chính](./cluster.md).
+
+### Outlook
+
+Trình quản lý trigger Outlook chạy trong leader worker và kiểm tra các nút `outlookTrigger` đang hoạt động theo `pollIntervalMinutes` đã cấu hình. Microsoft Graph không có ID lịch sử cho toàn bộ hộp thư, vì vậy mỗi nút giữ một ảnh chụp nhanh nhỏ trong cơ sở dữ liệu: mặc định là thời điểm nhận mà nó đã đọc đến, cộng với các email thấy được trong 10 phút gần nhất, và với **Flagged email only** là các email được gắn cờ của hộp thư. Mỗi email được nhận bằng cách cập nhật ảnh chụp nhanh trước khi quá trình chạy của nó bắt đầu, vì vậy nó chỉ chạy một lần trên tất cả worker và instance; nếu không thể bắt đầu quá trình chạy, ảnh chụp nhanh được khôi phục và lần poll tiếp theo sẽ thử lại. Đầu vào bao gồm `email` (với `id`, `conversationId`, `folderId` và `flagged` của Outlook), `triggered_by: "outlook"`, `trigger_node_id` và `triggered_at`. Sau khi quá trình chạy bắt đầu, hành động sau chạy của nút (đánh dấu đã đọc, chuyển vào Lưu trữ, chuyển vào Mục đã xóa) được áp dụng. Khi bật **Download attachments to Drive**, nút trigger sẽ tải lại email theo ID Outlook của nó trong quá trình chạy, để các lần chạy đó vẫn ở trên [instance chính](./cluster.md).
 
 ### Heym Platform Events
 
@@ -96,7 +108,7 @@ Một workflow có [giới hạn đồng thời](./webhooks.md#concurrency-limit
 | SSE streaming, Quick Drawer, Portal chat | Luồng tiếp tục mở và gửi các sự kiện `queued` |
 | Portal without streaming | Yêu cầu chờ kết quả |
 | MCP | Kết quả `queued` để thăm dò bằng `heym_execution_status` |
-| Cron, IMAP, Google Drive / Sheets, WebSocket, RabbitMQ, Slack, Discord, Telegram, Heym events, error workflows, Dashboard run widgets | Trigger chờ kết quả chừng nào một lượt chạy trên một [instance](./cluster.md) khác phải chờ. Lượt chạy vẫn thực thi theo cách này hay cách khác và được ghi vào lịch sử |
+| Cron, IMAP, Gmail, Outlook, Google Drive / Sheets, WebSocket, RabbitMQ, Slack, Discord, Telegram, Heym events, error workflows, Dashboard run widgets | Trigger chờ kết quả chừng nào một lượt chạy trên một [instance](./cluster.md) khác phải chờ. Lượt chạy vẫn thực thi theo cách này hay cách khác và được ghi vào lịch sử |
 
 Khi hàng đợi đầy, lượt chạy không bắt đầu và lịch sử ghi lại dưới dạng `queue_full`. Các lượt chạy thử của editor, lệnh gọi sub-workflow (node [Execute](../nodes/execute-node.md) và công cụ workflow của tác tử), [Evals](../tabs/evals-tab.md), lượt chạy thử ở chế độ chat build và tiếp tục xem xét không bao giờ được xếp vào hàng đợi. Các lượt chạy thẻ [Board](../tabs/board-tab.md), lượt chạy [File Upload](../nodes/file-upload-trigger-node.md), các lượt chạy do công cụ run-workflow của trợ lý AI khởi tạo và workflow thông báo cảnh báo cũng bắt đầu mà không cần chờ vị trí.
 
@@ -111,6 +123,8 @@ Lịch sử thực thi ghi lại `trigger_source` cho mọi điểm vào:
 | `"Quick Drawer"` | Chạy từ bảng quick-drawer của trình chỉnh sửa, bao gồm cả các lần chạy tệp được tải lên từ vùng thả của bảng |
 | `"cron"` | Bộ lập lịch Cron |
 | `"imap"` | Trình quản lý trigger IMAP |
+| `"gmail"` | Trình quản lý trigger Gmail |
+| `"outlook"` | Trình quản lý trigger Outlook |
 | `"websocket"` | Trình quản lý trigger WebSocket gửi ra |
 | `"file_upload"` | Endpoint tải lên của Trigger Tải tệp lên (liên kết được tạo qua HTTP, MCP hoặc canvas) |
 | `"dashboard"` | Các lần chạy tiện ích bảng điều khiển và lượt tải lên từ tiện ích thả tệp |
@@ -131,6 +145,8 @@ Lịch sử thực thi ghi lại `trigger_source` cho mọi điểm vào:
 - **Telegram**: `update` + `message` + `callback_query` tùy chọn + `headers` đã được làm sạch + `triggered_by: "telegram"` + `trigger_node_id` + `triggered_at`
 - **Discord**: `interaction` + `type` + `data` + `headers` đã được làm sạch + `triggered_by: "Discord"` + `trigger_node_id` + `triggered_at`
 - **IMAP**: `email` + `triggered_by: "imap"` + `trigger_node_id` + `triggered_at`
+- **Gmail**: `email` (với `id`, `threadId` và `labelIds`) + `triggered_by: "gmail"` + `trigger_node_id` + `triggered_at`
+- **Outlook**: `email` (với `id`, `conversationId`, `folderId` và `flagged`) + `triggered_by: "outlook"` + `trigger_node_id` + `triggered_at`
 - **WebSocket**: `eventName` + `url` + `triggered_by: "websocket"` + `message` / `connection` / `close`
 - **Tải tệp lên**: `file` + `uploaded_at` + `triggered_by: "file_upload"`
 - **RabbitMQ**: `message_data` + `triggered_by: "rabbitmq"`
@@ -141,7 +157,7 @@ Lịch sử thực thi ghi lại `trigger_source` cho mọi điểm vào:
 
 - [Webhooks](./webhooks.md) – Webhook TTL, cache, rate limit, auth
 - [Cấu trúc Workflow](./workflow-structure.md) – Các node và edge
-- [Các loại Node](./node-types.md) – [Input](../nodes/input-node.md), [Cron](../nodes/cron-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Heym Trigger](../nodes/heym-trigger-node.md), [WebSocket Trigger](../nodes/websocket-trigger-node.md), [File Upload Trigger](../nodes/file-upload-trigger-node.md), [RabbitMQ](../nodes/rabbitmq-node.md)
+- [Các loại Node](./node-types.md) – [Input](../nodes/input-node.md), [Cron](../nodes/cron-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Gmail Trigger](../nodes/gmail-trigger-node.md), [Outlook Trigger](../nodes/outlook-trigger-node.md), [Heym Trigger](../nodes/heym-trigger-node.md), [WebSocket Trigger](../nodes/websocket-trigger-node.md), [File Upload Trigger](../nodes/file-upload-trigger-node.md), [RabbitMQ](../nodes/rabbitmq-node.md)
 - [Discord Trigger](../nodes/discord-trigger-node.md) – Trigger webhook tương tác Discord
 - [Bắt đầu nhanh](../getting-started/quick-start.md) – Xây dựng workflow với Input
 - [Portal](./portal.md) – Trigger Portal và giao diện trò chuyện

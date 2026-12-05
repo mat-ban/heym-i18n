@@ -65,11 +65,15 @@ A autenticação é o motivo pelo qual o bloco é exclusivo do proprietário: `A
 
 **On error, run workflow** (`error_workflow_id`) no painel **Properties** em nível de workflow é exclusivo do proprietário pelo mesmo motivo: o [error workflow](./features.md#error-workflow) é executado com as credentials e variáveis globais da execução que falhou, que pertencem ao proprietário em execuções disparadas e anônimas. Os colaboradores veem a configuração em modo somente leitura, e adicioná-la, substituí-la ou limpá-la como não proprietário é rejeitado com `403`.
 
+As outras configurações de execução nesse painel também são exclusivas do proprietário, porque moldam cada execução de produção e as análises do proprietário: **Time saved per run** (`minutes_saved_per_run`), **Workflow timeout** (`workflow_timeout_seconds`), **Concurrency limit** (`concurrency_limit`, `concurrency_max_queue`, `concurrency_max_wait_seconds`), **Encrypt run history** e **Auto-recover runs** (`auto_recover_runs`). Os colaboradores as veem como somente leitura, e a API rejeita a alteração de um não proprietário com `403`, seja qual for o cliente que a envie. Uma requisição que repete os valores armazenados ainda é salva.
+
 Editar o canvas, o nome e a descrição não é afetado.
 
 ### Tokens de execução
 
 Um colaborador pode gerar um token de execução para um workflow compartilhado com ele. A execução é atribuída a **quem gerou o token**, portanto usa as credentials e variáveis globais desse usuário, não as do proprietário. Apenas uma chamada genuinamente anônima — `auth_type: anonymous` sem chamador — é executada no contexto do proprietário.
+
+O [nó Heym](../nodes/heym-node.md#access-scope) segue a mesma regra. Quando um colaborador executa o workflow, ele lê os workflows e o histórico de execução que esse colaborador consegue alcançar. Uma execução Cron ou outra execução acionada não tem chamador, então lê com o alcance do proprietário, e um colaborador com **Write** pode adicionar esse trigger. Compartilhe **Read** com pessoas que não devem alcançar o que você alcança.
 
 ## Agendado para Exclusão
 

@@ -8,7 +8,7 @@ Il nodo **RabbitMQ** invia o riceve messaggi da code e exchange RabbitMQ. Utiliz
 |----------|-------|
 | Input | 1 |
 | Output | 1 |
-| Output | `$nodeLabel.status`, `$nodeLabel.message_id`, `$nodeLabel.body` (ricezione) |
+| Output | `$nodeLabel.status`, `$nodeLabel.message_id` (invio); `$nodeLabel.body`, `$nodeLabel.headers`, `$nodeLabel.message_id`, `$nodeLabel.routing_key`, `$nodeLabel.exchange`, `$nodeLabel.timestamp` (ricezione) |
 
 ## Parametri
 
@@ -40,9 +40,31 @@ Pubblica un messaggio su una coda o un exchange.
 
 ### Ricezione
 
-Modalità Trigger: il Workflow si avvia all'arrivo di un messaggio. Non è necessario alcun edge in ingresso quando viene utilizzato come Trigger.
+Modalità trigger: il workflow si avvia quando arriva un messaggio dalla coda configurata. Nessun arco in ingresso necessario quando viene usato come trigger.
 
-**Output:** `$nodeLabel.body` (payload del messaggio), `$nodeLabel.message_id`, `$nodeLabel.queue`
+**Campi di output:**
+- `$nodeLabel.body`: Payload del messaggio (valore JSON analizzato, o testo originale se il JSON non è valido)
+- `$nodeLabel.headers`: Dizionario degli header del messaggio (valori normalizzati per la compatibilità JSON)
+- `$nodeLabel.message_id`: ID del messaggio come stringa o `null`
+- `$nodeLabel.routing_key`: Routing key come stringa
+- `$nodeLabel.exchange`: Nome dell'exchange come stringa
+- `$nodeLabel.timestamp`: Timestamp del messaggio formattato come stringa ISO 8601 o `null`
+
+#### Normalizzazione degli header
+
+Gli header di RabbitMQ vengono normalizzati durante la consegna dei messaggi per garantire la piena compatibilità JSON:
+- **datetime / date**: Convertiti in stringhe ISO 8601
+- **bytes / bytearray**: Decodificati come testo UTF-8 con le sequenze di byte non valide sostituite
+- **Decimal**: Convertiti in stringhe per preservare la precisione numerica esatta senza arrotondamento in virgola mobile
+- **Contenitori annidati**: Dizionari, array e liste vengono convertiti ricorsivamente
+
+#### Gestione dei tentativi e dei messaggi non recapitabili
+
+Quando i messaggi vengono instradati da un exchange dead-letter (DLX) di RabbitMQ, RabbitMQ allega un array `x-death` agli header. I nodi a valle (come un nodo Condition) possono ispezionare i conteggi dei tentativi o i metadati di routing tramite espressioni (dove `trigger` è l'etichetta del nodo di ricezione):
+
+```javascript
+$trigger.headers["x-death"][0].count > 3
+```
 
 ## Esempio – Invio
 
@@ -55,6 +77,20 @@ Modalità Trigger: il Workflow si avvia all'arrivo di un messaggio. Non è neces
     "rabbitmqOperation": "send",
     "rabbitmqQueueName": "tasks",
     "rabbitmqMessageBody": "$userInput.body"
+  }
+}
+```
+
+## Esempio – Ricezione
+
+```json
+{
+  "type": "rabbitmq",
+  "data": {
+    "label": "incomingTask",
+    "credentialId": "rabbitmq-credential-uuid",
+    "rabbitmqOperation": "receive",
+    "rabbitmqQueueName": "tasks"
   }
 }
 ```

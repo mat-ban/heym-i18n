@@ -55,7 +55,7 @@ Sdílení s týmem pro jednotlivé zdroje:
 - `GET/POST/DELETE /api/workflows/{id}/team-shares` – tělo požadavku POST přijímá `permission` (`read` nebo `write`, výchozí `write`); opětovné odeslání existujícího týmu aktualizuje jeho oprávnění
 - `GET/POST/DELETE /api/credentials/{id}/team-shares`
 - `GET/POST/DELETE /api/global-variables/{id}/team-shares`
-- `GET/POST/DELETE /api/vector-stores/{id}/team-shares`
+- `GET/POST/DELETE /api/vector-stores/{id}/team-shares` – tělo POST přijímá `permission` (`read` nebo `write`, výchozí `read`); opětovné odeslání existujícího týmu aktualizuje jeho oprávnění
 - `PATCH /api/files/{id}/team-sharing`
 
 ## Související

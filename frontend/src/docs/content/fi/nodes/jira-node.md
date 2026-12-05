@@ -1,6 +1,6 @@
 # Jira-solmu
 
-**Jira**-solmu yhdistää workflowt Jira REST API:hin projektien, tehtävien, kommenttien, liitteiden, käyttäjien, ilmoitusten ja tilansiirtojen automatisointia varten. Oletustoiminto on **Hae tehtäviä**.
+**Jira**-solmu yhdistää workflowt Jira REST API:hin projektien, tehtävien, kommenttien, liitteiden, käyttäjien, ilmoitusten ja tilansiirtojen automatisointia varten. Uusi Jira-solmu aloittaa **Hae tehtäviä** -toiminnolla; solmu ilman toimintoa epäonnistuu viestillä "Jira node requires an operation".
 
 ## Yleiskatsaus
 
@@ -84,7 +84,7 @@ Lausekkeilla muokattavat tekstikentät tukevat [lausekkeita](../reference/expres
 | Kenttä | Käyttäjä | Huomiot |
 | --- | --- | --- |
 | `credentialId` | Kaikki toiminnot | Käytössä olevan Jira-tunnistetiedon UUID |
-| `jiraOperation` | Kaikki toiminnot | Oletusarvo `searchIssues` |
+| `jiraOperation` | Kaikki toiminnot | Pakollinen. Editori asettaa uuteen solmuun arvon `searchIssues` |
 | `jiraProjectKey` | Create Issue | Projektin tunniste, esim. `ENG` |
 | `jiraIssueKey` | Issue, comment, attachment, notification ja transition -toiminnot | Issuen tunniste, esim. `ENG-123` tai numeerinen issue-ID |
 | `jiraIssueType` | Create Issue | Oletusarvo `Task` |

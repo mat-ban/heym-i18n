@@ -15,7 +15,8 @@ Il nodo **Slack** invia un messaggio a un canale Slack tramite un Incoming Webho
 | Parametro | Tipo | Descrizione |
 |-----------|------|-------------|
 | `credentialId` | UUID | Credenziale Slack (URL del webhook) da [Credenziali](../tabs/credentials-tab.md) |
-| `message` | expression | Testo del messaggio. Supporta le [espressioni](../reference/expression-dsl.md). |
+| `message` | expression | Testo del messaggio. Supporta le [espressioni](../reference/expression-dsl.md). Con una credenziale Webhook, un messaggio vuoto fa fallire il nodo, come per le operazioni Bot che richiedono un messaggio. |
+| `slackAllowedUsers` | expression | Chi può rispondere a un'approvazione, a pulsanti o a un modulo: id utente o email (separati da virgole, un'espressione o un elenco). Vuoto consente a chiunque nel canale di rispondere; un'espressione che non risolve a nessuno fa fallire il passo. |
 
 ## Configurazione
 
@@ -38,7 +39,7 @@ Il nodo **Slack** invia un messaggio a un canale Slack tramite un Incoming Webho
 
 Da utilizzare con [Error Handler](./error-handler-node.md) per le notifiche di errore:
 ```json
-"message": "Error in $errorHandler.errorNode: $errorHandler.error"
+"message": "Error in $errorHandler.error.node_label: $errorHandler.error.message"
 ```
 
 ## Sicurezza in uscita

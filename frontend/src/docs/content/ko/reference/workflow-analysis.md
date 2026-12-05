@@ -43,7 +43,7 @@
 
 생성된 보고서는 순서대로 세 개의 섹션을 다룹니다. **Improvement areas**(구체적인 제안, 워크플로우가 credential, 사용자 입력, 외부 요청 또는 데이터 노출을 다루는 경우 항상 **security** 관점 포함), 워크플로우의 **Purpose**, 그리고 **What it does**(노드를 단계별로 살펴보는 설명)입니다.
 
-**Improvement areas** 섹션은 항상 네 가지 명시적 점검을 수행합니다.
+**Improvement areas** 섹션은 항상 여섯 가지 명시적 점검을 수행합니다.
 
 1. **Error coverage** — 캔버스에 [Error Handler](../nodes/error-handler-node.md) 노드가 없고 error workflow도 구성되지 않은 경우, 보고서는 이를 지적하고 오류 처리를 추가할 것을 권장합니다.
 2. **Time saved** — 실행당 절감 시간 추정치가 설정되지 않은 경우, 보고서는 [Analytics](../tabs/analytics-tab.md)의 **Time Saved** 지표가 채워질 수 있도록 이를 구성할 것을 권장합니다.
@@ -51,6 +51,7 @@
 4. **Alerts** — 워크플로우에 구성된 [alerts](../tabs/alerts-tab.md)가 없는 경우, 보고서는 프로덕션 배포 전에 알림을 설정할 것을 권장합니다.
 
 5. **Evals**: Workflow에 에이전트 스위트가 없는 [Agent 노드](../nodes/agent-node.md)가 있는 경우, 보고서는 [Evals](../tabs/evals-tab.md#agent-suites)에서 **Agent Suite**(또는 **Prompt Suite**) 생성을 권장합니다. [LLM](../nodes/llm-node.md) 노드가 있는 경우 모델 전반에서 해당 프롬프트를 테스트할 수 있는 **Prompt Suite** 생성을 권장합니다.
+6. **Run history encryption**: Workflow가 개인 데이터를 처리하는 것으로 보이거나 다른 사람과 공유되어 있고 [실행 기록 암호화](./run-history-encryption.md)가 꺼져 있는 경우, 보고서는 프로덕션 실행이 암호화되어 저장되고 감사된 잠금 해제를 통해서만 열리도록 이를 켤 것을 권장합니다.
 
 ### Properties에서 Run Analyzer 실행
 

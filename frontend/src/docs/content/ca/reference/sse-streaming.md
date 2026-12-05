@@ -89,7 +89,7 @@ data: {"type":"execution_complete","status":"success","outputs":{"LLM":{"text":"
 - els workflows `anonymous`, `jwt` i `header_auth` es comporten igual que l'endpoint de webhook habitual
 - la memòria cau de respostes encara s'aplica quan `cache_ttl_seconds` està configurat
 - els límits de velocitat del workflow encara s'apliquen quan `rate_limit_requests` i `rate_limit_window_seconds` estan configurats
-- `test_run` omet tant la memòria cau com la limitació de velocitat, de la mateixa manera que ho fa per a `/execute`
+- les proves del propi editor ometen tant la memòria cau com la limitació de velocitat, de la mateixa manera que ho fan per a `/execute`; un `test_run=true` de qualsevol altre sol·licitant s'executa com una crida normal
 
 ## Relacionat
 

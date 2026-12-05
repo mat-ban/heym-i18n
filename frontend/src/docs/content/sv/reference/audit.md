@@ -80,7 +80,7 @@ Webbläsaren rapporterar sökvägen, så en `page.view`-rad visar var användare
 
 ### Workflows
 
-`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_clear` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
+`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_unlock` · `workflow.live_run_unlock` · `workflow.history_clear` · `workflow.history_delete` · `workflow.run_history_encryption` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
 
 `workflow.run` skrivs när en körning startas via API:t: redigerarens Kör-knapp, execute-slutpunkten med en session, API-nyckel eller webhook, chattportalen och MCP-verktyg. Den registrerar vem som startade den, hur och hur den avslutades:
 
@@ -92,10 +92,16 @@ Webbläsaren rapporterar sökvägen, så en `page.view`-rad visar var användare
 
 Körningar som startas av ett schema, en triggernod, en kö eller en händelse är inte auditrader. De körs på den instans som tilldelats dem och registreras i Körningshistoriken med sin triggerkälla och instansen som körde dem.
 
+`workflow.history_delete` skrivs när någon raderar en körning från historiken. Den innehåller `execution_id`, och `encrypted` för en workflowkörning; en medarbetare som försöker får `outcome=denied` med `reason=not_owner`. Att radera sin egen chatkörning skrivs med `run_type=chat`.
+
 `workflow.history_view` skrivs när någon öppnar ett arbetsflödes körningshistorik. Den korta sökningen som visar ett arbetsflödes senaste körning på canvasen eller i en lista granskas inte.
 
 
 `workflow.history_view` registrerar `owned=false` när en medarbetare läser någon annans körningshistorik. `workflow.delete` registrerar `outcome=denied` med `reason=not_owner` när en medarbetare försöker radera.
+
+`workflow.history_unlock` skrivs varje gång någon låser upp en [krypterad körning](./run-history-encryption.md), vem det än är: ägaren, en medarbetare eller en instansadministratör. Den innehåller `execution_id`, `owned`, `permission` (`write` eller `read`) och `admin`. En användare utan åtkomst till workflowen får `outcome=denied`, och en körning som inte längre kan dekrypteras får `outcome=failure` med `reason=undecryptable`. `workflow.live_run_unlock` skrivs när någon bekräftar att de tittar på en fortfarande pågående krypterad körning på canvasen, med samma fält. `workflow.run_history_encryption` skrivs när ägaren slår på eller av kryptering, med `enabled` och `previous`; en medarbetare som försöker får `outcome=denied` med `reason=not_owner`.
+
+[winston.audit] audit action=workflow.history_unlock outcome=success actor_id=8f2c1b04-3d5a-4f21-9c7e-1a2b3c4d5e6f actor_email=alex@example.com target=workflow:3a91d7e2-55c8-4b19-b0a1-9e8d7c6b5a43 target_name="Payroll intake" execution_id=c1d2e3f4-0a1b-4c2d-8e3f-5a6b7c8d9e0f owned=false permission=read admin=false
 
 ### Autentiseringsuppgifter
 
@@ -107,7 +113,7 @@ Körningar som startas av ett schema, en triggernod, en kö eller en händelse �
 | Resurs | Åtgärder |
 |----------|---------|
 | Variabler | `variable.create` · `update` · `delete` · `bulk_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
-| Vektorlager | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
+| Vektorlager | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_update` · `share_remove` · `team_share_add` · `team_share_update` · `team_share_remove` |
 | Varningar | `alert.create` · `update` · `delete` · `event_acknowledge` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` · `disable_on_access_revoke` |
 | Datatabeller | `data_table.create` · `update` · `delete` · `clone` · `row_create` · `row_update` · `row_delete` · `rows_clear` · `rows_bulk_create` · `import_csv` · `export_csv` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
 | Instrumentpaneler | `dashboard.create` · `update` · `delete` · `widget_create` · `widget_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |

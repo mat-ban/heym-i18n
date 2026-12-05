@@ -18,6 +18,7 @@ Credentials는 Workflow 노드에서 사용하는 API 키와 시크릿을 저장
 | [Codex](../nodes/codex-node.md) | OpenAI Codex + GitHub | ChatGPT 구독 로그인(OAuth) 또는 runner용 Codex access Token, 그리고 저장소 작업용 GitHub PAT |
 | [OpenCode Go](../nodes/opencode-go-node.md) | OpenCode Go + GitHub | runner용 OpenCode Go gateway API 키(선택적 base URL), 그리고 저장소 작업용 GitHub PAT |
 | [Agent](../nodes/agent-node.md), [HTTP](../nodes/http-node.md), [GitHub](../nodes/github-node.md) | GitHub | GitHub API 호출, GitHub 노드 작업, MCP 통합용 GitHub personal access Token(PAT) |
+| [Agent](../nodes/agent-node.md), [MCP Call](../nodes/mcp-call-node.md) | MCP OAuth Login | **OAuth Login**으로 단일 원격 MCP 서버에 대해 생성됩니다. agent에서는 `{agent} - {mcp}`, MCP Call에서는 `{mcp} - login`이라는 이름이 됩니다. 수동으로 생성되지 않으며 다른 credential과 동일하게 공유되고 `$credentials`로 사용할 수 없습니다. |
 | [Jira](../nodes/jira-node.md) | Jira | Cloud 이메일/API Token, Data Center 사용자 이름/비밀번호 또는 personal access token, Jira 사이트 base URL, 배포 모드, 선택적 REST API 버전 |
 | [Linear](../nodes/linear-node.md) | Linear | 팀, 프로젝트, 이슈, 댓글용 Personal API 키 또는 OAuth2 |
 | [HTTP](../nodes/http-node.md) | Bearer, Header | 요청 인증 |
@@ -27,12 +28,15 @@ Credentials는 Workflow 노드에서 사용하는 API 키와 시크릿을 저장
 | [RAG](../nodes/rag-node.md) | RAG: Qdrant + OpenAI, RAG: Psql + OpenAI, RAG: Custom Embeddings | 벡터 저장소 연결(외부 Qdrant 또는 pgvector를 통한 Heym 자체 Postgres), OpenAI 또는 OpenAI 호환 embedding Endpoint 사용 |
 | [Slack](../nodes/slack-node.md) | Slack | Webhook 또는 API Token |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | IMAP | 수신 메일함 연결 |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md) | Gmail (OAuth2) | Client ID + Client Secret + OAuth2 동의 |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md), [Outlook Send](../nodes/outlook-send-node.md) | Outlook Mail (OAuth2) | 애플리케이션(클라이언트) ID + Client Secret + Tenant + OAuth2 동의(발송에는 `Mail.Send`), 또는 [Exchange Server 로그인](./integrations.md#exchange-server-on-premises): 이메일, `DOMAIN\user`, 비밀번호 |
 | [Send Email](../nodes/send-email-node.md) | SMTP | 메일 서버 |
 | [Redis](../nodes/redis-node.md) | Redis | 연결 |
 | [Grist](../nodes/grist-node.md) | Grist | API 키 + 서버 URL |
 | [Google Sheets](../nodes/google-sheets-node.md) | Google Sheets (OAuth2) | Client ID + Client Secret + OAuth2 동의 |
 | [Google Drive](../nodes/google-drive-node.md) | Google Drive (OAuth2) | Client ID + Client Secret + OAuth2 동의 |
 | [Google Meet](../nodes/google-meet-node.md) | `google_meet` | OAuth2 (`client_id`, `client_secret`) |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Outlook Calendar (OAuth2) | Exchange Server 로그인(이메일, `DOMAIN\user`, 비밀번호), 또는 애플리케이션(클라이언트) ID + Client Secret + Tenant + OAuth2 동의 |
 | [BigQuery](../nodes/bigquery-node.md) | BigQuery (OAuth2) | Client ID + Client Secret + OAuth2 동의 |
 | [Supabase](../nodes/supabase-node.md) | Supabase | 프로젝트 URL + API 키(+ 선택적 기본 스키마) |
 | [ClickHouse](../nodes/clickhouse-node.md) | ClickHouse | 호스트 + 포트 + 사용자 이름/비밀번호 + 데이터베이스(+ secure) |

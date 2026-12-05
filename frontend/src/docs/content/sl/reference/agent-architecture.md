@@ -101,7 +101,7 @@ Spretnosti razširjajo sistemski kontekst agenta in lahko dodajo Python orodja.
 - **Oblika**: `AgentSkill` = `{ id, name, content, files?, timeoutSeconds? }`
 - **Vsebina**: Dodana k sistemski navodili (združena z `---`)
 - **Python orodja**: Za vsako spretnost z datotekami `.py` se doda orodje `skill_{skill_name}`
-- **Izvajanje**: `skill_python_executor.py` izvaja skripte z `uv run python` v začasni mapi; argumenti kot JSON na stdin, rezultat kot JSON na stdout
+- **Izvajanje**: `skill_python_executor.py` izvaja skill v sandboxu. Orodje sprejme `script` (eno od lastnih datotek `.py` skilla; privzeto `main.py`, `run.py` ali prva), `args` (argv, nikoli prek lupine; `{output_dir}` je mapa, katere datoteke dosežejo Drive) in `input` (stdin). Klic samo z `input` ohrani staro obliko: vhod, ali argumente kot JSON, na stdin. Rezultat je stdout skripta, ki se bere kot JSON, kadar je JSON
 
 Spretnosti lahko dodate tako, da datoteko `.zip` ali `.md` povlečete na območje Spretnosti v konfiguraciji [Agent Node](../nodes/agent-node.md).
 

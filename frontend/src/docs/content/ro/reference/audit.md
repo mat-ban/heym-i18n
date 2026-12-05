@@ -80,7 +80,7 @@ Navigatorul raportează calea, astfel încât o linie `page.view` arată unde a 
 
 ### Workflow-uri
 
-`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_clear` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
+`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_unlock` · `workflow.live_run_unlock` · `workflow.history_clear` · `workflow.history_delete` · `workflow.run_history_encryption` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
 
 `workflow.run` este scris atunci când o rulare este pornită prin API: butonul Rulare din editor, endpoint-ul de execuție cu o sesiune, o cheie API sau un webhook, portalul de chat și instrumentele MCP. Înregistrează cine a pornit-o, cum și cum s-a încheiat:
 
@@ -92,10 +92,16 @@ Navigatorul raportează calea, astfel încât o linie `page.view` arată unde a 
 
 Rulările pornite de o programare, un nod trigger, o coadă sau un eveniment nu sunt linii de audit. Ele se execută pe instanța care le-a revendicat și sunt înregistrate în Istoricul rulărilor cu sursa lor de trigger și instanța care le-a rulat.
 
+`workflow.history_delete` este scris când cineva șterge o rulare din istoric. Conține `execution_id` și `encrypted` pentru o rulare de workflow; un colaborator care încearcă primește `outcome=denied` cu `reason=not_owner`. Ștergerea propriei rulări de chat este scrisă cu `run_type=chat`.
+
 `workflow.history_view` este scris atunci când cineva deschide istoricul de rulare al unui flux de lucru. Interogarea restrânsă care afișează ultima rulare a unui flux pe canvas sau într-o listă nu este auditată.
 
 
 `workflow.history_view` înregistrează `owned=false` când un colaborator citește istoricul de execuție al altcuiva. `workflow.delete` înregistrează `outcome=denied` cu `reason=not_owner` când un colaborator încearcă să șteargă.
+
+`workflow.history_unlock` este scris de fiecare dată când cineva deblochează o [rulare criptată](./run-history-encryption.md), indiferent cine este: proprietarul, un colaborator sau un administrator de instanță. Conține `execution_id`, `owned`, `permission` (`write` sau `read`) și `admin`. Un utilizator fără acces la workflow primește `outcome=denied`, iar o rulare care nu mai poate fi decriptată primește `outcome=failure` cu `reason=undecryptable`. `workflow.live_run_unlock` este scris când cineva confirmă că urmărește o rulare criptată încă în curs pe canvas, cu aceleași câmpuri. `workflow.run_history_encryption` este scris când proprietarul activează sau dezactivează criptarea, cu `enabled` și `previous`; un colaborator care încearcă primește `outcome=denied` cu `reason=not_owner`.
+
+[winston.audit] audit action=workflow.history_unlock outcome=success actor_id=8f2c1b04-3d5a-4f21-9c7e-1a2b3c4d5e6f actor_email=alex@example.com target=workflow:3a91d7e2-55c8-4b19-b0a1-9e8d7c6b5a43 target_name="Payroll intake" execution_id=c1d2e3f4-0a1b-4c2d-8e3f-5a6b7c8d9e0f owned=false permission=read admin=false
 
 ### Acreditări
 
@@ -107,7 +113,7 @@ Rulările pornite de o programare, un nod trigger, o coadă sau un eveniment nu 
 | Resursă | Acțiuni |
 |----------|---------|
 | Variabile | `variable.create` · `update` · `delete` · `bulk_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
-| Depozite vectoriale | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
+| Depozite vectoriale | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_update` · `share_remove` · `team_share_add` · `team_share_update` · `team_share_remove` |
 | Alerte | `alert.create` · `update` · `delete` · `event_acknowledge` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` · `disable_on_access_revoke` |
 | Tabele de date | `data_table.create` · `update` · `delete` · `clone` · `row_create` · `row_update` · `row_delete` · `rows_clear` · `rows_bulk_create` · `import_csv` · `export_csv` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
 | Panouri de control | `dashboard.create` · `update` · `delete` · `widget_create` · `widget_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |

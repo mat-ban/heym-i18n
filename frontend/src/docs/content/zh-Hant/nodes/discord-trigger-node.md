@@ -8,7 +8,7 @@
 |----------|-------|
 | 輸入 | 0 |
 | 輸出 | 1 |
-| 輸出 | `$nodeLabel.interaction`、`$nodeLabel.type`、`$nodeLabel.data`、`$nodeLabel.headers`、`$nodeLabel.triggered_by`、`$nodeLabel.trigger_node_id`、`$nodeLabel.triggered_at` |
+| 輸出 | `$nodeLabel.interaction`、`$nodeLabel.type`、`$nodeLabel.data`、`$nodeLabel.headers`、`$nodeLabel.triggered_at` |
 
 ## 參數
 
@@ -54,8 +54,6 @@
 | `$nodeLabel.data.name` | 斜線指令名稱（若適用） |
 | `$nodeLabel.data.options` | 斜線指令選項陣列 |
 | `$nodeLabel.headers` | 經過清理的 webhook headers |
-| `$nodeLabel.triggered_by` | Trigger 來源標籤（`"Discord"`） |
-| `$nodeLabel.trigger_node_id` | 接收 Discord interaction 的畫布節點 ID |
 | `$nodeLabel.triggered_at` | 此 Workflow 執行的 ISO 時間戳記 |
 
 ## 範例 Workflow

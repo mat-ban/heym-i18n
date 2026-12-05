@@ -40,6 +40,10 @@ Kui `REDIS_URL` on konfigureeritud, jagatakse päringusageduse piiranguid kõigi
 
 Kõik API võtmed, webhook URL-id ja bearer tokenid, mis on salvestatud [Mandaadid](../tabs/credentials-tab.md) paneelile, krüpteeritakse andmebaasi kirjutamise eel AES-256 (Fernet) abil. Võti tuletatakse `ENCRYPTION_KEY` keskkonnamuutujast. Skriptid `run.sh` ja `deploy.sh` genereerivad tugeva väärtuse automaatselt, kui see on tühi; rakendus keeldub käivitumast, kui `ENCRYPTION_KEY` on tühi või jäetud tuntud kohatäitjale.
 
+## Käivitusajaloo krüpteerimine
+
+Workflow omanik saab sisse lülitada **Encrypt run history**, et uute käivituste sisendid, väljundid ja sõlmetulemused salvestataks AES-256-GCM-iga omanikupõhise võtmega. Võtme saladus on mähitud `ENCRYPTION_KEY`-võtmega, ei lahku kunagi serverist ja krüpteeritakse uuesti [võtmete rotatsiooniga](#rotating-the-key). Krüpteeritud käivituse vaatamine nõuab selgesõnalist, auditeeritud avamist. Vt [Run History Encryption](./run-history-encryption.md).
+
 ## MCP API võti
 
 MCP API võtit kasutatakse väliste MCP klientide autentimiseks, mis ühenduvad `/api/mcp/sse` endpointiga. Kui SSE ühendus luuakse, väljastatakse lühiajaline (1-tunnine) sessiooni token, mis põimitakse sõnumi endpointi URL-i, mitte ei kasutata tegelikku API võtit, vältides võtme ilmumist serveri juurdepääsulogides. Seadistamise kohta vt [MCP vahekaart](../tabs/mcp-tab.md).
@@ -116,6 +120,7 @@ Sandbox'i piirangud on konstandid, mitte keskkonnamuutujad — 512 MB mälu, ük
 - [Code Node](../nodes/code-node.md) – Liivakastis Pythoni käitamine koos oma sõltuvustega
 - [Agent Node](../nodes/agent-node.md) – Kohandatud Pythoni tööriistad, mis töötavad liivakastis
 - [Käivituse tokenid](./execution-tokens.md) – Piiratud ulatusega JWT-d workflow'de kutsumiseks välistest süsteemidest
+- [Run History Encryption](./run-history-encryption.md): Krüpteeritud käivitusajalugu auditeeritud avamisega
 - [Guardrails](./guardrails.md) – Blokeerige ebaturvaline sisu LLM- ja Agent-sõlmedes
 - [Seaded](./user-settings.md) – Muutke oma parooli
 - [Mandaatide vahekaart](../tabs/credentials-tab.md) – Hallake API võtmeid

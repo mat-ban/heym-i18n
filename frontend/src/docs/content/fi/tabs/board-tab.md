@@ -34,8 +34,15 @@ Taulukon asetuksissa voit myös jakaa taulukon **käyttäjien** (sähköpostin p
 - Vain **omistaja** näkee hammasratas- ja poistopainikkeet, ja vain omistaja voi muuttaa
   taulukon asetuksia, sen Agenttista Kanban -mallia tai jakoja.
 
-Jaetulla taulukolla ketjut suoritetaan aina **omistajan** tunnistetiedoilla ja Agenttisella Kanban
--mallilla, joten yhteistyökumppanit eivät koskaan tarvitse omiaan.
+### Kenen tunnistetietoja ajo käyttää
+
+Ketju suoritetaan käyttäjänä, joka **käynnisti** sen: henkilö, joka siirsi kortin, painoi **Run** tai vastasi suunnitteluvaiheessa odottavaan korttiin. Sen workflowt käyttävät kyseisen käyttäjän tunnistetietoja ja globaaleja muuttujia, samoin kuin editorista käynnistetty ajo, riippumatta siitä, kuka taulun omistaa tai kuka lisäsi workflow'n sarakkeeseen. Myös workflow'n kirjoittamat globaalit muuttujat tallennetaan kyseiselle käyttäjälle.
+
+- Automaattinen eteneminen säilyttää saman käyttäjän: henkilön siirtämä kortti suorittaa jokaisen myöhemmän sarakkeen ketjun kyseisenä henkilönä.
+- Kun [katselmointi tai Codex-kysymys](#human-in-the-loop-and-codex-questions) on vastattu, ketjun loppuosa suoritetaan edelleen sen käynnistäneenä käyttäjänä, ei vastaajana.
+- Ketjun workflow'n on oltava **jaettu** ajon käynnistäneelle käyttäjälle (tai tämän omistama). Jos ei ole, kyseistä vaihetta ei suoriteta: kortti näyttää „*Workflow* did not run: it is not shared with the user who started the run”, muuttuu punaiseksi ja loput vaiheet ohitetaan.
+- Workflow, joka lukee `$credentials.<name>` tai käyttää solmussa valittuja tunnistetietoja, toimii vain niille työtovereille, jotka saavat käyttää kyseisiä tunnistetietoja: jaa ne heille tai jokainen työtoveri lisää omat samannimiset tunnistetietonsa.
+- Agentic Kanban Model on edelleen taulun asetus: korttien yhdistäminen ja tulosteen yhteenvedot käyttävät omistajan mallia kaikille.
 
 ## Kortin liitteet
 
@@ -154,6 +161,8 @@ suorituksen epäonnistuu, kortti muuttuu punaiseksi ja jäljellä olevat linkit 
 ## Card details
 
 Card details open in a wide dialog on desktop and fit the viewport on phones.
+
+Kortin avaaminen päivittää osoitteen muotoon `/b/<board-id>/cards/<card-id>`. Kopioi URL palataksesi kortille tai jakaaksesi sen henkilölle, jolla on pääsy tauluun. Viimeinen osa on UUID, jonka [Heym-solmu](../nodes/heym-node.md#board-reads) ottaa vastaan kohdassa **Get Board Card by ID**.
 Use **Preview** beside **Description** to view Markdown formatting, including unsaved
 edits. Choose **Edit** to return to the source text, then **Save description** to keep
 your changes. Label chips use brighter text in dark mode; hover over a shortened label

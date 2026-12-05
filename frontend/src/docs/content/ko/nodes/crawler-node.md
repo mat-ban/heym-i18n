@@ -8,7 +8,7 @@
 |----------|-------|
 | 입력 | 1 |
 | 출력 | 1 |
-| 출력값 | `$nodeLabel.body` (HTML 또는 추출된 콘텐츠) |
+| 출력 | `$nodeLabel.html`, `$nodeLabel.url`, `$nodeLabel.status` 및 `extract` 모드의 `$nodeLabel.extracted` |
 
 ## 파라미터
 
@@ -18,8 +18,8 @@
 | `crawlerUrl` | expression | 스크래핑할 URL (표현식 지원) |
 | `crawlerWaitSeconds` | number | 스크래핑 전 대기 시간(초) (기본값: 0) |
 | `crawlerMaxTimeout` | number | 최대 타임아웃(ms) (기본값: 60000) |
-| `crawlerMode` | string | `"basic"` 또는 기타 모드 |
-| `crawlerSelectors` | array | 추출용 CSS 선택자. 각 항목: `{ selector, attribute? }` |
+| `crawlerMode` | string | `"basic"`는 페이지 HTML을 반환합니다. `"extract"`는 `crawlerSelectors`도 실행합니다(기본값: `"basic"`). |
+| `crawlerSelectors` | array | `extract` 모드에서만 사용합니다. 각 항목: `{ name, selector, attributes? }`. `name`이 없는 selector는 건너뜁니다. |
 
 ## 예시
 
@@ -31,13 +31,16 @@
     "credentialId": "flaresolverr-credential-uuid",
     "crawlerUrl": "$userInput.body.url",
     "crawlerWaitSeconds": 2,
+    "crawlerMode": "extract",
     "crawlerSelectors": [
-      { "selector": "h1" },
-      { "selector": ".content", "attribute": "innerHTML" }
+      { "name": "title", "selector": "h1" },
+      { "name": "links", "selector": "a.post-link", "attributes": ["href"] }
     ]
   }
 }
 ```
+
+`$scrapePage.extracted.title`은 일치하는 각 요소마다 하나의 `{"text": ...}` 객체를 담는 목록이며, 각 `$scrapePage.extracted.links` 항목은 `href`도 함께 가집니다. `$scrapePage.html`은 두 모드 모두에서 페이지 HTML을 담습니다.
 
 ## 송신(Egress) 안전성
 

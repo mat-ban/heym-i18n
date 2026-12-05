@@ -54,7 +54,7 @@ Dijeljenja tima po resursu:
 - `GET/POST/DELETE /api/workflows/{id}/team-shares` – POST tijelo prihvaća `permission` (`read` ili `write`, zadano `write`); ponovnim slanjem postojećeg tima ažurira se njegova dozvola
 - `GET/POST/DELETE /api/credentials/{id}/team-shares`
 - `GET/POST/DELETE /api/global-variables/{id}/team-shares`
-- `GET/POST/DELETE /api/vector-stores/{id}/team-shares`
+- `GET/POST/DELETE /api/vector-stores/{id}/team-shares` – tijelo POST prihvaća `permission` (`read` ili `write`, zadano `read`); ponovno slanje postojećeg tima ažurira njegovo dopuštenje
 - `PATCH /api/files/{id}/team-sharing`
 
 ## Povezano

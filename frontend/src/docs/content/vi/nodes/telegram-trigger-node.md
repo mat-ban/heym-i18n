@@ -8,7 +8,7 @@
 |----------|-------|
 | Đầu vào | 0 |
 | Đầu ra | 1 |
-| Đầu ra | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Đầu ra | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Tham số
 
@@ -63,8 +63,6 @@ Sau khi node kích hoạt, các node phía sau có thể truy cập:
 | `$nodeLabel.message.from.id` | Telegram user ID |
 | `$nodeLabel.callback_query` | Payload callback khi update đến từ inline keyboard |
 | `$nodeLabel.headers` | Các header webhook đã được làm sạch |
-| `$nodeLabel.triggered_by` | Nhãn nguồn kích hoạt (`"telegram"`) |
-| `$nodeLabel.trigger_node_id` | ID node trên canvas đã nhận update từ Telegram |
 | `$nodeLabel.triggered_at` | Dấu thời gian ISO cho lần thực thi workflow này |
 
 ## Workflow mẫu

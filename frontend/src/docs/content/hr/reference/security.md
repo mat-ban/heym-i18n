@@ -40,6 +40,10 @@ Kada je `REDIS_URL` konfiguriran, ograničenja brzine dijele se među svim backe
 
 Sve API ključeve, webhook URL-ove i bearer tokene pohranjene u [Vjerodajnicama](../tabs/credentials-tab.md) panelu enkriptiraju se u mirovanju koristeći AES-256 (Fernet) prije nego što se zapisu u bazu podataka. Ključ se dobiva iz varijable okruženja `ENCRYPTION_KEY`. Skripte `run.sh` i `deploy.sh` automatski generiraju snažnu vrijednost kada je prazna; aplikacija odbija pokretanje ako je `ENCRYPTION_KEY` prazna ili ostavljena na poznatom mjestu.
 
+## Šifriranje povijesti izvršenja
+
+Vlasnik workflowa može uključiti **Encrypt run history** kako bi se ulazi, izlazi i rezultati čvorova novih izvršenja pohranjivali s AES-256-GCM pod ključem po vlasniku. Tajna ključa omotana je s `ENCRYPTION_KEY`, nikada ne napušta poslužitelj i ponovno se šifrira [rotacijom ključeva](#rotating-the-key). Prikaz šifriranog izvršenja zahtijeva izričito, revidirano otključavanje. Vidi [Run History Encryption](./run-history-encryption.md).
+
 ## MCP API ključ
 
 MCP API ključ koristi se za autentifikaciju vanjskih MCP klijenata koji se povezuju na `/api/mcp/sse` endpoint. Kada se uspostavi SSE veza, izdaje se kratkotrajni (1-satni) sesijski token koji se ugrađuje u URL poruke umjesto pravog API ključa, sprječavajući da ključ bude vidljiv u zapisima pristupa poslužitelju. Pogledajte [MCP Tab](../tabs/mcp-tab.md) za postavke.
@@ -116,6 +120,7 @@ Ograničenja sandboxa su konstante, a ne varijable okruženja — 512 MB memorij
 - [Code čvor](../nodes/code-node.md) – Izvršavanje Python koda u sandboxu s vlastitim ovisnostima
 - [Agent čvor](../nodes/agent-node.md) – Prilagođeni Python alati koji se izvršavaju u sandboxu
 - [Tokeni izvršavanja](./execution-tokens.md) – Scoped JWT-ovi za pozivanje workflows iz vanjskih sustava
+- [Run History Encryption](./run-history-encryption.md): Šifrirana povijest izvršenja s revidiranim otključavanjem
 - [Zaštitne mjere](./guardrails.md) – Blokiranje nesigurnog sadržaja u LLM i Agent čvorovima
 - [Postavke](./user-settings.md) – Promijenite svoju lozinku
 - [Zavičaj vjerodajnica](../tabs/credentials-tab.md) – Upravljanje API ključevima

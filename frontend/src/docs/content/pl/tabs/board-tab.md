@@ -39,8 +39,15 @@ oraz **zespołom**, z uprawnieniem `read` lub `write`:
 - Tylko **właściciel** widzi ikonę koła zębatego i przyciski usuwania oraz tylko właściciel
   może zmieniać ustawienia tablicy, jej Agentic Kanban Model lub jej udostępnienia.
 
-Łańcuchy na udostępnionej tablicy zawsze działają z **danymi logowania właściciela** i jego
-Agentic Kanban Model, więc współpracownicy nigdy nie potrzebują własnych.
+### Czyich danych logowania używa uruchomienie
+
+Łańcuch działa jako użytkownik, który go **uruchomił**: ten, kto przesunął kartę, nacisnął **Run** lub odpowiedział na kartę oczekującą na etapie planowania. Jego workflow korzystają z danych logowania i zmiennych globalnych tego użytkownika, tak jak uruchomienie z edytora, niezależnie od tego, kto jest właścicielem tablicy i kto dodał workflow do kolumny. Zmienne globalne zapisywane przez workflow są również zapisywane dla tego użytkownika.
+
+- Automatyczne przejście zachowuje tego samego użytkownika: karta przesunięta przez daną osobę uruchamia łańcuch każdej kolejnej kolumny jako ta osoba.
+- Po udzieleniu odpowiedzi na [przegląd lub pytanie Codex](#human-in-the-loop-and-codex-questions) pozostała część łańcucha nadal działa jako użytkownik, który go uruchomił, a nie jako osoba, która odpowiedziała.
+- Workflow w łańcuchu musi być **udostępniony** użytkownikowi, który uruchomił dane uruchomienie (albo do niego należeć). W przeciwnym razie ten krok nie zostanie wykonany: karta pokazuje „*Workflow* did not run: it is not shared with the user who started the run”, staje się czerwona, a pozostałe kroki są pomijane.
+- Workflow, który odczytuje `$credentials.<name>` lub używa danych logowania wybranych w węźle, działa tylko dla współpracowników, którzy mogą używać tych danych: udostępnij je im albo każdy współpracownik doda własne dane logowania o tej samej nazwie.
+- Agentic Kanban Model pozostaje ustawieniem tablicy: mapowanie kart i podsumowania wyników używają modelu właściciela dla wszystkich.
 
 ## Załączniki kart
 
@@ -163,6 +170,8 @@ Jeśli wznowione uruchomienie zakończy się niepowodzeniem, karta zmienia kolor
 ## Card details
 
 Card details open in a wide dialog on desktop and fit the viewport on phones.
+
+Otwarcie karty zmienia adres na `/b/<board-id>/cards/<card-id>`. Skopiuj ten URL, aby wrócić do karty lub udostępnić ją osobie mającej dostęp do tablicy. Ostatni segment to UUID, który [węzeł Heym](../nodes/heym-node.md#board-reads) przyjmuje w **Get Board Card by ID**.
 Use **Preview** beside **Description** to view Markdown formatting, including unsaved
 edits. Choose **Edit** to return to the source text, then **Save description** to keep
 your changes. Label chips use brighter text in dark mode; hover over a shortened label

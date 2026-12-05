@@ -20,7 +20,7 @@ HTTP/1.1 405 Method Not Allowed
 Allow: GET
 ```
 
-Eén uitzondering: verzoeken met `?test_run=true` slaan de controle over. Dat is wat de **Run**-knop en het debug-paneel van de editor verzenden, zodat een workflow die op `GET` is ingesteld, testbaar blijft vanuit het product zelf.
+Eén uitzondering: de eigen testuitvoeringen van de editor slaan de controle over. De **Run**-knop en het debugpaneel sturen `?test_run=true` vanuit een aangemelde sessie die de workflow kan openen, zodat een workflow die op `GET` is ingesteld, vanuit het product testbaar blijft. Voor elke andere aanroeper wordt `test_run=true` zoals een normale aanroep gecontroleerd.
 
 ### Bodyless methods
 
@@ -46,8 +46,10 @@ De request-body wordt doorgegeven als `body` aan [Input](../nodes/input-node.md)
 
 - **Raw JSON** – bijv. `{"userId": "123", "action": "create"}`
 - **Wrapped format** – `{"inputs": {...}, "test_run": false}`
+- **Form-encoded** – `application/x-www-form-urlencoded`, zoals Twilio, Slack-slashopdrachten en Mailgun het posten. De velden komen aan als een object (`$input.body.From`, `$input.body.Body`); een veld dat meer dan eens wordt verzonden, is een lijst.
 
-Bij gebruik van het wrapped-formaat wordt `inputs` geëxtraheerd en doorgegeven als `body`. `test_run` omzeilt rate limiting en response caching. U kunt ook `?test_run=true` als query-parameter verzenden bij het posten van raw JSON.
+
+Bij gebruik van het wrapped-formaat wordt `inputs` geëxtraheerd en als `body` doorgegeven. `test_run` markeert de eigen testuitvoering van de editor, die rate limiting en response-caching overslaat en vastgezette node-uitvoer gebruikt. Het telt alleen vanuit een aangemelde sessie die de workflow kan openen; bij elke andere aanroeper wordt het verzoek als een normale productie-aanroep uitgevoerd. Je kunt ook `?test_run=true` als queryparameter meesturen wanneer je raw JSON post.
 
 ## Request Body Modes
 
@@ -90,7 +92,7 @@ Configureer `cache_ttl_seconds` per workflow. Indien ingesteld en groter dan 0:
 | `cache_ttl_seconds` = 0 of null | Caching uitgeschakeld |
 | `cache_ttl_seconds` > 0 | Responses worden gedurende dit aantal seconden gecacht |
 
-`test_run`-verzoeken omzeilen de cache (geen read, geen write).
+De eigen testuitvoeringen van de editor slaan de cache over (geen lezen, geen schrijven). Een `test_run=true` van elke andere aanroeper leest en schrijft deze zoals een normale aanroep.
 
 Wanneer response caching is ingeschakeld in de cURL-dialoog, verwijdert **Clear cache** onmiddellijk de gecachte responses van de huidige workflow.
 
@@ -107,13 +109,13 @@ Configureer per workflow: `rate_limit_requests` en `rate_limit_window_seconds`.
 | `rate_limit_requests` | Maximaal toegestane verzoeken binnen het venster |
 | `rate_limit_window_seconds` | Duur van het venster in seconden |
 
-`test_run`-verzoeken omzeilen rate limiting.
+De eigen testuitvoeringen van de editor slaan rate limiting over. Een `test_run=true` dat zonder aangemelde sessie die de workflow kan openen wordt verzonden, valt onder rate limiting zoals elke andere aanroep.
 
 <a id="concurrency-limit-and-queued-runs"></a>
 
 ## Concurrency-limiet en uitvoeringen in de wachtrij
 
-Een workflow kan het aantal gelijktijdige productie-uitvoeringen beperken. Schakel **Concurrency-limiet** in via het **Properties**-paneel op workflow-niveau en stel **Max. gelijktijdige uitvoeringen** in. Eigenaren en bijdragers met bewerkingstoegang kunnen dit wijzigen. De limiet is standaard uitgeschakeld.
+Een workflow kan het aantal gelijktijdige productie-uitvoeringen beperken. Schakel **Concurrency-limiet** in via het **Properties**-paneel op workflow-niveau en stel **Max. gelijktijdige uitvoeringen** in. Alleen de eigenaar van de workflow kan dit wijzigen; bijdragers zien het alleen-lezen. De limiet is standaard uitgeschakeld.
 
 Zodra de limiet is bereikt, wachten nieuwe uitvoeringen in een first-in, first-out wachtrij. Dit geldt voor elk productie-invalspunt: dit endpoint, het [streaming-endpoint](./sse-streaming.md), het [Portal](./portal.md), de [Quick Drawer](./quick-drawer.md), [MCP](../tabs/mcp-tab.md) en elke [trigger](./triggers.md). Testuitvoeringen van de editor starten altijd direct en nemen geen slot in beslag. Het verzenden van `test_run=true` zonder een aangemelde sessie die de workflow mag openen, omzeilt de wachtrij niet.
 
@@ -143,11 +145,13 @@ Een aanroep die direct start, gedraagt zich exact zoals beschreven onder Antwoor
 | `queue.size` | Uitvoeringen die momenteel wachten |
 | `queue.running` | Uitvoeringen die momenteel een slot bezet houden |
 | `queue.limit` | De concurrency-limiet van de workflow |
-| `status_token` | Alleen voor anonieme workflows. Eenmalig geretourneerd in dit antwoord |
+| `status_token` | Anonieme workflows en workflows met [versleutelde uitvoeringsgeschiedenis](./run-history-encryption.md). Eenmalig geretourneerd, in dit antwoord |
 
 ### Status URL
 
 `GET /api/workflows/{workflow_id}/executions/{execution_id}/status` beantwoordt met de status van de uitvoering. Roep dit aan met dezelfde inloggegevens waarmee de uitvoering is gestart: een sessie of JWT, een [uitvoeringstoken](./execution-tokens.md) of de aangepaste header van de workflow. Een anonieme workflow heeft geen inloggegevens om te controleren; stuur daarom het `status_token` van de 202 mee in de `X-Heym-Run-Token`-header. Het token wordt nooit uit de query-string gelezen. Een onjuist of ontbrekend token krijgt `404`, net als een onbekende uitvoering.
+
+Voor een workflow met [versleutelde uitvoeringsgeschiedenis](./run-history-encryption.md) worden de uitvoer alleen geretourneerd wanneer het verzoek ook het `status_token` van de uitvoering in `X-Heym-Run-Token` bevat, ongeacht de gebruikte credential. Zonder dit bevat de body de status, `encrypted: true` en `outputs: null`.
 
 ```json
 {

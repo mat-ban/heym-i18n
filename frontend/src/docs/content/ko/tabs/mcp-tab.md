@@ -36,6 +36,7 @@ Heym은 두 가지 모드를 지원합니다. 모든 MCP 활성화 Workflow를 �
 
 Workflow 카드는 설명과 입력 필드 이름의 미리보기를 표시하므로, 활성화하기 전에 각 도구가 무엇을 기대하는지 확인할 수 있습니다.
 
+Workflow의 도구 이름은 이름을 소문자로 바꾸고 공백과 하이픈을 밑줄로 바꾸며 기타 구두점을 제거한 것입니다. "Invoice sync"는 `invoice_sync`가 됩니다. 공개된 두 Workflow의 이름이 같아지면 각각은 여전히 자체 도구를 받습니다. 하나는 일반 이름을 유지하고 나머지는 `_2`, `_3` 등을 받습니다. 본인의 Workflow가 본인과 공유된 Workflow보다 우선하며(명명된 서버에서는 서버 소유자의 Workflow), 각 그룹 내에서는 가장 오래된 것이 먼저입니다. 순위가 더 높은 Workflow가 일반 이름을 가져갈 수도 있습니다. 예를 들어 본인의 더 오래된 Workflow가 그 이름으로 이름이 바뀌었거나, 일반 이름이 다른 공유 Workflow에 있었을 때 더 오래된 공유 Workflow가 우선하는 경우입니다. 이름이 Heym 자체 도구인 `heym_chat` 또는 `heym_execution_status`가 되는 Workflow는 `_2`에서 시작합니다. 클라이언트가 이름으로 호출하는 경우 공개된 Workflow에 서로 다른 이름을 지정하세요.
 
 ### 대기 중인 실행 및 heym_execution_status
 
@@ -50,7 +51,7 @@ Workflow 카드는 설명과 입력 필드 이름의 미리보기를 표시하�
 }
 ```
 
-클라이언트는 해당 `execution_id`를 사용하여 `heym_execution_status` 도구를 폴링합니다. [상태 URL](../reference/webhooks.md#status-url)과 동일한 본문을 반환합니다: 현재 대기 순위가 포함된 `queued`, `running`, 그리고 출력이 포함된 `success` 또는 `error`. 동일한 서버가 노출하는 Workflow의 실행만 찾습니다. 이 도구는 기본 서버 및 각 명명된 서버에서 하나 이상의 Workflow에 동시성 제한이 설정되어 있는 동안에만 목록에 표시됩니다. 대기열이 가득 찬 경우 호출은 "Concurrency queue is full" 오류를 반환합니다.
+클라이언트는 해당 `execution_id`를 사용하여 `heym_execution_status` 도구를 폴링합니다. [상태 URL](../reference/webhooks.md#status-url)과 동일한 본문을 반환합니다: 현재 대기 순위가 포함된 `queued`, `running`, 그리고 출력이 포함된 `success` 또는 `error`. [암호화된 실행 이력](../reference/run-history-encryption.md)이 있는 Workflow의 경우 대기 결과에 `run_token`도 포함됩니다. 이를 `run_token`으로 `heym_execution_status`에 전달하면 출력을 받을 수 있으며, 그렇지 않으면 출력은 `encrypted: true`와 함께 `null`로 반환됩니다. 동일한 서버가 노출하는 Workflow의 실행만 찾습니다. 이 도구는 기본 서버 및 각 명명된 서버에서 하나 이상의 Workflow에 동시성 제한이 설정되어 있는 동안에만 목록에 표시됩니다. 대기열이 가득 찬 경우 호출은 "Concurrency queue is full" 오류를 반환합니다.
 ## Heym Agent
 
 **Heym Capabilities** 섹션은 Chat 탭 엔진을 `heym_chat`이라는 단일 MCP 도구로 전환합니다. 기본 서버, 임의의 명명된 서버 또는 둘 모두에서 활성화할 수 있으며, 각 표면은 자체 토글과 모델 선택을 유지합니다.
@@ -63,12 +64,14 @@ Workflow 카드는 설명과 입력 필드 이름의 미리보기를 표시하�
 - 워크플로가 어디서 실패하고 왜 느린지 설명: 가장 많이 실행되고 가장 많이 실패하며 가장 느린 워크플로와 지난 1, 3, 6시간, 24시간, 7일 또는 30일, 혹은 전체 기간 동안 가장 많은 시간, 오류 및 호출을 기록한 노드 유형
 - 하나의 Workflow 실행 이력을 보고합니다. 실행 횟수, 상태별 집계, 실행 시점, 그리고 요청 시 단일 실행의 입력, 출력 및 노드별 오류를 보고합니다.
 - 현재 실행 중인 항목을 보고합니다. 활성 실행 수, 해당 Workflow 이름, 각 실행의 경과 시간, 현재 위치한 노드, 그리고 라이브 실행 링크를 보고합니다.
-- [Board 탭](./board-tab.md)에서 보드를 나열하고, 카드를 생성하며, 카드 상세를 읽습니다.
+- board 도구로 Board, 열 및 카드 세부 정보를 직접 읽고 요청 시 카드를 만듭니다. [Board 탭](./board-tab.md)을 참조하세요.
 - 대시보드(Heym Work의 페이지)와 해당 위젯 나열, 워크플로가 있는 대시보드 찾기, 새 위젯 추가 및 워크플로 구축, 기존 워크플로를 위젯으로 배치, 위젯 이름 변경 또는 삭제, 레이아웃 정리([Dashboard › Chat 및 MCP에서](./dashboard-tab.md#from-chat-and-mcp) 참조)
 - 데이터 테이블 및 행 검사, 테이블 생성, 열 추가 또는 제거, 행 삽입, 업데이트 또는 삭제, 워크플로에 테이블 연결
+- 지식 베이스([vector stores](./vectorstores-tab.md))와 각 베이스의 문서를 나열하고, 해당 내용을 바탕으로 출처 문서와 함께 질문에 답합니다. 지식 베이스의 이름이나 설명이 질문과 맞으면 `heym_chat`은 Workflow를 실행하기 전에 해당 베이스를 검색합니다
 - 프롬프트 및 에이전트 평가 스위트([Eval suites](./evals-tab.md#from-chat-and-mcp)) 생성, 편집 및 실행(보고되거나 실행에서 빌드되거나 숫자로 지정된 에이전트 기준선 포함). 결과에는 저장된 모든 스위트의 Evals 링크가 나열됩니다.
 - Heym 자체 페이지에서 credential 생성 또는 업데이트([Credentials](#credentials) 참조)
 - 팀과 전역 변수를 읽고, 문서를 검색합니다.
+- [Heym Work](../reference/heym-work.md)가 연결되어 있으면 사용자로서 그곳에서 답변합니다. 세계의 코너와 데이터 테이블, 보유한 flow 수와 마지막 실행 방식, skill 수와 세부 정보, Discover 검색과 결과, 새 Discover 검색 시작, Heym Work 문서 검색 등입니다([Chat › Heym Work에 대해 질문하기](./chat-tab.md#heym-work에-대해-질문하기) 참고).
 - 대기 중인 human-in-the-loop 검토를 승인, 편집 또는 거부합니다.
 
 나중에 Chat 탭에 추가되는 기능은 `heym_chat`을 통해 자동으로 사용 가능해집니다. 동기화를 유지해야 할 기능별 토글은 없습니다.
@@ -106,6 +109,19 @@ credential을 추가하거나 소유한 credential을 업데이트하려면 어�
 
 페이지는 요청을 시작한 Heym 계정에 대해서만 열리므로 전달된 링크는 다른 사람에게 유용하지 않습니다. 양식은 24시간 동안 열려 있으며 페이지에서 거부할 수 있습니다. 저장하거나 거부하면 Chat 탭 대화의 단계에 결과가 표시됩니다.
 
+
+### Agent 메모리
+
+`heym_chat`에게 Agent에 지식을 추가하도록 요청하세요. 예: "이 제품 정보를 지원 Agent의 메모리에 추가해 줘: …". 텍스트는 그래프 편집기의 **AI insert**와 같은 방식으로 해당 Agent 자체의 Credential과 모델을 사용해 Agent의 [영구 메모리 그래프](../reference/agent-persistent-memory.md)에 삽입되며, 삽입당 최대 24,000자입니다. Agent의 영구 메모리가 꺼져 있으면 같은 단계에서 일반 저장으로 켜지고 Workflow의 Edit History에 보관됩니다.
+
+메시지에 이미 지식이 포함되어 있으면 즉시 삽입됩니다. 포함되어 있지 않으면 예를 들어 "지원 Agent의 메모리를 켜 줘, 몇 가지 정보를 추가하고 싶어"라고 하면 Heym이 무엇을 삽입할지 묻습니다:
+
+| 클라이언트 | 동작 |
+|--------|--------------|
+| MCP 양식 elicitation 지원 | 클라이언트는 Workflow, Agent, 메모리 활성화 여부를 명시한 자유 텍스트 필드를 표시합니다. 호출은 최대 5분 동안 기다리며 입력한 내용이 삽입됩니다. 거부하거나 비워 두면 아무것도 변경되지 않습니다. |
+| 그 외의 경우 | 결과에 질문이 포함됩니다. 텍스트와 동일한 `conversation_id`로 답장하면 어시스턴트가 삽입합니다. |
+
+삽입에는 Workflow에 대한 쓰기 권한이 필요하고, Agent에는 Credential과 모델이 필요합니다.
 
 ### Credential 및 모델
 

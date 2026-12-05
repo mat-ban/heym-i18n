@@ -65,11 +65,15 @@ Bloğun yalnızca sahibe ait olmasının nedeni kimlik doğrulamadır: `Anonymou
 
 Workflow düzeyindeki **Özellikler** panelindeki **Hata durumunda workflow'u çalıştır** (`error_workflow_id`) aynı nedenle yalnızca sahibe aittir: [hata workflow'u](./features.md#error-workflow), başarısız çalıştırmanın kimlik bilgileri ve global değişkenleriyle çalışır; bunlar tetiklenen ve anonim çalıştırmalar için sahibe aittir. İşbirlikçiler ayarı salt okunur olarak görür ve sahip olmayan biri olarak bunu eklemek, değiştirmek veya temizlemek `403` ile reddedilir.
 
+Bu paneldeki diğer çalıştırma ayarları da yalnızca sahibe aittir, çünkü her üretim çalıştırmasını ve sahibin analitiklerini şekillendirirler: **Time saved per run** (`minutes_saved_per_run`), **Workflow timeout** (`workflow_timeout_seconds`), **Concurrency limit** (`concurrency_limit`, `concurrency_max_queue`, `concurrency_max_wait_seconds`), **Encrypt run history** ve **Auto-recover runs** (`auto_recover_runs`). Ortak çalışanlar bunları salt okunur olarak görür ve API, hangi istemci gönderirse göndersin, sahip olmayan birinin değişikliğini `403` ile reddeder. Saklanan değerleri yineleyen bir istek yine de kaydedilir.
+
 Tuvali, adı ve açıklamayı düzenleme etkilenmez.
 
 ### Yürütme token'ları
 
 Bir işbirlikçi, kendisiyle paylaşılan bir workflow için bir yürütme token'ı oluşturabilir. Çalıştırma **token'ı oluşturan kişiye** atfedilir, dolayısıyla sahibin değil o kullanıcının kimlik bilgilerini ve global değişkenlerini kullanır. Yalnızca gerçekten anonim bir çağrı — çağıranı olmayan `auth_type: anonymous` — sahibin bağlamında çalışır.
+
+[Heym düğümü](../nodes/heym-node.md#access-scope) aynı kuralı izler. Bir ortak çalışan workflow'u çalıştırdığında, o ortak çalışanın erişebildiği workflow'ları ve çalıştırma geçmişini okur. Cron veya başka bir tetiklenen çalıştırmanın çağıranı yoktur, bu nedenle sahibin erişim kapsamıyla okur ve **Write** erişimli bir ortak çalışan böyle bir trigger ekleyebilir. **Read** erişimini, sizin erişebildiğinize erişmemesi gereken kişilerle paylaşın.
 
 
 ### Who counts as the caller

@@ -9,7 +9,7 @@
 | Indata | 1 |
 | Utdata | 1 |
 | Autentiseringsuppgift | BigQuery (OAuth2) |
-| Utdata | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.errors` |
+| Utdata | `$nodeLabel.rows`, `$nodeLabel.totalRows`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.success` |
 
 ## Parametrar
 
@@ -53,10 +53,15 @@ Token förnyas automatiskt i bakgrunden — ingen manuell token-hantering krävs
 | Åtgärd | Utdatafält | Typ | Beskrivning |
 |--------|------------|-----|-------------|
 | `query` | `.rows` | array | Array med radobjekt (kolumnnamn → värde) |
-| `query` | `.total` | number | Antal returnerade rader |
-| `query` | `.schema` | array | Tabellschemafält |
+| `query` | `.totalRows` | number | Antal rader i hela frågeresultatet. Det kan vara större än `.rows` när `bqMaxResults` begränsar antalet returnerade rader. Använd `.rows.length()` för antalet returnerade rader. |
+| `query` | `.schema` | array | Tabellens schemafält (`name`, `type`) |
 | `insertRows` | `.insertedCount` | number | Antal rader som infogats korrekt |
-| `insertRows` | `.errors` | array | Infogningsfel per rad (tom vid fullständig framgång) |
+
+Alla operationer returnerar `success: true` vid lyckat resultat.
+
+### Felhantering
+
+BigQuery-infogningsfel (som `insertErrors` som returneras av streaming-API:et) gör att nodkörningen misslyckas i stället för att returnera en felarray i utdata. När en nod misslyckas får nedströmsnoder som är anslutna via nodens felhandle felmeddelandet i `$nodeLabel.error`.
 
 ## Exempel – Kör en fråga
 
@@ -74,7 +79,7 @@ Token förnyas automatiskt i bakgrunden — ingen manuell token-hantering krävs
 }
 ```
 
-Åtkomst till utdata: `$getUsers.rows` (array med radobjekt), `$getUsers.rows[0].email`, `$getUsers.total`.
+Åtkomst till utdata: `$getUsers.rows` (array med radobjekt), `$getUsers.rows[0].email`, `$getUsers.totalRows` (totalt antal frågerader), `$getUsers.rows.length()` (antal returnerade rader).
 
 ## Exempel – Infoga en rad
 
@@ -97,6 +102,8 @@ Token förnyas automatiskt i bakgrunden — ingen manuell token-hantering krävs
   }
 }
 ```
+
+Åtkomst till utdata: `$logEvent.insertedCount` (antal infogade rader), `$logEvent.success`.
 
 ## Relaterat
 

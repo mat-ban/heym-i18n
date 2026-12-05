@@ -20,7 +20,7 @@ HTTP/1.1 405 Method Not Allowed
 Allow: GET
 ```
 
-Vienas išimtinumas: užklausos, turinčios `?test_run=true`, praleidžia patikrinimą. Tai yra tai, ką redaktoriaus **Vykdyti** mygtukas ir derinimo panelė siunčia, todėl workflow, nustatytas `GET`, išlieka testuojamas iš produkto viduje.
+Viena išimtis: paties redaktoriaus bandomieji vykdymai praleidžia patikrinimą. **Run** mygtukas ir derinimo skydelis siunčia `?test_run=true` iš prisijungusios sesijos, kuri gali atidaryti workflow, todėl į `GET` nustatytas workflow lieka testuojamas produkto viduje. Bet kuriam kitam kvietėjui `test_run=true` tikrinamas kaip įprastas iškvietimas.
 
 ### Be kūno metodai
 
@@ -46,8 +46,10 @@ Užklausos kūnas perduodamas kaip `body` [Input](../nodes/input-node.md) mazgam
 
 - **Žalias JSON** – pvz., `{"userId": "123", "action": "create"}`
 - **Apvyniota forma** – `{"inputs": {...}, "test_run": false}`
+- **Form-encoded** – `application/x-www-form-urlencoded`, kaip siunčia Twilio, Slack pasviro komandos ir Mailgun. Laukai ateina kaip objektas (`$input.body.From`, `$input.body.Body`); laukas, išsiųstas daugiau nei kartą, yra sąrašas.
 
-Naudojant apvyniotą formatą, `inputs` yra išskiriamas ir perduodamas kaip `body`. `test_run` apeina greičio ribojimą ir atsakymų talpinimą. Taip pat galite siųsti `?test_run=true` kaip užklausos parametrą, kai siunčiate žalią JSON.
+
+Naudojant įvyniotą formatą, `inputs` ištraukiamas ir perduodamas kaip `body`. `test_run` žymi paties redaktoriaus bandomąjį vykdymą, kuris praleidžia spartos apribojimą ir atsakymų podėliavimą bei naudoja prisegtus mazgų išėjimus. Jis skaičiuojamas tik iš prisijungusios sesijos, kuri gali atidaryti workflow; bet kuriam kitam kvietėjui užklausa vykdoma kaip įprastas gamybinis iškvietimas. Taip pat galite siųsti `?test_run=true` kaip užklausos parametrą, kai skelbiate neapdorotą JSON.
 
 ## Užklausos kūno režimai
 
@@ -90,7 +92,7 @@ Konfigūruokite `cache_ttl_seconds` kiekvienam workflow. Kai nustatyta ir didesn
 | `cache_ttl_seconds` = 0 arba null | Talpinimas išjungtas |
 | `cache_ttl_seconds` > 0 | Atsakymai talpinami tiek sekundžių |
 
-`test_run` užklausos apeina talpinimą (nėra skaitymo, nėra rašymo).
+Paties redaktoriaus bandomieji vykdymai praleidžia podėlį (jokio skaitymo, jokio rašymo). `test_run=true` iš bet kurio kito kvietėjo jį skaito ir rašo kaip įprastą iškvietimą.
 
 Kai atsakymų talpinimas yra įjungtas cURL dialoge, **Išvalyti talpą** iš karto pašalina dabartinio workflow talpinamus atsakymus.
 
@@ -107,12 +109,12 @@ Konfigūruokite kiekvienam workflow: `rate_limit_requests` ir `rate_limit_window
 | `rate_limit_requests` | Maksimalus užklausų skaičius langelyje |
 | `rate_limit_window_seconds` | Langelio trukmė sekundėmis |
 
-`test_run` užklausos apeina greičio ribojimą.
+Paties redaktoriaus bandomieji vykdymai praleidžia spartos apribojimą. `test_run=true`, išsiųstas be prisijungusios sesijos, kuri gali atidaryti workflow, ribojamas kaip bet kuris kitas iškvietimas.
 <a id="concurrency-limit-and-queued-runs"></a>
 
 ## Lygiagretumo apribojimas ir eilėje laukiantys vykdymai
 
-Workflow gali apriboti, kiek gamybinių vykdymų atliekama vienu metu. Įjunkite **Lygiagretumo apribojimas** workflow lygio skydelyje **Properties** ir nustatykite **Maks. lygiagrečių vykdymų**. Savininkai ir bendradarbiai, turintys redagavimo prieigą, gali tai keisti. Pagal numatytuosius nustatymus apribojimas yra išjungtas.
+Workflow gali apriboti, kiek gamybinių vykdymų atliekama vienu metu. Įjunkite **Lygiagretumo apribojimas** workflow lygio skydelyje **Properties** ir nustatykite **Maks. lygiagrečių vykdymų**. Tai keisti gali tik workflow savininkas; bendradarbiai tai mato tik skaitymo režimu. Pagal numatytuosius nustatymus apribojimas yra išjungtas.
 
 Pasiekus ribą, nauji vykdymai laukia FIFO (pirmas įeina, pirmas išeina) eilėje. Tai apima kiekvieną gamybinį įėjimo tašką: šį endpoint'ą, [srautinio perdavimo endpoint'ą](./sse-streaming.md), [Portalą](./portal.md), [Quick Drawer](./quick-drawer.md), [MCP](../tabs/mcp-tab.md) ir kiekvieną [triggerį](./triggers.md). Paties redaktoriaus bandomieji vykdymai visada prasideda nedelsiant ir neužima vietos. Parametro `test_run=true` siuntimas be prisijungusios sesijos, galinčios atidaryti workflow, neapeina eilės.
 
@@ -142,11 +144,13 @@ Iškart prasidedantis iškvietimas elgiasi tiksliai taip, kaip aprašyta skyriuj
 | `queue.size` | Šiuo metu eilėje laukiantys vykdymai |
 | `queue.running` | Šiuo metu vietą užimantys vykdymai |
 | `queue.limit` | Darbo eigos lygiagretumo apribojimas |
-| `status_token` | Tik anoniminėms workflow. Grąžinama tik vieną kartą šiame atsakyme |
+| `status_token` | Anoniminius workflow ir workflow su [užšifruota vykdymo istorija](./run-history-encryption.md). Grąžinamas vieną kartą šiame atsakyme |
 
 ### Status URL
 
 `GET /api/workflows/{workflow_id}/executions/{execution_id}/status` atsako su vykdymo būsena. Iškvieskite jį su tais pačiais kredencialais, kuriais pradėtas vykdymas: sesija arba JWT, [vykdymo tokenu](./execution-tokens.md) arba individualia workflow antrašte. Anoniminis workflow neturi tikrintinų kredencialų, todėl atsakyme 202 gautą `status_token` siųskite antraštėje `X-Heym-Run-Token`. Tokenas niekada neskaitomas iš užklausos eilutės. Klaidingas arba trūkstamas tokenas gauna `404`, kaip ir nežinomas vykdymas.
+
+Workflow su [užšifruota vykdymo istorija](./run-history-encryption.md) išėjimai grąžinami tik tada, kai užklausoje taip pat pateikiamas vykdymo `status_token` antraštėje `X-Heym-Run-Token`, neatsižvelgiant į naudojamą credential. Be jo turinys apima būseną, `encrypted: true` ir `outputs: null`.
 
 ```json
 {

@@ -30,18 +30,20 @@ célozza. Lásd: [Custom Embeddings](../reference/integrations.md#custom-embeddi
 | `vectorStoreId` | UUID | Vektortároló a [Vectorstores](../tabs/vectorstores-tab.md) fülről |
 | `ragOperation` | `"insert"` \| `"upsert"` \| `"delete"` \| `"search"` | Művelet típusa (más néven `operation`) |
 | `documentContent` | expression | Tárolandó dokumentumszöveg (beszúrás, upsert) |
-| `documentMetadata` | JSON string | A tárolt dokumentumok metaadatai (beszúrás, upsert); az értékek támogatják a kifejezéseket |
+| `documentMetadata` | JSON string | Metaadatok a tárolt dokumentumokhoz (insert, upsert); az értékek támogatják a kifejezéseket, vagy az egész mező lehet egyetlen kifejezés, például `$start.meta`. A nem érvényes JSON szöveg vagy a nem objektum érték a csomópont meghibásodását okozza ahelyett, hogy a dokumentum metaadatok nélkül kerülne tárolásra |
 | `documentIdField` | string | Az egyedi azonosítót tartalmazó payload mező (upsert, törlés; alapértelmezett: `doc_id`) |
 | `documentId` | expression | Az egyedi azonosító értéke (upsert, törlés) |
 | `queryText` | expression | Keresési lekérdezés (csak keresés esetén) |
 | `searchLimit` | number | Eredmények maximális száma (alapértelmezett: 5) |
-| `metadataFilters` | JSON string | Metaadatszűrők a kereséshez (az értékek támogatják a kifejezéseket) |
+| `metadataFilters` | JSON string | Metaadat-szűrők a kereséshez (az értékek támogatják a kifejezéseket, vagy az egész mező lehet egyetlen kifejezés, például `$start.filter`). A nem érvényes JSON szöveg vagy a nem objektum érték a csomópont meghibásodását okozza ahelyett, hogy szűrő nélkül keresne |
 | `hybridSearch` | boolean | Vektorkeresés kombinálása BM25 kulcsszavas kereséssel (csak search; alapértelmezett: kikapcsolva) |
 | `enableReranker` | boolean | A keresési eredmények Cohere-rel történő rerankelése |
 | `rerankerCredentialId` | UUID | Cohere hitelesítési adat a rerankinghez |
 | `rerankerTopN` | number | A rerankelés után megtartandó legjobb eredmények száma |
 
 ## Műveletek
+
+A Önnel megosztott tárolón a **Search** olvasási megosztást igényel. Az **Insert**, az **Upsert** és a **Delete** írási megosztást igényel; olvasási megosztás esetén a csomópont a „Write access required for this operation” hibával meghibásodik. Lásd: [Vectorstores › Sharing](../tabs/vectorstores-tab.md#sharing).
 
 ### Insert
 
@@ -52,7 +54,7 @@ Dokumentumok hozzáadása a vektortárolóhoz.
 | `documentContent` | igen | Beágyazandó és tárolandó szöveg |
 | `documentMetadata` | nem | JSON objektum, pl. `{"source": "user", "category": "general"}` |
 
-**Kimenet:** `$nodeLabel.status`, `$nodeLabel.inserted_ids`
+**Kimenet:** `$nodeLabel.success`, `$nodeLabel.point_id` (a tárolt pont azonosítója)
 
 ### Metaadat-kifejezések
 
@@ -65,6 +67,10 @@ A metaadatértékek elfogadnak kifejezéseket, így egy dokumentum a futtatás k
 A kifejezések a JSON feldolgozása után kerülnek feloldásra, nem pedig szövegbe történő behelyettesítéssel, így egy idézőjelet vagy sortörést tartalmazó érték nem tudja széttörni az objektumot. Egy teljes kifejezést alkotó érték megőrzi a feloldott típusát — a `{"count": "$start.count"}` egy számot tárol, nem a `"7"` szöveget —, ami azért fontos, mert a keresés `metadataFilters` pontos típusegyezést végez. A vegyes szöveg, például a `"page $start.count"`, szöveggé oldódik fel, és a beágyazott objektumok és tömbök is bejárásra kerülnek.
 
 Ugyanez vonatkozik az `upsert` műveletre és a keresés `metadataFilters` paraméterére is: először feldolgozásra kerül, majd az értékei ugyanezen szabályok szerint oldódnak fel. Így a `{"count": "$start.count"}` formában írt szűrő arra a számra illeszkedik, amelyet egy beszúrás tárolt, nem pedig a `"7"` szövegre.
+
+Az egész mező lehet egyetlen kifejezés is, például `$start.meta`, amely az objektumot a futásból veszi át. Egyszer kerül feloldásra: az objektum vagy a JSON-objektumot tartalmazó szöveg úgy kerül felhasználásra, ahogy van. Az értékei már a futásból származnak, ezért a bennük lévő `$` szövegként marad meg, és a számok számok maradnak.
+
+Az üres mező, a `{}` és a `null` nem tárol saját metaadatot (és szűrő nélkül keres). Minden más, ami nem JSON-objektum, a csomópont meghibásodását okozza: a nem érvényes JSON szöveg, egy tömb vagy érték, valamint az objektummá nem feloldódó kifejezés. A dokumentum metaadatai nélküli tárolása kizárná azt minden olyan keresésből, amely ezekre a metaadatokra szűr.
 
 ### Melyik workflow tárolta a dokumentumot
 

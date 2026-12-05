@@ -15,7 +15,8 @@ Uzol **Slack** odosiela správu do kanála Slack prostredníctvom Incoming Webho
 | Parameter | Typ | Popis |
 |-----------|------|-------------|
 | `credentialId` | UUID | Prihlasovacie údaje Slack (webhook URL) z [Prihlasovacích údajov](../tabs/credentials-tab.md) |
-| `message` | expression | Text správy. Podporuje [expressions](../reference/expression-dsl.md). |
+| `message` | expression | Text správy. Podporuje [expressions](../reference/expression-dsl.md). S prihlasovacími údajmi Webhook prázdna správa spôsobí zlyhanie uzla, rovnako ako pri operáciách Bota, ktoré vyžadujú správu. |
+| `slackAllowedUsers` | expression | Kto môže odpovedať na schválenie, tlačidlá alebo formulár: ID používateľov alebo e-mailové adresy (oddelené čiarkami, výraz alebo zoznam). Prázdne pole umožní odpovedať komukoľvek v kanáli; výraz, ktorý nikoho nepriradí, spôsobí zlyhanie kroku. |
 
 ## Nastavenie
 
@@ -38,7 +39,7 @@ Uzol **Slack** odosiela správu do kanála Slack prostredníctvom Incoming Webho
 
 Použite s [Error Handler](./error-handler-node.md) na notifikácie o zlyhaní:
 ```json
-"message": "Error in $errorHandler.errorNode: $errorHandler.error"
+"message": "Error in $errorHandler.error.node_label: $errorHandler.error.message"
 ```
 
 ## Bezpečnosť odchádzajúceho prenosu

@@ -1,6 +1,6 @@
 # Error Handler
 
-Nodul **Error Handler** captează erorile de la orice nod din workflow. Când este prezent, rulează automat atunci când orice nod eșuează. Nu sunt necesare conexiuni de intrare—este declanșat de motorul de workflow.
+Nodul **Error Handler** captează erorile de la orice nod din workflow. Când este prezent, rulează automat atunci când orice nod eșuează. Nu sunt necesare conexiuni de intrare — este declanșat de motorul de workflow.
 
 ## Prezentare generală
 
@@ -8,14 +8,14 @@ Nodul **Error Handler** captează erorile de la orice nod din workflow. Când es
 |----------|-------|
 | Intrări | 0 (declanșat la eroare) |
 | Ieșiri | 1 |
-| Ieșire | `$nodeLabel.error`, `$nodeLabel.errorNode`, `$nodeLabel.errorNodeType`, `$nodeLabel.timestamp` |
+| Ieșire | `$nodeLabel.error.message`, `$nodeLabel.error.node_label`, `$nodeLabel.error.node_type`, `$nodeLabel.error.node_id` și `$nodeLabel.message` când `message` este setat |
 
 ## Parametri
 
 | Parametru | Tip | Descriere |
 |-----------|------|-------------|
 | `label` | string | Identificatorul nodului (camelCase) |
-| `message` | expression | Opțional. Implicit: `$error.message` |
+| `message` | expression | Opțional. Implicit (precompletat pe canvas): `$error.message`. Textul său este adăugat la ieșire ca `message`. În interiorul său, `$error.message`, `$error.node_label`, `$error.node_type` și `$error.node_id` descriu eșecul |
 
 ## Contextul erorii
 
@@ -23,10 +23,10 @@ Când rulează error handler-ul, aceste câmpuri sunt disponibile:
 
 | Câmp | Descriere |
 |-------|-------------|
-| `$errorHandler.error` | Șirul mesajului de eroare |
-| `$errorHandler.errorNode` | Eticheta nodului care a eșuat |
-| `$errorHandler.errorNodeType` | Tipul nodului care a eșuat |
-| `$errorHandler.timestamp` | Momentul în care a apărut eroarea |
+| `$errorHandler.error.message` | Șirul mesajului de eroare |
+| `$errorHandler.error.node_label` | Eticheta nodului care a eșuat |
+| `$errorHandler.error.node_type` | Tipul nodului care a eșuat |
+| `$errorHandler.error.node_id` | ID-ul nodului care a eșuat |
 
 ## Cazuri de utilizare
 
@@ -49,18 +49,18 @@ Doar un singur Error Handler per workflow.
 
 Conectați la Output pentru un răspuns de eroare personalizat:
 ```json
-{"message": "Error: $errorHandler.error at $errorHandler.errorNode"}
+{"message": "Error: $errorHandler.error.message at $errorHandler.error.node_label"}
 ```
 
 Sau conectați la Slack pentru notificări:
 ```json
-{"message": "Workflow failed: $errorHandler.error in $errorHandler.errorNode"}
+{"message": "Workflow failed: $errorHandler.error.message in $errorHandler.error.node_label"}
 ```
 
 ## Resurse conexe
 
-- [Node Types](../reference/node-types.md) – Prezentare generală a tuturor tipurilor de noduri
-- [Telegram Node](./telegram-node.md) – Notificare la eroare
-- [Slack Node](./slack-node.md) – Notificare la eroare
-- [Send Email Node](./send-email-node.md) – Alerte prin email
-- [Throw Error Node](./throw-error-node.md) – Erori intenționate
+- [Tipuri de noduri](../reference/node-types.md) – Prezentare generală a tuturor tipurilor de noduri
+- [Nod Telegram](./telegram-node.md) – Notificare la eroare
+- [Nod Slack](./slack-node.md) – Notificare la eroare
+- [Nod Send Email](./send-email-node.md) – Alerte prin e-mail
+- [Nod Throw Error](./throw-error-node.md) – Erori intenționate

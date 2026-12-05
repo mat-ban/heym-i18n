@@ -21,7 +21,7 @@
 | `fallbackCredentialId` | UUID（選用） | 主要 Credential 失敗時使用的備援 Credential |
 | `fallbackModel` | string（選用） | 主要模型失敗時使用的備援模型 |
 
-在 [Credentials](../tabs/credentials-tab.md) 分頁中新增 Credential。模型清單會從所選的 Credential 載入。若主要 Credential 或模型傳回錯誤，節點會在失敗前自動以備援 Credential 與模型重試。
+在 [Credentials](../tabs/credentials-tab.md) 分頁中新增 Credential。模型清單會從所選的 Credential 載入。若主要 Credential 或模型傳回錯誤，節點會在失敗前自動以備援 Credential 與模型重試。如果錯誤發生在 agent 已呼叫工具之後，備援模型會從該點繼續使用相同對話，因此不會再次執行這些工具。使用不同 API 格式的備援（例如 Chat Completions 和 Responses API）會從 prompt 重新開始。
 
 ### Prompt
 
@@ -108,9 +108,6 @@ HITL 僅適用於文字模式的 agent 輸出。在 v1 中，它無法與 `jsonO
 ## 畫布節點工具
 
 您可以將支援的 Workflow 節點連接到 Agent 的 **tools** 控制點，讓 Agent 能在執行階段呼叫該節點。這可將現有的畫布動作與轉換變成可呼叫的工具，無需撰寫 Python。
-
-
-> **Sandbox.** Python tools run as untrusted code in a hardened, isolated sandbox by default (a Docker container, or a restricted pod on Kubernetes) (no network, no Docker socket, read-only filesystem, non-root). Imports are limited to an allowlist of safe standard-library modules. See [Security → Python Tool Sandbox](../reference/security.md#python-tool-sandbox) for configuration (`HEYM_PYTHON_TOOL_SANDBOX`).
 
 
 當您希望由 Agent 決定何時執行已設定的節點，同時將憑證、靜態欄位與 Workflow 特定設定保留在節點 UI 中時，請使用畫布節點工具。
@@ -250,6 +247,7 @@ def count_characters(text: str) -> int:
 |-------|-------------|
 | `url` | SSE Endpoint URL。支援表達式（例如 `$userInput.serverUrl`）。 |
 | `headers` | 用於驗證/自訂標頭的 JSON 物件。值支援表達式。 |
+| OAuth Login | 對於具體的 `http` 或 `https` URL，**Fetch tools** 旁邊的 **OAuth Login** 會為您登入。Heym 將 token 儲存為名為 `{agent name} - {MCP name}` 的 Credential。workflow 僅保留該 Credential 的 id。 |
 
 **Streamable HTTP**（遠端伺服器）：
 
@@ -257,6 +255,7 @@ def count_characters(text: str) -> int:
 |-------|-------------|
 | `url` | MCP Endpoint URL（例如 `https://example.com/mcp`）。支援表達式。 |
 | `headers` | 用於驗證/自訂標頭的 JSON 物件。值支援表達式。 |
+| OAuth Login | 與 SSE 相同的 **OAuth Login** 按鈕。已儲存的 Credential 可以與另一位使用者或團隊共用。 |
 
 ## Skills
 
@@ -273,6 +272,8 @@ Skills 是 SKILL.md 指示，加上選用的 Python 檔案與隨附資源。它�
 您可以將 `.zip` 或 `.md` 檔案拖放至 Skills 區域來新增 Skill。
 展開 Skill 卡片後，將任何檔案拖放至該 Skill 即可附加或取代隨附檔案，包括 PDF 與圖片等二進位資源。
 使用 Skill 卡片上的下載按鈕，可將該 Skill 匯出為 `.zip` 壓縮檔，以供備份或在其他 Workflow 中重複使用。
+
+帶有 Python 檔案的 Skill 會為 agent 提供一個工具 `skill_<name>`。agent 透過 `script`（該 Skill 的任意 `.py` 檔案，依其路徑）、`args`（命令列參數，作為個別字串）和 `input`（指令碼的標準輸入）呼叫該工具。若不提供 `script`，該工具會執行 `main.py` 或 `run.py`，否則執行第一個 Python 檔案。sandbox 沒有 shell、Node.js、npm 或 LibreOffice，因此為 shell 撰寫的 Skill（`python scripts/fill.py form.pdf out/`）會改由該工具執行：agent 傳入該指令碼和這些參數。指令碼寫入由 `_OUTPUT_DIR` 環境變數命名之資料夾的檔案，或寫入 `args` 中所用 `{output_dir}` 的檔案，會儲存到 Drive，如 [File Generation](../reference/file-generation.md) 所述。同一 agent 執行中對某個 Skill 的呼叫會共用一個工作區：較早呼叫寫入的檔案會保留在 `{output_dir}` 中供後續呼叫使用，因此 Skill 可以先建立文件，再檢查或轉換它，且只會再次儲存新增或變更的檔案。agent 節點結束時，該工作區會被移除。以非零代碼結束的指令碼會作為錯誤回報給 agent，並附上其 stderr 的結尾內容。
 
 僅在 Skill 的 Python 程式碼需要從 Heym Drive 讀取檔案時，才啟用 **Drive files**。已啟用的 Skill 會在執行階段收到產生的 `heym_drive.py` 輔助程式，並可使用 Drive 檔案 ID 或確切檔名呼叫 `list_drive_files`、`get_drive_file`、`get_drive_file_path`、`read_drive_file`、`read_drive_text` 或 `read_drive_base64`。檔名查詢會使用最新的可存取相符項目。未啟用的 Skill 不會收到該輔助程式。
 
@@ -389,6 +390,8 @@ Skills 是 SKILL.md 指示，加上選用的 Python 檔案與隨附資源。它�
 - [Quick Start](../getting-started/quick-start.md) – 使用 LLM 與表達式的基礎 Workflow
 - [Credentials Tab](../tabs/credentials-tab.md) – 為 Agent 新增 API 金鑰
 - [MCP Tab](../tabs/mcp-tab.md) – 為 Workflow 工具設定 MCP
-## File analysis
+## 檔案分析
 
-File analysis turns on by itself. When the agent's input or its resolved message carries a file of the run (a PDF, spreadsheet, CSV, DOCX, JSON or text file uploaded through the workflow's File Upload trigger or written by one of its nodes), the agent opens it in an isolated Python sandbox with no network. It gets `list_files`, `inspect_file` and `run_python` tools to explore large files without loading entire documents into context. See [File Analysis](../reference/file-analysis.md).
+檔案分析會自動開啟。當 Agent 的輸入或其解析後的訊息帶有本次執行的某個檔案（透過工作流程的 File upload trigger 上傳或由其某個節點寫入的 PDF、試算表、CSV、DOCX、JSON 或文字檔）時，Agent 會在無網路的隔離 Python sandbox 中開啟它。它會在該次執行中取得 `list_files`、`inspect_file` 和 `run_python` 來處理這些檔案：先檢查檔案，然後只讀取任務所需的內容，而不是接收整個檔案。它寫入 `heym_files.out_dir()` 的檔案會儲存到 Drive，並列在 Agent 的 `_generated_files` 中。
+
+在訊息中傳入檔案，例如 `Summarize the risks in $Upload.file.id`。Agent 只會開啟其輸入攜帶的檔案；其他 Drive 檔案對它保持關閉，無論訊息中包含什麼 id。有關工具、限制和安全模型，請參閱[檔案分析](../reference/file-analysis.md)。

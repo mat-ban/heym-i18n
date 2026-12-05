@@ -101,7 +101,7 @@ Skills memperluas konteks sistem agen dan dapat menambahkan Python tools.
 - **Bentuk**: `AgentSkill` = `{ id, name, content, files?, timeoutSeconds? }`
 - **Konten**: Ditambahkan di awal system instruction (digabungkan dengan `---`)
 - **Python tools**: Untuk setiap skill dengan file `.py`, sebuah tool `skill_{skill_name}` akan ditambahkan
-- **Eksekusi**: `skill_python_executor.py` menjalankan skrip dengan `uv run python` di direktori sementara; argumen berupa JSON melalui stdin, hasil berupa JSON melalui stdout
+- **Eksekusi**: `skill_python_executor.py` menjalankan skill di sandbox. Alat menerima `script` (salah satu file `.py` milik skill itu sendiri; default `main.py`, `run.py`, atau yang pertama), `args` (argv, tidak pernah melalui shell; `{output_dir}` adalah folder yang file-nya mencapai Drive) dan `input` (stdin). Panggilan yang hanya berisi `input` mempertahankan bentuk lama: input, atau argumen sebagai JSON, di stdin. Hasilnya adalah stdout script, dibaca sebagai JSON bila memang JSON
 
 Skills dapat ditambahkan dengan meletakkan file `.zip` atau `.md` ke area Skills pada konfigurasi [Agent Node](../nodes/agent-node.md).
 

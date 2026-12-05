@@ -18,6 +18,7 @@ Mandaadid salvestavad API võtmeid ja saladusi, mida workflow'de sõlmed kasutav
 | [Codex](../nodes/codex-node.md) | OpenAI Codex + GitHub | ChatGPT tellimuse sisselogimine (OAuth) või Codex'i juurdepääsu token runneri jaoks, pluss GitHub PAT hoidla toimingute jaoks |
 | [OpenCode Go](../nodes/opencode-go-node.md) | OpenCode Go + GitHub | OpenCode Go lüüsi API võti (valikuline baas-URL) runneri jaoks, pluss GitHub PAT hoidla toimingute jaoks |
 | [Agent](../nodes/agent-node.md), [HTTP](../nodes/http-node.md), [GitHub](../nodes/github-node.md) | GitHub | GitHubi isiklik juurdepääsu token (PAT) GitHubi API kutsete, GitHub node'i toimingute ja MCP integratsioonide jaoks |
+| [Agent](../nodes/agent-node.md), [MCP Call](../nodes/mcp-call-node.md) | MCP OAuth Login | Luuakse **OAuth Login** abil ühele remote MCP serverile. Nimetatakse `{agent} - {mcp}` agenti puhul või `{mcp} - login` MCP Calli puhul. Ei looda käsitsi, jagatakse nagu iga teine credential ega ole saadaval kujul `$credentials`. |
 | [Jira](../nodes/jira-node.md) | Jira | Cloud'i e-post/API token, Data Centeri kasutajanimi/parool või isiklik juurdepääsutoken, Jira saidi baas-URL, juurutusrežiim ja valikuline REST API versioon |
 | [Linear](../nodes/linear-node.md) | Linear | Isiklik API võti või OAuth2 tiimide, projektide, teemade ja kommentaaride jaoks |
 | [HTTP](../nodes/http-node.md) | Bearer, Header | Autentimine päringute jaoks |
@@ -27,12 +28,15 @@ Mandaadid salvestavad API võtmeid ja saladusi, mida workflow'de sõlmed kasutav
 | [RAG](../nodes/rag-node.md) | RAG: Qdrant + OpenAI, RAG: Psql + OpenAI, RAG: kohandatud embeddingud | Vektorhoidla ühendus (väline Qdrant või Heymi enda Postgres pgvectori kaudu), OpenAI või mis tahes OpenAI-ga ühilduva embedding-endpoint'iga |
 | [Slack](../nodes/slack-node.md) | Slack | Webhook või API token |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | IMAP | Sissetuleva postkasti ühendus |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md) | Gmail (OAuth2) | Client ID + Client Secret + OAuth2 nõusolek |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md), [Outlook Send](../nodes/outlook-send-node.md) | Outlook Mail (OAuth2) | Rakenduse (kliendi) ID + Client Secret + Tenant + OAuth2 nõusolek (`Mail.Send` saatmiseks) või [Exchange Serveri sisselogimine](./integrations.md#exchange-server-on-premises): e-post, `DOMAIN\user` ja parool |
 | [Send Email](../nodes/send-email-node.md) | SMTP | Postiserver |
 | [Redis](../nodes/redis-node.md) | Redis | Ühendus |
 | [Grist](../nodes/grist-node.md) | Grist | API võti + serveri URL |
 | [Google Sheets](../nodes/google-sheets-node.md) | Google Sheets (OAuth2) | Client ID + Client Secret + OAuth2 nõusolek |
 | [Google Drive](../nodes/google-drive-node.md) | Google Drive (OAuth2) | Client ID + Client Secret + OAuth2 nõusolek |
 | [Google Meet](../nodes/google-meet-node.md) | `google_meet` | OAuth2 (`client_id`, `client_secret`) |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Outlook Calendar (OAuth2) | Exchange Serveri sisselogimine (e-post, `DOMAIN\user`, parool) või rakenduse (kliendi) ID + Client Secret + Tenant + OAuth2 nõusolek |
 | [BigQuery](../nodes/bigquery-node.md) | BigQuery (OAuth2) | Client ID + Client Secret + OAuth2 nõusolek |
 | [Supabase](../nodes/supabase-node.md) | Supabase | Projekti URL + API võti (+ valikuline vaikeskeem) |
 | [ClickHouse](../nodes/clickhouse-node.md) | ClickHouse | Host + port + kasutajanimi/parool + andmebaas (+ turvaline) |

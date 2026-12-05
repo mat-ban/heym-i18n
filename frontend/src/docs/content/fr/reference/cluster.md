@@ -29,6 +29,11 @@ Le placement est décidé à partir des nœuds du Workflow avant le démarrage d
 | Trigger File Upload | Le fichier téléversé atterrit sur le disque de main |
 | Send Email | Les relais SMTP d'entreprise autorisent généralement une seule adresse source |
 | Nœuds de plugin | Un plugin est installé sur le disque d'une seule instance |
+| Opérations de fichiers Slack | Les fichiers téléchargés et envoyés résident dans Heym Drive |
+| IMAP Trigger avec **Download attachments to Drive** activé | Les pièces jointes sont enregistrées dans Heym Drive pendant l'exécution |
+| Gmail Trigger avec **Download attachments to Drive** activé | Les pièces jointes sont enregistrées dans Heym Drive pendant l'exécution |
+| Outlook Trigger avec **Download attachments to Drive** activé | Les pièces jointes sont enregistrées dans Heym Drive pendant l'exécution |
+| Gmail Send ou Outlook Send avec **Attachments** défini (ou laissé à un agent) | Les pièces jointes sont lues depuis Heym Drive sur le disque de main |
 
 **Tout le reste est distribué** — y compris le Nœud Code, Playwright et les outils Python de l'Agent. Chaque instance exécute la même image avec son propre socket Docker, donc un sandbox n'est pas une raison de garder une exécution sur main, et ce sont les nœuds les plus gourmands en CPU du produit.
 

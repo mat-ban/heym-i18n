@@ -89,7 +89,7 @@ data: {"type":"execution_complete","status":"success","outputs":{"LLM":{"text":"
 - `anonymous`, `jwt` i `header_auth` workflows ponašaju se isto kao redovni webhook endpoint
 - predmemoriranje odgovora i dalje vrijedi kada je `cache_ttl_seconds` konfiguriran
 - ograničenja brzine workflow-a i dalje vrijede kada su `rate_limit_requests` i `rate_limit_window_seconds` konfigurirani
-- `test_run` zaobilazi i predmemoriju i ograničenja brzine, na isti način kao za `/execute`
+- vlastita testna izvršavanja uređivača zaobilaze i predmemoriju i ograničenja brzine, na isti način kao za `/execute`; `test_run=true` od bilo kojeg drugog pozivatelja izvršava se kao normalan poziv
 
 ## Povezano
 

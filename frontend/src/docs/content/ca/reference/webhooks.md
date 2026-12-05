@@ -20,7 +20,7 @@ HTTP/1.1 405 Method Not Allowed
 Allow: GET
 ```
 
-Una excepció: les sol·licituds que porten `?test_run=true` ometen la comprovació. És el que envien el botó **Run** de l'editor i el panell de depuració, de manera que un workflow configurat com a `GET` continua sent provable des de dins del producte.
+Una excepció: les execucions de prova del propi editor ometen la comprovació. El botó **Run** i el panell de depuració envien `?test_run=true` des d'una sessió autenticada que pot obrir el workflow, de manera que un workflow configurat amb `GET` continua sent provable des de dins del producte. Per a qualsevol altre cridador, `test_run=true` es comprova com una crida normal.
 
 ### Mètodes sense cos
 
@@ -46,8 +46,10 @@ El cos de la sol·licitud es passa com a `body` als Nodes [Input](../nodes/input
 
 - **JSON en cru** – per exemple, `{"userId": "123", "action": "create"}`
 - **Format embolcallat** – `{"inputs": {...}, "test_run": false}`
+- **Form-encoded** – `application/x-www-form-urlencoded`, tal com l'envien Twilio, les ordres slash de Slack i Mailgun. Els camps arriben com un objecte (`$input.body.From`, `$input.body.Body`); un camp enviat més d'una vegada és una llista.
 
-Quan s'utilitza el format embolcallat, `inputs` s'extreu i es passa com a `body`. `test_run` omet la limitació de velocitat i la memòria cau de respostes. També podeu enviar `?test_run=true` com a paràmetre de consulta quan publiqueu JSON en cru.
+
+En utilitzar el format encapsulat, `inputs` s'extreu i es passa com a `body`. `test_run` marca l'execució de prova del propi editor, que omet el límit de velocitat i la memòria cau de respostes i utilitza les sortides fixades dels nodes. Només compta des d'una sessió autenticada que pugui obrir el workflow; per a qualsevol altre cridador, la sol·licitud s'executa com una crida de producció normal. També pots enviar `?test_run=true` com a paràmetre de consulta quan publiquis JSON sense format.
 
 ## Modes del cos de la sol·licitud
 
@@ -90,7 +92,7 @@ Configureu `cache_ttl_seconds` per workflow. Quan està definit i és més gran 
 | `cache_ttl_seconds` = 0 o null | Memòria cau desactivada |
 | `cache_ttl_seconds` > 0 | Respostes emmagatzemades durant aquest nombre de segons |
 
-Les sol·licituds `test_run` ometen la memòria cau (sense lectura ni escriptura).
+Les execucions de prova del propi editor ometen la memòria cau (sense lectura ni escriptura). Un `test_run=true` de qualsevol altre cridador la llegeix i l'escriu com una crida normal.
 
 Quan la memòria cau de respostes està activada al diàleg cURL, **Clear cache** expulsa immediatament les respostes emmagatzemades del workflow actual.
 
@@ -107,12 +109,12 @@ Es configura per workflow: `rate_limit_requests` i `rate_limit_window_seconds`.
 | `rate_limit_requests` | Nombre màxim de sol·licituds permeses a la finestra |
 | `rate_limit_window_seconds` | Durada de la finestra en segons |
 
-Les sol·licituds `test_run` ometen la limitació de velocitat.
+Les execucions de prova del propi editor ometen el límit de velocitat. Un `test_run=true` enviat sense una sessió autenticada que pugui obrir el workflow està subjecte al límit de velocitat com qualsevol altra crida.
 <a id="concurrency-limit-and-queued-runs"></a>
 
 ## Límit de concurrència i execucions en cua
 
-Un workflow pot limitar quantes execucions de producció s'executen alhora. Activeu **Límit de concurrència** al panell **Properties** a nivell de workflow i configureu **Execucions simultànies màx**. Els propietaris i col·laboradors amb permís d'edició poden modificar-ho. El límit està desactivat per defecte.
+Un workflow pot limitar quantes execucions de producció s'executen alhora. Activeu **Límit de concurrència** al panell **Properties** a nivell de workflow i configureu **Execucions simultànies màx**. Només el propietari del workflow pot modificar-ho; els col·laboradors el veuen en mode de només lectura. El límit està desactivat per defecte.
 
 Mentre s'arriba al límit, les noves execucions esperen en una cua FIFO (primer a entrar, primer a sortir). Això cobreix tots els punts d'entrada de producció: aquest endpoint, l'[endpoint de streaming](./sse-streaming.md), el [Portal](./portal.md), el [Quick Drawer](./quick-drawer.md), [MCP](../tabs/mcp-tab.md) i cada [trigger](./triggers.md). Les execucions de prova del propi editor sempre s'inicien immediatament i no consumeixen un slot. Enviar `test_run=true` sense una sessió iniciada que pugui obrir el workflow no omet la cua.
 
@@ -142,11 +144,13 @@ Una crida que s'inicia immediatament es comporta exactament com es descriu a For
 | `queue.size` | Execucions esperant en aquest moment |
 | `queue.running` | Execucions que ocupen un slot en aquest moment |
 | `queue.limit` | Límit de concurrència del workflow |
-| `status_token` | Només per a workflows anònims. Es retorna un sol cop, en aquesta resposta |
+| `status_token` | Workflows anònims i workflows amb [historial d'execució xifrat](./run-history-encryption.md). Es retorna una vegada, en aquesta resposta |
 
 ### Status URL
 
 `GET /api/workflows/{workflow_id}/executions/{execution_id}/status` respon amb l'estat de l'execució. Crideu-lo amb les mateixes credencials que han iniciat l'execució: una sessió o JWT, un [token d'execució](./execution-tokens.md) o la capçalera personalitzada del workflow. Un workflow anònim no té credencials per verificar; envieu el `status_token` del 202 a la capçalera `X-Heym-Run-Token`. El token no es llegeix mai de la query string. Un token incorrecte o absent rep `404`, igual que una execució desconeguda.
+
+En un workflow amb [historial d'execució xifrat](./run-history-encryption.md), les sortides només es retornen quan la sol·licitud també porta el `status_token` de l'execució a `X-Heym-Run-Token`, sigui quina sigui la credencial utilitzada. Sense això, el cos conté l'estat, `encrypted: true` i `outputs: null`.
 
 ```json
 {

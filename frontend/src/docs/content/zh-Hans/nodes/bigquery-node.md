@@ -9,7 +9,7 @@
 | 输入 | 1 |
 | 输出 | 1 |
 | 凭证 | BigQuery (OAuth2) |
-| 输出 | `$nodeLabel.rows`、`$nodeLabel.total`、`$nodeLabel.schema`、`$nodeLabel.insertedCount`、`$nodeLabel.errors` |
+| 输出 | `$nodeLabel.rows`、`$nodeLabel.totalRows`、`$nodeLabel.schema`、`$nodeLabel.insertedCount`、`$nodeLabel.success` |
 
 ## 参数
 
@@ -53,10 +53,15 @@ Token 会在后台自动刷新——无需手动管理 Token。
 | 操作 | 输出字段 | 类型 | 描述 |
 |-----------|-------------|------|-------------|
 | `query` | `.rows` | array | 行对象数组（列名 → 值） |
-| `query` | `.total` | number | 返回的行数 |
-| `query` | `.schema` | array | 表 schema 字段 |
+| `query` | `.totalRows` | number | 整个查询结果的行数。当 `bqMaxResults` 限制返回行数时，该值可能大于 `.rows`。返回的行数请使用 `.rows.length()`。 |
+| `query` | `.schema` | array | 表结构字段（`name`、`type`） |
 | `insertRows` | `.insertedCount` | number | 成功插入的行数 |
-| `insertRows` | `.errors` | array | 每行的插入错误（完全成功时为空） |
+
+所有操作成功时都返回 `success: true`。
+
+### 错误处理
+
+BigQuery 插入错误（例如流式 API 返回的 `insertErrors`）会导致节点执行失败，而不是在输出中返回错误数组。当节点失败时，通过该节点 error handle 连接的下游节点会在 `$nodeLabel.error` 中收到失败消息。
 
 ## 示例 – 运行查询
 
@@ -74,7 +79,7 @@ Token 会在后台自动刷新——无需手动管理 Token。
 }
 ```
 
-访问输出：`$getUsers.rows`（行对象数组）、`$getUsers.rows[0].email`、`$getUsers.total`。
+访问输出：`$getUsers.rows`（行对象数组）、`$getUsers.rows[0].email`、`$getUsers.totalRows`（查询总行数）、`$getUsers.rows.length()`（返回的行数）。
 
 ## 示例 – 插入一行
 
@@ -97,6 +102,8 @@ Token 会在后台自动刷新——无需手动管理 Token。
   }
 }
 ```
+
+访问输出：`$logEvent.insertedCount`（插入的行数）、`$logEvent.success`。
 
 ## 相关
 

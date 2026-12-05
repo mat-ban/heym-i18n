@@ -13,6 +13,13 @@ Każde wykonanie przechowuje:
 | **Node results** | Dane wyjściowe, status i czas wykonania dla poszczególnych węzłów |
 | **Status** | `success`, `error`, `pending`, `skipped` lub `failed` (zobacz [Crash Recovery](#crash-recovery)) |
 | **trigger_source** | Sposób wyzwolenia uruchomienia (zobacz [Triggers](./triggers.md)) |
+| **Uruchomione przez** | Zalogowany użytkownik, który uruchomił wykonanie, wyświetlany jako awatar i nazwa na liście wykonań (zobacz [Kto uruchomił wykonanie](#who-started-a-run)) |
+
+## Kto uruchomił wykonanie
+
+Oba dialogi historii pokazują **awatar i nazwę** użytkownika (jego Gravatar lub inicjał) obok znacznika wyzwalacza wykonania uruchomionego przez zalogowanego użytkownika: z edytora, przez API z sesją, kluczem API lub [tokenem wykonania](./execution-tokens.md), z narzędzi [MCP](../tabs/mcp-tab.md), z karty [Board](../tabs/board-tab.md) lub z Czatu. Wykonania uruchomione przez wyzwalacz bez użytkownika (harmonogram, webhook bez sesji, Slack, Telegram i inne wyzwalacze komunikatorów) pokazują tylko swój znacznik. Wykonania czatu i asystenta w Całej historii pokazują Twoją własną nazwę.
+
+Nic nie jest uzupełniane wstecznie: wykonania zarejestrowane przed dodaniem tej funkcji nie pokazują nazwy. Usunięcie użytkownika usuwa nazwę z jego wykonań i zachowuje wykonania.
 
 ## Dostęp do historii
 
@@ -48,6 +55,14 @@ Kliknij przycisk **History** (ikona zegara), aby otworzyć okno dialogowe.
 ### Bezpośredni link do wykonania
 
 Otwarcie workflow pod adresem `/workflows/{workflowId}/{executionId}` automatycznie wczytuje to wykonanie na canvas — tak samo jak wybranie uruchomienia i kliknięcie **Bring to Canvas**. Dzięki temu konkretne przeszłe uruchomienie można udostępnić jako URL. Jeśli wykonanie nie zostanie znalezione (nieprawidłowy lub usunięty identyfikator), edytor wczytuje zwykły workflow.
+
+### Pasek ponownego uruchamiania na canvasie
+
+Po **Bring to Canvas** (lub otwarciu bezpośredniego linku do wykonania) na **dole pośrodku** canvasu pojawia się zamykalny pasek akcji z dwiema szybkimi akcjami:
+
+- **Uruchom ponownie** (pomarańczowy) – Ponownie wykonuje workflow, używając danych wejściowych z przeniesionego wykonania z historii.
+- **Uruchom ponownie z danymi** – Wykonuje workflow z zarejestrowanymi wynikami węzłów przeniesionego wykonania **przypiętymi efemerycznie tylko dla tego wykonania** (bez modyfikowania zapisanych przypięć w workflow ani dodawania wpisów do Historii edycji). Węzły edytowane po przeniesieniu wykonania są uruchamiane od nowa, aby zmiany zostały przetestowane z przypiętymi danymi wejściowymi.
+  - Gdy przeniesione wykonanie zawiera nieudane węzły (`error`), kliknięcie **Uruchom ponownie z danymi** otwiera menu, w którym można wybrać **Uruchom ponownie nieudane węzły** (przypnij udane wyniki i uruchom ponownie nieudane węzły) lub **Nie uruchamiaj ponownie nieudanych węzłów** (przypnij wszystkie zarejestrowane wyniki).
 
 ### Przypadki użycia
 
@@ -153,6 +168,20 @@ Jest to szczególnie przydatne w przypadku uruchomień portalu oraz długotrwał
 
 Użyj przycisku **Copy** obok sekcji Inputs lub Outputs, aby skopiować JSON do schowka.
 
+## Zaszyfrowane wykonania
+
+Gdy w workflow włączono **Encrypt run history**, jego wykonania pokazują ikonę kłódki i otwierają się jako **Zaszyfrowane wykonanie** bez danych wejściowych, wyników ani wyników węzłów. Kliknij **Odblokuj** i potwierdź, aby odszyfrować wykonanie na serwerze; odblokowanie jest zapisywane w logu audytu. Zablokowanego wykonania nie można przenieść na canvas, a **Open live** w przypadku trwającego wykonania wymaga tego samego potwierdzenia. Zobacz [Szyfrowanie historii wykonań](./run-history-encryption.md).
+
+## Usuwanie wykonania
+
+Najedź na wykonanie na dowolnej liście i kliknij ikonę kosza, która się pojawi, aby usunąć tylko to wykonanie. Najpierw pojawia się prośba o potwierdzenie, a usunięcia nie można cofnąć.
+
+- Tylko właściciel workflow może usunąć wykonanie workflow, podobnie jak w przypadku **Clear history**. Wykonania workflow udostępnionego Tobie nie pokazują ikony kosza.
+- W Całej historii możesz także usuwać własne wykonania czatu i asystenta.
+- [Zaszyfrowane wykonanie](./run-history-encryption.md) można usunąć bez odblokowywania.
+- Wykonania podworkflow tego wykonania są wpisami w historiach ich własnych workflow i pozostają.
+- Każde usunięcie jest zapisywane w [logu audytu](./audit.md) jako `workflow.history_delete`, a odrzucona próba jako `outcome=denied`.
+
 ## Czyszczenie historii
 
 - **Dla pojedynczego workflow**: W oknie historii edytora kliknij **Clear history**, aby usunąć uruchomienia bieżącego workflow.
@@ -171,6 +200,7 @@ Okna dialogowe historii canvasu i dashboardu utrzymują elementy sterujące uruc
 
 - [Triggery](./triggers.md) – Jak uruchamiane są workflow; historia rejestruje `trigger_source` (w tym `board` dla uruchomień rozpoczętych przez przenoszenie kart w [Board](../tabs/board-tab.md) i działania następcze)
 - [Human-in-the-Loop](./human-in-the-loop.md) – Adresy URL oczekującego przeglądu i zachowanie przy wznowieniu
+- [Szyfrowanie historii wykonań](./run-history-encryption.md): szyfruj wykonania workflow i odblokowuj je ze śladem audytu
 - [Historia edycji](./edit-history.md) – Kontrola wersji zapisów workflow (przywracanie, porównywanie)
 - [Szybki start](../getting-started/quick-start.md) – Zbuduj i uruchom pierwszy workflow
 - [Zakładka Workflows](../tabs/workflows-tab.md) – Tworzenie workflow i zarządzanie nimi

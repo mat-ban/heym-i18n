@@ -13,6 +13,13 @@ Vsako izvajanje shranjuje:
 | **Rezultati vozlišč** | Izhodni podatki, stanje in čas izvajanja za vsako vozlišče |
 | **Stanje** | `success`, `error`, `pending`, `skipped` ali `failed` (glejte [Obnova po zrušitvi](#crash-recovery)) |
 | **vir_sprožilca** | Kako je bilo izvajanje sproženo (glejte [Sprožilci](./triggers.md)) |
+| **Začel** | Prijavljeni uporabnik, ki je zagnal izvajanje, prikazan kot avatar in ime na seznamu izvajanj (glejte [Kdo je zagnal izvajanje](#who-started-a-run)) |
+
+## Kdo je zagnal izvajanje
+
+Oba pogovorna okna zgodovine prikazujeta **avatar in ime** uporabnika (njegov Gravatar ali začetnico) ob oznaki sprožilca izvajanja, ki ga je zagnal prijavljeni uporabnik: iz urejevalnika, prek API-ja s sejo, API ključem ali [žetonom izvajanja](./execution-tokens.md), iz orodij [MCP](../tabs/mcp-tab.md), s kartice [Board](../tabs/board-tab.md) ali iz Chata. Izvajanja, ki jih zažene sprožilec brez uporabnika (urnik, webhook brez seje, Slack, Telegram in drugi sprožilci za sporočanje), prikazujejo samo svojo oznako. Chat in pomočniška izvajanja v Celotni zgodovini prikazujejo vaše lastno ime.
+
+Nič se ne dopolnjuje za nazaj: izvajanja, zabeležena pred dodajanjem te funkcije, ne prikazujejo imena. Brisanje uporabnika odstrani ime iz njegovih izvajanj in izvajanja ohrani.
 
 ## Dostop do zgodovine
 
@@ -48,6 +55,14 @@ Kliknite gumb **Zgodovina** (ikona ure), da odprete pogovorno okno.
 ### Globoka povezava za izvajanje
 
 Odprtje workflow-a na `/workflows/{workflowId}/{executionId}` samodejno prinese to izvajanje na platno — enako kot izbira izvajanja in izbira **Prinesi na Platno**. To omogoča deljenje specifičnega preteklega izvajanja kot URL. Če izvajanja ni mogoče najti (napačen ali izbrisan id), se urejevalnik vrne na nalaganje navadnega workflow-a.
+
+### Vrstica za ponovno izvajanje na platnu
+
+Po **Bring to Canvas** (ali odprtju neposredne povezave do izvajanja) se na **spodnjem sredinskem delu** platna prikaže vrstica dejanj, ki jo je mogoče zapreti, z dvema hitrima dejanjema:
+
+- **Ponovno zaženi** (oranžno) – Ponovno izvede workflow z vhodi iz prinesenega izvajanja zgodovine.
+- **Ponovno zaženi s podatki** – Izvede workflow z zabeleženimi izhodi vozlišč prinesenega izvajanja, **efemerno pripetimi samo za to izvajanje** (brez spreminjanja shranjenih pinov na workflowu ali dodajanja vnosov v Zgodovino urejanja). Vozlišča, ki ste jih uredili po prinašanju izvajanja, se izvedejo na novo, da se vaše spremembe preizkusijo proti pripetim upstream podatkom.
+  - Ko prineseno izvajanje vključuje neuspešna vozlišča (`error`), klik na **Ponovno zaženi s podatki** odpre meni, kjer lahko izberete **Ponovno zaženi neuspešna vozlišča** (pripni uspešne izhode in znova izvedi neuspešna vozlišča) ali **Ne zaženi znova neuspešnih vozlišč** (pripni vse zabeležene izhode).
 
 ### Uporabniški primeri
 
@@ -148,6 +163,20 @@ To je še posebej koristno za zagon portalov in dolgotrajne workflows, ki lahko 
 
 Uporabite **Kopiraj** poleg Vnosov ali Izhodov, da kopirate JSON v odložišče.
 
+## Šifrirana izvajanja
+
+Ko ima workflow vklopljeno **Encrypt run history**, njegova izvajanja prikazujejo ikono ključavnice in se odprejo kot **Šifrirano izvajanje** brez vhodov, izhodov ali rezultatov vozlišč. Kliknite **Odkleni** in potrdite, da se izvajanje dešifrira na strežniku; odklepanje se zapiše v revizijski dnevnik. Zaklenjenega izvajanja ni mogoče prinesti na platno, **Open live** pri izvajanju, ki teče, pa zahteva enako potrditev. Glejte [Šifriranje zgodovine izvajanj](./run-history-encryption.md).
+
+## Brisanje izvajanja
+
+Pomaknite se z miško nad izvajanje na katerem koli seznamu in kliknite ikono koša, ki se prikaže, da izbrišete samo to izvajanje. Najprej se zahteva potrditev, brisanja pa ni mogoče razveljaviti.
+
+- Samo lastnik workflowa lahko izbriše izvajanje workflowa, tako kot pri **Clear history**. Izvajanja workflowa, ki je deljen z vami, ne prikazujejo ikone koša.
+- V Celotni zgodovini lahko izbrišete tudi svoja chat in pomočniška izvajanja.
+- [Šifrirano izvajanje](./run-history-encryption.md) je mogoče izbrisati brez odklepanja.
+- Izvajanja pod-workflowa tega izvajanja so vnosi v zgodovinah njihovih lastnih workflowov in ostanejo.
+- Vsako brisanje se zapiše v [revizijski dnevnik](./audit.md) kot `workflow.history_delete`, zavrnjen poskus pa kot `outcome=denied`.
+
 ## Počisti zgodovino
 
 - **Za vsak workflow**: V pogovornem oknu zgodovine Urejevalnika kliknite **Počisti zgodovino**, da odstranite zagon za trenutni workflow.
@@ -166,6 +195,7 @@ Pogovorna okna zgodovine platna in nadzorne plošče ohranjajo svoje kontrolnike
 
 - [Triggers](./triggers.md) – Kako se začenjajo workflows; zgodovina beleži `trigger_source` (vključno z `board` za izvajanja, ki so se začela z premiki kartic [Board](../tabs/board-tab.md) in nadaljevanji)
 - [Human-in-the-Loop](./human-in-the-loop.md) – URL-ji v čakanju na pregled in obnašanje nadaljevanja
+- [Šifriranje zgodovine izvajanj](./run-history-encryption.md): šifrirajte izvajanja workflowa in jih odklenite z revizijsko sledjo
 - [Edit History](./edit-history.md) – Različice za nadzor različic pri shranjevanju workflow (vrni, razlika)
 - [Quick Start](../getting-started/quick-start.md) – Ustvarite in zaženite svoj prvi workflow
 - [Workflows Tab](../tabs/workflows-tab.md) – Ustvarite in upravljajte workflows

@@ -1,6 +1,6 @@
 # Jira
 
-**Jira** ノードは、Workflow を Jira REST API に接続し、プロジェクト、Issue、コメント、添付ファイル、ユーザー、通知、トランジションの自動化を実現します。デフォルトの操作は **Search Issues** です。
+**Jira** ノードは、Workflow を Jira REST API に接続し、プロジェクト、Issue、コメント、添付ファイル、ユーザー、通知、トランジションの自動化を実現します。新しい Jira ノードは **Search Issues** から開始します。操作のないノードは「Jira node requires an operation」で失敗します。
 
 ## 概要
 
@@ -84,7 +84,7 @@
 | フィールド | 使用する操作 | 備考 |
 | --- | --- | --- |
 | `credentialId` | すべての操作 | 所有する Jira 資格情報の UUID |
-| `jiraOperation` | すべての操作 | デフォルトは `searchIssues` |
+| `jiraOperation` | すべての操作 | 必須です。エディターは新しいノードに `searchIssues` を設定します |
 | `jiraProjectKey` | Create Issue | `ENG` などのプロジェクトキー |
 | `jiraIssueKey` | Issue、コメント、添付ファイル、通知、トランジションの各操作 | `ENG-123` などの issue キー、または数値の issue ID |
 | `jiraIssueType` | Create Issue | デフォルトは `Task` |

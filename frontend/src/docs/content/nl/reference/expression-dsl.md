@@ -216,6 +216,7 @@ Objecten/woordenboeken maken met accolades-syntaxis met willekeurige string-sleu
 - `join(separator, list)` - Lijst samenvoegen
 - `replace(text, old, new)` - Tekst vervangen
 - `regexReplace(text, pattern, replacement)` - Vervangen met regex-patroon
+- `hash(text)` - MD5-hash van de tekst
 - `base64Encode(text)` - UTF-8-tekst coderen als standaard Base64
 - `base64Decode(text)` - Standaard Base64 decoderen naar UTF-8-tekst
 - `toJson(text)` - Een JSON-string parseren naar een object, array of waarde
@@ -231,7 +232,7 @@ Objecten/woordenboeken maken met accolades-syntaxis met willekeurige string-sleu
 - `.contains(text)` - Controleren of substring aanwezig is
 - `.startswith(prefix)` / `.endswith(suffix)` - Prefix/suffix controleren
 - `.indexOf(text)` - Positie vinden (retourneert -1 indien niet gevonden)
-- `.replace(old, new)` - Eerste voorkomen vervangen
+- `.replace(old, new)` - Alle voorkomens vervangen (hetzelfde als `.replaceAll`)
 - `.replaceAll(old, new)` - Alle voorkomens vervangen
 - `.regexReplace(pattern, replacement)` - Vervangen met regex-patroon
 - `.hash()` - MD5-hash van de string

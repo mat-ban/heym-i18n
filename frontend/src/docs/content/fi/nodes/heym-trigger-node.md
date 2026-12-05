@@ -24,7 +24,7 @@
 | `heym.started` | Heym-alusta käynnistyy | Instanssilaajuinen: kaikki tilaajat saavat sen |
 | `workflow.created` | Workflow luodaan | Vain workflown omistajan tilaajat |
 | `workflow.updated` | Workflow tallennetaan | Vain workflown omistajan tilaajat |
-| `workflow.deleted` | Workflow poistetaan | Vain workflown omistajan tilaajat |
+| `workflow.deleted` | Workflow poistetaan heti tai kun sen ajastettu poisto suoritetaan | Vain workflown omistajan tilaajat |
 
 Dashboard-widgetit tallennetaan sisäisesti workflowina, mutta ne eivät koskaan aiheuta `workflow.*` -tapahtumia.
 
@@ -82,7 +82,7 @@ Tapahtumat säilytetään **7 päivää** ja poistetaan sen jälkeen.
 { "version": "1.4.2", "started_at": "2026-08-11T09:30:00+00:00" }
 ```
 
-`workflow.deleted` sisältää nimen, joka tallennettiin juuri ennen poistoa, koska workflow-rivi on jo poistettu, kun tapahtuma luetaan.
+`workflow.deleted` sisältää nimen, joka tallennettiin juuri ennen poistoa, koska workflow-rivi on jo poistettu, kun tapahtuma luetaan. Kun poisto on ajastettu ja sen suorittaa öinen siivous henkilön sijaan, `actor_user_id` on `null`; näet `owner_id`-kentästä, kenen workflow oli kyseessä.
 
 ## Esimerkkiworkflow
 
@@ -94,7 +94,7 @@ heymTrigger → heym (getWorkflow) → slack
 
 - **Heym Trigger** -solmu, tunniste `platformEvents`, tilaa `workflow.created`, `workflow.updated`, `workflow.deleted`
 - **Heym** -solmu, jossa `getWorkflow` ja `heymWorkflowId` asetettu arvoon `$platformEvents.events[0].workflow_id`
-- **Slack** -viesti: `"$platformEvents.count workflow-muutosta, viimeisin: $platformEvents.events[0].name"`
+- **Slack** -viesti: `"$platformEvents.count workflow change(s), latest: $platformEvents.events[0].name"`
 
 ## Huomioita
 

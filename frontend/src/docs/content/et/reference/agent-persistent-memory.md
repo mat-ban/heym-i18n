@@ -17,6 +17,29 @@ Lülitage see sisse agendi node'i omadustes (**Persistent memory (graph)**). Nod
 
 Dialoog kuvab entiteete animeeritud, jõupõhise graafina — värvilised ringid, mille suurus sõltub ühenduste arvust ja mis on rühmitatud entiteedi tüübi järgi — lisaks redigeerimine ja navigeerimine (vaate sobitamine, korrastatud paigutus, kiirklahvid). Node'e ja servi saab **käsitsi lisada, muuta või kustutada**; Source/Target seose valijad on otsitavad graafide puhul, kus on palju entiteete. Node'i valimisel kuvatakse selle väljuvad ja sisenevad ühendused, millest igaühele saab klõpsata, et hüpata selle node'i juurde. Muudatused rakenduvad **ainult selle** agendi graafile (selle lõuendi node'i graaf, mille aju avasite).
 
+### AI-insert ja Kustuta kõik
+
+Dialoogi ülaosast paremal, **Laadi uuesti** kõrval on kaks nuppu:
+
+| Nupp | Mida see teeb |
+|--------|--------------|
+| **AI-insert** (sädemed) | Avab tekstivälja. Kleepige märkmed, e-kiri või dokument ja vajutage **Sisesta** (Cmd/Ctrl+Enter). Agendi credential ja mudel loevad teksti ning eraldavad olemid ja seosed, mis ühendatakse selle graafiga samamoodi nagu pärast käivitust tehtav eraldamine: olemasolev olem (sama nimi, suur- ja väiketähti eristamata) saab uued atribuudid ning uus tööandja või asukoht asendab vana seose. AI-insert ei kustuta kunagi olemit. Tekst võib olla kuni 24 000 tähemärki. |
+| **Kustuta kõik** (prügikast) | Pärast kinnitust kustutab kõik selle agendi graafis olevad olemid ja seosed. Peeride graafe ei muudeta. Seda ei saa tagasi võtta. |
+
+AI-insert on välja lülitatud, kuni agent-sõlmes on valitud nii **credential** kui ka **mudel**; põhjuse nägemiseks hõljutage kursorit nupu kohal. Kustuta kõik on välja lülitatud, kuni graaf on tühi. Kumbki toiming ei satu dialoogi Ctrl+Z-ajaloole ja mõlemad tühjendavad selle, sest varasemad sammud ei pruugi enam kehtida. Mõlemad nõuavad workflow'le kirjutamisõigust.
+
+### Chatist ja MCP-st
+
+[Chat](../tabs/chat-tab.md) ja MCP-tööriist `heym_chat` saavad teha sama AI-inserti. Küsige näiteks: „Lisa need tooteandmed tugiagendi mällu: …”. Assistent leiab agendi (kui workflow's on neid mitu, küsib see, millist) ja sisestab teie sõnumi teksti. Kui küsite teksti esitamata, näiteks „Lülita tugiagendi mälu sisse, et saaksin selle täita”, küsib see, mida sisestada:
+
+| Kus | Kuidas te teksti esitate |
+|-------|-----------------------|
+| Chati vahekaart, Heym Work Chat | Vabatekstiline küsimuskaart vestluses |
+| MCP klient vormi-elicitation'iga | Kliendi enda vabateksti väli; kutse ootab kuni viis minutit |
+| Muud MCP kliendid | Küsimus tulemuses; vastake tekstiga ja sama `conversation_id`-ga |
+
+Agendi credential ja mudel eraldavad teksti (kuni 24 000 tähemärki sisestuse kohta) sellesse graafi. Kui `persistentMemoryEnabled` on väljas, lülitab sama samm selle sisse, salvestatuna redaktori salvestusena, kusjuures eelmine versioon säilib redigeerimisajaloos. Ebaõnnestunud sisestus ei muuda midagi. Sisestamine nõuab workflow'le kirjutamisõigust.
+
 ## Jagamine teiste agentidega
 
 Mälugraafi dialoogis võimaldab **Share memory with other agents** lisada **kaaslasi**, kes võivad seda graafi käitusajal tarbida:

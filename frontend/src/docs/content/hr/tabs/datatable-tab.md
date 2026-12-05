@@ -20,11 +20,13 @@ Svaki stupac ima:
 |----------|-------------|
 | Naziv | Prikazni naziv stupca |
 | Tip | `string`, `number`, `boolean`, `date` ili `json` |
-| Obavezno | Mora li nova redak uključivati ovaj stupac |
+| Obavezno | Moraju li novi reci imati vrijednost u ovom stupcu. `null` i prazan tekst smatraju se nedostajućima; `0` i `false` su vrijednosti |
 | Jedinstveno | Moraju li vrijednosti biti jedinstvene među redovima |
-| Zadana vrijednost | Automatski se popunjava kada redak izostavi ovaj stupac |
+| Zadana vrijednost | Automatski se popunjava kada redak izostavi ovaj stupac ili ostavi obvezni stupac praznim |
 
 Dodajte, uredite ili uklonite stupce iz zaglavlja prikaza detalja tablice.
+
+Pravila se primjenjuju kada se reci dodaju, uvoze iz CSV-a ili stvaraju skupno. Uređivanje retka provjerava samo vrijednosti koje promjena mijenja, pa redak koji već krši pravilo (na primjer, zapisan prije uključivanja pravila) ostaje uređiv. Uključivanje **Unique** za stupac ili promjena vrste jedinstvenog stupca odbija se dok dva retka dijele vrijednost u njemu, a poruka navodi jednu takvu vrijednost. Usporedba je ista kao kod redaka: `1` i `1.0` su jedan broj, a prazne vrijednosti i boolovi stupci se preskaču.
 
 ## Generiranje stupaca pomoću AI
 

@@ -55,7 +55,7 @@ Drive 文件的 Team 分享对 Team 成员是只读的；文件所有者保留�
 - `GET/POST/DELETE /api/workflows/{id}/team-shares` – POST body 接受 `permission`（`read` 或 `write`，默认 `write`）；对已存在的 Team 再次 POST 会更新其权限
 - `GET/POST/DELETE /api/credentials/{id}/team-shares`
 - `GET/POST/DELETE /api/global-variables/{id}/team-shares`
-- `GET/POST/DELETE /api/vector-stores/{id}/team-shares`
+- `GET/POST/DELETE /api/vector-stores/{id}/team-shares` – POST 正文接受 `permission`（`read` 或 `write`，默认 `read`）；再次提交已有团队会更新其权限
 - `PATCH /api/files/{id}/team-sharing`
 
 ## 相关

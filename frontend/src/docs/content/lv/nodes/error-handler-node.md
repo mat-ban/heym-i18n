@@ -1,6 +1,6 @@
 # Error Handler
 
-**Error Handler** mezgls uztver kļūdas no jebkura mezgla workflow. Ja tas ir pievienots, tas tiek palaists automātiski, kad jebkurš mezgls sabojājas. Ienākošie savienojumi nav nepieciešami—to aktivizē workflow dzinējs.
+**Error Handler** mezgls uztver kļūdas no jebkura mezgla workflow. Kad tas ir pievienots, tas tiek palaists automātiski, kad jebkurš mezgls sabojājas. Ienākošie savienojumi nav nepieciešami – to aktivizē workflow dzinējs.
 
 ## Pārskats
 
@@ -8,14 +8,14 @@
 |----------|-------|
 | Ievades | 0 (aktivizēts kļūdas gadījumā) |
 | Izvades | 1 |
-| Izvade | `$nodeLabel.error`, `$nodeLabel.errorNode`, `$nodeLabel.errorNodeType`, `$nodeLabel.timestamp` |
+| Izvade | `$nodeLabel.error.message`, `$nodeLabel.error.node_label`, `$nodeLabel.error.node_type`, `$nodeLabel.error.node_id` un `$nodeLabel.message`, kad `message` ir iestatīts |
 
 ## Parametri
 
 | Parametrs | Tips | Apraksts |
 |-----------|------|-------------|
 | `label` | string | Mezgla identifikators (camelCase) |
-| `message` | expression | Nav obligāts. Noklusējums: `$error.message` |
+| `message` | expression | Neobligāts. Noklusējums (uz audekla iepriekš aizpildīts): `$error.message`. Tā teksts tiek pievienots izvadei kā `message`. Tā iekšienē `$error.message`, `$error.node_label`, `$error.node_type` un `$error.node_id` apraksta kļūdu |
 
 ## Kļūdas konteksts
 
@@ -23,10 +23,10 @@ Kad error handler tiek palaists, ir pieejami šie lauki:
 
 | Lauks | Apraksts |
 |-------|-------------|
-| `$errorHandler.error` | Kļūdas ziņojuma virkne |
-| `$errorHandler.errorNode` | Tā mezgla label, kurš sabojājās |
-| `$errorHandler.errorNodeType` | Sabojātā mezgla tips |
-| `$errorHandler.timestamp` | Kad kļūda notika |
+| `$errorHandler.error.message` | Kļūdas ziņojuma virkne |
+| `$errorHandler.error.node_label` | Tā mezgla label, kurš sabojājās |
+| `$errorHandler.error.node_type` | Sabojātā mezgla tips |
+| `$errorHandler.error.node_id` | Tā mezgla ID, kurš sabojājās |
 
 ## Lietošanas gadījumi
 
@@ -49,18 +49,18 @@ Tikai viens Error Handler uz vienu workflow.
 
 Savienojiet ar Output, lai iegūtu pielāgotu kļūdas atbildi:
 ```json
-{"message": "Error: $errorHandler.error at $errorHandler.errorNode"}
+{"message": "Error: $errorHandler.error.message at $errorHandler.error.node_label"}
 ```
 
 Vai savienojiet ar Slack, lai saņemtu paziņojumus:
 ```json
-{"message": "Workflow failed: $errorHandler.error in $errorHandler.errorNode"}
+{"message": "Workflow failed: $errorHandler.error.message in $errorHandler.error.node_label"}
 ```
 
 ## Saistītie
 
-- [Node Types](../reference/node-types.md) – Visu mezglu tipu pārskats
-- [Telegram Node](./telegram-node.md) – Paziņot par kļūdu
-- [Slack Node](./slack-node.md) – Paziņot par kļūdu
-- [Send Email Node](./send-email-node.md) – E-pasta brīdinājumi
-- [Throw Error Node](./throw-error-node.md) – Apzinātas kļūdas
+- [Mezglu tipi](../reference/node-types.md) – Visu mezglu tipu pārskats
+- [Telegram mezgls](./telegram-node.md) – Paziņot par kļūdu
+- [Slack mezgls](./slack-node.md) – Paziņot par kļūdu
+- [Send Email mezgls](./send-email-node.md) – E-pasta brīdinājumi
+- [Throw Error mezgls](./throw-error-node.md) – Apzinātas kļūdas

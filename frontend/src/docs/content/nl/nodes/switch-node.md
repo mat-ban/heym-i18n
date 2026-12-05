@@ -8,7 +8,7 @@ De **Switch**-node routeert de uitvoering naar verschillende paden op basis van 
 |----------|-------|
 | Invoer | 1 |
 | Uitvoer | n (één per case + standaard) |
-| Uitvoer | Geeft invoer door aan de gematchte vertakking |
+| Uitvoer | `$nodeLabel.branch` (`case-0`, `case-1`, … of `default`) en `$nodeLabel.value`. De invoer wordt niet doorgegeven: lees de velden van een eerdere node via het label |
 
 ## Parameters
 
@@ -20,8 +20,8 @@ De **Switch**-node routeert de uitvoering naar verschillende paden op basis van 
 
 ## Edge-handles
 
-- Elke case krijgt een source-handle (index 0, 1, 2, …)
-- Standaard-handle voor niet-overeenkomende waarden
+- Elke case krijgt een source-handle genoemd naar zijn index: `case-0`, `case-1`, `case-2`, …
+- `default` voor niet-overeenkomende waarden
 
 ## Voorbeeld
 
@@ -36,7 +36,7 @@ De **Switch**-node routeert de uitvoering naar verschillende paden op basis van 
 }
 ```
 
-Verbind edges met `sourceHandle` ingesteld op de case-index (0, 1, 2) of de standaard-handle voor niet-overeenkomende waarden.
+Verbind edges met `sourceHandle` ingesteld op `case-0`, `case-1`, `case-2`, … voor de cases in volgorde, of `default` voor niet-overeenkomende waarden.
 
 ## Gerelateerd
 

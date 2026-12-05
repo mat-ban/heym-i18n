@@ -9,7 +9,7 @@
 | Ievades | 1 |
 | Izvades | 1 |
 | Akreditācijas dati | BigQuery (OAuth2) |
-| Izvade | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.errors` |
+| Izvade | `$nodeLabel.rows`, `$nodeLabel.totalRows`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.success` |
 
 ## Parametri
 
@@ -53,10 +53,15 @@ Token atjaunojas automātiski fonā — manuāla token pārvaldība nav nepiecie
 | Darbība | Izvades lauks | Tips | Apraksts |
 |-----------|-------------|------|-------------|
 | `query` | `.rows` | array | Rindas objektu masīvs (kolonnas nosaukums → vērtība) |
-| `query` | `.total` | number | Atgriezto rindu skaits |
-| `query` | `.schema` | array | Tabulas shēmas lauki |
+| `query` | `.totalRows` | number | Visa vaicājuma rezultāta rindu skaits. Tas var būt lielāks par `.rows`, ja `bqMaxResults` ierobežo atgrieztās rindas. Atgriezto rindu skaitam izmantojiet `.rows.length()`. |
+| `query` | `.schema` | array | Tabulas shēmas lauki (`name`, `type`) |
 | `insertRows` | `.insertedCount` | number | Veiksmīgi ievietoto rindu skaits |
-| `insertRows` | `.errors` | array | Ievietošanas kļūdas katrai rindai (tukšs, ja viss veiksmīgi) |
+
+Visas darbības veiksmes gadījumā atgriež `success: true`.
+
+### Kļūdu apstrāde
+
+BigQuery ievietošanas kļūdas (piemēram, streaming API atgrieztās `insertErrors`) izraisa mezgla izpildes kļūmi, nevis kļūdu masīva atgriešanu izvadē. Kad mezgls neizdodas, mezgli lejup pa plūsmu, kas savienoti ar mezgla error handle, saņem kļūdas ziņojumu `$nodeLabel.error`.
 
 ## Piemērs – Vaicājuma izpilde
 
@@ -74,7 +79,7 @@ Token atjaunojas automātiski fonā — manuāla token pārvaldība nav nepiecie
 }
 ```
 
-Piekļuve izvadei: `$getUsers.rows` (rindas objektu masīvs), `$getUsers.rows[0].email`, `$getUsers.total`.
+Piekļuve izvadei: `$getUsers.rows` (rindu objektu masīvs), `$getUsers.rows[0].email`, `$getUsers.totalRows` (kopējais vaicājuma rindu skaits), `$getUsers.rows.length()` (atgriezto rindu skaits).
 
 ## Piemērs – Rindas ievietošana
 
@@ -97,6 +102,8 @@ Piekļuve izvadei: `$getUsers.rows` (rindas objektu masīvs), `$getUsers.rows[0]
   }
 }
 ```
+
+Piekļuve izvadei: `$logEvent.insertedCount` (ievietoto rindu skaits), `$logEvent.success`.
 
 ## Saistītie
 

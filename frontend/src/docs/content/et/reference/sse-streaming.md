@@ -89,7 +89,7 @@ data: {"type":"execution_complete","status":"success","outputs":{"LLM":{"text":"
 - `anonymous`, `jwt` ja `header_auth` workflow'd käituvad samamoodi nagu tavaline webhook endpoint
 - vastuse vahemällu salvestamine kehtib endiselt, kui `cache_ttl_seconds` on konfigureeritud
 - workflow rate limit'ud kehtivad endiselt, kui `rate_limit_requests` ja `rate_limit_window_seconds` on konfigureeritud
-- `test_run` möödub nii vahemälust kui ka rate limiting'ust samamoodi nagu `/execute` puhul
+- redaktori enda testkäivitused mööduvad nii vahemälust kui ka rate limiting'ust samamoodi nagu `/execute` puhul; mis tahes muu kutsuja `test_run=true`-ga käivitatakse tavalise kutsuna
 
 ## Seotud
 

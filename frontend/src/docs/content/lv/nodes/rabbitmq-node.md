@@ -8,7 +8,7 @@
 |----------|-------|
 | Ievades | 1 |
 | Izvades | 1 |
-| Izvade | `$nodeLabel.status`, `$nodeLabel.message_id`, `$nodeLabel.body` (saņemšana) |
+| Izvade | `$nodeLabel.status`, `$nodeLabel.message_id` (sūtīšana); `$nodeLabel.body`, `$nodeLabel.headers`, `$nodeLabel.message_id`, `$nodeLabel.routing_key`, `$nodeLabel.exchange`, `$nodeLabel.timestamp` (saņemšana) |
 
 ## Parametri
 
@@ -40,9 +40,31 @@ Publicē ziņojumu rindā vai apmaiņā.
 
 ### Saņemšana
 
-Trigger režīms: workflow sākas, kad pienāk ziņojums. Nav nepieciešama ienākošā saite, ja to izmanto kā trigger.
+Trigerra režīms: workflow sākas, kad no konfigurētās rindas pienāk ziņojums. Izmantojot kā trigeri, ienākoša mala nav nepieciešama.
 
-**Izvade:** `$nodeLabel.body` (ziņojuma payload), `$nodeLabel.message_id`, `$nodeLabel.queue`
+**Izvades lauki:**
+- `$nodeLabel.body`: Ziņojuma payload (parsēta JSON vērtība vai oriģinālais teksts, ja JSON nav derīgs)
+- `$nodeLabel.headers`: Ziņojuma galveņu vārdnīca (vērtības normalizētas JSON saderībai)
+- `$nodeLabel.message_id`: Ziņojuma ID kā virkne vai `null`
+- `$nodeLabel.routing_key`: Routing key kā virkne
+- `$nodeLabel.exchange`: Exchange nosaukums kā virkne
+- `$nodeLabel.timestamp`: Ziņojuma laika zīmogs ISO 8601 virknes formātā vai `null`
+
+#### Galveņu normalizēšana
+
+RabbitMQ galvenes tiek normalizētas ziņojumu piegādes laikā, lai nodrošinātu pilnīgu JSON saderību:
+- **datetime / date**: Pārvērstas ISO 8601 virknēs
+- **bytes / bytearray**: Dekodētas kā UTF-8 teksts, nederīgas baitu secības aizstātas
+- **Decimal**: Pārvērstas virknēs, lai saglabātu precīzu skaitlisko precizitāti bez peldošā komata noapaļošanas
+- **Iekļautie konteineri**: Vārdnīcas, masīvi un saraksti tiek pārveidoti rekursīvi
+
+#### Atkārtojumu un dead-letter apstrāde
+
+Kad ziņojumi tiek maršrutēti no RabbitMQ dead-letter exchange (DLX), RabbitMQ pievieno galvenēm `x-death` masīvu. Turpmākie mezgli (piemēram, Condition mezgls) var pārbaudīt atkārtojumu skaitu vai maršrutēšanas metadatus, izmantojot izteiksmes (kur `trigger` ir saņēmēja mezgla etiķete):
+
+```javascript
+$trigger.headers["x-death"][0].count > 3
+```
 
 ## Piemērs – Sūtīšana
 
@@ -55,6 +77,20 @@ Trigger režīms: workflow sākas, kad pienāk ziņojums. Nav nepieciešama ien�
     "rabbitmqOperation": "send",
     "rabbitmqQueueName": "tasks",
     "rabbitmqMessageBody": "$userInput.body"
+  }
+}
+```
+
+## Piemērs – Saņemšana
+
+```json
+{
+  "type": "rabbitmq",
+  "data": {
+    "label": "incomingTask",
+    "credentialId": "rabbitmq-credential-uuid",
+    "rabbitmqOperation": "receive",
+    "rabbitmqQueueName": "tasks"
   }
 }
 ```

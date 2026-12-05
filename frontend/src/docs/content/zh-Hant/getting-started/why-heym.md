@@ -99,7 +99,7 @@ Heym 包含一個 [RAG / Vector Store 節點](../nodes/rag-node.md) 以及受管
 - 選擇您的向量後端：**Qdrant**（外部伺服器）或 **Postgres (pgvector)**，後者將向量儲存於 Heym 自身的資料庫中，無須執行額外服務
 - 直接從 Workflow 節點將文件插入向量儲存庫
 - 執行語意搜尋並將結果饋入 LLM 或 Agent 節點
-- 以 `$ragNode.results.map("item.payload.content").join("\n\n")` 之類的表達式引用結果
+- 以 `$ragNode.results.map("item.text").join("\n\n")` 之類的表達式引用結果
 
 在 Heym 中，RAG 就是兩個節點，並對 embeddings 與檢索具備完整控制權。
 
@@ -158,7 +158,7 @@ Heym 的 Workflow 執行器採用有向無環圖（DAG）排程器。獨立的�
 - **欄位 Workflow 鏈** – 將卡片移入某個欄位會啟動該欄位的 Workflow 鏈；**Agentic Kanban Model**（您的 credential + model）會將卡片內容對應至 Workflow 輸入，並將輸出轉回可讀文字
 - **卡片附件** – 將檔案拖放至卡片；文件會擷取為文字，圖片則會在每次執行前傳遞給具備視覺能力的模型
 - **即時執行畫布** – 在卡片內開啟進行中的執行，並在真實的 Workflow 畫布上逐節點觀看其執行過程
-- **團隊共享** – 以讀取/寫入權限將 board 分享給使用者或團隊；共享 board 上的鏈會以擁有者的 credential 執行，因此協作者無需擁有自己的 credential
+- **團隊共享** – 以讀取/寫入權限將 board 分享給使用者或團隊；鏈會以啟動它的使用者身分執行，使用該使用者自己的 credential 與全域變數，與編輯器中一致
 - **失敗可視性** – 失敗的卡片會顯示錯誤歷史指示器，後續執行則可暫停以等待留言
 
 Board 是平台的原生介面：卡片、Workflow、credential 與即時執行全都位於同一處。

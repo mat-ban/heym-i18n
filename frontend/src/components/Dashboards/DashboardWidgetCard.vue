@@ -34,6 +34,8 @@ const props = defineProps<{
   cloning: boolean;
   canWrite: boolean;
   record?: string | null;
+  /** Load past the cache when mounted (the toolbar Refresh). */
+  forceRefresh?: boolean;
   /** The widget's last AI change, from Chat or a fine-tune, can be undone. */
   revertible?: boolean;
   /** Its revert is on the way. */
@@ -59,6 +61,7 @@ const {
   error,
   markdownTaskSaving,
   loadData,
+  runHtmlAction,
   toggleMarkdownTask,
   updateMarkdownTask,
 } = useWidgetData(
@@ -209,7 +212,7 @@ watch(
 );
 
 onMounted(() => {
-  void loadData();
+  void loadData(props.forceRefresh === true);
 });
 </script>
 
@@ -219,6 +222,7 @@ onMounted(() => {
       <input
         v-if="editingTitle"
         v-model="titleDraft"
+        maxlength="255"
         class="w-full min-w-0 bg-transparent text-sm font-medium outline-none"
         autofocus
         @blur="commitTitle"
@@ -280,6 +284,7 @@ onMounted(() => {
         :payload="displayPayload"
         :markdown-task-saving="markdownTaskSaving"
         :row-link="rowLink"
+        :run-html-action="runHtmlAction"
         @row-open="onRowOpen"
         @markdown-task-toggle="toggleMarkdownTask"
         @markdown-task-update="updateMarkdownTask"

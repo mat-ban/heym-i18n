@@ -20,7 +20,7 @@ HTTP/1.1 405 Method Not Allowed
 Allow: GET
 ```
 
-Poikkeus: pyynnöt, jotka sisältävät parametrin `?test_run=true`, ohittavat tarkistuksen. Tätä käyttävät editorin **Suorita**-painike ja debug-paneeli, joten `GET`-metodilla määritetty workflow pysyy testattavissa tuotteen sisältä.
+Yksi poikkeus: editorin omat testiajot ohittavat tarkistuksen. **Run**-painike ja virheenkorjauspaneeli lähettävät `?test_run=true` kirjautuneesta istunnosta, joka voi avata workflow'n, joten `GET`-metodiin asetettu workflow pysyy testattavana tuotteen sisältä. Kaikkien muiden kutsujen osalta `test_run=true` tarkistetaan kuten tavallinen kutsu.
 
 ### Kehottomat metodit
 
@@ -46,8 +46,10 @@ Pyyntökeho välitetään [Input](../nodes/input-node.md) -solmuille parametrina
 
 - **Raaka JSON** – esim. `{"userId": "123", "action": "create"}`
 - **Kääremuoto** – `{"inputs": {...}, "test_run": false}`
+- **Form-encoded** – `application/x-www-form-urlencoded`, kuten Twilio, Slackin slash-komennot ja Mailgun lähettävät sen. Kentät saapuvat objektina (`$input.body.From`, `$input.body.Body`); useammin kuin kerran lähetetty kenttä on lista.
 
-Kääremuotoa käytettäessä `inputs` erotetaan ja välitetään parametrina `body`. `test_run` ohittaa rajoitukset ja välimuistin. Voit myös lähettää parametrin `?test_run=true` kyselymerkkijonossa lähetettäessä raakaa JSONia.
+
+Kun käytät käärittyä muotoa, `inputs` poimitaan ja välitetään muodossa `body`. `test_run` merkitsee editorin omaa testiajoa, joka ohittaa nopeusrajoituksen ja vastausten välimuistin ja käyttää kiinnitettyjä solmun tulosteita. Se lasketaan vain kirjautuneesta istunnosta, joka voi avata workflow'n; kaikkien muiden kutsujen osalta pyyntö suoritetaan tavallisena tuotantokutsuna. Voit myös lähettää `?test_run=true`-parametrin kyselyparametrina, kun lähetät raakaa JSONia.
 
 ## Pyyntökehon tilat
 
@@ -90,7 +92,7 @@ Määritä workflowkohtaisesti `cache_ttl_seconds`. Kun asetus on käytössä ja
 | `cache_ttl_seconds` = 0 tai null | Välimuistitus pois käytöstä |
 | `cache_ttl_seconds` > 0 | Vastaukset välimuistoidaan tämän sekuntimäärän ajaksi |
 
-`test_run` -pyynnöt ohittavat välimuistin (ei luku, ei kirjoitus).
+Editorin omat testiajot ohittavat välimuistin (ei lukua, ei kirjoitusta). Minkä tahansa muun kutsujan `test_run=true` lukee ja kirjoittaa sitä kuten tavallinen kutsu.
 
 Kun vastauksen välimuistitus on käytössä cURL-dialogissa, **Tyhjennä välimuisti** poistaa kyseisen workflown välimuistoidut vastaukset välittömästi.
 
@@ -107,12 +109,12 @@ Määritä workflowkohtaisesti: `rate_limit_requests` ja `rate_limit_window_seco
 | `rate_limit_requests` | Sallittujen pyyntöjen enimmäismäärä ikkunassa |
 | `rate_limit_window_seconds` | Ikkunan kesto sekunteina |
 
-`test_run` -pyynnöt ohittavat kutsurajoitukset.
+Editorin omat testiajot ohittavat nopeusrajoituksen. `test_run=true`, joka lähetetään ilman kirjautunutta istuntoa, joka voi avata workflow'n, on nopeusrajoitettu kuten mikä tahansa muukin kutsu.
 <a id="concurrency-limit-and-queued-runs"></a>
 
 ## Samanaikaisuusraja ja jonotetut ajot
 
-Workflow voi rajoittaa samanaikaisesti suoritettavien tuotantoajojen määrää. Ota **Samanaikaisuusraja** käyttöön workflow-tason **Properties**-paneelissa ja aseta **Samanaikaisten ajojen enimmäismäärä**. Omistajat ja muokkausoikeuden omaavat yhteistyökumppanit voivat muuttaa tätä. Raja on oletusarvoisesti pois päältä.
+Workflow voi rajoittaa samanaikaisesti suoritettavien tuotantoajojen määrää. Ota **Samanaikaisuusraja** käyttöön workflow-tason **Properties**-paneelissa ja aseta **Samanaikaisten ajojen enimmäismäärä**. Vain workflow'n omistaja voi muuttaa sitä; yhteistyökumppanit näkevät sen vain luku -tilassa. Raja on oletusarvoisesti pois päältä.
 
 Kun raja saavutetaan, uudet ajot odottavat FIFO-jonossa (ensimmäisenä sisään, ensimmäisenä ulos). Tämä kattaa jokaisen tuotannon aloituspisteen: tämän endpointin, [striimausendpointin](./sse-streaming.md), [Portalin](./portal.md), [Quick Drawerin](./quick-drawer.md), [MCP:n](../tabs/mcp-tab.md) ja jokaisen [triggerin](./triggers.md). Editorin omat testiajot käynnistyvät aina välittömästi eivätkä varaa paikkaa. Parametrin `test_run=true` lähettäminen ilman kirjautunutta istuntoa, jolla on oikeus avata kyseinen workflow, ei ohita jonoa.
 
@@ -142,11 +144,13 @@ Välittömästi käynnistyvä kutsu toimii täsmälleen Vastemuoto-osiossa kuvat
 | `queue.size` | Tällä hetkellä odottavat ajot |
 | `queue.running` | Tällä hetkellä paikan varaavat ajot |
 | `queue.limit` | Workflow'n samanaikaisuusraja |
-| `status_token` | Vain anonyymeille workfloweille. Palautetaan vain kerran tässä vastauksessa |
+| `status_token` | Anonyymit workflow't ja workflow't, joilla on [salattu suoritushistoria](./run-history-encryption.md). Palautetaan kerran tässä vastauksessa |
 
 ### Status URL
 
 `GET /api/workflows/{workflow_id}/executions/{execution_id}/status` palauttaa ajon tilan. Kutsu sitä samoilla tunnistetiedoilla, joilla ajo aloitettiin: istunnolla tai JWT:llä, [suoritustokenilla](./execution-tokens.md) tai workflow'n omalla otsakkeella. Anonyymillä workflow'lla ei ole tarkistettavia tunnistetietoja, joten lähetä 202-vastauksesta saatu `status_token` otsakkeessa `X-Heym-Run-Token`. Tokenia ei koskaan lueta kyselymerkkijonosta. Väärä tai puuttuva token saa koodin `404`, aivan kuten tuntematon suoritus.
+
+Workflow'ssa, jolla on [salattu suoritushistoria](./run-history-encryption.md), tulosteet palautetaan vain, kun pyyntö sisältää myös ajon `status_token`-tunnisteen otsikossa `X-Heym-Run-Token`, riippumatta käytetystä credentialista. Ilman sitä runko sisältää tilan, `encrypted: true` ja `outputs: null`.
 
 ```json
 {

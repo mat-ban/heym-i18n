@@ -22,17 +22,17 @@ Heym Work toimii omana konttinaan Heym-asennuksen rinnalla erillisellä Heym-tii
 
 | Osa | Valinnat |
 |---|---|
-| **Mikä sen käynnistää** | Pyynnöstä, aikataulun mukaan, Slack-viestistä, Google Sheets -välilehden muuttuessa (rivejä lisätty, muutettu tai poistettu) tai sähköpostin saapuessa postilaatikkoon. Taulukko- ja sähköpostitriggerit tarkistavat 1, 5, 15 tai 60 minuutin välein. |
+| **Mikä sen käynnistää** | Pyynnöstä, aikataulun mukaan, Slack-viestistä, Google Sheets -välilehden muuttuessa (rivejä lisätty, muutettu tai poistettu) tai sähköpostin saapuessa Gmail-tiliin, Outlook- tai Microsoft 365 -postilaatikkoon tai IMAP-postilaatikkoon. Gmail-trigger voi seurata saapuneita viestejä, yhtä välilehteä, kuten Primary, Important, Starred, Sent, all mail tai tunnistetta, reagoida vain valittuihin osoitteisiin ja merkitä sähköpostin luetuksi, arkistoida sen tai siirtää sen Roskakoriin suorituksen alkaessa. Outlook-trigger voi seurata saapuneita viestejä, Focused- tai Other-kansiota, high importance -merkintää, Sent Items-, all mail- tai muuta kansiota, reagoida vain merkittyihin sähköposteihin tai valittuihin osoitteisiin ja merkitä sähköpostin luetuksi, siirtää sen Archive-kansioon tai siirtää sen Deleted Items -kansioon suorituksen alkaessa. **Email inbox** -yhteys luettelee Gmail-tilit, Outlook-postilaatikot ja IMAP-postilaatikot yhdessä, ja valittu yhteys määrittää, mitä triggeriä flow käyttää. Ennen Gmailia tallennetut flow't säilyttävät IMAP-postilaatikkonsa. Taulukko- ja sähköpostitriggerit tarkistavat 1, 5, 15 tai 60 minuutin välein. |
 | **AI-luonnos** (valinnainen) | Malli ja ohjeet muuntavat flow'n käynnistäneen tapahtuman tekstiksi seuraavia vaiheita varten. Flow, joka ei ala taulukosta tai sähköpostista, voi ensin lukea viimeisimmät Slack-viestit kanavalta tai ketjusta. |
-| **Mitä tapahtuu seuraavaksi** | Toiminnot järjestyksessä missä tahansa kolmesta työkalusta riippumatta siitä, mikä käynnisti flow'n. **Slack:** kanavaviesti, suoraviesti, lomake, viesti painikkeilla, hyväksyntä, ketjun vastaus, viestin päivitys ja lopputulos. **Google Sheets:** lisää rivi tai päivitä muuttunut rivi. **Sähköposti:** lähetä sähköposti. |
+| **Mitä tapahtuu seuraavaksi** | Toiminnot järjestyksessä missä tahansa kolmesta työkalusta riippumatta siitä, mikä käynnisti flow'n. **Slack:** kanavaviesti, suoraviesti, lomake, viesti painikkeilla, hyväksyntä, ketjun vastaus, viestin päivitys ja lopputulos. **Google Sheets:** lisää rivi tai päivitä muuttunut rivi. **Sähköposti:** lähetä sähköpostia Gmail-tilistä, Outlook- tai Microsoft 365 -postilaatikosta tai SMTP-palvelimesta. **Email sending** -yhteys luettelee kaikki kolme yhdessä, ja valittu määrittää, mikä solmu lähettää. |
 
 - **Vastaukset jatkavat suoritusta.** Hyväksyntä, painikkeet tai lomake keskeyttävät suorituksen, kunnes joku vastaa Slackissa. Hyväksyntä odottaa myös Toiminnassa, ja päätös kummassa tahansa paikassa poistaa painikkeet Slack-viestistä. Myöhemmät Slack-vaiheet pysyvät ensimmäisen viestin ketjussa.
-- **Yksi Yhteydet-kortti.** Jokainen flow näyttää Slack-työtilan, Google Sheets -tilin ja postilaatikot, joista se lukee ja joilla se lähettää. Ne ovat Heym-tunnistetietoja: **Slack Bot** (bottitunniste, `xoxb-…`), **Google Sheets**, **IMAP** ja **SMTP**; puuttuva tieto voidaan lisätä suoraan itse flow'sta.
+- **Yksi Yhteydet-kortti.** Jokainen flow näyttää Slack-työtilan, Google Sheets -tilin ja postilaatikot, joista se lukee ja joilla se lähettää. Ne ovat Heym-tunnistetietoja: **Slack Bot** (bottitunniste, `xoxb-…`), **Google Sheets**, **Gmail**, **Outlook**, **IMAP** ja **SMTP**; puuttuva tieto voidaan lisätä suoraan itse flow'sta.
 - **Yksi Slack-sovellus kullekin flow'lle.** Aseta Slack-sovelluksessa Interaktiivisuuspyynnön URL-osoitteeksi `https://<oma Heymisi>/api/slack/interactions/<tunnisteen id>` ja Tapahtumatilausten pyynnön URL-osoitteeksi `https://<oma Heymisi>/api/slack/events/<tunnisteen id>`. Heym Work näyttää molemmat valitulle yhteydelle. Kaikki kyseisen tunnistetiedon flow't jakavat ne.
 - **Slack-triggerit valitsevat, mitä ne kuuntelevat:** viestejä kanavilla ja suoraviesteissä, suoria viestejä botille, botin mainintoja tai viestejä yhdellä kanavalla. Botin omat julkaisut eivät koskaan käynnistä flow'ta.
 - **Vaatimukset.** Flows vaatii Heym 0.0.131:n tai uudemman.
 
-Flow'n rakentamat vaiheet ovat samoja solmuja, joita voit käyttää kankaalla: [Slack](../nodes/slack-node.md), [Slack Trigger](../nodes/slack-trigger-node.md), [Google Sheets](../nodes/google-sheets-node.md), [Google Sheets Trigger](../nodes/google-sheets-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Send Email](../nodes/send-email-node.md) ja [Cron](../nodes/cron-node.md).
+Flow'n rakentamat vaiheet ovat samoja solmuja, joita voit käyttää kankaalla: [Slack](../nodes/slack-node.md), [Slack Trigger](../nodes/slack-trigger-node.md), [Google Sheets](../nodes/google-sheets-node.md), [Google Sheets Trigger](../nodes/google-sheets-trigger-node.md), [Gmail Trigger](../nodes/gmail-trigger-node.md), [Outlook Trigger](../nodes/outlook-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md), [Outlook Send](../nodes/outlook-send-node.md), [Send Email](../nodes/send-email-node.md) ja [Cron](../nodes/cron-node.md).
 
 ## Heym Workin yhdistäminen
 
@@ -62,6 +62,16 @@ Etusivu aukeaa ja on valmis tiimin käyttöön.
 ### Yhteyden poistaminen käytöstä
 
 Kytke **Ota Heym Work käyttöön** pois päältä yhteyden katkaisemiseksi. Heym Work pyytää tällöin Heymin avainta uudelleen. Heym jatkaa kaikkien työnkulkujen, aikataulujen ja webhookien suorittamista tavalliseen tapaan.
+
+## Chat ja MCP
+
+Heymin [Chat-välilehti](../tabs/chat-tab.md#asking-about-heym-work), [`heym_chat` MCP:n kautta](../tabs/mcp-tab.md#heym-agent) ja [A2A-agentti](./a2a.md) voivat vastata Heym Workia koskeviin kysymyksiin: maailma, flow't, skillsit, Discover ja Heym Workin dokumentaatio. Heym Workin oma Chat suorittaa vuoronsa Heymissä ja saa samat vastaukset.
+
+- **Heym kysyy Heym Workilta.** Jokaisella chatvuorolla Heym kysyy Heym Workilta, mitä työkaluja kirjautunut henkilö saa käyttää, ja välittää sitten jokaisen kutsun. Heym Work päättää, mitä kukin rooli saa nähdä, kuten sen näytöillä.
+- **Heymin on tavoitettava Heym Workin osoite.** Heym kutsuu **Heym Work -osoite** -kenttää kohdasta Asetukset → Heym Work. Kun Heym ei tavoita sitä, chat ilmoittaa, ettei Heym Work vastaa, ja jatkaa ilman sitä.
+- **Jokainen kutsu kantaa lyhytaikaisen tokenin.** Heym allekirjoittaa henkilölle tokenin, joka on sidottu integraatioavaimen, voimassa viisi minuuttia (35 minuuttia Discover-haun aloittamiseen), ja lähettää sen otsakkeessa. Heym ei tallenna sitä, eikä se toimi ilman integraatioavainta. Heym ei seuraa sen kanssa uudelleenohjauksia.
+- **Heym Workin skillsit voivat lukea Drivea.** Skill, jonka Heym Work lähettää Chat-viestin mukana tai asettaa agentille **Use in Workflow** -toiminnolla, saa **Drive files** -asetuksen päälle, joten sen Python voi lukea henkilön Drive-tiedostoja, kuten Heym Workin Chatissa liitettyjä. Se lukee vain sen, mitä kyseinen henkilö voi avata.
+- **Jokainen kutsu auditoidaan.** Heym kirjoittaa `work.assistant_call`-rivin [audit-lokiinsa](./audit.md) jokaisesta kutsusta, ja Heym Work tallentaa kutsun omaan lokiinsa.
 
 ## Turvallisuusmalli
 

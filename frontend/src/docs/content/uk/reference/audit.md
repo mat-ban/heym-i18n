@@ -80,7 +80,7 @@ docker logs heym-backend 2>&1 | grep 'target=credential:3a91d7e2-55c8-4b19-b0a1-
 
 ### Workflows
 
-`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_clear` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
+`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_unlock` · `workflow.live_run_unlock` · `workflow.history_clear` · `workflow.history_delete` · `workflow.run_history_encryption` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
 
 `workflow.run` записується, коли запуск ініціюється через API: кнопка Запустити в редакторі, кінцева точка execute із сесією, ключем API або вебхуком, портал чату та інструменти MCP. Він фіксує, хто його запустив, як і з яким результатом він завершився:
 
@@ -92,10 +92,16 @@ docker logs heym-backend 2>&1 | grep 'target=credential:3a91d7e2-55c8-4b19-b0a1-
 
 Запуски, ініційовані розкладом, тригерним вузлом, чергою або подією, не є рядками аудиту. Вони виконуються на тому екземплярі, який їх перехопив, і фіксуються в Історії запусків із джерелом тригера та екземпляром, що виконав їх.
 
+`workflow.history_delete` записується, коли хтось видаляє одне виконання з історії. Він містить `execution_id` та `encrypted` для виконання workflow; співробітник, який спробує, отримує `outcome=denied` з `reason=not_owner`. Видалення власного виконання чату записується з `run_type=chat`.
+
 `workflow.history_view` записується, коли хтось відкриває історію запусків робочого процесу. Коротка перевірка, яка показує останній запуск робочого процесу на полотні або в списку, аудиту не підлягає.
 
 
 `workflow.history_view` фіксує `owned=false`, коли співробітник читає історію виконань когось іншого. `workflow.delete` фіксує `outcome=denied` з `reason=not_owner`, коли співробітник намагається виконати видалення.
+
+`workflow.history_unlock` записується щоразу, коли хтось розблоковує [зашифроване виконання](./run-history-encryption.md), ким би він не був: власником, співробітником або адміністратором інстансу. Він містить `execution_id`, `owned`, `permission` (`write` або `read`) і `admin`. Користувач без доступу до workflow отримує `outcome=denied`, а виконання, яке більше не вдається розшифрувати, отримує `outcome=failure` з `reason=undecryptable`. `workflow.live_run_unlock` записується, коли хтось підтверджує перегляд ще активного зашифрованого виконання на полотні, з тими самими полями. `workflow.run_history_encryption` записується, коли власник вмикає або вимикає шифрування, з `enabled` і `previous`; співробітник, який спробує, отримує `outcome=denied` з `reason=not_owner`.
+
+[winston.audit] audit action=workflow.history_unlock outcome=success actor_id=8f2c1b04-3d5a-4f21-9c7e-1a2b3c4d5e6f actor_email=alex@example.com target=workflow:3a91d7e2-55c8-4b19-b0a1-9e8d7c6b5a43 target_name="Payroll intake" execution_id=c1d2e3f4-0a1b-4c2d-8e3f-5a6b7c8d9e0f owned=false permission=read admin=false
 
 ### Облікові дані
 
@@ -107,7 +113,7 @@ docker logs heym-backend 2>&1 | grep 'target=credential:3a91d7e2-55c8-4b19-b0a1-
 | Ресурс | Дії |
 |----------|---------|
 | Змінні | `variable.create` · `update` · `delete` · `bulk_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
-| Векторні сховища | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
+| Векторні сховища | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_update` · `share_remove` · `team_share_add` · `team_share_update` · `team_share_remove` |
 | Сповіщення | `alert.create` · `update` · `delete` · `event_acknowledge` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` · `disable_on_access_revoke` |
 | Таблиці даних | `data_table.create` · `update` · `delete` · `clone` · `row_create` · `row_update` · `row_delete` · `rows_clear` · `rows_bulk_create` · `import_csv` · `export_csv` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
 | Дашборди | `dashboard.create` · `update` · `delete` · `widget_create` · `widget_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |

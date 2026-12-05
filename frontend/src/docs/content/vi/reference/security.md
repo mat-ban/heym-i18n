@@ -40,6 +40,10 @@ Khi `REDIS_URL` được cấu hình, các giới hạn tần suất được ch
 
 Tất cả API key, webhook URL và bearer token được lưu trữ trong bảng [Credentials](../tabs/credentials-tab.md) đều được mã hóa khi lưu trữ bằng AES-256 (Fernet) trước khi được ghi vào cơ sở dữ liệu. Khóa được dẫn xuất từ biến môi trường `ENCRYPTION_KEY`. Các script `run.sh` và `deploy.sh` tự động tạo một giá trị mạnh khi nó trống; ứng dụng sẽ từ chối khởi động nếu `ENCRYPTION_KEY` trống hoặc vẫn ở giá trị placeholder đã biết.
 
+## Mã hóa lịch sử thực thi
+
+Chủ sở hữu workflow có thể bật **Encrypt run history** để dữ liệu đầu vào, đầu ra và kết quả node của các lần chạy mới được lưu trữ bằng AES-256-GCM theo khóa của từng chủ sở hữu. Bí mật của khóa được bọc bằng `ENCRYPTION_KEY`, không bao giờ rời khỏi máy chủ và được mã hóa lại bằng [luân chuyển khóa](#rotating-the-key). Việc xem một lần chạy được mã hóa yêu cầu mở khóa rõ ràng, có kiểm toán. Xem [Run History Encryption](./run-history-encryption.md).
+
 ## MCP API Key
 
 MCP API key được sử dụng để xác thực các MCP client bên ngoài kết nối đến endpoint `/api/mcp/sse`. Khi kết nối SSE được thiết lập, một session token ngắn hạn (1 giờ) được cấp và nhúng vào URL của message endpoint thay vì API key thật, ngăn khóa xuất hiện trong nhật ký truy cập của máy chủ. Xem [MCP Tab](../tabs/mcp-tab.md) để biết cách thiết lập.
@@ -118,6 +122,7 @@ Các giới hạn của sandbox là hằng số thay vì biến môi trường �
 - [Code Node](../nodes/code-node.md) – Thực thi Python trong sandbox với các dependency riêng
 - [Agent Node](../nodes/agent-node.md) – Các công cụ Python tùy chỉnh chạy trong sandbox
 - [Execution Tokens](./execution-tokens.md) – JWT theo phạm vi để gọi workflow từ các hệ thống bên ngoài
+- [Run History Encryption](./run-history-encryption.md): Lịch sử thực thi được mã hóa với mở khóa có kiểm toán
 - [Guardrails](./guardrails.md) – Chặn nội dung không an toàn trong các node LLM và Agent
 - [Cài đặt](./user-settings.md) – Thay đổi mật khẩu của bạn
 - [Tab Credentials](../tabs/credentials-tab.md) – Quản lý API key

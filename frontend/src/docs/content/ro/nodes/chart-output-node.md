@@ -26,24 +26,31 @@ Când aveți doar date de exemplu (fără o sursă reală), produceți aceste r�
 | Parametru | Tip | Descriere |
 |-----------|------|-------------|
 | `label` | string | Identificatorul nodului (camelCase) |
-| `chartType` | string | `pie`, `bar`, `line`, `area`, `table`, `numeric`, `gauge`, `scatter`, `proportion`, `barGauge`, `gantt`, `erDiagram`, `text` sau `hitl` |
+| `chartType` | string | `pie`, `bar`, `line`, `area`, `table`, `numeric`, `gauge`, `scatter`, `proportion`, `barGauge`, `gantt`, `erDiagram`, `text`, `html` sau `hitl` |
 | `orientation` | string | `vertical` sau `horizontal` (doar pentru grafice cu bare) |
 | `dataPath` | string | Cale cu puncte către array-ul de rânduri (sau obiect graf pentru `erDiagram`) din ieșirea nodului anterior (de ex. `data` sau `result.items`). Lăsați gol pentru detectare automată. |
 | `labelField` | string | Cheia rândului folosită ca etichetă de categorie (pie/bar/line) |
 | `valueField` | string | Cheia rândului folosită ca valoare numerică (pie/bar/line/numeric/gauge) |
 | `series` | array | Definiție opțională multi-serie `[{ "name": "Sent", "field": "sent" }]` pentru bar/line (suprascrie `valueField`) |
 | `columns` | array | Listă opțională de coloane pentru `table` (implicit cheile primului rând) |
-| `statusColumn` | string | Coloană opțională din `table` afișată ca [etichete de stare](#status-chips) colorate. Trebuie să fie una dintre coloanele afișate. |, iar cu `linkColumn` conține coloana de link și textul butonului.
+| `statusColumn` | string | Coloană opțională din `table` afișată ca [etichete de stare](#status-chips) colorate. Trebuie să fie una dintre coloanele afișate. |
 | `statusTones` | object | Mapare opțională de la o valoare de stare la o nuanță (`success`, `attention`, `failure`, `waiting`, `neutral`) pentru valorile neacoperite implicit |
 | `linkColumn` | string | Coloană `table` opțională ale cărei celule conțin un URL, afișat ca [buton de link](#link-buttons) care îl deschide într-o filă nouă. Trebuie să fie una dintre coloanele afișate. |
 | `linkLabel` | string | Text opțional al butonului de link. Dacă este lăsat gol, butonul afișează doar o pictogramă de link. |
 | `xField` / `yField` | string | Cheile rândului pentru axele numerice X și Y (scatter) |
 | `min` / `max` | number | Interval numeric pentru `gauge` (implicit `0` / `100`) |
 | `unit` | string | Unitate opțională afișată lângă o valoare `numeric` sau `gauge` |
-| `text` | string | Mesaj Markdown pentru tipul de grafic `text`. Lăsați gol și setați `valueField` pentru a afișa un mesaj dinamic preluat din datele anterioare. |
+| `text` | string | Mesaj markdown static pentru tipul de grafic `text` (fără expresii). Lăsați gol și setați `valueField` pentru a afișa un mesaj dinamic preluat din datele anterioare. |
+| `html` | string | Șablon HTML pentru tipul de grafic `html`. Expresiile `$nodeLabel.field` sunt completate ca în nodul [HTML output mapper](./html-output-mapper-node.md). Lăsați gol și setați `valueField` pentru a afișa HTML produs anterior. |
 | `title` | string | Titlu opțional al graficului |
 | `hitlWorkflowId` | string | Doar `hitl`. Afișează numai recenziile acestui workflow. Dacă este lăsat gol, widgetul afișează toate recenziile. |
 | `hitlNodeId` | string | Doar `hitl`. Restrânge `hitlWorkflowId` la un pas: un Agent cu revizuire umană sau un pas Slack de aprobare, butoane ori formular. |
+
+### Expresii în setări
+
+`title`, `url`, `dataPath`, `labelField`, `valueField`, `xField`, `yField`, `min`, `max`, `unit`, `statusColumn`, `linkColumn` și `linkLabel` acceptă referințe `$` care se completează la rularea widgetului, la fel ca `html`. De exemplu, `"title": "Orders for $page.record"` pe o pagină de detalii sau `max` al unui gauge `$stats.target` dintr-un nod Set anterior numit `stats`, care este totuși citit ca număr. Textul care nu este o referință, precum `$5` sau `$PATH`, rămâne așa cum este scris.
+
+`text` este excepția: este un mesaj markdown static și nu acceptă expresii, deoarece casetele de selectare ale widgetului de text îl editează. Pentru a afișa un mesaj construit anterior, lăsați `text` gol și setați `valueField`.
 
 ## Tipuri de grafice
 
@@ -57,7 +64,8 @@ Când aveți doar date de exemplu (fără o sursă reală), produceți aceste r�
 - **gantt** — planificări de sarcini cu date, progres și dependențe; consultați [Planificări Gantt](#gantt-schedules).
 - **erDiagram** — entități de bază de date, câmpuri, chei și relații; consultați [Entity relationships](#entity-relationships-db).
 - **text** — un mesaj markdown (de ex. o notă de stare precum „Ultima execuție la 19:47"). Puneți markdown-ul în `text` pentru un mesaj static, sau lăsați `text` gol și setați `valueField` pentru a afișa un string produs anterior. Suportă titluri, bold/italic, [liste](../nodes/chart-output-node.md#interactive-task-lists), linkuri și cod inline.
-- **hitl** — un carusel cu recenziile dvs. umane în așteptare. Antetul afișează `1/n pending`; săgeata stângă este dezactivată pe primul card, iar săgeata dreaptă pe ultimul. Numele workflow-ului deschide acea execuție pe canvas. **Approve**, **Request changes** și **Reject** o rezolvă, iar pictograma de istoric de lângă titlul widget-ului deschide acea execuție în dialogul de istoric de pe aceeași pagină. Acest tip de grafic ignoră rândurile anterioare, astfel încât workflow-ul widget-ului este doar nodul Ieșire grafic. Fiecare persoană autentificată vede recenziile pentru workflow-urile pe care le deține. Alegeți un **Workflow** (și **Select agent** când are mai mulți pași de revizuire) în proprietățile nodului sau în setările widgetului pentru a afișa în schimb recenziile acelui workflow, tuturor celor care îl pot deschide; vedeți [widgeturi HITL](../tabs/dashboard-tab.md#hitl-widgets).
+- **html**: HTML, CSS și JavaScript personalizate redate într-un cadru sandbox; consultați [Widgeturi HTML](#html-widgets).
+- **hitl** — un carusel cu recenziile dvs. umane în așteptare. Antetul afișează `1/n pending`; săgeata stângă este dezactivată pe primul card, iar săgeata dreaptă pe ultimul. Numele workflow-ului deschide acea execuție pe canvas. **Approve**, **Request changes** și **Reject** o rezolvă, iar pictograma de istoric de lângă titlul widgetului deschide acea execuție în dialogul de istoric de pe aceeași pagină. Acest tip de grafic ignoră rândurile anterioare, astfel încât workflow-ul widgetului este doar nodul Ieșire grafic. Fiecare persoană autentificată vede recenziile pentru workflow-urile pe care le deține. Alegeți un **Workflow** (și **Select agent** când are mai mulți pași de revizuire) în proprietățile nodului sau în setările widgetului pentru a afișa în schimb recenziile acelui workflow, tuturor celor care îl pot deschide; vedeți [widgeturi HITL](../tabs/dashboard-tab.md#hitl-widgets).
 
 ### Planificări Gantt
 
@@ -110,13 +118,18 @@ Folosiți sintaxa de listă de activități markdown în stil GitHub în câmpul
 - [ ] Option 3
 ```
 
-Pe [Dashboard](../tabs/dashboard-tab.md), casetele de selectare sunt afișate ca elemente de control clicabile (compatibile cu modul întunecat și luminos). Comutarea unei casete de selectare actualizează câmpul `text` al workflow-ului widget-ului și persistă între reîmprospătări.
+Pe [Dashboard](../tabs/dashboard-tab.md), casetele de selectare sunt afișate ca elemente de control clicabile (compatibile cu modul întunecat și luminos). Comutarea unei casete de selectare actualizează câmpul `text` al workflow-ului widgetului (pe o pagină de detalii, lista de verificare a acelei înregistrări) și persistă între reîmprospătări.
 
 **Editare inline:** faceți dublu clic pe eticheta unui element de activitate pentru a-l edita pe loc. Apăsați Enter sau faceți clic în altă parte pentru a salva; apăsați Escape pentru a anula. Goliți complet eticheta pentru a elimina acel element din listă.
 
 **Linkuri în elementele de activitate:** când o etichetă conține un link markdown (`[title](url)`), clic pe link deschide URL-ul fără a comuta caseta de selectare. Faceți clic în altă parte pe rând pentru a comuta.
 
-**Doar text static:** interactivitatea necesită sintaxa de listă de activități GFM (`- [ ]` / `- [x]`). Mesajele de stare dinamice simple, fără elemente de activitate, rămân doar pentru citire. Când markdown-ul provine din `valueField`, prima comutare îl copiază în câmpul static `text` pentru ca modificările să persiste.
+**Doar text static:** interactivitatea necesită sintaxa de listă de activități GFM (`- [ ]` / `- [x]`). Mesajele de stare dinamice simple, fără elemente de activitate, rămân doar pentru citire. Pe dashboard-ul deschis fără o înregistrare, când markdown-ul provine din `valueField`, prima comutare îl copiază în câmpul static `text` pentru ca modificările să persiste.
+
+**Pe o pagină de detalii:** un dashboard deschis cu o înregistrare (consultați [Pagini de detalii](#detail-pages-pagerecord)) salvează bifele și editările doar pentru acea înregistrare. Prima bifă a unei înregistrări pornește de la ceea ce afișează pagina ei, inclusiv bifele deja stocate în `text`; după aceea, înregistrarea afișează propria listă de verificare în locul markdown-ului calculat, fie că acesta provenea din `text`, fie din `valueField`. `text` și `valueField` ale workflow-ului nu se schimbă, astfel încât dashboard-ul fără înregistrare și fiecare altă înregistrare își păstrează ceea ce afișează. O înregistrare pe care nimeni nu a bifat-o încă afișează același lucru ca înainte.
+
+Heym păstrează aceste liste de verificare pe nodul Ieșire grafic ca `recordData`, o intrare per înregistrare (`{"ACME-1": {"text": "- [x] Call"}}`). Doar bifele și editările casetelor îl scriu: salvarea din canvas, rafinarea cu AI, restaurarea sau Edit History păstrează valoarea stocată, iar workflow-ul pe care îl citește AI o omite.
+
 ### Liste numerotate
 
 Widgeturile de text afișează markdown cu **numerele de linie explicite păstrate**. Prefixați fiecare linie cu numărul pe care doriți să îl afișați (de ex. `9.`, `8.`, `7.`). Heym nu renumerotează liniile pentru dumneavoastră.
@@ -152,6 +165,73 @@ Markdown rezultat:
 
 Pentru o listă simplă crescătoare care începe de la 1, fie prefixați fiecare linie (`1.`, `2.`, `3.`), fie utilizați o buclă cu `$loop.index + 1`. Utilizați [liste cu bullet](#interactive-task-lists) (`- item`) atunci când nu aveți nevoie de numere.
 
+## Widgeturi HTML
+
+Alegeți **HTML** (`html`) pentru un card pe care nu îl desenează niciun alt tip de grafic. Puneți markup-ul în `html`. Expresiile sale `$nodeLabel.field` se rezolvă exact ca într-un nod [HTML output mapper](./html-output-mapper-node.md), astfel încât un șablon se mută neschimbat între o pagină și un widget. Pentru a afișa HTML construit anterior, cum ar fi răspunsul unui nod [LLM](./llm-node.md), lăsați `html` gol și setați `valueField` (împreună cu `dataPath` când rândurile sunt imbricate).
+
+```json
+{
+  "type": "chartOutput",
+  "data": {
+    "label": "summaryCard",
+    "chartType": "html",
+    "html": "<style>.n{font-size:32px;font-weight:600}</style><div class=\"n\">$stats.open</div><div>open tickets</div>",
+    "title": "Summary"
+  }
+}
+```
+
+### Ieșirea Action
+
+Un nod Ieșire grafic HTML inițial are o singură conexiune **Action** în partea dreaptă. Conectați-o la primul pas care trebuie să ruleze atunci când cineva interacționează cu cardul. Nodurile Ieșire grafic atinse pe această ramură trebuie să folosească tipul HTML și să își încheie căile.
+
+Pentru un card cu eticheta `colorChanger`, conectați **Action → Switch**. Conectați cazul `color_change` la **HTTP → Chart Output (HTML)** și cazul `redraw` direct la propriul său Ieșire grafic HTML. În șablonul HTML, trimiteți evenimentul dintr-un handler de clic al butonului.
+
+```html
+<button id="change">Change color</button>
+<script>
+  const button = document.getElementById("change");
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    try {
+      await window.heym.action("color_change", { color: "blue", request: 1 });
+    } finally {
+      button.disabled = false;
+    }
+  });
+</script>
+```
+
+- `message` este textul pe care îl alegeți, de cel mult 1.024 de caractere. Puneți un **Switch** imediat după conexiunea Action și folosiți `$colorChanger.message` pentru a direcționa mesaje precum `color_change` și `redraw` către propriile căi.
+- `data` poate fi un obiect, un array, un string, un număr, un boolean sau `null`. Citiți-l ca `$colorChanger.data` sau folosiți `$colorChanger.data.color` pentru o proprietate. Apelarea `window.heym.action(null, data)` trimite doar datele. Serverul acceptă până la 64 KiB de date JSON.
+- Nodul [HTTP](./http-node.md) rulează cererea pe server cu acreditările workflow-ului. Un Ieșire grafic HTML poate afișa răspunsul folosind `$request.body` dacă nodul HTTP se numește `request`. Butoanele din HTML-ul returnat trimit evenimente înapoi către conexiunea Action a graficului inițial. O ramură care nu returnează HTML lasă cardul așa cum era.
+
+Într-un workflow JSON, setați `sourceHandle` pe muchia care pleacă din nodul HTML inițial.
+
+```json
+{
+  "id": "color-action",
+  "source": "colorChanger",
+  "sourceHandle": "action",
+  "target": "typeSwitch"
+}
+```
+
+Ramura Action pornește doar la o acțiune. Deschiderea sau reîmprospătarea dashboard-ului rulează randarea inițială. Fiecare acțiune pornește o rulare nouă, cu acces la workflow-ul proprietarului dashboard-ului. Răspunsul acțiunii apare pentru privitorul care l-a trimis. Pe o pagină de detalii, ramura primește și `$page.record`. Tratați mesajul și datele ca intrare de la privitor.
+
+### Sandbox
+
+Dashboard-ul afișează HTML într-un `<iframe sandbox="allow-scripts">` cu propriul Content Security Policy. Conținutul widgetului poate proveni din date controlate de altcineva, cum ar fi un rând de tabel, un răspuns HTTP sau un răspuns LLM, așa că cadrul îl ține departe de persoana care vizualizează dashboard-ul:
+
+| Funcționează | Blocat |
+|-------|---------|
+| `<style>`, `<script>` și SVG inline | Cookie-uri, localStorage și sesiunea Heym: cadrul are o origine opacă |
+| Stiluri, scripturi, imagini și fonturi prin URL-uri `https:` și `data:` | `fetch`, XHR, WebSocket, EventSource și beacons |
+| Linkuri care se deschid într-o filă nouă (adrese http(s) și căi din interiorul Heym) | Formulare, ferestre popup, dialoguri, descărcări și navigare în fila Heym |
+| Animații și temporizatoare | Cadre imbricate, workere, pluginuri și `<base>` |
+
+Cadrul primește valorile inițiale prin expresii precum `$stats.open`. [Ramura Action](#action-output) poate furniza HTML actualizat după o interacțiune pe dashboard-ul Heym. Cadrul urmează tema luminoasă sau întunecată a dashboard-ului prin `color-scheme`, are fundal transparent și derulează când conținutul este mai înalt decât widgetul. Aceleași reguli de sandbox se aplică pe paginile [Heym Work](../reference/heym-work.md).
+
 ## Etichete de stare
 
 Un `table` poate afișa o coloană sub formă de etichete colorate (chips). Setați **Status column** în proprietățile nodului (sau `statusColumn` în DSL) la numele unei coloane. Fiecare valoare primește una dintre cele cinci nuanțe, iar cuvintele uzuale primesc una fără configurare:
@@ -182,9 +262,36 @@ Potrivirea ignoră diferențele dintre majuscule și minuscule, `_` și `-`, ast
 
 Serverul rezolvă fiecare valoare la nuanța sa, astfel încât Heym și Heym Work afișează aceleași culori.
 
+## Butoane de link
+
+Un `table` poate transforma o coloană în butoane care deschid un link. Setați **Link column** în proprietățile nodului (sau `linkColumn` în DSL) la o coloană ale cărei celule conțin un URL și, opțional, **Link button text** (`linkLabel`). Fiecare celulă devine un buton care își deschide URL-ul într-o filă nouă. Fără text pentru buton, acesta afișează doar o pictogramă de link:
+
+| Valoarea celulei | Deschide |
+| ---------------- | -------- |
+| `https://jira.example.com/browse/T-1` | Alt site, într-o filă nouă |
+| `/dashboards` | O pagină din Heym, într-o filă nouă |
+
+Doar adresele `http://` și `https://` și căile care încep cu un singur `/` devin butoane. Orice altă valoare, cum ar fi `javascript:` sau `//host`, rămâne text simplu, iar o celulă goală nu afișează nimic.
+
+```json
+{
+  "type": "chartOutput",
+  "data": {
+    "label": "tickets",
+    "chartType": "table",
+    "dataPath": "rows",
+    "columns": ["ticket", "owner", "url"],
+    "linkColumn": "url",
+    "linkLabel": "Open ticket"
+  }
+}
+```
+
+Butonul funcționează alături de un [link de rând](../tabs/dashboard-tab.md#detail-pages): un clic pe buton deschide linkul său într-o filă nouă, iar un clic în orice altă parte a rândului deschide în continuare pagina de detalii.
+
 ## Pagini de detalii: `$page.record`
 
-Un tablou de bord deschis cu `?record=<value>` rulează fiecare Workflow de widget cu acea valoare ca `$page.record`. Un link dintr-un rând de tabel deschide o astfel de pagină; consultați [Pagini de detalii](../tabs/dashboard-tab.md#detail-pages). Pe tabloul de bord deschis fără o înregistrare și în dialogul de expresii, `$page.record` este `null`. Un nod cu eticheta `page` are prioritate față de acesta.
+Un tablou de bord deschis cu `?record=<value>` rulează fiecare Workflow de widget cu acea valoare ca `$page.record`. Un link dintr-un rând de tabel deschide o astfel de pagină; consultați [Pagini de detalii](../tabs/dashboard-tab.md#detail-pages). Pe tabloul de bord deschis fără o înregistrare și în dialogul de expresii, `$page.record` este null. Un nod cu eticheta `page` are prioritate față de acesta.
 
 Folosiți-l pentru a prelua înregistrarea exactă despre care este pagina, de exemplu într-un nod [HTTP](./http-node.md):
 
@@ -201,10 +308,11 @@ Valoarea provine dintr-un URL pe care oricine îl poate edita. Tabloul de bord a
 1. Dacă `dataPath` este setat, nodul urmărește acea cale cu puncte în output-ul din amonte.
 2. În caz contrar, caută un array: o listă de nivel superior, un array `data` sau primul câmp cu valoare de listă.
 3. Rândurile provenite direct dintr-un nod [Data Table](./datatable-node.md) (`{id, data, created_at}`) sunt citite cu coloanele lor la nivelul superior lângă `id`, astfel încât `labelField`, `valueField` și `columns` denumesc propriile coloane ale tabelului.
-4. Pentru `table`, fiecare rând devine un rând de tabel folosind `columns` (sau cheile primului rând). Cu `statusColumn`, Payload-ul poartă și nuanța fiecărei valori din acea coloană.
+4. Pentru `table`, fiecare rând devine un rând de tabel folosind `columns` (sau cheile primului rând). Cu `statusColumn`, payload-ul poartă și nuanța fiecărei valori din acea coloană, iar cu `linkColumn` conține coloana de link și textul butonului.
 5. Pentru `numeric` și `gauge`, valoarea provine din `valueField` pe primul rând (sau primul câmp numeric).
 6. Pentru `scatter`, fiecare rând devine un punct `[xField, yField]`.
 7. Pentru `text`, mesajul este preluat din `valueField` pe primul rând atunci când este setat, altfel din configurația statică `text` (în caz contrar, primul câmp string al primului rând).
+8. Pentru `html`, markup-ul este șablonul `html` când este setat, altfel `valueField` de pe primul rând. Spre deosebire de `text`, nu cade niciodată pe alt câmp string.
 
 ## Exemplu
 
@@ -334,6 +442,20 @@ Text (dinamic — string-ul mesajului este produs în amonte și preluat prin `v
   }
 }
 ```
+
+HTML (un card personalizat; valorile provin din expresiile nodului anterior):
+
+```json
+{
+  "type": "chartOutput",
+  "data": {
+    "label": "releaseCard",
+    "chartType": "html",
+    "html": "<div style=\"padding:12px\"><h3 style=\"margin:0\">$release.name</h3><p>$release.passed of $release.total checks passed</p></div>"
+  }
+}
+```
+
 ## Exemple de prompt-uri AI
 
 Când generați un widget cu **AI**, prompt-uri precum acestea se mapează direct la fiecare tip:
@@ -348,26 +470,10 @@ Când generați un widget cu **AI**, prompt-uri precum acestea se mapează direc
 - **Scatter** — "Reprezentați latența cererilor în raport cu dimensiunea payload-ului ca un grafic de dispersie, folosind date de exemplu."
 - **Proportion** — "Afișați limbajele mele cele mai utilizate ca o bară de proporții: Kotlin 49,64%, JavaScript 23,73%, TypeScript 11,64%, Java 8,92%, Python 6,06%. Folosiți date de exemplu."
 - **Bar gauge** — "Afișați spațiul liber pe disc pentru fiecare volum (sda1 până la sda7) ca un bar gauge în GB. Folosiți date de exemplu."
-- **Text** — "Adăugați un widget de text cu o listă de verificare în format markdown (un element bifat, două nebifate) sau listați cele mai noi 5 videoclipuri tutorial în ordine descrescătoare (de la 5. la 1.) cu linkuri YouTube — prefixați fiecare linie cu un număr explicit (`5. Titlu`, `4. Titlu`, …)."
+- **HTML**: "Adăugați un card HTML cu fundal în gradient care afișează pregătirea lansării ca 86 % cu o bară de progres și 12 din 14 verificări reușite. Folosiți date de exemplu."
+- **Text** — "Adăugați un widget de text cu o listă de verificare în format markdown (un element bifat, două nebifate) sau listați cele mai noi 5 videoclipuri tutorial în ordine descrescătoare (de la 5. la 1.) cu linkuri YouTube — prefixați fiecare linie cu un număr explicit (`5. Title`, `4. Title`, …)."
 
 ## Resurse conexe
 
 - [Fila Dashboard](../tabs/dashboard-tab.md) — construiți și aranjați widget-uri
 - [Nod de ieșire](output-node.md) — nod terminal pentru workflow-uri obișnuite
-
-
-## Butoane de link
-
-Un `table` poate transforma o coloană în butoane care deschid un link. Setați **Link column** în proprietățile nodului (sau `linkColumn` în DSL) la o coloană ale cărei celule conțin un URL și, opțional, **Link button text** (`linkLabel`). Fiecare celulă devine un buton care își deschide URL-ul într-o filă nouă. Fără text pentru buton, acesta afișează doar o pictogramă de link:
-
-| Valoarea celulei | Deschide |
-| ---------------- | -------- |
-| `https://jira.example.com/browse/T-1` | Alt site, într-o filă nouă |
-| `/dashboards` | O pagină din Heym, într-o filă nouă |
-
-Doar adresele `http://` și `https://` și căile care încep cu un singur `/` devin butoane. Orice altă valoare, cum ar fi `javascript:` sau `//host`, rămâne text simplu, iar o celulă goală nu afișează nimic.
-
-Butonul funcționează alături de un [link de rând](../tabs/dashboard-tab.md#detail-pages): un clic pe buton deschide linkul său într-o filă nouă, iar un clic în orice altă parte a rândului deschide în continuare pagina de detalii.
-## HTML Widgets
-
-The **HTML** output format lets you render bespoke visualizations using HTML, CSS and JavaScript. The output is displayed in a sandboxed `<iframe>` on the Dashboard without access to parent storage, cookies, or the network.

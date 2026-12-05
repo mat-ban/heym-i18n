@@ -9,7 +9,7 @@
 | Ulazi | 1 |
 | Izlazi | 1 |
 | Vjerodajnica | BigQuery (OAuth2) |
-| Izlaz | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.errors` |
+| Izlaz | `$nodeLabel.rows`, `$nodeLabel.totalRows`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.success` |
 
 ## Parametri
 
@@ -53,10 +53,15 @@ Tokeni se automatski osvježavaju u pozadini — nije potrebno ručno upravljanj
 | Operacija | Izlazno polje | Tip | Opis |
 |-----------|-------------|------|-------------|
 | `query` | `.rows` | array | Array objekata redaka (naziv stupca → vrijednost) |
-| `query` | `.total` | number | Broj vraćenih redaka |
-| `query` | `.schema` | array | Polja sheme tablice |
+| `query` | `.totalRows` | number | Broj redaka cijelog rezultata upita. Može biti veći od `.rows` kada `bqMaxResults` ograničava vraćene retke. Upotrijebite `.rows.length()` za broj vraćenih redaka. |
+| `query` | `.schema` | array | Polja sheme tablice (`name`, `type`) |
 | `insertRows` | `.insertedCount` | number | Broj uspješno umetnutih redaka |
-| `insertRows` | `.errors` | array | Pogreške umetanja po retku (prazno kod potpunog uspjeha) |
+
+Sve operacije vraćaju `success: true` u slučaju uspjeha.
+
+### Rukovanje pogreškama
+
+Pogreške umetanja u BigQuery (poput `insertErrors` koje vraća streaming API) uzrokuju neuspjeh izvršavanja čvora umjesto vraćanja polja pogrešaka u izlazu. Kada čvor ne uspije, nizvodni čvorovi povezani putem error handlea čvora primaju poruku o neuspjehu u `$nodeLabel.error`.
 
 ## Primjer – Pokretanje upita
 
@@ -74,7 +79,7 @@ Tokeni se automatski osvježavaju u pozadini — nije potrebno ručno upravljanj
 }
 ```
 
-Pristup izlazu: `$getUsers.rows` (array objekata redaka), `$getUsers.rows[0].email`, `$getUsers.total`.
+Pristup izlazu: `$getUsers.rows` (polje objekata redaka), `$getUsers.rows[0].email`, `$getUsers.totalRows` (ukupan broj redaka upita), `$getUsers.rows.length()` (broj vraćenih redaka).
 
 ## Primjer – Umetanje retka
 
@@ -97,6 +102,8 @@ Pristup izlazu: `$getUsers.rows` (array objekata redaka), `$getUsers.rows[0].ema
   }
 }
 ```
+
+Pristup izlazu: `$logEvent.insertedCount` (broj umetnutih redaka), `$logEvent.success`.
 
 ## Povezano
 

@@ -47,11 +47,27 @@ Uzel **HTTP** provádí HTTP požadavky pomocí syntaxe cURL. Může být vstupn
 }
 ```
 
-Použijte syntaxi cURL s `-H` pro hlavičky, `-d` pro tělo POST atd. Výrazy lze použít kdekoli v řetězci curl, včetně URL, hlavičky nebo celého řádku hlavičky. Přihlašovací údaj typu [Header](../reference/credentials.md) se přeloží na `key: value`, takže `-H "$credentials.MyApiKey"` odešle kompletní hlavičku:
+Použijte syntaxi cURL s `-H` pro hlavičky, `-d` pro tělo POST atd. Stejně jako v curl se `-XDELETE` čte jako `-X DELETE` a krátké volby se kombinují: `-fsSL` následuje přesměrování a `-sXPOST` je `-s -X POST`. Přesměrování následované s `-L` na jiné schéma, hostitele nebo port přenáší pouze hlavičky `Accept`, `Content-Type` a `User-Agent` příkazu; hlavičky z `-H`, `-b`, `-u` nebo z přihlašovacího údaje zůstávají u prvního originu. Přesměrování na první origin je zachová všechny, včetně upgradu http na https na stejném hostiteli a přesměrování, které se vrátí po návštěvě jiného originu, a odešle soubory cookie, které server nastavil během běhu, spolu s cookie z `-b`. `--location-trusted` následuje přesměrování a odesílá hlavičky příkazu každému hostiteli, jako to dělá curl; používejte jej jen pro hostitele, kterým s těmito údaji důvěřujete. Přesměrování 307 nebo 308 odešle stejnou metodu a tělo na nové místo, včetně jiného originu; 301, 302 a 303 změní POST na GET bez těla. Výrazy lze použít kdekoli v řetězci curl, včetně URL, hlavičky nebo celého řádku hlavičky. Přihlašovací údaj typu [Header](../reference/credentials.md) se přeloží na `key: value`, takže `-H "$credentials.MyApiKey"` odešle kompletní hlavičku:
 
 ```
 curl -X GET "https://api.example.com/search?q=$query.body.text.urlEncode()" -H "$credentials.MyApiKey"
 ```
+
+`-u user:password` (jak Stripe, Twilio a Mailgun dokumentují své API) odesílá ověřování HTTP Basic; explicitní `-H "Authorization: ..."` má přednost a výstup zobrazuje hlavičku Basic jako `Basic **`. `--json '{...}'` odesílá tělo JSON a nastavuje `Content-Type` a `Accept` na `application/json`, pokud je příkaz nenastaví. Tělo JSON (`application/json` nebo jakýkoli typ `application/*+json`) vykresluje výrazy bezpečně pro JSON, takže hodnota s uvozovkami nebo zalomeními řádků zůstane platným JSONem. U typů `+json` se textová hodnota mimo uvozovky, která je sama JSONem, vloží tak, jak je, takže `-d '$json'` může stále předat hotový dokument JSON:
+
+```
+curl https://api.stripe.com/v1/customers -u "$credentials.Stripe:"
+curl https://api.example.com/users --json '{"name": "$input.body.name"}'
+```
+
+Opakované volby `-d` se spojují znakem `&`, jak to dělá curl, takže `-d name=$input.body.name -d email=$input.body.email` odešle obě pole. `--data-urlencode "name=value"` procentuálně zakóduje část za prvním `=` po vyplnění jejích výrazů, takže `+`, `&` nebo `#` v hodnotě zůstane v této hodnotě. `-G` odešle data jako dotazovací řetězec URL požadavku GET místo těla, jak Stripe dokumentuje své seznamové endpointy; explicitní `-X` metodu stále nastaví. `-A`, `-b 'name=value'` a `-e` nastavují `User-Agent`, `Cookie` a `Referer` a stejná hlavička zadaná pomocí `-H` má přednost:
+
+```
+curl -G https://api.stripe.com/v1/customers -u "$credentials.Stripe:" -d limit=3
+curl -G "https://quickbooks.api.intuit.com/v3/company/$input.body.realm/query" --data-urlencode "query=SELECT * FROM Customer WHERE PrimaryEmailAddr = '$input.body.email'"
+```
+
+`-I` (`--head`) odešle požadavek `HEAD`, pokud `-X` nenastaví metodu; jako curl odmítá `-d`, `--data` nebo `--json` (s `-G` jdou data do dotazovacího řetězce). `-x` (`--proxy`, `--proxy1.0`) se nepoužívá: uzel se připojuje přímo k URL.
 
 Uvozovky a mezery uvnitř výrazu patří výrazu, nikoli příkazu cURL, takže metody přijímající řetězcové argumenty fungují inline:
 

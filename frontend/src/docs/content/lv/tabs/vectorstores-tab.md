@@ -18,7 +18,7 @@
 ## Dokumentu augšupielāde
 
 - **Upload files** – Drag and drop or pick several files. A store takes:
-  - **Documents** – PDF, Markdown, text, CSV and JSON
+  - **Documents** – PDF, Word (DOCX), Excel (XLSX), Markdown, text, CSV and JSON
   - **Images** – PNG, JPEG, TIFF, WebP and BMP, read with the same Tesseract OCR as the
     [Converter](../nodes/converter-node.md) node, language detected automatically
   - **Audio** – mp3, wav, ogg, opus (WhatsApp voice notes) and flac, transcribed with the Converter's Whisper model on your
@@ -26,6 +26,8 @@
     (`start_seconds`, `end_seconds`)
   - **Any other plain-text file** – a file such as `notes` or `README` is read as text when
     it is valid UTF-8
+- **Word dokumenti** – pamatteksts tiek lasīts secībā: rindkopas, tabulas rindas, satura vadīklas un teksta lauki. Izsekotās izmaiņas tiek uzskatītas par pieņemtām. Galvenes, kājenes, zemsvītras piezīmes un komentāri tiek izlaisti
+- **Excel darbgrāmatas** – tiek lasīta katra darblapa. Tās pirmā ne tukšā rinda nosauc kolonnas, un katra nākamā rinda kļūst par vienu chunk, `Column: value | Column: value`, kā CSV rinda. Katrs chunk saglabā savu `sheet` un `row` numuru tā, kā Excel tos rāda. Kolonna bez nosaukuma tiek apzīmēta ar tās burtu, un formulas tiek lasītas kā Excel pēdējā saglabātā vērtība
 - **Scanned PDFs** – pages without a text layer are read with OCR, up to 200 such pages per file
 - **Background uploads** – audio and PDFs with scanned pages take minutes, so Heym reads them in
   the background. They show at the top of the store's items as *Transcribing* or *Reading scanned
@@ -34,6 +36,8 @@
   one is ready
 - **Dublikātu apstrāde** – Izvēlieties, vai pārrakstīt vai izlaist dublikātu failu nosaukumus
 - **Progres** – Augšupielādes progress tiek rādīts laikā, kad notiek ievade
+
+Attēls bez lasāma teksta, Word dokuments vai Excel darbgrāmata bez teksta, audio fails bez runas un cita veida binārs fails tiek noraidīti ar ziņojumu.
 
 ## Satura pārvaldība
 
@@ -44,9 +48,28 @@
 
 ## Dalīšanās
 
-- Dalieties ar vektoru krātuvēm ar citiem lietotājiem pa e-pastu
-- Kopīgās krātuves parādās ar indikatoru
-- Atcelt dalīšanos no krātuves kartes izvēlnes
+Īpašnieks kopīgo store ar lietotājiem pa e-pastu vai ar komandu un katrai kopīgošanai izvēlas atļauju:
+
+| Atļauja | Ko lietotājs var darīt |
+|------------|----------------------|
+| **Read** | Redzēt store un tā dokumentus, meklēt tajā un izmantot to RAG `search` darbībās |
+| **Write** | Visu, ko atļauj Read, plus augšupielādēt dokumentus, dzēst dokumentus un chunkus, noraidīt neizdevušās fona augšupielādes un palaist RAG `insert`, `upsert` un `delete` darbības |
+
+Mainīt kopīgošanas atļauju dialoga nolaižamajā izvēlnē vai noņemt kopīgošanu
+Store pārdēvēšana, dzēšana un kopīgošana paliek īpašniekam
+Kopīgojumi, kas izveidoti pirms atļauju ieviešanas, ir **Read**
+Lietotājs, kurš store sasniedz ar vairākiem kopīgojumiem, iegūst spēcīgāko
+Kopīgotie store rāda savu atļauju kartītē (**Shared · Read** vai **Shared · Write**)
+`POST /api/vector-stores/{id}/shares` un `/team-shares` pieņem `permission` (`read` vai `write`, noklusējums `read`); esoša lietotāja vai komandas atkārtota publicēšana atjaunina tā atļauju
+
+## No Chata un MCP
+
+[Chat](./chat-tab.md), Heym Work Chat, [MCP rīks](./mcp-tab.md) `heym_chat` un [A2A](../reference/a2a.md) uzskata jūsu vector store kā zināšanu bāzes:
+
+- **Jautājuma uzdošana** – Kad store nosaukums vai apraksts atbilst jautājumam, piemēram, “ko mūsu atmaksas politika saka par digitālajām precēm?”, Chat pirms workflow palaišanas meklē šajā store un atbild no atbilstošajiem chunk, nosaucot izmantotos dokumentus. Tas var vienā solī meklēt līdz piecos store, un pasaka, ja neviens no tiem neaptver jautājumu
+- **Store un dokumentu uzskaitīšana** – Jautājiet, kādas zināšanu bāzes jums ir vai kādi dokumenti ir kādā no tām; Chat uzskaita katru dokumentu ar tā chunk skaitu
+- **Piekļuve** – Chat sasniedz store, kas jums pieder, un tos, kas kopīgoti ar jums tieši vai ar komandu, un meklē tajos caur to pašu search endpoint kā Heym Work
+- **Aprakstiem ir nozīme** – Katrā gājienā Chat redz līdz 50 store nosaukumu un apraksta pirmās 200 rakstzīmes (pārējos tas uzskaita pēc pieprasījuma), tāpēc īss apraksts par to, ko store satur, palīdz tam izvēlēties pareizo
 
 ## Izmantošana darba plūsmās
 

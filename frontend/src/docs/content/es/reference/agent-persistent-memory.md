@@ -17,6 +17,29 @@ Actívelo en las propiedades del nodo Agent (**Persistent memory (graph)**). Un 
 
 El diálogo representa las entidades como un grafo animado dirigido por fuerzas —círculos coloreados dimensionados según el número de conexiones y agrupados por tipo de entidad— además de edición y navegación (ajustar vista, organizar diseño, atajos de teclado). Puede **añadir, editar o eliminar** nodos y aristas manualmente; los selectores de relación Source/Target son buscables para grafos con muchas entidades. Al seleccionar un nodo se muestran sus conexiones salientes y entrantes, cada una enlazable para saltar a ese nodo. Los cambios se aplican únicamente al grafo de **este** agente (el grafo del nodo del canvas cuyo cerebro haya abierto).
 
+### Inserción con IA y Borrar todo
+
+Dos botones se encuentran en la esquina superior derecha del diálogo, junto a **Recargar**:
+
+| Botón | Qué hace |
+|--------|--------------|
+| **Inserción con IA** (destellos) | Abre un cuadro de texto. Pega notas, un correo o un documento y pulsa **Insertar** (Cmd/Ctrl+Enter). La credencial y el modelo del propio agent leen el texto y extraen entidades y relaciones, que se fusionan en este grafo de la misma forma que la extracción tras una ejecución: una entidad que ya existe (mismo nombre, sin distinguir mayúsculas) recibe las nuevas propiedades, y un nuevo empleador o ubicación sustituye al vínculo anterior. La inserción con IA nunca elimina una entidad. El texto puede tener hasta 24.000 caracteres. |
+| **Borrar todo** (papelera) | Tras una confirmación, elimina todas las entidades y relaciones del grafo de este agent. Los grafos de los peers no se tocan. Esto no se puede deshacer. |
+
+La inserción con IA está desactivada hasta que el nodo agent tenga seleccionados tanto una **credencial** como un **modelo**; pasa el cursor sobre el botón para ver por qué. Borrar todo está desactivado mientras el grafo esté vacío. Ninguna de las dos acciones entra en el historial de Ctrl+Z del diálogo, y ambas lo borran, porque los pasos anteriores pueden dejar de aplicarse. Ambas requieren acceso de escritura al workflow.
+
+### Desde Chat y MCP
+
+[Chat](../tabs/chat-tab.md) y la herramienta MCP `heym_chat` pueden ejecutar la misma inserción con IA. Pregunta, por ejemplo: «Añade estos datos de producto a la memoria del agent de soporte: …». El asistente encuentra el agent (pregunta cuál cuando el workflow tiene varios) e inserta el texto de tu mensaje. Cuando preguntas sin dar el texto, por ejemplo «Activa la memoria del agent de soporte para que pueda rellenarla», pregunta qué insertar:
+
+| Dónde | Cómo proporcionas el texto |
+|-------|-----------------------|
+| Pestaña Chat, Heym Work Chat | Una tarjeta de pregunta de texto libre en la conversación |
+| Cliente MCP con elicitación de formulario | El campo de texto libre propio del cliente; la llamada espera hasta cinco minutos |
+| Otros clientes MCP | Una pregunta en el resultado; responde con el texto y el mismo `conversation_id` |
+
+La credencial y el modelo del agent extraen el texto (hasta 24.000 caracteres por inserción) en este grafo. Cuando `persistentMemoryEnabled` está desactivado, el mismo paso lo activa, guardado como un guardado del editor, con la versión anterior conservada en el Historial de edición. Una inserción fallida no cambia nada. Insertar requiere acceso de escritura al workflow.
+
 ## Compartir con otros agentes
 
 En el diálogo del grafo de memoria, **Share memory with other agents** le permite adjuntar **pares** que pueden consumir este grafo en tiempo de ejecución:

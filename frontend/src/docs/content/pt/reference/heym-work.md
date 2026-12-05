@@ -22,17 +22,17 @@ O Heym Work funciona como um contentor próprio ao lado do Heym, com uma licenç
 
 | Parte | Opções |
 |---|---|
-| **O que o inicia** | A pedido, por agendamento, numa mensagem do Slack, quando um separador do Google Sheets é alterado (linhas adicionadas, modificadas ou eliminadas) ou quando um e-mail chega à caixa de entrada. Os triggers de folha e e-mail verificam a cada 1, 5, 15 ou 60 minutos. |
+| **O que o inicia** | A pedido, por agendamento, numa mensagem do Slack, quando um separador do Google Sheets é alterado (linhas adicionadas, modificadas ou eliminadas) ou quando um e-mail chega a uma conta Gmail, uma caixa de correio Outlook ou Microsoft 365, ou uma caixa de entrada IMAP. Um trigger Gmail pode vigiar a caixa de entrada, um separador como Primary, Important, Starred, Sent, all mail ou uma etiqueta, pode reagir apenas a endereços escolhidos e pode marcar o e-mail como lido, arquivá-lo ou movê-lo para o Lixo quando a execução começa. Um trigger Outlook pode vigiar a caixa de entrada, Focused ou Other, high importance, Sent Items, all mail ou uma pasta, pode reagir apenas a e-mails sinalizados ou a endereços escolhidos, e pode marcar o e-mail como lido, movê-lo para Archive ou movê-lo para Deleted Items quando a execução começa. A ligação **Email inbox** lista contas Gmail, caixas de correio Outlook e caixas de entrada IMAP em conjunto, e a escolhida decide qual trigger o flow utiliza. Os flows guardados antes do Gmail mantêm a sua caixa de entrada IMAP. Os triggers de folha e e-mail verificam a cada 1, 5, 15 ou 60 minutos. |
 | **Rascunho de IA** (opcional) | Um modelo e instruções transformam o que iniciou o flow em texto para os passos seguintes. Um flow que não comece a partir de uma folha ou e-mail pode ler primeiro mensagens recentes do Slack de um canal ou tópico. |
-| **O que acontece a seguir** | Ações em ordem, em qualquer uma das três ferramentas, independentemente do que iniciou o flow. **Slack:** mensagem de canal, mensagem direta, formulário, mensagem com botões, aprovação, resposta a tópico, atualização de mensagem e resultado final. **Google Sheets:** adicionar uma linha ou atualizar a linha que mudou. **E-mail:** enviar um e-mail. |
+| **O que acontece a seguir** | Ações em ordem, em qualquer uma das três ferramentas, independentemente do que iniciou o flow. **Slack:** mensagem de canal, mensagem direta, formulário, mensagem com botões, aprovação, resposta a tópico, atualização de mensagem e resultado final. **Google Sheets:** adicionar uma linha ou atualizar a linha que mudou. **E-mail:** enviar um e-mail a partir de uma conta Gmail, uma caixa de correio Outlook ou Microsoft 365, ou um servidor SMTP. A ligação **Email sending** lista as três em conjunto, e a escolhida decide qual nó envia. |
 
 - **As respostas continuam a execução.** Uma aprovação, botões ou formulário pausam a execução até alguém responder no Slack. Uma aprovação também aguarda em Atividade, e uma decisão em qualquer um dos locais remove os botões da mensagem do Slack. Os passos posteriores do Slack permanecem no tópico da primeira mensagem.
-- **Um único cartão de Ligações.** Cada flow mostra o espaço de trabalho do Slack, a conta do Google Sheets e as caixas de correio de onde lê e envia. São credenciais do Heym: **Slack Bot** (token de bot, `xoxb-…`), **Google Sheets**, **IMAP** e **SMTP**; uma credencial em falta pode ser adicionada a partir do próprio flow.
+- **Um único cartão de Ligações.** Cada flow mostra o espaço de trabalho do Slack, a conta do Google Sheets e as caixas de correio de onde lê e envia. São credenciais do Heym: **Slack Bot** (token de bot, `xoxb-…`), **Google Sheets**, **Gmail**, **Outlook**, **IMAP** e **SMTP**; uma credencial em falta pode ser adicionada a partir do próprio flow.
 - **Uma app Slack para cada flow.** Na aplicação Slack, defina o URL de Pedido de Interatividade para `https://<o seu Heym>/api/slack/interactions/<id credencial>` e o URL de Pedido de Subscrições de Eventos para `https://<o seu Heym>/api/slack/events/<id credencial>`. O Heym Work mostra ambos para a ligação escolhida. Todos os flows associados a essa credencial partilham-nos.
 - **Os triggers do Slack escolhem o que ouvem:** mensagens em canais e DMs, mensagens diretas ao bot, menções ao bot ou mensagens num único canal. As próprias publicações do bot nunca iniciam um flow.
 - **Requisitos.** Os flows requerem o Heym 0.0.131 ou posterior.
 
-Os passos construídos por um flow são os mesmos nós que pode usar na tela: [Slack](../nodes/slack-node.md), [Slack Trigger](../nodes/slack-trigger-node.md), [Google Sheets](../nodes/google-sheets-node.md), [Google Sheets Trigger](../nodes/google-sheets-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Send Email](../nodes/send-email-node.md) e [Cron](../nodes/cron-node.md).
+Os passos construídos por um flow são os mesmos nós que pode usar na tela: [Slack](../nodes/slack-node.md), [Slack Trigger](../nodes/slack-trigger-node.md), [Google Sheets](../nodes/google-sheets-node.md), [Google Sheets Trigger](../nodes/google-sheets-trigger-node.md), [Gmail Trigger](../nodes/gmail-trigger-node.md), [Outlook Trigger](../nodes/outlook-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md), [Outlook Send](../nodes/outlook-send-node.md), [Send Email](../nodes/send-email-node.md) e [Cron](../nodes/cron-node.md).
 
 ## Ligar o Heym Work
 
@@ -62,6 +62,16 @@ A página inicial abre-se, pronta para a equipa.
 ### Desativar a ligação
 
 Desative **Ativar Heym Work** para interromper a ligação. O Heym Work pedirá novamente a chave do Heym. O Heym continua a executar todos os workflows, agendamentos e webhooks em qualquer situação.
+
+## Chat e MCP
+
+O [separador Chat](../tabs/chat-tab.md#asking-about-heym-work) do Heym, o [`heym_chat` através de MCP](../tabs/mcp-tab.md#heym-agent) e o [agente A2A](./a2a.md) podem responder a perguntas sobre o Heym Work: o mundo, flows, skills, Discover e a documentação do Heym Work. O Chat do próprio Heym Work executa os seus turnos no Heym e recebe as mesmas respostas.
+
+- **O Heym pergunta ao Heym Work.** Em cada turno de chat, o Heym pergunta ao Heym Work que ferramentas a pessoa com sessão iniciada pode utilizar e depois reencaminha cada chamada. O Heym Work decide o que cada função pode ver, como nos seus ecrãs.
+- **O Heym tem de alcançar o endereço do Heym Work.** O Heym chama o **Endereço do Heym Work** em Definições → Heym Work. Quando o Heym não o consegue alcançar, o chat indica que o Heym Work não está a responder e continua sem ele.
+- **Cada chamada transporta um token de curta duração.** O Heym assina um token para a pessoa, vinculado à chave de integração, válido durante cinco minutos (35 minutos para iniciar uma pesquisa Discover), e envia-o num cabeçalho. O Heym não o armazena, e este não funciona sem a chave de integração. O Heym não segue redirecionamentos com ele.
+- **Os skills do Heym Work podem ler o Drive.** Um skill que o Heym Work envia com uma mensagem Chat, ou coloca num agente com **Use in Workflow**, recebe **Drive files** ativado, para que o seu Python possa ler os ficheiros Drive da pessoa, como os anexados no Chat do Heym Work. Só lê o que essa pessoa pode abrir.
+- **Cada chamada é auditada.** O Heym escreve uma linha `work.assistant_call` no seu [registo de auditoria](./audit.md) por cada chamada, e o Heym Work registra a chamada no seu próprio registo.
 
 ## Modelo de segurança
 

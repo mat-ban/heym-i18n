@@ -89,7 +89,7 @@ data: {"type":"execution_complete","status":"success","outputs":{"LLM":{"text":"
 - les workflows `anonymous`, `jwt` et `header_auth` se comportent de la même manière que l'endpoint webhook standard
 - la mise en cache des réponses s'applique toujours lorsque `cache_ttl_seconds` est configuré
 - les limites de débit du workflow s'appliquent toujours lorsque `rate_limit_requests` et `rate_limit_window_seconds` sont configurés
-- `test_run` contourne à la fois le cache et la limitation de débit, comme il le fait pour `/execute`
+- les tests propres à l'éditeur contournent à la fois le cache et la limitation de débit, comme ils le font pour `/execute` ; un `test_run=true` envoyé par tout autre appelant s'exécute comme un appel normal
 
 ## Voir aussi
 

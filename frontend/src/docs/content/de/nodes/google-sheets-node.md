@@ -9,7 +9,7 @@ Der **Google Sheets**-Knoten liest, schreibt und verwaltet Daten in Google-Sheet
 | Eingaben | 1 |
 | Ausgaben | 1 |
 | Anmeldedaten | Google Sheets (OAuth2) |
-| Ausgabe | `$nodeLabel.values`, `$nodeLabel.updatedRange`, `$nodeLabel.sheets`, `$nodeLabel.success` |
+| Ausgabe | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.updatedRange`, `$nodeLabel.updatedRows`, `$nodeLabel.sheets`, `$nodeLabel.success` |
 
 ## Parameter
 
@@ -23,12 +23,11 @@ Der **Google Sheets**-Knoten liest, schreibt und verwaltet Daten in Google-Sheet
 | `gsMaxRows` | expression | Für `readRange`: maximale Anzahl Datenzeilen (0 = alle). |
 | `gsHasHeader` | boolean | Für `readRange`: Zeile 1 als Spaltennamen behandeln, wenn true. |
 | `gsUpdateRow` | expression | Nur für `updateRange`: 1-basierte Tabellenzeilennummer zum Aktualisieren (Spalten A–Z); wenn nicht gesetzt, wird `gsStartRow` verwendet. Kein batchUpdate — ein values-API-PUT. |
-| `gsRange` | expression | Bereich in A1-Notation (z. B. `A1:D100`). Legacy-Beispiele; der Editor verwendet Zeilenfelder für Lesen/Aktualisieren. |
 | `gsKeepHeader` | boolean | Nur für `clearRange`: wenn true, wird Zeile 1 beibehalten und die Datenzeilen darunter werden geleert (Spalten A–Z). |
 | `gsAppendPlacement` | `append` \| `prepend` | Nur für `appendRows`: **Bottom** fügt nach der letzten Zeile mit Daten hinzu; **Top** fügt neue Zeilen direkt unter Zeile 1 ein (verschiebt Daten nach unten). |
 | `gsValuesInputMode` | `raw` \| `selective` | Für `appendRows` / `updateRange`: **Raw** = vollständiges JSON-Array; **Selective** = eine Tabellenzeile, nur Spaltenfelder (keine A1-Beschriftungen). |
 | `gsValuesSelectiveCols` | string | Selective-Modus: Anzahl der Spalten (A–Z). |
-| `gsValues` | expression | JSON-2D-Array von Werten (z. B. `[["Name","Age"],["Alice",30]]`). Erforderlich für `appendRows`, `updateRange`. |
+| `gsValues` | expression | JSON-2D-Array von Werten (z. B. `[["Name","Age"],["Alice",30]]`). Erforderlich für `appendRows`, `updateRange`. Jede Zelle wird einzeln aufgelöst, sodass ein Wert mit Anführungszeichen oder Zeilenumbrüchen, etwa ein E-Mail-Text, unverändert geschrieben wird. |
 
 ## Tabellen-ID
 
@@ -53,27 +52,27 @@ Tokens werden im Hintergrund automatisch aktualisiert — keine manuelle Token-V
 
 | Operation | Erforderliche Felder | Beschreibung |
 |-----------|-----------------|-------------|
-| `readRange` | gsSpreadsheetId, gsSheetName, gsStartRow, gsMaxRows, gsHasHeader | Zellwerte lesen (A–Z); optional `gsRange` in Legacy-Flows |
+| `readRange` | gsSpreadsheetId, gsSheetName, gsStartRow, gsMaxRows, gsHasHeader | Zellwerte lesen (A–Z) |
 | `appendRows` | gsSpreadsheetId, gsSheetName, gsValues | Zeilen unten hinzufügen (`gsAppendPlacement` append) oder unter Zeile 1 (`prepend`) |
 | `updateRange` | gsSpreadsheetId, gsSheetName, gsUpdateRow, gsValues | Zeile(n) ab `gsUpdateRow` überschreiben (A–Z); mehrzeiliges JSON schreibt aufeinanderfolgende Zeilen |
 | `clearRange` | gsSpreadsheetId, gsSheetName | Alle Werte in den Spalten A–Z für das Tabellenblatt leeren; optional behält `gsKeepHeader` die erste Zeile bei |
-| `getSheetInfo` | gsSpreadsheetId | Tabellentitel und Liste der Tabellenblätter abrufen |
+| `getSheetInfo` | gsSpreadsheetId | Liste der Tabellenblätter abrufen |
 
 ## Ausgabe-Referenz
 
 | Operation | Ausgabefeld | Typ | Beschreibung |
 |-----------|-------------|------|-------------|
-| `readRange` | `.rows` | array | Zeilenobjekte: Spaltenschlüssel (Kopfzeilennamen oder A, B, …) plus **`rowIndex`** (1-basierte Tabellenzeile) |
+| `readRange` | `.rows` | array | Zeilenobjekte: Spaltenschlüssel (Kopfzeilennamen oder A, B, …) plus **`rowIndex`** (1-basierte Tabellenzeile). Bei einer Kopfzeile enthält jeder Titel die Zelle seiner Spalte (bei einem wiederholten Titel die letzte dieser Spalten, bei leeren Titeln der Schlüssel `""`); danach folgen, nach `rowIndex`, die Zellen, die kein Titel abdeckt (jede Spalte mit leerem Titel, die ebenfalls `""` behält; eine frühere Spalte mit wiederholtem Titel; eine Spalte hinter dem Ende der Kopfzeile), mit dem Spaltenbuchstaben als Schlüssel oder `C_2`, wenn dieser Schlüssel bereits belegt ist |
 | `readRange` | `.total` | number | Anzahl der zurückgegebenen Datenzeilen |
 | `appendRows` | `.updatedRange` | string | Geschriebener Bereich |
-| `appendRows` | `.updates` | number | Anzahl der angehängten Zeilen |
+| `appendRows` | `.updatedRows` | number | Anzahl der angehängten Zeilen |
+| `appendRows` | `.updatedCells` | number | Anzahl der aktualisierten Zellen (wenn `gsAppendPlacement` gleich `prepend` ist) |
 | `updateRange` | `.updatedRange` | string | Geschriebener Bereich |
 | `updateRange` | `.updatedCells` | number | Anzahl der aktualisierten Zellen |
 | `clearRange` | `.clearedRange` | string | Bereich, der geleert wurde |
-| `getSheetInfo` | `.title` | string | Tabellentitel |
-| `getSheetInfo` | `.sheets` | array | Liste von `{sheetId, title}`-Objekten |
+| `getSheetInfo` | `.sheets` | array | Liste von Tabellenblatt-Objekten: `{title, sheetId, index}` (auf den Titel eines Tabellenblatts über `.sheets[i].title` zugreifen) |
 
-Alle Operationen enthalten `success: true` und `operation: "<name>"` in der Ausgabe.
+Alle Operationen enthalten `success: true` in der Ausgabe.
 
 ## Beispiel – Einen Bereich lesen
 
@@ -86,12 +85,15 @@ Alle Operationen enthalten `success: true` und `operation: "<name>"` in der Ausg
     "gsOperation": "readRange",
     "gsSpreadsheetId": "1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms",
     "gsSheetName": "Sheet1",
-    "gsRange": "A1:D100"
+    "gsStartRow": "1",
+    "gsMaxRows": "100",
+    "gsHasHeader": true
   }
 }
 ```
 
 Auf die Ausgabe zugreifen: `$readReport.rows[0]` (erstes Datenzeilenobjekt), `$readReport.rows[0].Name` (Spalte nach Kopfzeile), `$readReport.rows[0].rowIndex` (1-basierte Tabellenzeile).
+
 ## Beispiel – Eine Zeile aus der Eingabe anhängen
 
 ```json
@@ -108,8 +110,11 @@ Auf die Ausgabe zugreifen: `$readReport.rows[0]` (erstes Datenzeilenobjekt), `$r
 }
 ```
 
+Auf die Ausgabe zugreifen: `$logEntry.updatedRange` (geschriebener Bereich), `$logEntry.updatedRows` (Anzahl der angehängten Zeilen).
+
 ## Verwandte Themen
 
 - [Knotentypen](../reference/node-types.md) – Überblick über alle Knotentypen
 - [Reiter „Anmeldedaten“](../tabs/credentials-tab.md) – Google Sheets OAuth2-Anmeldedaten hinzufügen
 - [Drittanbieter-Integrationen](../reference/integrations.md#google-sheets-oauth2) – Einrichtung der Google Sheets-Anmeldedaten
+- [Google Sheets Trigger](./google-sheets-trigger-node.md): Starte einen Workflow, wenn sich eine Zeile ändert

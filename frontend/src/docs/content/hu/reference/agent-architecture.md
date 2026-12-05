@@ -101,7 +101,7 @@ A készségek kiterjesztik az ügynök rendszerkörnyezetét, és Python-eszköz
 - **Forma**: `AgentSkill` = `{ id, name, content, files?, timeoutSeconds? }`
 - **Tartalom**: A rendszerutasítás elé fűzve (a `---` karakterekkel összekapcsolva)
 - **Python-eszközök**: Minden olyan készséghez, amely `.py` fájlokat tartalmaz, hozzáadódik egy `skill_{skill_name}` eszköz
-- **Végrehajtás**: A `skill_python_executor.py` a `uv run python` parancsot futtatja egy ideiglenes könyvtárban; az argumentumok JSON formátumban a stdin-en, az eredmény JSON formátumban a stdout-on érkezik
+- **Végrehajtás**: A `skill_python_executor.py` a sandboxban futtatja a skillt. Az eszköz a következőket veszi át: `script` (a skill saját `.py` fájljainak egyike; alapértelmezés szerint `main.py`, `run.py` vagy az első), `args` (argv, soha nem shelten keresztül; a `{output_dir}` az a mappa, amelynek fájljai eljutnak a Drive-ba) és `input` (stdin). A csak `input`-ot tartalmazó hívás megőrzi a régi formát: a bemenet vagy az argumentumok JSON formájában a stdin-en. Az eredmény a szkript stdoutja, amelyet JSON-ként olvas, ha JSON
 
 A készségek hozzáadhatók egy `.zip` vagy `.md` fájl behúzásával a Készségek területre az [Ügynök csomópont](../nodes/agent-node.md) konfigurációjában.
 

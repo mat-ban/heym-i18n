@@ -38,8 +38,15 @@ Le impostazioni della board consentono anche di condividerla con **utenti** (tra
 - Solo il **proprietario** visualizza l'ingranaggio e i pulsanti di eliminazione, e solo il proprietario può modificare
   le impostazioni della board, il suo Agentic Kanban Model o le sue condivisioni.
 
-Le catene su una board condivisa vengono sempre eseguite con le credenziali e l'Agentic Kanban
-Model del **proprietario**, quindi i collaboratori non necessitano mai dei propri.
+### Quali credenziali usa un'esecuzione
+
+Una catena viene eseguita come l'utente che l'ha **avviata**: chi ha spostato la card, premuto **Run** o risposto a una card in attesa nella fase di pianificazione. I suoi workflow usano le credenziali e le variabili globali di quell'utente, come un'esecuzione avviata dall'editor, indipendentemente da chi possiede la board o da chi ha aggiunto il workflow alla colonna. Anche le variabili globali scritte da un workflow vengono salvate per quell'utente.
+
+- L'avanzamento automatico mantiene lo stesso utente: una card spostata da una persona esegue la catena di ogni colonna successiva come quella persona.
+- Dopo che una [revisione o una domanda Codex](#human-in-the-loop-and-codex-questions) ha ricevuto risposta, il resto della catena continua a essere eseguito come l'utente che l'ha avviata, non come chi ha risposto.
+- Un workflow della catena deve essere **condiviso con** l'utente che ha avviato l'esecuzione (o appartenergli). In caso contrario, quel passaggio non viene eseguito: la card mostra «*Workflow* did not run: it is not shared with the user who started the run», diventa rossa e i passaggi rimanenti vengono saltati.
+- Un workflow che legge `$credentials.<name>` o usa una credenziale selezionata in un nodo funziona solo per i collaboratori che possono usare quella credenziale: condividetela con loro, oppure ogni collaboratore aggiunge una propria credenziale con lo stesso nome.
+- L'Agentic Kanban Model resta un'impostazione della board: la mappatura delle card e i riepiloghi di output usano il modello del proprietario per tutti.
 
 ## Allegati delle card
 
@@ -162,6 +169,8 @@ Se l'esecuzione ripresa fallisce, la card diventa rossa e i collegamenti rimanen
 ## Card details
 
 Card details open in a wide dialog on desktop and fit the viewport on phones.
+
+L'apertura di una card aggiorna l'indirizzo in `/b/<board-id>/cards/<card-id>`. Copiare quell'URL per tornare alla card o condividerla con chi ha accesso alla board. L'ultimo segmento è l'UUID che il [nodo Heym](../nodes/heym-node.md#board-reads) accetta in **Get Board Card by ID**.
 Use **Preview** beside **Description** to view Markdown formatting, including unsaved
 edits. Choose **Edit** to return to the source text, then **Save description** to keep
 your changes. Label chips use brighter text in dark mode; hover over a shortened label

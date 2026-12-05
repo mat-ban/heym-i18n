@@ -24,7 +24,7 @@
 | `heym.started` | Heymi platvorm käivitub | Instantsiülene: iga tellija saab selle kätte |
 | `workflow.created` | Workflow luuakse | Ainult workflow omaniku tellijad |
 | `workflow.updated` | Workflow salvestatakse | Ainult workflow omaniku tellijad |
-| `workflow.deleted` | Workflow kustutatakse | Ainult workflow omaniku tellijad |
+| `workflow.deleted` | Workflow kustutatakse kohe või siis, kui käivitub selle ajastatud kustutamine | Ainult workflow omaniku tellijad |
 
 Armatuurlaudade vidinad salvestatakse sisemiselt workflow'dena, kuid need ei tekita kunagi `workflow.*` sündmusi.
 
@@ -82,7 +82,7 @@ Sündmusi hoitakse **7 päeva** ja seejärel kustutatakse.
 { "version": "1.4.2", "started_at": "2026-08-11T09:30:00+00:00" }
 ```
 
-`workflow.deleted` sisaldab nime, mis jäädvustati vahetult enne kustutamist, kuna workflow rida on sündmuse lugemise ajaks kadunud.
+`workflow.deleted` sisaldab nime, mis jäädvustati vahetult enne kustutamist, kuna workflow rida on sündmuse lugemise ajaks kadunud. Kui kustutamine on ajastatud ja selle teostab öine koristus, mitte inimene, on `actor_user_id` `null`; kasutage `owner_id`, et näha, kelle workflow see oli.
 
 ## Näidis-workflow
 

@@ -40,6 +40,10 @@ Ko je `REDIS_URL` konfiguriran, so omejitve hitrosti deljene med vsemi delavci n
 
 Vsi API ključi, URL-ji za webhook in bearer žetoni, shranjeni v [Poverilnicah](../tabs/credentials-tab.md), so šifrirani v mirovanju z uporabo AES-256 (Fernet) pred zapisom v bazo podatkov. Ključ je izpeljan iz okoljske spremenljivke `ENCRYPTION_KEY`. Skripti `run.sh` in `deploy.sh` samodejno generirata močno vrednost, ko je ta prazna; aplikacija se ne zažene, če je `ENCRYPTION_KEY` prazna ali nastavljena na znano mesto.
 
+## Šifriranje zgodovine izvajanj
+
+Lastnik workflowa lahko vklopi **Encrypt run history**, da se vhodi, izhodi in rezultati vozlišč novih izvajanj shranjujejo z AES-256-GCM pod ključem lastnika. Skrivnost ključa je ovita s `ENCRYPTION_KEY`, nikoli ne zapusti strežnika in se ponovno šifrira z [rotacijo ključev](#rotating-the-key). Ogled šifriranega izvajanja zahteva izrecno, revidirano odklepanje. Glejte [Run History Encryption](./run-history-encryption.md).
+
 ## MCP API ključ
 
 MCP API ključ se uporablja za avtentikacijo zunanjih MCP odjemalcev, ki se povezujejo na končno točko `/api/mcp/sse`. Ko je povezava SSE vzpostavljena, se izda kratkotrajen (1-urna) sejni žeton, ki je vstavljen v URL končne točke sporočila namesto pravega API ključa, kar preprečuje, da bi se ključ pojavil v dnevnikih dostopa strežnika. Oglejte si [MCP zavihek](../tabs/mcp-tab.md) za nastavitev.
@@ -116,6 +120,7 @@ Omejitve peskovnika so konstante in ne okoljske spremenljivke — 512 MB pomniln
 - [Koda vozlišče](../nodes/code-node.md) – Izvajanje Python kode v peskovniku z lastnimi odvisnostmi
 - [Agentsko vozlišče](../nodes/agent-node.md) – Prilagojena Python orodja, ki delujejo v peskovniku
 - [Izvršitveni tokeni](./execution-tokens.md) – Območeni JWT-ji za klicanje workflows iz zunanjih sistemov
+- [Run History Encryption](./run-history-encryption.md): Šifrirana zgodovina izvajanj z revidiranim odklepanjem
 - [Varovala](./guardrails.md) – Blokiranje nevarne vsebine v LLM in Agentskih vozliščih
 - [Nastavitve](./user-settings.md) – Spremenite svoje geslo
 - [Zavihek Poverilnice](../tabs/credentials-tab.md) – Upravljanje API ključev

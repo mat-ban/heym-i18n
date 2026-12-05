@@ -15,7 +15,8 @@
 | Parametrs | Tips | Apraksts |
 |-----------|------|-------------|
 | `credentialId` | UUID | Slack akreditācijas dati (webhook URL) no [Akreditācijas dati](../tabs/credentials-tab.md) |
-| `message` | expression | Ziņojuma teksts. Atbalsta [izteiksmes](../reference/expression-dsl.md). |
+| `message` | expression | Ziņojuma teksts. Atbalsta [izteiksmes](../reference/expression-dsl.md). Ar Webhook akreditācijas datiem tukšs ziņojums izraisa mezgla kļūmi, tāpat kā Bot darbībās, kurām nepieciešams ziņojums. |
+| `slackAllowedUsers` | expression | Kas drīkst atbildēt uz apstiprinājumu, pogām vai veidlapu: lietotāja ID vai e-pasta adreses (atdalītas ar komatiem, izteiksme vai saraksts). Tukšs ļauj atbildēt jebkuram kanālā; izteiksme, kas neatbilst nevienam, izraisa soļa kļūmi. |
 
 ## Iestatīšana
 
@@ -38,7 +39,7 @@
 
 Izmantojiet kopā ar [Error Handler](./error-handler-node.md) kļūdu paziņojumiem:
 ```json
-"message": "Error in $errorHandler.errorNode: $errorHandler.error"
+"message": "Error in $errorHandler.error.node_label: $errorHandler.error.message"
 ```
 
 ## Izejas drošība

@@ -32,6 +32,7 @@ Sõlm ühendub ühe MCP serveriga. Valige transport ja täitke vastavad väljad.
 | `transport` | `sse` või `streamable_http` |
 | `url` | MCP serveri täielik URL (nt `https://mcp.example.com/sse`). Toetab DSL-avaldisi. |
 | `headers` | HTTP päiste JSON-objekt (nt `{"Authorization": "Bearer ..."}`) |
+| OAuth Login | **OAuth Login** **Fetch tools** kõrval logib teid sisse, kui URL on konkreetne `http` või `https` aadress. Mandaat on nimega `{MCP name} - login`. Avaldistega URL tuleb enne sisselogimist lahendada päris aadressiks. |
 | `timeoutSeconds` | Ühendusepõhine aegumine sekundites (vaikeväärtus: 30) |
 
 ### stdio

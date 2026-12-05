@@ -43,7 +43,7 @@ Obie akcje najpierw **uruchamiają workflow** (gdy jest prawidłowy i możliwy d
 
 Wygenerowany raport obejmuje trzy sekcje w kolejności: **Improvement areas** (konkretne sugestie, w tym aspekt **bezpieczeństwa**, gdy workflow dotyczy danych logowania, danych wejściowych użytkownika, żądań zewnętrznych lub ekspozycji danych), **Purpose** workflow oraz **What it does** (przewodnik krok po kroku po węzłach).
 
-Sekcja **Improvement areas** zawsze przeprowadza cztery jawne kontrole:
+Sekcja **Improvement areas** zawsze przeprowadza sześć jawne kontrole:
 
 1. **Error coverage** — jeśli na canvas nie ma węzła [Error Handler](../nodes/error-handler-node.md) i nie skonfigurowano workflow błędów, raport to wskazuje i zaleca dodanie obsługi błędów.
 2. **Time saved** — jeśli nie ustawiono szacowanego czasu zaoszczędzonego na jedno uruchomienie, raport zaleca jego skonfigurowanie, aby metryka **Time Saved** w [Analytics](../tabs/analytics-tab.md) mogła się wypełniać.
@@ -51,6 +51,7 @@ Sekcja **Improvement areas** zawsze przeprowadza cztery jawne kontrole:
 4. **Alerts** — gdy dla workflow nie skonfigurowano żadnych [alertów](../tabs/alerts-tab.md), raport zaleca skonfigurowanie alertów przed wdrożeniem na produkcję.
 
 5. **Evals**: gdy workflow zawiera węzeł [Agent](../nodes/agent-node.md) bez zestawu agenta, raport zaleca utworzenie **Agent Suite** (lub **Prompt Suite**) w [Evals](../tabs/evals-tab.md#agent-suites); gdy zawiera węzeł [LLM](../nodes/llm-node.md), zaleca **Prompt Suite** w celu przetestowania promptu w wielu modelach.
+6. **Run history encryption**: gdy workflow wydaje się przetwarzać dane osobowe lub jest udostępniany innym osobom, a [szyfrowanie historii wykonań](./run-history-encryption.md) jest wyłączone, raport sugeruje włączenie go, aby wykonania produkcyjne były przechowywane w formie zaszyfrowanej i otwierane wyłącznie przez audytowane odblokowanie.
 
 ### Uruchamianie Analyzera z panelu Properties
 

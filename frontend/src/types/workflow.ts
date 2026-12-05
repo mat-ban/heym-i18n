@@ -43,6 +43,7 @@ export interface Workflow {
   sse_enabled: boolean;
   sse_node_config: Record<string, SseNodeConfig>;
   auto_recover_runs: boolean;
+  encrypt_run_history?: boolean;
   error_workflow_id: string | null;
   minutes_saved_per_run: number | null;
   workflow_timeout_seconds: number | null;
@@ -155,6 +156,8 @@ export interface AgentMCPConnection {
   env?: Record<string, string> | string;
   url?: string;
   headers?: Record<string, string> | string;
+  auth?: "oauth";
+  oauthCredentialId?: string;
 }
 
 export interface AgentSkillFile {
@@ -175,6 +178,32 @@ export interface AgentSkill {
 
 /** Changes a Google Drive or Google Sheets trigger can start a run for. */
 export type GoogleTriggerEvent = "created" | "updated" | "deleted";
+
+export type GmailMailbox =
+  | "inbox"
+  | "primary"
+  | "social"
+  | "promotions"
+  | "updates"
+  | "forums"
+  | "important"
+  | "starred"
+  | "sent"
+  | "all"
+  | "label";
+
+export type GmailAfterAction = "none" | "markRead" | "archive" | "markReadAndArchive" | "trash";
+
+export type OutlookMailbox =
+  | "inbox"
+  | "focused"
+  | "other"
+  | "important"
+  | "sent"
+  | "all"
+  | "folder";
+
+export type OutlookAfterAction = "none" | "markRead" | "archive" | "markReadAndArchive" | "delete";
 
 export type NodeType =
   | "textInput"
@@ -204,6 +233,8 @@ export type NodeType =
   | "slack"
   | "discord"
   | "sendEmail"
+  | "gmailSend"
+  | "outlookSend"
   | "errorHandler"
   | "variable"
   | "loop"
@@ -219,6 +250,7 @@ export type NodeType =
   | "googleSheets"
   | "googleDrive"
   | "googleMeet"
+  | "outlookCalendar"
   | "googleDriveTrigger"
   | "googleSheetsTrigger"
   | "bigquery"
@@ -229,6 +261,8 @@ export type NodeType =
   | "throwError"
   | "rabbitmq"
   | "imapTrigger"
+  | "gmailTrigger"
+  | "outlookTrigger"
   | "heym"
   | "heymTrigger"
   | "crawler"
@@ -539,14 +573,50 @@ export interface NodeData {
   pollIntervalMinutes?: number;
   /** imapTrigger: save each attachment of the email to the owner's Heym Drive during the run. */
   imapDownloadAttachments?: boolean;
+  /** gmailTrigger: which mail starts a run (inbox, a tab, a system mailbox, all mail or a label). */
+  gmailMailbox?: GmailMailbox;
+  /** gmailTrigger: Gmail label id when gmailMailbox is "label"; gmailLabelName is its display name. */
+  gmailLabelId?: string;
+  gmailLabelName?: string;
+  /** gmailTrigger: only email sent or delivered to one of these addresses starts a run. */
+  gmailAliases?: string[];
+  /** gmailTrigger: save each attachment of the email to the owner's Heym Drive during the run. */
+  gmailDownloadAttachments?: boolean;
+  /** gmailTrigger: what Heym does to the email once its run has started. */
+  gmailAfterAction?: GmailAfterAction;
+  /** outlookTrigger: which mail starts a run (inbox, Focused or Other, a system mailbox or a folder). */
+  outlookMailbox?: OutlookMailbox;
+  /** outlookTrigger: Graph folder id when outlookMailbox is "folder"; outlookFolderName is its path. */
+  outlookFolderId?: string;
+  outlookFolderName?: string;
+  /** outlookTrigger: only flagged email starts a run, once when it is flagged. */
+  outlookFlaggedOnly?: boolean;
+  /** outlookTrigger: only email sent or delivered to one of these addresses starts a run. */
+  outlookAliases?: string[];
+  /** outlookTrigger: save each attachment of the email to the owner's Heym Drive during the run. */
+  outlookDownloadAttachments?: boolean;
+  /** outlookTrigger: what Heym does to the email once its run has started. */
+  outlookAfterAction?: OutlookAfterAction;
   /** heymTrigger: platform events to subscribe to; empty means every event. */
   eventNames?: string[];
   /** heym: which Heym read to perform. */
   heymOperation?: string;
   heymWorkflowId?: string;
+  heymBoardId?: string;
+  heymBoardColumnId?: string;
+  heymBoardCardId?: string;
   heymLimit?: string;
   heymStatus?: string;
   heymSinceDays?: string;
+  /** heym sendChatMessage: the message sent to Heym Chat. */
+  heymChatMessage?: string;
+  /** heym sendChatMessage: run in a temporary conversation that is deleted afterwards. */
+  heymChatNoHistory?: boolean;
+  /** heym sendChatMessage: write into the conversation in heymChatConversationId. */
+  heymChatContinue?: boolean;
+  heymChatConversationId?: string;
+  /** heym sendChatMessage: return as soon as the message is accepted. */
+  heymChatFireAndForget?: boolean;
   ttlMinutes?: number;
   maxSizeMb?: number;
   allowedTypes?: string;
@@ -676,6 +746,8 @@ export interface NodeData {
   subject?: string;
   emailBody?: string;
   attachments?: string;
+  /** gmailSend / outlookSend: an address of the account to send as; blank sends as the account. */
+  fromAddress?: string;
   targetNodeLabel?: string;
   redisOperation?: RedisOperation;
   redisKey?: string;
@@ -929,7 +1001,7 @@ export interface NodeData {
   dataTableFilter?: string;
   dataTableData?: string;
   dataTableRowId?: string;
-  dataTableLimit?: number;
+  dataTableLimit?: number | null;
   dataTableSort?: string;
   dataTableInputMode?: "raw" | "selective";
   driveOperation?:
@@ -1105,6 +1177,22 @@ export interface NodeData {
   gmEndTime?: string;
   gmAttendees?: string | string[];
   gmLocation?: string;
+  ocOperation?: "read" | "create" | "update" | "delete";
+  /** outlookCalendar: primary, a calendar name or ID, or (read only) another person's email. */
+  ocCalendarId?: string;
+  ocTimeZone?: string;
+  ocStartDate?: string;
+  ocEndDate?: string;
+  ocIncludeBusyDetails?: boolean;
+  ocEventId?: string;
+  ocTitle?: string;
+  ocDescription?: string;
+  ocStartTime?: string;
+  ocEndTime?: string;
+  ocAttendees?: string | string[];
+  ocLocation?: string;
+  /** outlookCalendar create: add a Teams meeting when the calendar allows it. */
+  ocTeamsMeeting?: boolean;
   gdOperation?: string;
   gdFolderId?: string;
   gdFileId?: string;
@@ -1249,6 +1337,8 @@ export interface FileUploadSlotStatus {
     execution_time_ms: number;
     execution_history_id: string;
   } | null;
+  expires_at?: string;
+  consumed_at?: string | null;
 }
 
 export interface ExecutionHistoryEntry {
@@ -1259,6 +1349,9 @@ export interface ExecutionHistoryEntry {
   result: ExecutionResult | null;
   trigger_source?: string | null;
   recovered?: boolean;
+  encrypted?: boolean;
+  /** Set once the user unlocked an encrypted run in this session. */
+  unlocked?: boolean;
   executed_by_instance_id?: string | null;
   executed_by_instance_name?: string | null;
 }
@@ -1276,6 +1369,8 @@ export interface AllExecutionHistoryEntry {
   started_at: string;
   trigger_source?: string | null;
   recovered?: boolean;
+  encrypted?: boolean;
+  unlocked?: boolean;
   executed_by_instance_id?: string | null;
   executed_by_instance_name?: string | null;
   highlight?: HighlightPayload | null;
@@ -1292,8 +1387,13 @@ export interface AllExecutionHistoryEntryLight {
   execution_time_ms: number;
   trigger_source?: string | null;
   recovered?: boolean;
+  encrypted?: boolean;
   executed_by_instance_id?: string | null;
   executed_by_instance_name?: string | null;
+  /** The signed-in user who started the run; null for cron, webhook and messaging triggers. */
+  executed_by_user_id?: string | null;
+  executed_by_user_name?: string | null;
+  can_delete?: boolean;
 }
 
 export interface HistoryListResponse<T = AllExecutionHistoryEntryLight> {
@@ -1342,6 +1442,8 @@ export interface ServerExecutionHistory {
   started_at: string;
   trigger_source?: string | null;
   recovered?: boolean;
+  /** Encrypted runs carry placeholders until unlocked. */
+  encrypted?: boolean;
   highlight?: HighlightPayload | null;
 }
 

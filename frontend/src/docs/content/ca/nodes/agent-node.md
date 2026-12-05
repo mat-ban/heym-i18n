@@ -21,7 +21,7 @@ El node **Agent d'IA** és un node LLM amb crida d'eines. Pot executar eines de 
 | `fallbackCredentialId` | UUID (opcional) | Credencial de reserva quan la principal falla |
 | `fallbackModel` | string (opcional) | Model de reserva quan el principal falla |
 
-Afegiu credencials a la pestanya [Credencials](../tabs/credentials-tab.md). La llista de models es carrega des de la credencial seleccionada. Si la credencial o el model principal retorna un error, el node reintenta automàticament amb la credencial i el model de reserva abans de fallar.
+Afegiu credencials a la pestanya [Credencials](../tabs/credentials-tab.md). La llista de models es carrega des de la credencial seleccionada. Si la credencial o el model principal retorna un error, el node reintenta automàticament amb la credencial i el model de reserva abans de fallar. Quan l'error es produeix després que l'agent ja hagi cridat eines, el model de reserva continua des d'aquest punt amb la mateixa conversa, de manera que aquestes eines no s'executen de nou. Un model de reserva que utilitza un format d'API diferent (per exemple, Chat Completions i l'API Responses) comença des del prompt.
 
 ### Prompts
 
@@ -116,9 +116,6 @@ Seleccioneu workflows a la secció Sub-Workflows de la configuració de l'agent.
 ## Eines de node del canvas
 
 Podeu connectar un node de workflow compatible a la sortida **tools** d'un agent per tal que l'agent pugui cridar aquest node en temps d'execució. Això converteix accions i transformacions existents del canvas en eines cridables sense escriure Python.
-
-
-> **Sandbox.** Python tools run as untrusted code in a hardened, isolated sandbox by default (a Docker container, or a restricted pod on Kubernetes) (no network, no Docker socket, read-only filesystem, non-root). Imports are limited to an allowlist of safe standard-library modules. See [Security → Python Tool Sandbox](../reference/security.md#python-tool-sandbox) for configuration (`HEYM_PYTHON_TOOL_SANDBOX`).
 
 
 Utilitzeu eines de node del canvas quan vulgueu que l'agent decideixi quan executar un node configurat, tot mantenint les credencials, els camps estàtics i la configuració específica del workflow a la interfície del node.
@@ -257,6 +254,7 @@ Exemple — Slack MCP:
 |-------|-------------|
 | `url` | URL de l'endpoint SSE. Admet expressions (p. ex. `$userInput.serverUrl`). |
 | `headers` | Objecte JSON per a capçaleres d'autenticació/personalitzades. Els valors admeten expressions. |
+| OAuth Login | Per a una URL `http` o `https` concreta, **OAuth Login** al costat de **Fetch tools** inicia la sessió. Heym desa el token com una credencial anomenada `{agent name} - {MCP name}`. El workflow només conserva l'id de la credencial. |
 
 **Streamable HTTP** (servidor remot):
 
@@ -264,6 +262,7 @@ Exemple — Slack MCP:
 |-------|-------------|
 | `url` | URL de l'endpoint MCP (p. ex. `https://example.com/mcp`). Admet expressions. |
 | `headers` | Objecte JSON per a capçaleres d'autenticació/personalitzades. Els valors admeten expressions. |
+| OAuth Login | El mateix botó **OAuth Login** que a SSE. La credencial desada es pot compartir amb un altre usuari o un equip. |
 
 ## Skills
 
@@ -280,6 +279,8 @@ Les Skills són instruccions SKILL.md més fitxers Python opcionals i recursos e
 Les Skills es poden afegir arrossegant un fitxer `.zip` o `.md` a l'àrea de Skills.
 Després d'expandir una targeta de skill, arrossegueu qualsevol fitxer sobre aquesta skill per adjuntar o substituir un fitxer empaquetat, incloent-hi recursos binaris com PDFs i imatges.
 Utilitzeu el botó de descàrrega d'una targeta de skill per exportar aquesta skill com a arxiu `.zip` per a còpia de seguretat o reutilització en un altre workflow.
+
+Un Skill amb fitxers Python proporciona a l'agent una eina, `skill_<name>`. L'agent la crida amb `script` (qualsevol fitxer `.py` del Skill, per la seva ruta), `args` (arguments de línia d'ordres, com a cadenes separades) i `input` (l'entrada estàndard del script). Sense `script`, l'eina executa `main.py` o `run.py`, o si no el primer fitxer Python. El sandbox no té shell, Node.js, npm ni LibreOffice, de manera que un Skill escrit per a un shell (`python scripts/fill.py form.pdf out/`) s'executa a través de l'eina: l'agent hi passa aquest script i aquests arguments. Els fitxers que el script escriu a la carpeta indicada per la variable d'entorn `_OUTPUT_DIR`, o a `{output_dir}` usat a `args`, es desen a Drive, com a [File Generation](../reference/file-generation.md). Les crides d'un Skill en una mateixa execució de l'agent comparteixen un espai de treball: un fitxer escrit per una crida anterior roman a `{output_dir}` per a crides posteriors, de manera que un Skill pot crear un document i després comprovar-lo o convertir-lo, i només es desen de nou els fitxers nous o modificats. L'espai de treball s'elimina quan acaba el node d'agent. Un script que acaba amb un codi diferent de zero es notifica a l'agent com un error, amb el final del seu stderr.
 
 Habiliteu **Drive files** en una skill només quan el seu codi Python necessiti llegir fitxers de Heym Drive. Les skills habilitades reben un ajudant `heym_drive.py` generat en temps d'execució i poden cridar `list_drive_files`, `get_drive_file`, `get_drive_file_path`, `read_drive_file`, `read_drive_text` o `read_drive_base64` amb un id de fitxer de Drive o un nom de fitxer exacte. La cerca per nom de fitxer utilitza la coincidència accessible més recent. Les skills deshabilitades no reben l'ajudant.
 
@@ -408,6 +409,8 @@ La compressió és automàtica i sempre activa per als nodes Agent. **No** s'apl
 - [Inici ràpid](../getting-started/quick-start.md) – Workflow bàsic amb LLM i expressions
 - [Pestanya Credencials](../tabs/credentials-tab.md) – Afegir claus d'API per a l'agent
 - [Pestanya MCP](../tabs/mcp-tab.md) – Configurar MCP per a eines de workflow
-## File analysis
+## Anàlisi de fitxers
 
-File analysis turns on by itself. When the agent's input or its resolved message carries a file of the run (a PDF, spreadsheet, CSV, DOCX, JSON or text file uploaded through the workflow's File Upload trigger or written by one of its nodes), the agent opens it in an isolated Python sandbox with no network. It gets `list_files`, `inspect_file` and `run_python` tools to explore large files without loading entire documents into context. See [File Analysis](../reference/file-analysis.md).
+L'anàlisi de fitxers s'activa tota sola. Quan l'entrada de l'agent o el seu missatge resolt conté un fitxer de l'execució (un PDF, un full de càlcul, un CSV, un DOCX, un JSON o un fitxer de text pujat mitjançant el File upload trigger del workflow o escrit per un dels seus nodes), l'agent l'obre en un sandbox de Python aïllat i sense xarxa. Rep `list_files`, `inspect_file` i `run_python` per a aquests fitxers en aquesta execució: primer inspecciona el fitxer i després només llegeix el que necessita la tasca, en lloc de rebre el fitxer sencer. Els fitxers que escriu a `heym_files.out_dir()` es desen a Drive i s'enumeren als `_generated_files` de l'agent.
+
+Passeu el fitxer al missatge, per exemple `Summarize the risks in $Upload.file.id`. L'agent només obre els fitxers que portava la seva entrada; la resta de fitxers de Drive li queden tancats, sigui quin sigui l'id que contingui un missatge. Vegeu [Anàlisi de fitxers](../reference/file-analysis.md) per als eines, els límits i el model de seguretat.

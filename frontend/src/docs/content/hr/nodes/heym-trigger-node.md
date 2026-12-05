@@ -24,7 +24,7 @@
 | `heym.started` | Heym platforma se pokrene | Na razini instance: svaki pretplatnik ga prima |
 | `workflow.created` | Workflow se kreira | Samo pretplatnici vlasnika workflowa |
 | `workflow.updated` | Workflow se spremi | Samo pretplatnici vlasnika workflowa |
-| `workflow.deleted` | Workflow se izbriše | Samo pretplatnici vlasnika workflowa |
+| `workflow.deleted` | Workflow se izbriše odmah ili kada se izvrši njegovo zakazano brisanje | Samo pretplatnici vlasnika workflowa |
 
 Widgeti nadzorne ploče interno se pohranjuju kao workflowi, ali nikada ne proizvode događaje `workflow.*`.
 
@@ -82,7 +82,7 @@ Događaji se čuvaju **7 dana**, a zatim se brišu.
 { "version": "1.4.2", "started_at": "2026-08-11T09:30:00+00:00" }
 ```
 
-`workflow.deleted` nosi naziv zabilježen neposredno prije brisanja, budući da je redak workflowa nestao u trenutku kada pročitate događaj.
+`workflow.deleted` nosi naziv zabilježen neposredno prije brisanja, budući da je redak workflowa nestao u trenutku kada pročitate događaj. Kada je brisanje zakazano i izvodi ga noćno čišćenje umjesto osobe, `actor_user_id` je `null`; upotrijebite `owner_id` da vidite čiji je workflow bio.
 
 ## Primjer workflowa
 

@@ -40,6 +40,10 @@
 
 Усі API keys, webhook URLs і bearer tokens, що зберігаються на панелі [Credentials](../tabs/credentials-tab.md), шифруються в стані спокою за допомогою AES-256 (Fernet) перед записом у базу даних. Ключ формується зі змінної середовища `ENCRYPTION_KEY`. Скрипти `run.sh` і `deploy.sh` автоматично генерують надійне значення, коли воно порожнє; застосунок відмовляється запускатися, якщо `ENCRYPTION_KEY` порожній або залишений з відомим заповнювачем.
 
+## Шифрування історії виконань
+
+Власник workflow може ввімкнути **Encrypt run history**, щоб входи, виходи та результати вузлів нових виконань зберігалися з AES-256-GCM під ключем кожного власника. Секрет ключа обгортається за допомогою `ENCRYPTION_KEY`, ніколи не залишає сервер і повторно шифрується під час [ротації ключів](#rotating-the-key). Перегляд зашифрованого виконання потребує явного, перевіреного розблокування. Див. [Run History Encryption](./run-history-encryption.md).
+
 ## MCP API Key
 
 MCP API key використовується для автентифікації зовнішніх MCP-клієнтів, що підключаються до endpoint `/api/mcp/sse`. Коли встановлюється з'єднання SSE, видається короткоживучий (1 година) session token, який вбудовується в URL endpoint повідомлень замість справжнього API key, що запобігає появі ключа в журналах доступу сервера. Дивіться [MCP Tab](../tabs/mcp-tab.md) щодо налаштування.
@@ -118,6 +122,7 @@ Python skills, прикріплені до [Agent node](../nodes/agent-node.md),
 - [Code Node](../nodes/code-node.md) – Виконання Python у пісочниці з власними залежностями
 - [Agent Node](../nodes/agent-node.md) – Власні інструменти Python, що виконуються в пісочниці
 - [Execution Tokens](./execution-tokens.md) – Обмежені JWT для виклику workflow із зовнішніх систем
+- [Run History Encryption](./run-history-encryption.md): Зашифрована історія виконань із перевіреним розблокуванням
 - [Guardrails](./guardrails.md) – Блокування небезпечного вмісту у вузлах LLM та Agent
 - [Налаштування](./user-settings.md) – Зміна пароля
 - [Вкладка Credentials](../tabs/credentials-tab.md) – Керування API keys

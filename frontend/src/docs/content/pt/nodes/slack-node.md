@@ -15,7 +15,8 @@ O nó **Slack** envia uma mensagem para um canal do Slack por meio de um Incomin
 | Parâmetro | Tipo | Descrição |
 |-----------|------|-------------|
 | `credentialId` | UUID | Credencial do Slack (URL do webhook) em [Credenciais](../tabs/credentials-tab.md) |
-| `message` | expression | Texto da mensagem. Suporta [expressões](../reference/expression-dsl.md). |
+| `message` | expression | Texto da mensagem. Suporta [expressões](../reference/expression-dsl.md). Com uma credencial Webhook, uma mensagem vazia faz o nó falhar, tal como nas operações de Bot que precisam de uma mensagem. |
+| `slackAllowedUsers` | expression | Quem pode responder a uma aprovação, botões ou um formulário: ids de utilizador ou e-mails (separados por vírgulas, uma expressão ou uma lista). Vazio permite que qualquer pessoa no canal responda; uma expressão que não corresponde a ninguém faz falhar o passo. |
 
 ## Configuração
 
@@ -38,7 +39,7 @@ O nó **Slack** envia uma mensagem para um canal do Slack por meio de um Incomin
 
 Utilize com o [Error Handler](./error-handler-node.md) para notificações de falha:
 ```json
-"message": "Error in $errorHandler.errorNode: $errorHandler.error"
+"message": "Error in $errorHandler.error.node_label: $errorHandler.error.message"
 ```
 
 ## Segurança de egress

@@ -18,6 +18,7 @@ Credentials зберігають API keys і secrets, які використо�
 | [Codex](../nodes/codex-node.md) | OpenAI Codex + GitHub | Вхід за підпискою ChatGPT (OAuth) або Codex access token для runner, плюс GitHub PAT для операцій з репозиторієм |
 | [OpenCode Go](../nodes/opencode-go-node.md) | OpenCode Go + GitHub | API key для OpenCode Go gateway (опціональний base URL) для runner, плюс GitHub PAT для операцій з репозиторієм |
 | [Agent](../nodes/agent-node.md), [HTTP](../nodes/http-node.md), [GitHub](../nodes/github-node.md) | GitHub | GitHub personal access token (PAT) для викликів GitHub API, операцій вузла GitHub і MCP integrations |
+| [Agent](../nodes/agent-node.md), [MCP Call](../nodes/mcp-call-node.md) | MCP OAuth Login | Створюється через **OAuth Login** для одного віддаленого MCP-сервера. На agent називається `{agent} - {mcp}`, у MCP Call — `{mcp} - login`. Не створюється вручну, спільно використовується як будь-який інший credential і недоступний як `$credentials`. |
 | [Jira](../nodes/jira-node.md) | Jira | Cloud email/API token, Data Center username/password або personal access token, Jira site base URL, режим розгортання та опціональна версія REST API |
 | [Linear](../nodes/linear-node.md) | Linear | Personal API key або OAuth2 для teams, projects, issues і comments |
 | [HTTP](../nodes/http-node.md) | Bearer, Header | Auth для запитів |
@@ -27,12 +28,15 @@ Credentials зберігають API keys і secrets, які використо�
 | [RAG](../nodes/rag-node.md) | RAG: Qdrant + OpenAI, RAG: Psql + OpenAI, RAG: Custom Embeddings | Підключення до vector store (зовнішній Qdrant або власний Postgres Heym через pgvector), з OpenAI або будь-яким OpenAI-сумісним embedding endpoint |
 | [Slack](../nodes/slack-node.md) | Slack | Webhook або API token |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | IMAP | Підключення до вхідної поштової скриньки |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md) | Gmail (OAuth2) | Client ID + Client Secret + OAuth2 consent |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md), [Outlook Send](../nodes/outlook-send-node.md) | Outlook Mail (OAuth2) | ID застосунку (клієнта) + Client Secret + Tenant + згода OAuth2 (`Mail.Send` для надсилання) або [вхід до Exchange Server](./integrations.md#exchange-server-on-premises): ел. пошта, `DOMAIN\user` і пароль |
 | [Send Email](../nodes/send-email-node.md) | SMTP | Поштовий сервер |
 | [Redis](../nodes/redis-node.md) | Redis | Підключення |
 | [Grist](../nodes/grist-node.md) | Grist | API key + server URL |
 | [Google Sheets](../nodes/google-sheets-node.md) | Google Sheets (OAuth2) | Client ID + Client Secret + OAuth2 consent |
 | [Google Drive](../nodes/google-drive-node.md) | Google Drive (OAuth2) | Client ID + Client Secret + OAuth2 consent |
 | [Google Meet](../nodes/google-meet-node.md) | `google_meet` | OAuth2 (`client_id`, `client_secret`) |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Outlook Calendar (OAuth2) | Вхід до Exchange Server (ел. пошта, `DOMAIN\user`, пароль) або ID застосунку (клієнта) + Client Secret + Tenant + згода OAuth2 |
 | [BigQuery](../nodes/bigquery-node.md) | BigQuery (OAuth2) | Client ID + Client Secret + OAuth2 consent |
 | [Supabase](../nodes/supabase-node.md) | Supabase | Project URL + API key (+ опціональна default schema) |
 | [ClickHouse](../nodes/clickhouse-node.md) | ClickHouse | Host + port + username/password + database (+ secure) |

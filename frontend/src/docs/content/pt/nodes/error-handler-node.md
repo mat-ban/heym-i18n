@@ -8,14 +8,14 @@ O nó **Error Handler** captura erros de qualquer nó do workflow. Quando presen
 |----------|-------|
 | Entradas | 0 (acionado em caso de erro) |
 | Saídas | 1 |
-| Saída | `$nodeLabel.error`, `$nodeLabel.errorNode`, `$nodeLabel.errorNodeType`, `$nodeLabel.timestamp` |
+| Saída | `$nodeLabel.error.message`, `$nodeLabel.error.node_label`, `$nodeLabel.error.node_type`, `$nodeLabel.error.node_id`, e `$nodeLabel.message` quando `message` está definido |
 
 ## Parâmetros
 
 | Parâmetro | Tipo | Descrição |
 |-----------|------|-------------|
 | `label` | string | Identificador do nó (camelCase) |
-| `message` | expression | Opcional. Padrão: `$error.message` |
+| `message` | expression | Opcional. Padrão (pré-preenchido no canvas): `$error.message`. O seu texto é adicionado à saída como `message`. Dentro dele, `$error.message`, `$error.node_label`, `$error.node_type` e `$error.node_id` descrevem a falha |
 
 ## Contexto de erro
 
@@ -23,10 +23,10 @@ Quando o error handler é executado, estes campos estão disponíveis:
 
 | Campo | Descrição |
 |-------|-------------|
-| `$errorHandler.error` | String da mensagem de erro |
-| `$errorHandler.errorNode` | Label do nó que falhou |
-| `$errorHandler.errorNodeType` | Tipo do nó que falhou |
-| `$errorHandler.timestamp` | Momento em que o erro ocorreu |
+| `$errorHandler.error.message` | String da mensagem de erro |
+| `$errorHandler.error.node_label` | Etiqueta do nó que falhou |
+| `$errorHandler.error.node_type` | Tipo do nó que falhou |
+| `$errorHandler.error.node_id` | ID do nó que falhou |
 
 ## Casos de uso
 
@@ -49,12 +49,12 @@ Apenas um Error Handler por workflow.
 
 Ligue ao Output para uma resposta de erro personalizada:
 ```json
-{"message": "Error: $errorHandler.error at $errorHandler.errorNode"}
+{"message": "Error: $errorHandler.error.message at $errorHandler.error.node_label"}
 ```
 
 Ou ligue ao Slack para notificações:
 ```json
-{"message": "Workflow failed: $errorHandler.error in $errorHandler.errorNode"}
+{"message": "Workflow failed: $errorHandler.error.message in $errorHandler.error.node_label"}
 ```
 
 ## Relacionado

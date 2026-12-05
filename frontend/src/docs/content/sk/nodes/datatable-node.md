@@ -18,9 +18,9 @@ Uzol **DataTable** číta, zapisuje a spravuje dáta v Heym DataTables. Použite
 | `dataTableOperation` | string | Operácia: `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove`, `upsert` |
 | `dataTableRowId` | expression | UUID riadku (pre getById, update, remove) |
 | `dataTableData` | JSON string | Hodnoty stĺpcov: `{"column_name": "value"}` |
-| `dataTableFilter` | JSON string | Filter (find/upsert/count). `find` a `count` podporujú operátory `{"age": {"$gt": 18}}`; `upsert` používa presnú zhodu `{"column_name": "value"}` |
+| `dataTableFilter` | JSON string | Filter (find/upsert/count). `find` a `count` podporujú operátory `{"age": {"$gt": 18}}`; `upsert` používa presnú zhodu `{"column_name": "value"}`. Logické stĺpce používajú hodnoty JSON bez úvodzoviek `true` a `false`. |
 | `dataTableSort` | string | Stĺpec na zoradenie, predpona `-` pre zostupné poradie |
-| `dataTableLimit` | number | Maximálny počet vrátených riadkov (predvolené: 100) |
+| `dataTableLimit` | number | Maximálny počet vrátených riadkov. Uzol pridaný z plátna začína na `100`; prázdna hodnota alebo `0` vráti všetky zodpovedajúce riadky |
 
 ## Operácie
 
@@ -34,6 +34,8 @@ Uzol **DataTable** číta, zapisuje a spravuje dáta v Heym DataTables. Použite
 | `update` | dataTableId, dataTableRowId, dataTableData | Aktualizuje riadok (zlúči dáta) |
 | `remove` | dataTableId, dataTableRowId | Odstráni riadok |
 | `upsert` | dataTableId, dataTableFilter, dataTableData | Aktualizuje, ak sa nájde zhoda, inak vloží |
+
+`insert` a `upsert`, keď vkladá, dopĺňajú predvolené hodnoty stĺpcov tabuľky pre stĺpce, ktoré údaje vynechávajú, ako to robí karta DataTable. Uzol neodmietne riadok pre chýbajúci povinný stĺpec, hodnotu iného typu ani neznámy stĺpec, takže workflow, ktorý zapisuje napríklad výstup modelu do číselného stĺpca, beží ďalej. Jedinečné stĺpce sa vynucujú a `update` a `upsert` kontrolujú iba hodnoty, ktoré menia.
 
 ## Príklad – Nájdenie riadkov
 
@@ -95,7 +97,7 @@ Vo filtri `find` alebo `count` jednoduchá hodnota znamená rovná sa; hodnota o
 | `$contains` | Zhoda podreťazca bez rozlišovania veľkosti písmen |
 | `$in` | Hodnota sa nachádza v danom poli |
 
-Príklad kombinujúci niekoľko: `{"status": "active", "is_active": true, "age": {"$gte": 18}, "plan": {"$in": ["pro", "team"]}, "name": {"$contains": "jo"}}`. Neznáme operátory sa ignorujú. Filtre `upsert` stále používajú hodnoty s presnou zhodou na nájdenie riadku na aktualizáciu.
+Príklad kombinujúci niekoľko: `{"status": "active", "is_active": true, "age": {"$gte": 18}, "plan": {"$in": ["pro", "team"]}, "name": {"$contains": "jo"}}`. Hodnota `null` zodpovedá bunkám, ktoré sú null alebo chýbajú, a `{"$ne": null}` zodpovedá bunkám, ktoré obsahujú hodnotu. Bunka vymazaná v mriežke Data Tables obsahuje prázdny reťazec, ktorému `null` nezodpovedá: použite pre ňu `""`. Vo filtri `upsert` `{"email": null}` nájde riadok, ktorého e-mail je null alebo chýba, a aktualizuje ho namiesto vloženia nového riadka. Neznáme operátory sa ignorujú. Filtre `upsert` stále používajú hodnoty s presnou zhodou na nájdenie riadku na aktualizáciu. Logické stĺpce používajú hodnoty JSON bez úvodzoviek `true` a `false`.
 
 Môžete tiež filtrovať podľa metadát riadku — `id`, `table_id`, `created_at`, `updated_at`, `created_by`, `updated_by` — ktoré sú uložené ako skutočné stĺpce, nie vo vašich dátach. Pre dátumy zadajte úplnú hodnotu pre porovnania rozsahu (napr. `{"created_at": {"$gt": "2026-06-04"}}`) alebo použite `$contains` pre čiastočnú zhodu textu (napr. `{"created_at": {"$contains": "2026-06-04"}}`). Ak sa jeden z vašich vlastných stĺpcov volá rovnako ako pole metadát, prednosť má dátový stĺpec.
 

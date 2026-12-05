@@ -47,11 +47,27 @@
 }
 ```
 
-Naudokite cURL sintaksę su `-H` antraštėms, `-d` POST turiniui ir kt. Išraiškos gali būti naudojamos bet kurioje cURL eilutės dalyje, įskaitant URL, antraštę ar visą antraštės eilutę. [Header credential](../reference/credentials.md) išsprendžia į `key: value`, todėl `-H "$credentials.MyApiKey"` siunčia visą antraštę:
+Naudokite cURL sintaksę su `-H` antraštėms, `-d` POST turiniui ir kt. Kaip curl, `-XDELETE` skaitomas kaip `-X DELETE`, o trumposios parinktys jungiasi: `-fsSL` seka peradresavimus, o `-sXPOST` yra `-s -X POST`. Peradresavimas, sekamas su `-L` į kitą schemą, hostą ar portą, perneša tik komandos `Accept`, `Content-Type` ir `User-Agent` antraštes; antraštės iš `-H`, `-b`, `-u` ar prisijungimo duomenų lieka prie pirmojo origin. Peradresavimas į pirmąjį origin išsaugo jas visas, įskaitant http atnaujinimą į https tame pačiame hoste ir peradresavimą, kuris grįžta po kito origin apsilankymo, ir siunčia serverio vykdymo metu nustatytus slapukus kartu su `-b` slapuku. `--location-trusted` seka peradresavimus ir siunčia komandos antraštes kiekvienam hostui, kaip daro curl; naudokite jį tik tiems hostams, kuriais pasitikite su šiais prisijungimo duomenimis. 307 arba 308 peradresavimas siunčia tą patį metodą ir turinį į naują vietą, įskaitant kitą origin; 301, 302 ir 303 pakeičia POST į GET be turinio. Išraiškos gali būti naudojamos bet kurioje cURL eilutės dalyje, įskaitant URL, antraštę ar visą antraštės eilutę. [Header credential](../reference/credentials.md) išsprendžia į `key: value`, todėl `-H "$credentials.MyApiKey"` siunčia visą antraštę:
 
 ```
 curl -X GET "https://api.example.com/search?q=$query.body.text.urlEncode()" -H "$credentials.MyApiKey"
 ```
+
+`-u user:password` (kaip Stripe, Twilio ir Mailgun dokumentuoja savo API) siunčia HTTP Basic autentifikaciją; aiškus `-H "Authorization: ..."` turi pirmenybę, o išvestis rodo Basic antraštę kaip `Basic **`. `--json '{...}'` siunčia JSON turinį ir nustato `Content-Type` bei `Accept` į `application/json`, nebent komanda juos nustato. JSON turinys (`application/json` ar bet kuris `application/*+json` tipas) pateikia išraiškas saugiai JSON formatu, todėl reikšmė su kabutėmis arba eilučių lūžiais lieka galiojantis JSON. `+json` tipams teksto reikšmė už kabučių, kuri pati yra JSON, įterpiama tokia, kokia yra, todėl `-d '$json'` vis tiek gali perduoti paruoštą JSON dokumentą:
+
+```
+curl https://api.stripe.com/v1/customers -u "$credentials.Stripe:"
+curl https://api.example.com/users --json '{"name": "$input.body.name"}'
+```
+
+Pasikartojančios `-d` parinktys sujungiamos su `&`, kaip tai daro curl, todėl `-d name=$input.body.name -d email=$input.body.email` siunčia abu laukus. `--data-urlencode "name=value"` procentiškai užkoduoja dalį po pirmojo `=` užpildžius jo išraiškas, todėl reikšmėje esantis `+`, `&` arba `#` lieka toje reikšmėje. `-G` siunčia duomenis kaip GET užklausos URL užklausos eilutę, o ne turinį, kaip Stripe dokumentuoja savo sąrašo endpointus; aiškus `-X` vis tiek nustato metodą. `-A`, `-b 'name=value'` ir `-e` nustato `User-Agent`, `Cookie` ir `Referer`, o ta pati antraštė, pateikta su `-H`, turi pirmenybę:
+
+```
+curl -G https://api.stripe.com/v1/customers -u "$credentials.Stripe:" -d limit=3
+curl -G "https://quickbooks.api.intuit.com/v3/company/$input.body.realm/query" --data-urlencode "query=SELECT * FROM Customer WHERE PrimaryEmailAddr = '$input.body.email'"
+```
+
+`-I` (`--head`) siunčia `HEAD` užklausą, nebent `-X` nustato metodą; kaip ir curl, jis atmeta `-d`, `--data` arba `--json` (su `-G` duomenys patenka į užklausos eilutę). `-x` (`--proxy`, `--proxy1.0`) nenaudojamas: mazgas jungiasi tiesiogiai prie URL.
 
 Kabutės ir tarpai išraiškoje priklauso išraiškai, o ne cURL komandai, todėl metodai, kurie priima string argumentus, veikia tiesiogiai:
 

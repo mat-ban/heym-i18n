@@ -55,7 +55,7 @@ Team-Freigaben pro Ressource:
 - `GET/POST/DELETE /api/workflows/{id}/team-shares` – der POST-Body akzeptiert `permission` (`read` oder `write`, Standard `write`); das erneute Posten eines bestehenden Teams aktualisiert dessen Berechtigung
 - `GET/POST/DELETE /api/credentials/{id}/team-shares`
 - `GET/POST/DELETE /api/global-variables/{id}/team-shares`
-- `GET/POST/DELETE /api/vector-stores/{id}/team-shares`
+- `GET/POST/DELETE /api/vector-stores/{id}/team-shares` – der POST-Body akzeptiert `permission` (`read` oder `write`, Standard `read`); wird ein bestehendes Team erneut gepostet, wird seine Berechtigung aktualisiert
 - `PATCH /api/files/{id}/team-sharing`
 
 ## Verwandte Themen

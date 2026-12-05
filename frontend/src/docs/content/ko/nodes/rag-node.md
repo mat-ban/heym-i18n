@@ -27,18 +27,20 @@
 | `vectorStoreId` | UUID | Vector store from [Vectorstores](../tabs/vectorstores-tab.md) tab |
 | `ragOperation` | `"insert"` \| `"upsert"` \| `"delete"` \| `"search"` | Operation type (also `operation`) |
 | `documentContent` | expression | Document text to store (insert, upsert) |
-| `documentMetadata` | JSON string | Metadata for stored docs (insert, upsert); values support expressions |
+| `documentMetadata` | JSON string | 저장된 문서의 메타데이터(insert, upsert). 값은 표현식을 지원하거나 전체 필드가 `$start.meta`와 같은 하나의 표현식일 수 있습니다. 유효한 JSON이 아닌 텍스트 또는 객체가 아닌 값은 메타데이터 없이 문서를 저장하는 대신 노드를 실패시킵니다 |
 | `documentIdField` | string | Payload field holding the unique id (upsert, delete; default `doc_id`) |
 | `documentId` | expression | Value of the unique id (upsert, delete) |
 | `queryText` | expression | Search query (search only) |
 | `searchLimit` | number | Max results (default: 5) |
-| `metadataFilters` | JSON string | Metadata filters for search (values support expressions) |
+| `metadataFilters` | JSON string | 검색용 메타데이터 필터(값은 표현식을 지원하거나 전체 필드가 `$start.filter`와 같은 하나의 표현식일 수 있습니다). 유효한 JSON이 아닌 텍스트 또는 객체가 아닌 값은 필터 없이 검색하는 대신 노드를 실패시킵니다 |
 | `hybridSearch` | boolean | 벡터 검색과 BM25 키워드 검색 결합 (search 전용; 기본값: 꺼짐) |
 | `enableReranker` | boolean | Use Cohere to rerank search results |
 | `rerankerCredentialId` | UUID | Cohere or Decision Model credential for reranking |
 | `rerankerTopN` | number | Number of top results to keep after reranking |
 
 ## Operations
+
+나와 공유된 저장소에서 **Search**에는 읽기 공유가 필요합니다. **Insert**, **Upsert**, **Delete**에는 쓰기 공유가 필요합니다. 읽기 공유만 있으면 노드는 „Write access required for this operation“ 오류로 실패합니다. [Vectorstores › Sharing](../tabs/vectorstores-tab.md#sharing)을 참조하세요.
 
 ### Insert
 
@@ -49,7 +51,7 @@
 | `documentContent` | yes | Text to embed and store |
 | `documentMetadata` | no | JSON object, e.g. `{"source": "user", "category": "general"}` |
 
-**Output:** `$nodeLabel.status`, `$nodeLabel.inserted_ids`
+**Output:** `$nodeLabel.success`, `$nodeLabel.point_id` (저장된 포인트 ID)
 
 ### Metadata expressions
 
@@ -62,6 +64,10 @@
 표현식은 JSON이 파싱된 후에 해석되며, 텍스트로 치환되는 방식이 아닙니다. 따라서 따옴표나 줄바꿈이 포함된 값이 객체를 깨뜨릴 수 없습니다. 하나의 완전한 표현식인 값은 해석된 타입을 유지합니다 — `{"count": "$start.count"}`는 `"7"`이 아닌 숫자를 저장합니다 — 이는 검색 `metadataFilters`가 정확한 타입으로 매칭되기 때문에 중요합니다. `"page $start.count"`와 같은 혼합 텍스트는 문자열로 해석되며, 중첩된 객체와 배열도 순회됩니다.
 
 동일한 규칙이 `upsert`와 검색의 `metadataFilters`에도 적용됩니다. 먼저 파싱되고 그 값이 이후에 동일한 규칙으로 해석됩니다. 따라서 `{"count": "$start.count"}`로 작성된 필터는 문자열 `"7"`이 아닌, insert가 저장한 숫자와 매칭됩니다.
+
+전체 필드는 `$start.meta`와 같은 하나의 표현식이 되어 실행에서 객체를 가져올 수도 있습니다. 표현식은 한 번만 확인됩니다. 객체 또는 JSON 객체를 포함한 텍스트는 그대로 사용됩니다. 값은 이미 실행에서 비롯되므로 값 안의 `$`는 텍스트로 유지되고 숫자는 숫자로 유지됩니다.
+
+비어 있음, `{}`, `null`은 자체 메타데이터를 저장하지 않습니다(그리고 필터 없이 검색합니다). JSON 객체가 아닌 다른 모든 것은 노드를 실패시킵니다. 유효한 JSON이 아닌 텍스트, 배열 또는 값, 그리고 객체로 확인되지 않는 표현식입니다. 문서를 메타데이터 없이 저장하면 해당 메타데이터로 필터링되는 모든 검색에서 문서가 제외됩니다.
 
 ### Which workflow stored a document
 

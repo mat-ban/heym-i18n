@@ -61,7 +61,7 @@ A workflow that writes to the sheet it watches causes its own `updated` events. 
 | `$nodeLabel.sheet_name` | Watched tab |
 | `$nodeLabel.triggered_at` | When the change was seen |
 
-For `deleted`, `row` holds only `rowIndex`, the row number it last had.
+`row` được đặt khóa giống như `readRange` của node Google Sheets đặt khóa cho một hàng: mỗi tiêu đề giữ ô của cột tương ứng (tiêu đề lặp lại giữ cột cuối cùng như vậy, tiêu đề trống giữ khóa `""`), sau đó, sau `rowIndex`, các ô không thuộc tiêu đề nào (mọi cột có tiêu đề trống, cũng giữ `""`; một cột trước đó có tiêu đề lặp lại; một cột vượt quá cuối hàng tiêu đề) được đặt khóa bằng chữ cái cột, hoặc `C_2` khi khóa đó đã được dùng. Với `deleted`, `row` chỉ chứa `rowIndex`, số hàng mà nó có lần cuối.
 
 ## What Heym Stores
 

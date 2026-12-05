@@ -55,7 +55,7 @@ Chia sẻ team theo từng tài nguyên:
 - `GET/POST/DELETE /api/workflows/{id}/team-shares` – body của POST chấp nhận `permission` (`read` hoặc `write`, mặc định là `write`); gửi lại một team đã tồn tại sẽ cập nhật quyền của team đó
 - `GET/POST/DELETE /api/credentials/{id}/team-shares`
 - `GET/POST/DELETE /api/global-variables/{id}/team-shares`
-- `GET/POST/DELETE /api/vector-stores/{id}/team-shares`
+- `GET/POST/DELETE /api/vector-stores/{id}/team-shares` – nội dung POST chấp nhận `permission` (`read` hoặc `write`, mặc định `read`); gửi lại một nhóm đã tồn tại sẽ cập nhật quyền của nhóm đó
 - `PATCH /api/files/{id}/team-sharing`
 
 ## Liên quan

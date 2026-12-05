@@ -65,11 +65,15 @@ Authentication е причината блокът да е owner-only: `Anonymous
 
 **On error, run workflow** (`error_workflow_id`) в панела **Properties** на ниво workflow е owner-only по същата причина: [error workflow](./features.md#error-workflow) се изпълнява с credentials и глобални променливи на неуспешното изпълнение, които са на собственика за triggered и anonymous изпълнения. Collaborators виждат настройката само за четене, а добавянето, заменянето или изчистването ѝ като non-owner се отхвърля с `403`.
 
+Останалите настройки за изпълнение в този панел също са само за собственика, защото оформят всяко производствено изпълнение и анализите на собственика: **Time saved per run** (`minutes_saved_per_run`), **Workflow timeout** (`workflow_timeout_seconds`), **Concurrency limit** (`concurrency_limit`, `concurrency_max_queue`, `concurrency_max_wait_seconds`), **Encrypt run history** и **Auto-recover runs** (`auto_recover_runs`). Сътрудниците ги виждат само за четене, а API отхвърля промяна от не-собственик с `403`, независимо кой клиент я изпраща. Заявка, която повтаря запазените стойности, все пак се запазва.
+
 Редактирането на canvas, име и описание не се засяга.
 
 ### Execution tokens
 
 Collaborator може да издаде execution token за workflow, споделен с него. Изпълнението се приписва на **този, който е издал token-а**, така че използва credentials и глобални променливи на този потребител, не на собственика. Само истински anonymous извикване — `auth_type: anonymous` без извикващ — се изпълнява в контекста на собственика.
+
+[Възелът Heym](../nodes/heym-node.md#access-scope) следва същото правило. Когато сътрудник изпълни workflow, той чете workflow-ите и историята на изпълненията, до които този сътрудник може да достигне. Изпълнение по Cron или друго задействано изпълнение няма извикващ, така че чете с обхвата на собственика, а сътрудник с **Write** може да добави такъв trigger. Споделяйте **Read** с хора, които не трябва да достигат до това, до което достигате вие.
 
 ## Scheduled for Deletion
 

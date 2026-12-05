@@ -20,10 +20,10 @@
 | `gristTableId` | expression | Tablo Kimliği |
 | `gristRecordId` | expression | Kayıt Kimliği (tek kayıt işlemleri) |
 | `gristRecordData` | JSON string | Oluşturma/güncelleme için alan değerleri. Etiketleri değil, **sütun kimliklerini** (örn. `User_Name`) kullanın. |
-| `gristRecordsData` | JSON string | Toplu işlemler için kayıt dizisi |
+| `gristRecordsData` | JSON string | Toplu işlemler için kayıt dizisi. `updateRecords` için her kayıt `{"id": 1, "fields": {"Status": "Done"}}` veya düz `{"id": 1, "Status": "Done"}` biçimindedir; burada `id` dışındaki her anahtar bir sütundur |
 | `gristFilter` | JSON string | Filtre: `{"Column_ID": [values]}` |
 | `gristSort` | string | Sıralama: `Column_ID` veya `-Column_ID` (azalan) |
-| `gristLimit` | number | Maksimum kayıt sayısı (varsayılan: 100) |
+| `gristLimit` | number | Maksimum kayıt sayısı. Canvas'tan eklenen bir düğüm `100` ile başlar; boş bırakılırsa tüm kayıtları döndürür |
 
 ## Sütun Kimlikleri ve Etiketler
 

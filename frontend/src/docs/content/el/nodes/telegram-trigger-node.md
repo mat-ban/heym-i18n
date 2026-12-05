@@ -8,7 +8,7 @@
 |----------|-------|
 | Είσοδοι | 0 |
 | Έξοδοι | 1 |
-| Έξοδος | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Έξοδος | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Παράμετροι
 
@@ -63,13 +63,11 @@ curl -X POST "https://api.telegram.org/bot<YOUR_BOT_TOKEN>/setWebhook" \
 | `$nodeLabel.message.from.id` | Telegram user ID |
 | `$nodeLabel.callback_query` | Payload callback όταν το update προήλθε από inline πληκτρολόγιο |
 | `$nodeLabel.headers` | Εξυγιασμένες κεφαλίδες webhook |
-| `$nodeLabel.triggered_by` | Ετικέτα πηγής trigger (`"telegram"`) |
-| `$nodeLabel.trigger_node_id` | Canvas node ID που έλαβε το Telegram update |
 | `$nodeLabel.triggered_at` | Χρονική σήμανση ISO για αυτή την εκτέλεση του workflow |
 
 ## Παράδειγμα Workflow
 
-**Telegram message → LLM → Telegram reply**
+**Μήνυμα Telegram → LLM → Απάντηση Telegram**
 
 ```
 telegramTrigger → llm → telegram

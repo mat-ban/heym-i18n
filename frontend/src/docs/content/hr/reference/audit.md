@@ -80,7 +80,7 @@ Preglednik javlja putanju, tako da redak `page.view` prikazuje kamo je korisnik 
 
 ### Workflows
 
-`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_clear` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
+`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_unlock` · `workflow.live_run_unlock` · `workflow.history_clear` · `workflow.history_delete` · `workflow.run_history_encryption` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
 
 `workflow.run` se zapisuje kada se pokrene izvođenje putem API-ja: gumb Pokreni u uređivaču, krajnja točka execute sa sesijom, API ključem ili webhookom, portal za razgovor i MCP alati. Bilježi tko ga je pokrenuo, kako i s kojim ishodom je završilo:
 
@@ -92,10 +92,16 @@ Preglednik javlja putanju, tako da redak `page.view` prikazuje kamo je korisnik 
 
 Izvođenja pokrenuta rasporedom, čvorom triggera, redom čekanja ili događajem nisu revizijski redci. Ona se izvršavaju na instanci koja ih je preuzela i bilježe se u Povijesti izvođenja sa svojim izvorom triggera i instancom koja ih je pokrenula.
 
+`workflow.history_delete` se upisuje kada netko izbriše jedno izvršenje iz povijesti. Sadrži `execution_id` i `encrypted` za izvršenje workflowa; suradnik koji pokuša dobiva `outcome=denied` s `reason=not_owner`. Brisanje vlastitog chat izvršenja upisuje se s `run_type=chat`.
+
 `workflow.history_view` se zapisuje kada netko otvori povijest izvođenja workflowa. Kratki pregled koji prikazuje najnovije izvođenje workflowa na platnu ili na popisu ne podliježe reviziji.
 
 
 `workflow.history_view` bilježi `owned=false` kada suradnik pregleda povijest izvršavanja nekoga drugoga. `workflow.delete` bilježi `outcome=denied` s `reason=not_owner` kada suradnik pokuša obrisati.
+
+`workflow.history_unlock` se upisuje svaki put kada netko otključa [šifrirano izvršenje](./run-history-encryption.md), tko god bio: vlasnik, suradnik ili administrator instance. Sadrži `execution_id`, `owned`, `permission` (`write` ili `read`) i `admin`. Korisnik bez pristupa workflowu dobiva `outcome=denied`, a izvršenje koje se više ne može dešifrirati dobiva `outcome=failure` s `reason=undecryptable`. `workflow.live_run_unlock` se upisuje kada netko potvrdi gledanje još aktivnog šifriranog izvršenja na canvasu, s istim poljima. `workflow.run_history_encryption` se upisuje kada vlasnik uključi ili isključi šifriranje, s `enabled` i `previous`; suradnik koji pokuša dobiva `outcome=denied` s `reason=not_owner`.
+
+[winston.audit] audit action=workflow.history_unlock outcome=success actor_id=8f2c1b04-3d5a-4f21-9c7e-1a2b3c4d5e6f actor_email=alex@example.com target=workflow:3a91d7e2-55c8-4b19-b0a1-9e8d7c6b5a43 target_name="Payroll intake" execution_id=c1d2e3f4-0a1b-4c2d-8e3f-5a6b7c8d9e0f owned=false permission=read admin=false
 
 ### Vjerodajnice
 
@@ -107,7 +113,7 @@ Izvođenja pokrenuta rasporedom, čvorom triggera, redom čekanja ili događajem
 | Resurs | Akcije |
 |--------|--------|
 | Varijable | `variable.create` · `update` · `delete` · `bulk_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
-| Vektorska spremišta | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
+| Vektorska spremišta | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_update` · `share_remove` · `team_share_add` · `team_share_update` · `team_share_remove` |
 | Upozorenja | `alert.create` · `update` · `delete` · `event_acknowledge` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` · `disable_on_access_revoke` |
 | Tablica podataka | `data_table.create` · `update` · `delete` · `clone` · `row_create` · `row_update` · `row_delete` · `rows_clear` · `rows_bulk_create` · `import_csv` · `export_csv` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
 | Nadzorne ploče | `dashboard.create` · `update` · `delete` · `widget_create` · `widget_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |

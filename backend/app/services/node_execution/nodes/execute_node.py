@@ -72,6 +72,7 @@ def execute(ctx: NodeExecutionContext) -> object:
     SubWorkflowExecution = _workflow_executor.SubWorkflowExecution  # noqa: N806
     WorkflowExecutor = _workflow_executor.WorkflowExecutor  # noqa: N806
     SUB_WORKFLOW_HITL_UNSUPPORTED = _workflow_executor.SUB_WORKFLOW_HITL_UNSUPPORTED  # noqa: N806
+    WorkflowCancelledError = _workflow_executor.WorkflowCancelledError  # noqa: N806
     _BACKGROUND_WORKFLOW_EXECUTOR = _workflow_executor._BACKGROUND_WORKFLOW_EXECUTOR  # noqa: N806
     _BACKGROUND_NODE_EXECUTOR = _workflow_executor._BACKGROUND_NODE_EXECUTOR  # noqa: N806
     _register_sub_execution = _workflow_executor._register_sub_execution
@@ -122,7 +123,13 @@ def execute(ctx: NodeExecutionContext) -> object:
         else:
             execute_inputs = {"value": first_input}
 
-    if execute_workflow_id and execute_workflow_id in self.workflow_cache:
+    if execute_workflow_id and execute_workflow_id not in self.workflow_cache:
+        # The run's cache leaves out a target that was deleted or has no nodes.
+        raise ValueError(
+            f"The workflow to execute ({execute_workflow_id}) was not found or has no nodes"
+        )
+
+    if execute_workflow_id:
         target_workflow = self.workflow_cache[execute_workflow_id]
         self._refresh_vars_context_cache()
         merged_global = (
@@ -150,12 +157,14 @@ def execute(ctx: NodeExecutionContext) -> object:
                 trace_user_id=self.trace_user_id,
                 actor_user_id=self.actor_user_id,
                 sub_workflow_invocation_depth=self._sub_workflow_invocation_depth + 1,
+                chat_turn_depth=self.chat_turn_depth,
                 cancel_event=_exec_node_cancel_event,
                 invoked_by_agent=self._invoked_by_agent,
                 execution_id=str(_sub_exec_id),
                 llm_session_id=self.llm_session_id,
-                node_pool=(_BACKGROUND_NODE_EXECUTOR if execute_do_not_wait else self._node_pool),
+                node_pool=_BACKGROUND_NODE_EXECUTOR,
                 file_scope=self.file_scope,
+                http_cookies=self.http_cookies,
             )
             enriched_execute_inputs = {
                 "headers": {},
@@ -291,6 +300,29 @@ def execute(ctx: NodeExecutionContext) -> object:
                             )
                 if is_unsupported_pending:
                     raise ValueError(SUB_WORKFLOW_HITL_UNSUPPORTED)
+
+                if sub_result is not None and sub_result.status == "error":
+                    error_msg = None
+                    if isinstance(sub_result.outputs, dict) and sub_result.outputs.get("error"):
+                        error_msg = sub_result.outputs["error"]
+                    elif sub_result.node_results:
+                        for nr in reversed(sub_result.node_results):
+                            if isinstance(nr, dict) and nr.get("error"):
+                                error_msg = nr["error"]
+                                break
+                            elif hasattr(nr, "error") and getattr(nr, "error"):
+                                error_msg = getattr(nr, "error")
+                                break
+                    if not error_msg:
+                        wf_name = target_workflow.get("name") or execute_workflow_id
+                        error_msg = f"The executed workflow ({wf_name}) failed"
+                    raise ValueError(str(error_msg))
+
+                if sub_result is not None and sub_result.status == "cancelled":
+                    cancelled_msg = "Workflow execution cancelled"
+                    if isinstance(sub_result.outputs, dict) and sub_result.outputs.get("error"):
+                        cancelled_msg = str(sub_result.outputs["error"])
+                    raise WorkflowCancelledError(cancelled_msg)
 
                 output = {
                     "workflow_id": execute_workflow_id,

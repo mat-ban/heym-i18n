@@ -61,7 +61,7 @@ A workflow that writes to the sheet it watches causes its own `updated` events. 
 | `$nodeLabel.sheet_name` | Watched tab |
 | `$nodeLabel.triggered_at` | When the change was seen |
 
-For `deleted`, `row` holds only `rowIndex`, the row number it last had.
+`row` é indexado como o `readRange` do nó Google Sheets indexa uma linha: cada título contém a célula da sua coluna (um título repetido, a última coluna desse tipo; títulos em branco, a chave `""`), depois, após `rowIndex`, as células que nenhum título cobre (cada coluna com título em branco, que também mantém `""`; uma coluna anterior com um título repetido; uma coluna além do fim da linha de cabeçalho) indexadas pela letra da coluna, ou `C_2` quando essa chave já está ocupada. Para `deleted`, `row` contém apenas `rowIndex`, o número da linha que ela tinha por último.
 
 ## What Heym Stores
 

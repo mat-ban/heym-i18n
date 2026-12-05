@@ -21,7 +21,7 @@ Węzeł **WebSocket Send** otwiera wychodzące połączenie klienckie do zewnęt
 
 ## Zasady serializacji wiadomości
 
-- Jeśli `websocketMessage` przyjmuje wartość typu **string**, Heym wysyła ramkę tekstową.
+- Jeśli `websocketMessage` przyjmuje wartość typu **string**, Heym wysyła ramkę tekstową. Wymagane: pusta wiadomość powoduje błąd węzła.
 - Jeśli przyjmuje wartość typu **object**, **array**, **number**, **boolean** lub `null`, Heym serializuje ją jako tekst JSON.
 - Jeśli przyjmuje wartość typu **bytes**, Heym wysyła ramkę binarną.
 - Pełne wyrażenia, takie jak `$input`, zachowują natywne typy przed serializacją.

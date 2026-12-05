@@ -13,6 +13,13 @@ Hver kørsel gemmer:
 | **Node-resultater** | Outputs, status og eksekveringstid pr. node |
 | **Status** | `success`, `error`, `pending`, `skipped` eller `failed` (se [Crash Recovery](#crash-recovery)) |
 | **trigger_source** | Hvordan kørslen blev udløst (se [Triggers](./triggers.md)) |
+| **Startet af** | Den loggede ind-bruger, der startede kørslen, vist som avatar og navn i kørselslisten (se [Hvem startede en kørsel](#who-started-a-run)) |
+
+## Hvem startede en kørsel
+
+Begge historikdialoger viser brugerens **avatar og navn** (deres Gravatar eller initial) ved siden af trigger-tagget på en kørsel, som en logget ind-bruger startede: fra editoren, via API'et med en session, API-nøgle eller [kørselstoken](./execution-tokens.md), fra [MCP](../tabs/mcp-tab.md)-værktøjer, fra et [Board](../tabs/board-tab.md)-kort eller fra Chat. Kørsler startet af en trigger uden bruger (en tidsplan, en webhook uden session, Slack, Telegram og andre beskedtriggere) viser kun deres tag. Chat- og assistentkørsler i Al historik viser dit eget navn.
+
+Intet udfyldes bagudrettet: kørsler registreret før dette blev tilføjet, viser intet navn. Sletning af en bruger fjerner navnet fra deres kørsler og beholder kørslerne.
 
 ## Adgang til historik
 
@@ -48,6 +55,14 @@ Klik på **History**-knappen (ur-ikon) for at åbne dialogen.
 ### Deep link til kørsel
 
 Ved åbning af et workflow på `/workflows/{workflowId}/{executionId}` bringes den pågældende kørsel automatisk på canvas - det samme som at vælge kørslen og vælge **Bring to Canvas**. Dette gør en specifik tidligere kørsel delbar som en URL. Hvis kørslen ikke kan findes (forkert eller slettet id), falder editoren tilbage til at indlæse det almindelige workflow.
+
+### Kør igen-linjen på Canvas
+
+Efter **Bring to Canvas** (eller åbning af et direkte link til en kørsel) vises en lukkbar handlingslinje nederst **i midten** af canvas med to hurtige handlinger:
+
+- **Kør igen** (orange) – Kører workflowet igen med input fra den hentede historikkørsel.
+- **Kør igen med data** – Kører workflowet med den hentede kørsels registrerede nodeoutput **efemært pinnet kun til den kørsel** (uden at ændre gemte pins på workflowet eller tilføje poster i Redigeringshistorik). Noder, du redigerede efter hentning af kørslen, kører forfra, så dine ændringer testes mod pinnede upstream-data.
+  - Når den hentede kørsel indeholder mislykkede noder (`error`), åbner et klik på **Kør igen med data** en menu, hvor du kan vælge **Kør mislykkede noder igen** (pin vellykkede output og kør mislykkede noder igen) eller **Kør ikke mislykkede noder igen** (pin alle registrerede output).
 
 ### Anvendelsestilfælde
 
@@ -153,6 +168,20 @@ Dette er særligt nyttigt til portal-kørsler og langtids-workflows, der måske 
 
 Brug **Kopier** ved siden af Inputs eller Outputs for at kopiere JSON'en til udklipsholderen.
 
+## Krypterede kørsler
+
+Når et workflow har **Encrypt run history** slået til, viser dets kørsler et låseikon og åbnes som **Krypteret kørsel** uden input, output eller noderesultater. Klik på **Lås op** og bekræft for at dekryptere kørslen på serveren; oplåsningen skrives til audit-loggen. En låst kørsel kan ikke hentes til canvas, og **Open live** på en kørende kørsel beder om samme bekræftelse. Se [Kryptering af kørselshistorik](./run-history-encryption.md).
+
+## Slet en kørsel
+
+Hold musen over en kørsel i en af listerne, og klik på papirkurvsikonet, der vises, for at slette kun den kørsel. Der spørges først om bekræftelse, og sletningen kan ikke fortrydes.
+
+- Kun workflowets ejer kan slette en workflowkørsel, ligesom med **Clear history**. Kørsler af et workflow, der er delt med dig, viser ingen papirkurvsikon.
+- I Al historik kan du også slette dine egne chat- og assistentkørsler.
+- En [krypteret kørsel](./run-history-encryption.md) kan slettes uden at låse den op.
+- Underworkflow-kørsler af den kørsel er poster i deres egne workflows historik og forbliver.
+- Hver sletning skrives til [audit-loggen](./audit.md) som `workflow.history_delete`, og et afvist forsøg som `outcome=denied`.
+
 ## Ryd historik
 
 - **Per workflow**: I Editor-historik-dialogen klikkes på **Ryd historik** for at fjerne kørsler for det aktuelle workflow.
@@ -171,6 +200,7 @@ Canvas og dashboardets historik-dialoger beholder deres kørselskontroller på �
 
 - [Triggers](./triggers.md) – Sådan startes workflows; historikken registrerer `trigger_source` (inklusive `board` for kørsler startet af [Board](../tabs/board-tab.md)-kortflytninger og opfølgninger)
 - [Human-in-the-Loop](./human-in-the-loop.md) – Afventende gennemgangs-URL'er og genoptagelsesadfærd
+- [Kryptering af kørselshistorik](./run-history-encryption.md): krypter et workflows kørsler og lås dem op med et audit-spor
 - [Redigeringshistorik](./edit-history.md) – Versionskontrol for workflow-gemninger (tilbagefør, diff)
 - [Hurtig start](../getting-started/quick-start.md) – Byg og kør det første workflow
 - [Workflows-fanen](../tabs/workflows-tab.md) – Opret og administrer workflows

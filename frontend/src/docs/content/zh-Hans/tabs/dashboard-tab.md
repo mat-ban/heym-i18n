@@ -30,8 +30,7 @@ widget 是网格上的单个图表。支持的图表类型：
 - **Entity relationships (DB)**（数据表、字段、主键/外键及连接）
 - **Bar gauge**（每行一个水平仪表，带红→绿渐变和数值，例如可用磁盘空间）
 - **Text**（markdown 消息，例如“Last execution at 19:47”这样的状态说明；当 markdown 为静态时支持[交互式复选框](../nodes/chart-output-node.md#interactive-task-lists)，并支持[显式编号列表](../nodes/chart-output-node.md#numbered-lists)以实现自定义或降序编号）
-- **HTML** (your own HTML, CSS and JavaScript, filled in like the [HTML output mapper](../nodes/html-output-mapper-node.md) node. It runs in a sandboxed frame without network access or your Heym session; see [HTML widgets](#html-widgets))
-
+- **HTML**（您自己的 HTML、CSS 和 JavaScript，在沙箱框架中运行。使用 [Action 输出](../nodes/chart-output-node.md#action-output)将按钮点击和 JSON 数据发送到 Workflow，并用结果更新卡片。）
 - **HITL**（您待处理的人工审核。标题显示 `1/n pending`。workflow 名称会在画布上打开该次运行。**Approve**、**Request changes** 和 **Reject** 可解决该审核。widget 标题旁的历史图标会在本页的历史对话框中打开该次运行。该 widget 不使用上游行，每个人看到自己的队列。 也可以转为显示单个 Workflow 的审查，面向所有能够打开该 Workflow 的人员；请参阅 [HITL 部件](#hitl-bu-jian)）
 
 除图表外，**Run a workflow** widget 还可以直接从 dashboard 运行您的某个 workflow：通过拖放文件、填写输入字段或点击 Run 按钮；参见[运行类 widget](#run-widgets)。
@@ -77,6 +76,7 @@ widget 是网格上的单个图表。支持的图表类型：
 - **记录格式。** 记录来自 URL，因此由详情 dashboard 决定接受哪些内容。在其设置中，**Detail page records** 可选：ID（字母、数字、`-`、`_` 和 `.`，最多 128 个字符；默认）、数字、UUID 或电子邮件地址。任何其他值都会在 widget 运行前被拒绝，且 widget 会显示“This page does not accept that record”。
 - **仍以所有者身份运行。** 在详情页上，widget 同样以 dashboard 所有者的身份运行。构建者应仅在节点会对该值进行转义（escape）的位置传入 `$page.record`，切勿直接拼入查询文本。
 - **缓存。** 每个 widget 按记录缓存其图表，缓存有效期（TTL）与该 widget 相同，并保留最近使用的 50 条记录。
+- **检查清单。**在详情页勾选文本 Widget 的复选框只会为该记录保存；其他记录以及无记录时的 Dashboard 保留各自的状态（参见[交互式任务列表](../nodes/chart-output-node.md#interactive-task-lists)）。
 
 ## 运行类 widget
 

@@ -80,7 +80,7 @@ Browser melaporkan jalurnya, sehingga baris `page.view` menunjukkan ke mana peng
 
 ### Workflows
 
-`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_clear` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
+`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_unlock` · `workflow.live_run_unlock` · `workflow.history_clear` · `workflow.history_delete` · `workflow.run_history_encryption` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
 
 `workflow.run` ditulis saat eksekusi dimulai melalui API: tombol Run di editor, endpoint execute dengan sesi, kunci API, atau webhook, portal chat, dan alat MCP. Ini mencatat siapa yang memulainya, bagaimana, dan bagaimana itu berakhir:
 
@@ -92,10 +92,16 @@ Browser melaporkan jalurnya, sehingga baris `page.view` menunjukkan ke mana peng
 
 Eksekusi yang dimulai oleh jadwal, node trigger, antrean, atau peristiwa bukanlah baris audit. Mereka dieksekusi pada instans mana pun yang mengklaimnya dan dicatat dalam Riwayat Eksekusi dengan sumber trigger dan instans yang menjalankannya.
 
+`workflow.history_delete` ditulis saat seseorang menghapus satu eksekusi dari Riwayat. Ini membawa `execution_id`, dan `encrypted` untuk eksekusi workflow; kolaborator yang mencoba mendapat `outcome=denied` dengan `reason=not_owner`. Menghapus eksekusi chat Anda sendiri ditulis dengan `run_type=chat`.
+
 `workflow.history_view` ditulis saat seseorang membuka riwayat eksekusi workflow. Pencarian kecil yang menampilkan eksekusi terbaru dari workflow di canvas atau dalam daftar tidak diaudit.
 
 
 `workflow.history_view` mencatat `owned=false` ketika seorang kolaborator membaca riwayat eksekusi milik orang lain. `workflow.delete` mencatat `outcome=denied` dengan `reason=not_owner` ketika seorang kolaborator mencoba menghapus.
+
+`workflow.history_unlock` ditulis setiap kali seseorang membuka kunci [eksekusi terenkripsi](./run-history-encryption.md), siapa pun itu: pemilik, kolaborator, atau administrator instance. Ini membawa `execution_id`, `owned`, `permission` (`write` atau `read`), dan `admin`. Pengguna tanpa akses ke workflow mendapat `outcome=denied`, dan eksekusi yang tidak lagi dapat didekripsi mendapat `outcome=failure` dengan `reason=undecryptable`. `workflow.live_run_unlock` ditulis saat seseorang mengonfirmasi menonton eksekusi terenkripsi yang masih berjalan di canvas, dengan bidang yang sama. `workflow.run_history_encryption` ditulis saat pemilik mengaktifkan atau menonaktifkan enkripsi, dengan `enabled` dan `previous`; kolaborator yang mencoba mendapat `outcome=denied` dengan `reason=not_owner`.
+
+[winston.audit] audit action=workflow.history_unlock outcome=success actor_id=8f2c1b04-3d5a-4f21-9c7e-1a2b3c4d5e6f actor_email=alex@example.com target=workflow:3a91d7e2-55c8-4b19-b0a1-9e8d7c6b5a43 target_name="Payroll intake" execution_id=c1d2e3f4-0a1b-4c2d-8e3f-5a6b7c8d9e0f owned=false permission=read admin=false
 
 ### Credentials
 
@@ -107,7 +113,7 @@ Eksekusi yang dimulai oleh jadwal, node trigger, antrean, atau peristiwa bukanla
 | Sumber Daya | Aksi |
 |----------|---------|
 | Variables | `variable.create` · `update` · `delete` · `bulk_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
-| Vector stores | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
+| Vector stores | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_update` · `share_remove` · `team_share_add` · `team_share_update` · `team_share_remove` |
 | Alerts | `alert.create` · `update` · `delete` · `event_acknowledge` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` · `disable_on_access_revoke` |
 | Data tables | `data_table.create` · `update` · `delete` · `clone` · `row_create` · `row_update` · `row_delete` · `rows_clear` · `rows_bulk_create` · `import_csv` · `export_csv` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
 | Dashboards | `dashboard.create` · `update` · `delete` · `widget_create` · `widget_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |

@@ -38,8 +38,15 @@ Nastavenia boardu tiež umožňujú zdieľať board s **používateľmi** (podľ
 - Iba **vlastník** vidí ozubené koliesko a tlačidlá na odstránenie a iba vlastník môže meniť
   nastavenia boardu, jeho Agentic Kanban Model alebo jeho zdieľania.
 
-Reťazce na zdieľanom boarde vždy bežia s **vlastníkovými** prihlasovacími údajmi a Agentic Kanban
-Modelom, takže spolupracovníci nikdy nepotrebujú svoje vlastné.
+### Čie prihlasovacie údaje beh používa
+
+Reťazec beží ako používateľ, ktorý ho **spustil**: ten, kto presunul kartu, stlačil **Run** alebo odpovedal na kartu čakajúcu v kroku plánovania. Jeho workflow používajú prihlasovacie údaje a globálne premenné tohto používateľa, rovnako ako beh spustený z editora, bez ohľadu na to, kto board vlastní alebo kto pridal workflow do stĺpca. Globálne premenné zapísané workflow sa ukladajú aj pre tohto používateľa.
+
+- Automatický postup zachováva rovnakého používateľa: karta, ktorú niekto presunul, spúšťa reťazec každého ďalšieho stĺpca ako tento používateľ.
+- Po zodpovedaní [revízie alebo otázky Codex](#human-in-the-loop-and-codex-questions) beží zvyšok reťazca stále ako používateľ, ktorý ho spustil, nie ako ten, kto odpovedal.
+- Workflow v reťazci musí byť **zdieľaný** s používateľom, ktorý beh spustil (alebo mu patriť). Ak nie je, tento krok sa nespustí: karta zobrazí „*Workflow* did not run: it is not shared with the user who started the run“, sčervenie a zostávajúce kroky sa preskočia.
+- Workflow, ktorý číta `$credentials.<name>` alebo používa prihlasovacie údaje vybrané v uzle, funguje len pre spolupracovníkov, ktorí môžu tieto údaje používať: zdieľajte ich s nimi, alebo si každý spolupracovník pridá vlastné údaje s rovnakým názvom.
+- Agentic Kanban Model zostáva nastavením boardu: mapovanie kariet a súhrny výstupov používajú model vlastníka pre všetkých.
 
 ## Prílohy kariet
 
@@ -160,6 +167,8 @@ Ak obnovené spustenie zlyhá, karta sčervenie a zostávajúce články sa pres
 ## Card details
 
 Card details open in a wide dialog on desktop and fit the viewport on phones.
+
+Otvorenie karty zmení adresu na `/b/<board-id>/cards/<card-id>`. Skopírujte túto URL na návrat ku karte alebo na jej zdieľanie s osobou, ktorá má prístup k boardu. Posledný segment je UUID, ktoré [uzol Heym](../nodes/heym-node.md#board-reads) preberá v **Get Board Card by ID**.
 Use **Preview** beside **Description** to view Markdown formatting, including unsaved
 edits. Choose **Edit** to return to the source text, then **Save description** to keep
 your changes. Label chips use brighter text in dark mode; hover over a shortened label

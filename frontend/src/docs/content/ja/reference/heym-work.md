@@ -22,17 +22,17 @@ Heym Work は Heym の横で独立したコンテナとして動作し、Heym �
 
 | パート | 選択肢 |
 |---|---|
-| **開始条件** | オンデマンド、スケジュール設定、Slack メッセージ受信時、Google Sheets のタブ変更時（行の追加、変更、削除）、またはメール受信時。スプレッドシートとメールのトリガーは、1、5、15、または 60 分ごとにチェックします。 |
+| **開始条件** | オンデマンド、スケジュール設定、Slack メッセージ受信時、Google Sheets のタブ変更時（行の追加、変更、削除）、またはメールが Gmail アカウント、Outlook または Microsoft 365 のメールボックス、IMAP 受信トレイに届いたとき。Gmail トリガーは受信トレイ、1 つのタブ（Primary、Important、Starred、Sent、all mail、ラベルなど）を監視し、選択したアドレスにのみ反応し、実行開始時にメールを既読にする、アーカイブする、またはゴミ箱に移動できます。Outlook トリガーは受信トレイ、Focused または Other、high importance、Sent Items、all mail、フォルダーを監視し、フラグ付きのメールまたは選択したアドレスにのみ反応し、実行開始時にメールを既読にする、Archive に移動する、または Deleted Items に移動できます。**Email inbox** 接続は Gmail アカウント、Outlook メールボックス、IMAP 受信トレイをまとめて一覧表示し、選択した接続によってフローが使用するトリガーが決まります。Gmail より前に保存されたフローは IMAP 受信トレイを維持します。スプレッドシートとメールのトリガーは、1、5、15、または 60 分ごとにチェックします。 |
 | **AI 下書き**（オプション） | モデルと指示により、フローを開始した内容を後続のステップ用のテキストに変換します。スプレッドシートやメールから開始しないフローでは、まずチャンネルやスレッドから最近の Slack メッセージを読み取ることができます。 |
-| **次の動作** | フローを開始した内容に関係なく、3つのツールのいずれかで順番にアクションを実行します。**Slack:** チャンネルメッセージ、ダイレクトメッセージ、フォーム、ボタン付きメッセージ、承認、スレッド返信、メッセージ更新、最終結果。**Google Sheets:** 行の追加、または変更された行の更新。**メール:** メールの送信。 |
+| **次の動作** | フローを開始した内容に関係なく、3つのツールのいずれかで順番にアクションを実行します。**Slack:** チャンネルメッセージ、ダイレクトメッセージ、フォーム、ボタン付きメッセージ、承認、スレッド返信、メッセージ更新、最終結果。**Google Sheets:** 行の追加、または変更された行の更新。**メール:** Gmail アカウント、Outlook または Microsoft 365 のメールボックス、または SMTP サーバーからメールを送信します。**Email sending** 接続は 3 つをまとめて一覧表示し、選択した接続によって送信するノードが決まります。 |
 
 - **返答で実行が継続されます。** 承認、ボタン、またはフォームは、Slack で誰かが応答するまで実行を一時停止します。承認はアクティビティでも待機し、いずれかの場所での決定により Slack メッセージからボタンが削除されます。以降の Slack ステップは最初のメッセージのスレッドに残ります。
-- **単一の接続カード。** 各フローは、読み取りおよび送信に使用する Slack ワークスペース、Google Sheets アカウント、メールボックスを表示します。これらは Heym の認証情報です：**Slack Bot**（ボットトークン、`xoxb-…`）、**Google Sheets**、**IMAP**、**SMTP**。不足している認証情報はフロー自体から直接追加できます。
+- **単一の接続カード。** 各フローは、読み取りおよび送信に使用する Slack ワークスペース、Google Sheets アカウント、メールボックスを表示します。これらは Heym の認証情報です：**Slack Bot**（ボットトークン、`xoxb-…`）、**Google Sheets**、**Gmail**、**Outlook**、**IMAP**、**SMTP**。不足している認証情報はフロー自体から直接追加できます。
 - **フローごとに1つの Slack アプリ。** Slack アプリで、インタラクティビティ要求 URL を `https://<HeymのURL>/api/slack/interactions/<認証情報ID>` に、イベントサブスクリプション要求 URL を `https://<HeymのURL>/api/slack/events/<認証情報ID>` に設定します。Heym Work は選択した接続に対して両方を表示します。その認証情報上のすべてのフローでこれらが共有されます。
 - **Slack トリガーはリッスンする対象を選択します：** チャンネルおよび DM のメッセージ、ボットへのダイレクトメッセージ、ボットのメンション、または単一チャンネルのメッセージ。ボット自身の投稿によってフローが開始されることはありません。
 - **要件。** Flows には Heym 0.0.131 以降が必要です。
 
-フローが構築するステップは、キャンバスで使用できるノードと同じです：[Slack](../nodes/slack-node.md)、[Slack Trigger](../nodes/slack-trigger-node.md)、[Google Sheets](../nodes/google-sheets-node.md)、[Google Sheets Trigger](../nodes/google-sheets-trigger-node.md)、[IMAP Trigger](../nodes/imap-trigger-node.md)、[Send Email](../nodes/send-email-node.md)、[Cron](../nodes/cron-node.md)。
+フローが構築するステップは、キャンバスで使用できるノードと同じです：[Slack](../nodes/slack-node.md)、[Slack Trigger](../nodes/slack-trigger-node.md)、[Google Sheets](../nodes/google-sheets-node.md)、[Google Sheets Trigger](../nodes/google-sheets-trigger-node.md)、[Gmail Trigger](../nodes/gmail-trigger-node.md)、[Outlook Trigger](../nodes/outlook-trigger-node.md)、[IMAP Trigger](../nodes/imap-trigger-node.md)、[Gmail Send](../nodes/gmail-send-node.md)、[Outlook Send](../nodes/outlook-send-node.md)、[Send Email](../nodes/send-email-node.md)、[Cron](../nodes/cron-node.md)。
 
 ## Heym Work の接続設定
 
@@ -62,6 +62,16 @@ Heym Work は Heym の横で独立したコンテナとして動作し、Heym �
 ### 接続の無効化
 
 **Heym Work を有効化** のスイッチをオフにすると接続が切断されます。その後 Heym Work を利用する際は再度 Heym キーが求められます。いずれの場合も、Heym 自体はすべての workflow、スケジュール、Webhook の実行を継続します。
+
+## Chat および MCP
+
+Heym の [Chat タブ](../tabs/chat-tab.md#asking-about-heym-work)、[MCP 経由の `heym_chat`](../tabs/mcp-tab.md#heym-agent)、[A2A エージェント](./a2a.md) は、Heym Work に関する質問に回答できます。世界、フロー、スキル、Discover、Heym Work のドキュメントなどです。Heym Work 自身の Chat は Heym でターンを実行し、同じ回答を得ます。
+
+- **Heym が Heym Work に問い合わせます。** 各チャットターンで、Heym はサインインしているユーザーが使用できるツールを Heym Work に問い合わせ、各呼び出しを転送します。各ロールが何を見られるかは、Heym Work の画面と同様に Heym Work が決定します。
+- **Heym は Heym Work のアドレスに到達できる必要があります。** Heym は設定 → Heym Work の **Heym Work アドレス** を呼び出します。Heym が到達できない場合、チャットは Heym Work が応答していないと表示し、Heym Work なしで続行します。
+- **各呼び出しは短期トークンを伴います。** Heym はユーザーのために、連携キーに紐づき 5 分間有効なトークン（Discover 検索の開始時は 35 分）に署名し、ヘッダーで送信します。Heym はトークンを保存せず、連携キーなしでは機能しません。Heym はこのトークンでリダイレクトを追跡しません。
+- **Heym Work のスキルは Drive を読み取れます。** Heym Work が Chat メッセージとともに送信する、または **Use in Workflow** でエージェントに設定するスキルは **Drive files** が有効になり、その Python がユーザーの Drive ファイル（Heym Work の Chat に添付されたものなど）を読み取れます。そのユーザーが開けるものだけを読み取ります。
+- **すべての呼び出しが監査されます。** Heym は呼び出しごとに `work.assistant_call` 行を[監査ログ](./audit.md)に書き込み、Heym Work はその呼び出しを独自のログに記録します。
 
 ## セキュリティモデル
 

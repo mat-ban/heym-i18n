@@ -32,6 +32,7 @@ Mezgls savienojas ar vienu MCP serveri. Izvēlieties transportu un aizpildiet at
 | `transport` | `sse` vai `streamable_http` |
 | `url` | Pilns MCP servera URL (piem., `https://mcp.example.com/sse`). Atbalsta DSL izteiksmes. |
 | `headers` | HTTP galveņu JSON objekts (piem., `{"Authorization": "Bearer ..."}`) |
+| OAuth Login | **OAuth Login** blakus **Fetch tools** pieraksta jūs, kad URL ir konkrēta `http` vai `https` adrese. Akreditācijas dati tiek nosaukti `{MCP name} - login`. Izteiksmes URL pirms pierakstīšanās ir jāatrisina uz reālu adresi. |
 | `timeoutSeconds` | Savienojuma noildze sekundēs (noklusējums: 30) |
 
 ### stdio

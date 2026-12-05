@@ -8,7 +8,7 @@
 |----------|-------|
 | Ievades | 0 |
 | Izvades | 1 |
-| Izvade | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Izvade | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Parametri
 
@@ -54,8 +54,6 @@ Pēc tam, kad mezgls tiek aktivizēts, lejupstraumes mezgli var piekļūt:
 | `$nodeLabel.data.name` | Slash komandas nosaukums, ja piemērojams |
 | `$nodeLabel.data.options` | Slash komandas opciju masīvs |
 | `$nodeLabel.headers` | Sanitizēti webhook headers |
-| `$nodeLabel.triggered_by` | Trigger avota apzīmējums (`"Discord"`) |
-| `$nodeLabel.trigger_node_id` | Kanvas mezgla ID, kas saņēma Discord interaction |
 | `$nodeLabel.triggered_at` | ISO laika zīmogs šai workflow izpildei |
 
 ## Workflow piemērs

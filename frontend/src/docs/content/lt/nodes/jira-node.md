@@ -1,6 +1,6 @@
 # Jira mazgas
 
-**Jira** mazgas jungia workflows su Jira REST API, skirtu projektų, užduočių, komentarų, priedų, vartotojų, pranešimų ir perėjimų automatizavimui. Numatytoji operacija yra **Search Issues**.
+**Jira** mazgas jungia workflows su Jira REST API, skirtu projektų, užduočių, komentarų, priedų, vartotojų, pranešimų ir perėjimų automatizavimui. Naujas Jira mazgas pradedamas nuo **Search Issues**; mazgas be operacijos nepavyksta su „Jira node requires an operation“.
 
 ## Apžvalga
 
@@ -84,7 +84,7 @@ Išraiškas palaikantys teksto laukai palaiko [išraiškas](../reference/express
 | Laukas | Naudojamas | Pastabos |
 | --- | --- | --- |
 | `credentialId` | Visoms operacijoms | Nuosavybės Jira kredencialo UUID |
-| `jiraOperation` | Visoms operacijoms | Numatytoji reikšmė `searchIssues` |
+| `jiraOperation` | Visoms operacijoms | Privaloma. Redaktorius naujame mazge nustato `searchIssues` |
 | `jiraProjectKey` | Create Issue | Projekto raktas, pvz., `ENG` |
 | `jiraIssueKey` | Užduoties, komentaro, priedo, pranešimo ir perėjimo operacijos | Užduoties raktas, pvz., `ENG-123` arba skaitinis užduoties ID |
 | `jiraIssueType` | Create Issue | Numatytoji reikšmė `Task` |
@@ -159,7 +159,7 @@ Praneškite stebėtojams apie užduoties atnaujinimą:
 
 - Operacija: `notifyIssue`
 - Užduoties raktas arba ID: `ENG-123`
-- Subjektas: `Užduotis atnaujinta`
+- Subjektas: `Issue updated`
 - Teksto turinys: `$input.text`
 - Gavėjų JSON: `{"assignee":true,"watchers":true}`
 ## Išvestis
@@ -200,6 +200,8 @@ Bendri prieigos modeliai:
 - `$createJiraIssue.key`
 - `$listTransitions.transitions[0].id`
 - `$getAttachment.attachment.content_base64`
+
+**Notify Issue** pateikia `notified`.
 
 ## Susiję
 

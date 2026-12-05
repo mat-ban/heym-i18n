@@ -40,6 +40,10 @@ Kad `REDIS_URL` ir konfigurēts, pieprasījumu ierobežojumi tiek koplietoti sta
 
 Visi API atslēgas, webhook URL un bearer token, kas tiek glabāti [Akreditācijas datu](../tabs/credentials-tab.md) panelī, pirms ierakstīšanas datubāzē tiek šifrēti miera stāvoklī, izmantojot AES-256 (Fernet). Atslēga tiek iegūta no `ENCRYPTION_KEY` vides mainīgā. Skripti `run.sh` un `deploy.sh` automātiski ģenerē stipru vērtību, ja tā ir tukša; lietojumprogramma atsakās startēt, ja `ENCRYPTION_KEY` ir tukšs vai atstāts pie zināmas viettura vērtības.
 
+## Izpildes vēstures šifrēšana
+
+Workflow īpašnieks var ieslēgt **Encrypt run history**, lai jaunu izpildes reisu ievades, izvades un mezglu rezultāti tiktu glabāti ar AES-256-GCM īpašnieka atslēgas ietvaros. Atslēgas noslēpums tiek ietīts ar `ENCRYPTION_KEY`, nekad neatstāj serveri un tiek atkārtoti šifrēts ar [atslēgu rotāciju](#rotating-the-key). Šifrētas izpildes skatīšanai nepieciešama skaidra, auditēta atbloķēšana. Skatiet [Run History Encryption](./run-history-encryption.md).
+
 ## MCP API atslēga
 
 MCP API atslēga tiek izmantota, lai autentificētu ārējos MCP klientus, kas pieslēdzas `/api/mcp/sse` endpoint. Kad SSE savienojums tiek izveidots, tiek izsniegts īslaicīgs (1 stundu) sesijas token un iegults ziņojumu endpoint URL īstās API atslēgas vietā, novēršot atslēgas parādīšanos servera piekļuves žurnālos. Iestatīšanu skatiet sadaļā [MCP cilne](../tabs/mcp-tab.md).
@@ -116,6 +120,7 @@ Sandbox ierobežojumi ir konstantes, nevis vides mainīgie — 512 MB atmiņas, 
 - [Code mezgls](../nodes/code-node.md) – Sandboxed Python izpilde ar savām atkarībām
 - [Agent mezgls](../nodes/agent-node.md) – Pielāgoti Python rīki, kas darbojas sandbox vidē
 - [Izpildes Token](../execution-tokens.md) – Ierobežotas JWT piekļuves tiesības workflow izsaukšanai no ārējām sistēmām
+- [Run History Encryption](./run-history-encryption.md): Šifrēta izpildes vēsture ar auditētu atbloķēšanu
 - [Guardrails](./guardrails.md) – Bloķējiet nedrošu saturu LLM un Agent mezglos
 - [Iestatījumi](./user-settings.md) – Mainiet savu paroli
 - [Akreditācijas datu cilne](../tabs/credentials-tab.md) – Pārvaldiet API atslēgas

@@ -21,7 +21,7 @@
 
 ## Κανόνες Σειριοποίησης Μηνυμάτων
 
-- Αν το `websocketMessage` επιλυθεί σε **string**, το Heym αποστέλλει ένα text frame.
+- Αν το `websocketMessage` επιλυθεί σε **string**, το Heym αποστέλλει ένα text frame. Απαιτείται: ένα κενό μήνυμα προκαλεί αποτυχία του κόμβου.
 - Αν επιλυθεί σε **object**, **array**, **number**, **boolean** ή `null`, το Heym το σειριοποιεί ως JSON text.
 - Αν επιλυθεί σε **bytes**, το Heym αποστέλλει ένα binary frame.
 - Πλήρεις εκφράσεις όπως `$input` διατηρούν τους εγγενείς τύπους πριν από τη σειριοποίηση.
@@ -39,7 +39,7 @@
 
 ## Παράδειγμα Workflow
 
-**HTTP request → transform → publish over WebSocket**
+**Αίτημα HTTP → μετασχηματισμός → δημοσίευση μέσω WebSocket**
 
 ```
 input → set → websocketSend → output

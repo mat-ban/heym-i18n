@@ -12,6 +12,8 @@ Heym, workflow'lar oluşturmak için çeşitli node türleri sunar. Node yapıla
 | [Slack Trigger](../nodes/slack-trigger-node.md) | Slack bir Events API webhook'u gönderdiğinde trigger | 1 |
 | [Discord Trigger](../nodes/discord-trigger-node.md) | Discord bir uygulama etkileşim webhook'u gönderdiğinde trigger | 1 |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | Bir IMAP posta kutusuna yeni bir e-posta geldiğinde trigger | 1 |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md) | Bir Gmail posta kutusuna, sekmesine veya etiketine yeni bir e-posta geldiğinde başlar; e-postayı okundu olarak işaretleyebilir, arşivleyebilir veya Çöp Kutusu'na taşıyabilir | 1 |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md) | Yeni veya işaretlenmiş bir e-posta bir Outlook veya Microsoft 365 posta kutusuna, Odaklanmış Gelen Kutusu'na veya bir klasöre geldiğinde başlar; e-postayı okundu olarak işaretleyebilir, arşivleyebilir veya Silinmiş Öğeler'e taşıyabilir | 1 |
 | [Heym Trigger](../nodes/heym-trigger-node.md) | Heym bir platform olayı yayınladığında trigger (toplu dizi) | 1 |
 | [WebSocket Trigger](../nodes/websocket-trigger-node.md) | Harici bir WebSocket sunucusuna giden bağlantıdan trigger | 1 |
 | [File Upload Trigger](../nodes/file-upload-trigger-node.md) | Tek kullanımlık bir yükleme bağlantısı oluşturun ve büyük bir dosya yüklendiğinde başlatın | 1 |
@@ -50,7 +52,7 @@ Tüm giriş noktaları için [Triggers](./triggers.md) bölümüne bakın.
 | [Code](../nodes/code-node.md) | Kendi requirements.txt dosyasıyla, tek kullanımlık, ağdan izole bir sandbox içinde Python çalıştırın | 1 | 1 |
 | [Variable](../nodes/variable-node.md) | Bir değişken ayarlayın veya alın (workflow'a özel veya [global](./global-variables.md)) | 1 | 1 |
 | [Execute](../nodes/execute-node.md) | Başka bir workflow'u çağırın | 1 | 1 |
-| [Heym](../nodes/heym-node.md) | Heym workflow'larını ve yürütme geçmişini okuyun | 1 | 1 |
+| [Heym](../nodes/heym-node.md) | Heym workflow'larını, çalıştırma geçmişini ve kanban panolarını okur veya Heym Chat'e mesaj gönderir | 1 | 1 (2 Send Chat Message ile) |
 
 ## Entegrasyon Node'ları
 
@@ -62,6 +64,8 @@ Tüm giriş noktaları için [Triggers](./triggers.md) bölümüne bakın.
 | [Slack](../nodes/slack-node.md) | Slack mesajları gönderin | 1 | 1 |
 | [Discord](../nodes/discord-node.md) | Discord webhook mesajları gönderin | 1 | 1 |
 | [Send Email](../nodes/send-email-node.md) | SMTP üzerinden e-posta gönderin | 1 | 1 |
+| [Gmail Send](../nodes/gmail-send-node.md) | Bir Gmail hesabından, isteğe bağlı olarak hesapların Send mail as adreslerinden biri olarak e-posta gönderir | 1 | 1 |
+| [Outlook Send](../nodes/outlook-send-node.md) | Bir Outlook veya Microsoft 365 posta kutusundan, isteğe bağlı olarak takma ad veya paylaşılan posta kutusu olarak e-posta gönderir | 1 | 1 |
 | [Redis](../nodes/redis-node.md) | Redis işlemleri (set, get, hasKey, deleteKey) | 1 | 1 |
 | [Grist](../nodes/grist-node.md) | Grist elektronik tablolarını okuyun/yazın | 1 | 1 |
 | [GitHub](../nodes/github-node.md) | GitHub REST API aracılığıyla depoları, kullanıcıları, issue'ları, pull request'leri, incelemeleri, sürümleri, Actions workflow'larını ve dosyaları yönetin | 1 | 1 |
@@ -70,6 +74,7 @@ Tüm giriş noktaları için [Triggers](./triggers.md) bölümüne bakın.
 | [Google Sheets](../nodes/google-sheets-node.md) | OAuth2 aracılığıyla Google Sheets'i okuyun/yazın | 1 | 1 |
 | [Google Drive](../nodes/google-drive-node.md) | OAuth2 aracılığıyla Google Drive dosyalarını listeleyin, indirin, güncelleyin ve silin | 1 | 1 |
 | [Google Meet](../nodes/google-meet-node.md) | Müsaitlik durumunu okuyun ve Meet davetleri oluşturun, güncelleyin veya silin | 1 | 1 |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Outlook veya Microsoft 365 uygunluğunu okur ve Teams bağlantılı davetiyeler oluşturur, güncelleştirir veya siler | 1 | 1 |
 | [BigQuery](../nodes/bigquery-node.md) | BigQuery'de SQL sorguları çalıştırın ve satır ekleyin | 1 | 1 |
 | [Supabase](../nodes/supabase-node.md) | PostgREST aracılığıyla Supabase tablolarını sorgulayın ve değiştirin | 1 | 1 |
 | [ClickHouse](../nodes/clickhouse-node.md) | ClickHouse'a karşı SQL, CRUD ve sayım işlemleri çalıştırın | 1 | 1 |

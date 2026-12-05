@@ -1,6 +1,6 @@
 # Jira
 
-Node **Jira** menghubungkan workflow ke Jira REST API untuk otomatisasi proyek, issue, komentar, lampiran, pengguna, notifikasi, dan transisi. Operasi default adalah **Search Issues**.
+Node **Jira** menghubungkan workflow ke Jira REST API untuk otomatisasi proyek, issue, komentar, lampiran, pengguna, notifikasi, dan transisi. Node Jira baru dimulai pada **Search Issues**; node tanpa operasi gagal dengan "Jira node requires an operation".
 
 ## Ikhtisar
 
@@ -86,7 +86,7 @@ Field teks yang mendukung expression mendukung [expressions](../reference/expres
 | Field | Digunakan oleh | Keterangan |
 | --- | --- | --- |
 | `credentialId` | Semua operasi | UUID kredensial Jira yang dimiliki |
-| `jiraOperation` | Semua operasi | Default ke `searchIssues` |
+| `jiraOperation` | Semua operasi | Wajib. Editor menetapkan `searchIssues` pada node baru |
 | `jiraProjectKey` | Create Issue | Project key seperti `ENG` |
 | `jiraIssueKey` | Operasi issue, comment, attachment, notification, dan transition | Issue key seperti `ENG-123` atau ID issue numerik |
 | `jiraIssueType` | Create Issue | Default ke `Task` |

@@ -8,7 +8,7 @@
 |----------|-------|
 | 入力 | 1 |
 | 出力 | 1 |
-| 出力内容 | `$nodeLabel.body`（HTML または抽出されたコンテンツ） |
+| 出力内容 | `$nodeLabel.html`、`$nodeLabel.url`、`$nodeLabel.status`、および `extract` モードでの `$nodeLabel.extracted` |
 
 ## パラメータ
 
@@ -18,8 +18,8 @@
 | `crawlerUrl` | expression | スクレイピング対象の URL（式をサポート） |
 | `crawlerWaitSeconds` | number | スクレイピング前に待機する秒数（デフォルト: 0） |
 | `crawlerMaxTimeout` | number | 最大タイムアウト（ミリ秒、デフォルト: 60000） |
-| `crawlerMode` | string | `"basic"` またはその他のモード |
-| `crawlerSelectors` | array | 抽出用の CSS セレクター。各要素: `{ selector, attribute? }` |
+| `crawlerMode` | string | `"basic"` はページの HTML を返します。`"extract"` は `crawlerSelectors` も実行します（デフォルト: `"basic"`） |
+| `crawlerSelectors` | array | `extract` モードのみ。各項目: `{ name, selector, attributes? }`。`name` のない selector はスキップされます |
 
 ## 例
 
@@ -31,13 +31,16 @@
     "credentialId": "flaresolverr-credential-uuid",
     "crawlerUrl": "$userInput.body.url",
     "crawlerWaitSeconds": 2,
+    "crawlerMode": "extract",
     "crawlerSelectors": [
-      { "selector": "h1" },
-      { "selector": ".content", "attribute": "innerHTML" }
+      { "name": "title", "selector": "h1" },
+      { "name": "links", "selector": "a.post-link", "attributes": ["href"] }
     ]
   }
 }
 ```
+
+`$scrapePage.extracted.title` は、一致する要素ごとに 1 つの `{"text": ...}` オブジェクトを含むリストです。`$scrapePage.extracted.links` の各項目は `href` も保持します。`$scrapePage.html` はどちらのモードでもページの HTML を保持します。
 
 ## Egress の安全性
 

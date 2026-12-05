@@ -16,7 +16,7 @@
 |-----------|-----|-------------|
 | `credentialId` | UUID | `telegram`-autentiseringsuppgift som innehåller bot-token |
 | `chatId` | uttryck | ID för målchatt, grupp eller kanal |
-| `message` | uttryck | Utgående meddelandetext. Stöder [uttryck](../reference/expression-dsl.md). |
+| `message` | uttryck | Utgående meddelandetext. Stöder [uttryck](../reference/expression-dsl.md). Krävs: ett tomt meddelande gör att noden misslyckas. |
 
 ## Konfiguration
 
@@ -44,7 +44,7 @@
 
 | Uttryck | Beskrivning |
 |---------|-------------|
-| `$nodeLabel.status` | `"sent"` vid lyckat resultat |
+| `$nodeLabel.status` | HTTP-statuskod för Telegrams svar (`200` vid lyckat resultat) |
 | `$nodeLabel.ok` | Framgångsflagga från Telegram API |
 | `$nodeLabel.result` | Rått `sendMessage`-resultatobjekt från Telegram |
 | `$nodeLabel.result.message_id` | Telegram-meddelande-ID |

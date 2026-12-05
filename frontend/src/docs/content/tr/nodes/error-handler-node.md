@@ -8,14 +8,14 @@
 |----------|-------|
 | Girişler | 0 (hata durumunda tetiklenir) |
 | Çıkışlar | 1 |
-| Çıkış | `$nodeLabel.error`, `$nodeLabel.errorNode`, `$nodeLabel.errorNodeType`, `$nodeLabel.timestamp` |
+| Çıkış | `$nodeLabel.error.message`, `$nodeLabel.error.node_label`, `$nodeLabel.error.node_type`, `$nodeLabel.error.node_id` ve `message` ayarlandığında `$nodeLabel.message` |
 
 ## Parametreler
 
 | Parametre | Tür | Açıklama |
 |-----------|------|-------------|
 | `label` | string | Düğüm tanımlayıcısı (camelCase) |
-| `message` | expression | İsteğe bağlı. Varsayılan: `$error.message` |
+| `message` | expression | İsteğe bağlı. Varsayılan (tuval üzerinde önceden doldurulur): `$error.message`. Metni, çıktıya `message` olarak eklenir. İçindeki `$error.message`, `$error.node_label`, `$error.node_type` ve `$error.node_id` hatayı tanımlar |
 
 ## Hata Bağlamı
 
@@ -23,10 +23,10 @@ Error handler çalıştığında, aşağıdaki alanlar kullanılabilir:
 
 | Alan | Açıklama |
 |-------|-------------|
-| `$errorHandler.error` | Hata mesajı dizesi |
-| `$errorHandler.errorNode` | Başarısız olan düğümün etiketi |
-| `$errorHandler.errorNodeType` | Başarısız düğümün türü |
-| `$errorHandler.timestamp` | Hatanın oluştuğu zaman |
+| `$errorHandler.error.message` | Hata mesajı dizesi |
+| `$errorHandler.error.node_label` | Başarısız olan düğümün etiketi |
+| `$errorHandler.error.node_type` | Başarısız düğümün türü |
+| `$errorHandler.error.node_id` | Başarısız olan düğümün ID'si |
 
 ## Kullanım Senaryoları
 
@@ -49,12 +49,12 @@ Workflow başına yalnızca bir Error Handler bulunabilir.
 
 Özel hata yanıtı için Output'a bağlayın:
 ```json
-{"message": "Error: $errorHandler.error at $errorHandler.errorNode"}
+{"message": "Error: $errorHandler.error.message at $errorHandler.error.node_label"}
 ```
 
 Veya bildirimler için Slack'e bağlayın:
 ```json
-{"message": "Workflow failed: $errorHandler.error in $errorHandler.errorNode"}
+{"message": "Workflow failed: $errorHandler.error.message in $errorHandler.error.node_label"}
 ```
 
 ## İlgili

@@ -98,7 +98,7 @@ Heym menyertakan [Node RAG / Vector Store](../nodes/rag-node.md) dan tab [Vector
 - Memilih backend vektor Anda: **Qdrant** (server eksternal) atau **Postgres (pgvector)**, yang menyimpan vektor di database Heym sendiri tanpa layanan tambahan yang perlu dijalankan
 - Menyisipkan dokumen ke vector store langsung dari Node Workflow
 - Melakukan pencarian semantik dan meneruskan hasilnya ke Node LLM atau Agent
-- Mereferensikan hasil dengan ekspresi seperti `$ragNode.results.map("item.payload.content").join("\n\n")`
+- Mereferensikan hasil dengan ekspresi seperti `$ragNode.results.map("item.text").join("\n\n")`
 
 Di Heym, RAG adalah dua Node dengan kontrol penuh atas embedding dan retrieval.
 
@@ -156,7 +156,7 @@ Arahkan instance Heym kedua ke database PostgreSQL yang sama dan instance terseb
 - **Rantai Workflow kolom** – Memindahkan kartu ke dalam kolom memicu rantai Workflow kolom tersebut; sebuah **Agentic Kanban Model** (kredensial + model Anda) memetakan konten kartu ke input Workflow dan mengubah output kembali menjadi teks yang dapat dibaca
 - **Lampiran kartu** – Jatuhkan file ke kartu; dokumen diekstraksi menjadi teks dan gambar diteruskan ke model yang mendukung vision sebelum setiap eksekusi
 - **Kanvas eksekusi langsung** – Buka eksekusi aktif di dalam kartu dan saksikan eksekusinya pada kanvas Workflow sesungguhnya, Node demi Node
-- **Berbagi tim** – Bagikan board kepada pengguna atau tim dengan izin baca/tulis; rantai pada board yang dibagikan berjalan dengan kredensial pemiliknya, sehingga kolaborator tidak perlu memiliki kredensial sendiri
+- **Berbagi tim** – Bagikan board kepada pengguna atau tim dengan izin baca/tulis; rantai berjalan sebagai pengguna yang memulainya, dengan kredensial dan variabel global miliknya sendiri, seperti di editor
 - **Visibilitas kegagalan** – Kartu yang gagal menampilkan indikator riwayat error, dan eksekusi lanjutan dapat dijeda untuk menunggu komentar
 
 Board adalah permukaan native platform ini: kartu, Workflow, kredensial, dan eksekusi langsung semuanya berada di satu tempat.

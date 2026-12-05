@@ -33,6 +33,12 @@ El node **Execute** crida un altre workflow (sub-workflow) i li passa l'entrada.
 }
 ```
 
+## Gestió d'errors
+
+Quan el sub-workflow executat falla, el node Execute falla amb el missatge d'error del sub-workflow, marcant l'execució cridanera com a fallida (`status: "error"`). Per gestionar els errors del sub-workflow sense fer fallar el workflow pare, activeu **On Error** (`onErrorEnabled`) a la configuració del node per encaminar l'execució pel branc d'error.
+
+> **Nota sobre els reintents:** amb **Retry on failure** activat al node Execute, cada intent executa de nou tot el sub-workflow des del principi. Les etapes amb efectes secundaris (com crear files de taula, escriure fitxers o enviar notificacions externes) executades abans que fallés el sub-workflow es tornaran a executar a cada intent.
+
 ## No esperar
 
 Quan `executeDoNotWait: true`, el node envia el sub-workflow a un fil en segon pla i retorna immediatament:

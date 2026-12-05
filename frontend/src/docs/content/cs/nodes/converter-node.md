@@ -1,6 +1,6 @@
 # Converter
 
-Uzel **Converter** převádí data a soubory mezi formáty bez nutnosti psát kód. Je technologicky neutrální, takže lze postupně přidávat další formáty. Převádí data ve formátech CSV, JSON a XML v obou směrech, spouští Tesseract OCR pro extrakci textu z obrázků a PDF a přepisuje uložený soubor do jiného formátu.
+Uzel **Converter** převádí data a soubory mezi formáty bez nutnosti psát kód. Je technologicky neutrální, takže lze postupně přidávat další formáty. Převádí data ve formátech CSV, JSON a XML v obou směrech, spouští Tesseract OCR pro extrakci textu z obrázků a PDF a přepisuje uložený soubor do jiného formátu. Převádí také řeč v audio souborech na text.
 
 ## Přehled
 
@@ -8,15 +8,14 @@ Uzel **Converter** převádí data a soubory mezi formáty bez nutnosti psát k�
 |----------|-------|
 | Vstupy | 1 |
 | Výstupy | 1 |
-| Výstup | `$nodeLabel.result` (parsovaná data pro `csvToJson` / `xmlToJson`, text pro `jsonToCsv` / `jsonToXml`, extrahovaný text pro `imageToText` / `pdfToText`, metadata nového souboru pro `fileConvert`) |
+| Výstup | `$nodeLabel.result` (parsovaná data pro `csvToJson` / `xmlToJson`, text pro `jsonToCsv` / `jsonToXml`, extrahovaný text pro `imageToText` / `pdfToText`, metadata nového souboru pro `fileConvert`, text přepisu pro `audioToText`) |
 
 ## Parametry
 
 | Parametr | Typ | Popis |
 |-----------|------|-------------|
 | `label` | string | Identifikátor uzlu (camelCase) |
-| `conversion` | string | `csvToJson` (text CSV → pole objektů řádků), `jsonToCsv` (pole objektů/řádků → text CSV), `xmlToJson` (text XML → objekt), `jsonToXml` (objekt → text XML), `imageToText` (OCR obrázku), `pdfToText` (OCR každé vybrané stránky PDF) nebo `fileConvert` (přepis uloženého souboru do jiného formátu) |
-| `audio` | Transcribe voice notes and recordings (mp3, wav, ogg, opus, flac) to text using Whisper on your instance | `text`, `segments`, `language` |
+| `conversion` | string | `csvToJson` (text CSV → pole objektů řádků), `jsonToCsv` (pole objektů/řádků → text CSV), `xmlToJson` (text XML → objekt), `jsonToXml` (objekt → text XML), `imageToText` (OCR obrázku), `pdfToText` (OCR každé vybrané stránky PDF), `audioToText` (přepis řeči z audio souboru na text) nebo `fileConvert` (přepis uloženého souboru do jiného formátu) |
 | `source` | expression | Data k převodu. Ponechte prázdné pro použití prvního vstupu uzlu |
 | `delimiter` | string | Jednoznakový oddělovač polí (výchozí `,`) |
 | `hasHeader` | boolean | Pouze `csvToJson` — považovat první řádek za hlavičku (výchozí `true`) |
@@ -32,16 +31,19 @@ Uzel **Converter** převádí data a soubory mezi formáty bez nutnosti psát k�
 | `ocrPsm` | string | Pouze OCR — režim segmentace stránky Tesseract (výchozí `3`) |
 | `ocrDpi` | number | Pouze `pdfToText` — DPI rasterizace stránky (výchozí `300`) |
 | `ocrPageRange` | expression | Pouze `pdfToText` — `3` nebo `2-5`. Prázdné znamená všechny stránky |
+| `sttLanguage` | string | Pouze `audioToText`: `auto` (výchozí), kód jazyka, například `tr`, nebo `custom` |
+| `sttLanguageCustom` | string | Pouze `audioToText`: kód jazyka použitý, když je `sttLanguage` nastaveno na `custom`, např. `yue` |
 
 ## Chování
 
 - **`csvToJson`** parsuje zdrojový text CSV. Při `hasHeader: true` se každý řádek stane objektem s klíči podle hodnot hlavičky; při `hasHeader: false` se každý řádek stane polem hodnot buněk. Uvozovkami ohraničená pole, vložené oddělovače a vložené znaky nového řádku jsou zpracovány podle RFC 4180. Počáteční UTF-8 BOM (běžný u exportů z Excelu) je odstraněn a duplicitní názvy hlaviček jsou zjednoznačněny bez přepsání skutečného sloupce (`a, a, a_2` → `a`, `a_3`, `a_2`). Pro parsování hodnot oddělených tabulátorem nastavte `delimiter` na `\t`.
 - **`trimValues`** (výchozí `true`) odstraňuje okolní bílé znaky z názvů hlaviček a hodnot buněk, **včetně uvnitř polí ohraničených uvozovkami** (`" padded "` → `padded`). RFC 4180 považuje bílé znaky v uvozovkách za data, proto pro jejich přesné zachování nastavte `trimValues: false`.
-- **`jsonToCsv`** sestavuje text CSV z pole objektů (nebo polí). Pořadí sloupců se přebírá z `converterColumns`, pokud je zadáno, jinak se odvodí z klíčů prvního objektu. Hodnoty obsahující oddělovač, uvozovky nebo znaky nového řádku jsou automaticky ohraničeny uvozovkami.
+- **`jsonToCsv`** sestavuje text CSV z pole objektů (nebo polí). Pořadí sloupců se přebírá z `converterColumns`, pokud je zadáno, jinak se odvodí z klíčů prvního objektu. Hodnoty obsahující oddělovač, uvozovky nebo znaky nového řádku jsou automaticky ohraničeny uvozovkami. Textový zdroj, který není platný JSON, například NDJSON s jedním objektem na řádek, nebo jediná hodnota JSON jako `"text"` nebo `123`, způsobí selhání uzlu místo prázdného CSV. Počáteční BOM UTF-8 se ignoruje.
 - **`xmlToJson`** parsuje XML do objektu. Atributy používají předponu `@` a text smíchaný s atributy používá `#text`; opakované sourozenecké elementy se stávají poli. Expanze XML entit je zakázána.
 - **`jsonToXml`** serializuje objekt do dokumentu XML. Objekt musí mít právě jeden klíč nejvyšší úrovně, který se stane kořenovým elementem XML. Pro vytvoření atributů a textu vedle podřízených elementů použijte stejnou konvenci `@attribute` a `#text` jako u `xmlToJson`.
 - **`imageToText`** spouští Tesseract nad jedním obrázkem (PNG, JPEG, TIFF, WebP, BMP).
 - **`pdfToText`** rasterizuje každou vybranou stránku při `ocrDpi` a rozpozná ji. Každá stránka prochází OCR, takže digitální PDF s dokonale funkční textovou vrstvou je přesto znovu načteno z pixelů. Díky tomu se naskenované a digitální dokumenty chovají identicky, ovšem na úkor rychlosti, proto u dlouhých souborů zúžte `ocrPageRange`.
+- **`audioToText`** přepisuje řeč v audio souboru (mp3, wav, ogg, opus a flac; hlasové zprávy WhatsApp jsou soubory `.opus`). Rozpoznávání běží přímo na instanci Heym s modelem Whisper, takže audio ji nikdy neopustí a není potřeba žádné přihlašovací údaje. Jeden vícejazyčný model pokrývá asi sto jazyků a detekuje, kterým se mluví. Nahrávky mohou být dlouhé až 30 minut.
 - **`fileConvert`** přepisuje zdrojový soubor do jiného formátu a výsledek ukládá jako **nový** soubor v Drive. Originál není nikdy upraven. Dokumenty procházejí přes pandoc, obrázky přes Pillow a JSON do CSV přes zapisovač csv v Pythonu. Obrázek se nemůže stát dokumentem a dokument se nemůže stát obrázkem; pro čtení textu z obrázku použijte `imageToText`.
 
 ## Jak dostat soubor dovnitř
@@ -61,6 +63,16 @@ Pokud jazyk znáte, je jeho uvedení stále přesnější. Použijte jeden kód 
 
 Každý image Heym obsahuje `osd`, angličtinu, turečtinu, němčinu, francouzštinu, španělštinu, italštinu, portugalštinu, nizozemštinu, ruštinu, arabštinu, zjednodušenou čínštinu, japonštinu, korejštinu a skriptové modely Latin, Cyrillic, Arabic, HanS, Japanese a Hangul.
 
+## Přepis řeči
+
+`audioToText` přečte nahrávku z Heym Drive a vrátí, co bylo řečeno. Typickými zdroji jsou hlasová zpráva, která dorazila přes [File upload trigger](./file-upload-trigger-node.md), nahrávka hovoru načtená uzlem [Drive](./drive-node.md) nebo soubor stažený uzlem [Slack](./slack-node.md).
+
+Ponechte `sttLanguage` na `auto` a model určí jazyk z prvních sekund řeči a ohlásí ho jako `$label.language`. Jazyk uveďte, když ho znáte: krátké klipy a nahrávky začínající tichem nebo hudbou jsou místa, kde se detekce nejčastěji splete. Kódy jsou dvoupísmenné kódy, které používá Whisper, například `en`, `tr`, `de`, `es`, `fr`, `ar`, `zh` a `ja`.
+
+Přepis se vrací jako jeden řetězec v `$label.result` a jako části s časovými razítky v `$label.segments`, což se hodí pro titulky nebo pro citování okamžiku, kdy bylo něco řečeno. Přesnost závisí na nahrávce: jasná řeč blízko mikrofonu se přepisuje dobře, zatímco přeslechy, hluk na pozadí a názvy nebo produktové termíny jsou místa, kde se chyby objevují. Předejte přepis uzlu [LLM](./llm-node.md) nebo [Agent](./agent-node.md), když chcete shrnutí nebo očištěnou verzi.
+
+Přepis je práce CPU. Očekávejte, že nahrávka na několika jádrech zabere zlomek své vlastní délky, a na malé instanci déle. Soubor delší než 30 minut je odmítnut, proto dlouhé nahrávky nejprve rozdělte.
+
 ## Kódování
 
 Rozpoznaný text je v UTF-8 a zachovává každý znak, který Tesseract vytvořil. `ocrNormalizeUnicode` (ve výchozím stavu zapnuto) aplikuje normalizaci NFC, takže písmeno zapsané jako `s` plus kombinující cedilla se stane jediným `ş` — vyplatí se ponechat zapnuto, protože obě formy si nejsou rovny při porovnávání ani při vyhledávání v databázi.
@@ -78,6 +90,16 @@ Rozpoznaný text je v UTF-8 a zachovává každý znak, který Tesseract vytvoř
 | `$label.encoding` | Znaková sada, na kterou byl text normalizován |
 | `$label.page_count` | Počet rozpoznaných stránek |
 | `$label.pages` | Pole `{ page, text }` pro zpracování po jednotlivých stránkách |
+| `$label.file` | `{ id, filename, mime_type, size_bytes }` zdrojového souboru |
+
+`audioToText` přidává:
+
+| Pole | Popis |
+|-------|-------------|
+| `$label.result` | Úplný přepis |
+| `$label.language` | Zjištěný kód jazyka nebo ten, který jste zvolili |
+| `$label.duration_seconds` | Délka nahrávky |
+| `$label.segments` | Pole `{ start, end, text }` s časy v sekundách |
 | `$label.file` | `{ id, filename, mime_type, size_bytes }` zdrojového souboru |
 
 `fileConvert` místo toho vrací nový soubor:
@@ -142,6 +164,22 @@ Pro `<person id="1"><name>Ada</name></person>` je `$xmlToObject.result` roven `{
 
 Navazující uzel [Agent](./agent-node.md) nebo [LLM](./llm-node.md) pak může z `$readInvoice.result` vytáhnout strukturovaná pole.
 
+Přepis hlasové poznámky nahrané přes trigger pro nahrání souboru:
+
+```json
+{
+  "type": "converter",
+  "data": {
+    "label": "transcribe",
+    "conversion": "audioToText",
+    "converterFileId": "$audio.file.id",
+    "sttLanguage": "auto"
+  }
+}
+```
+
+`$transcribe.result` obsahuje přepis a `$transcribe.language` zjištěný jazyk, připravené pro uzel LLM, který poznámku shrne nebo nasměruje.
+
 Převod markdown reportu agenta na PDF:
 
 ```json
@@ -160,7 +198,7 @@ Navazující uzly čtou `$convertDoc.download_url` pro sdílení PDF nebo `$conv
 
 ## Požadavky
 
-OCR volá externě `tesseract` a `pdftoppm` z poppleru a konverze dokumentů používá pandoc. Všechny tři jsou součástí každého způsobu spuštění Heym, včetně `run.sh`, docker-compose a jediného release image, takže není co konfigurovat. Limity stránek, časové limity a maximální DPI jsou pevné hodnoty platformy, nikoli nastavení.
+OCR volá přes shell `tesseract` a `pdftoppm` z poppleru, převod dokumentů používá pandoc a přepis řeči spouští model Whisper. Všechny jsou součástí každého způsobu spuštění Heym, včetně `run.sh`, docker-compose a jediného release image na Dockeru nebo Kubernetes, takže není co konfigurovat. Limity stránek, časové limity, maximální DPI a maximální délka nahrávky jsou pevné hodnoty platformy, nikoli nastavení.
 
 ## Související
 
@@ -170,6 +208,3 @@ OCR volá externě `tesseract` a `pdftoppm` z poppleru a konverze dokumentů pou
 - [Drive](./drive-node.md) – Ukládání, načítání a sdílení souborů
 - [Node Types](../reference/node-types.md) – Přehled všech typů uzlů
 - [Expression DSL](../reference/expression-dsl.md) – Funkce a syntaxe
-## Voice Transcription (Whisper)
-
-The Converter node transcribes spoken audio locally using an embedded Whisper model without sending voice data to external APIs. It outputs full `text` alongside timestamped `segments` (`start_seconds`, `end_seconds`, `text`) and detected `language`.

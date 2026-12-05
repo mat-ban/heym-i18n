@@ -80,7 +80,7 @@ Naršyklė praneša kelią, todėl `page.view` eilutė rodo, kur vartotojas teig
 
 ### Workflows
 
-`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_clear` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
+`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_unlock` · `workflow.live_run_unlock` · `workflow.history_clear` · `workflow.history_delete` · `workflow.run_history_encryption` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
 
 `workflow.run` įrašomas, kai vykdymas pradedamas per API: rengyklės mygtukas Vykdyti, execute galinis taškas su sesija, API raktu ar saityno kabliuku (webhook), pokalbių portalas ir MCP įrankiai. Jame fiksuojama, kas jį paleido, kaip ir kuo jis baigėsi:
 
@@ -92,10 +92,16 @@ Naršyklė praneša kelią, todėl `page.view` eilutė rodo, kur vartotojas teig
 
 Vykdymai, pradėti pagal grafiką, paleidiklio mazgą, eilę ar įvykį, nėra audito eilutės. Jie vykdomi egzemplioriuje, kuris juos perėmė, ir registruojami Vykdymo istorijoje su savo paleidiklio šaltiniu ir juos vykdžiusiu egzemplioriumi.
 
+`workflow.history_delete` įrašomas, kai kas nors ištrina vieną vykdymą iš istorijos. Jame yra `execution_id` ir `encrypted` workflow vykdymui; bendradarbis, kuris bando, gauna `outcome=denied` su `reason=not_owner`. Savo chat vykdymo ištrynimas įrašomas su `run_type=chat`.
+
 `workflow.history_view` įrašomas, kai kas nors atidaro darbo eigos vykdymo istoriją. Trumpa paieška, rodanti naujausią darbo eigos vykdymą drobėje arba sąraše, nėra audituojama.
 
 
 `workflow.history_view` fiksuoja `owned=false`, kai bendradarbis skaito kito asmens vykdymo istoriją. `workflow.delete` fiksuoja `outcome=denied` su `reason=not_owner`, kai bendradarbis bando ištrinti.
+
+`workflow.history_unlock` įrašomas kiekvieną kartą, kai kas nors atrakina [šifruotą vykdymą](./run-history-encryption.md), kad ir kas būtų: savininkas, bendradarbis ar instancijos administratorius. Jame yra `execution_id`, `owned`, `permission` (`write` arba `read`) ir `admin`. Vartotojas be prieigos prie workflow gauna `outcome=denied`, o vykdymas, kurio nebegalima iššifruoti, gauna `outcome=failure` su `reason=undecryptable`. `workflow.live_run_unlock` įrašomas, kai kas nors patvirtina, kad stebi vis dar vykdomą šifruotą vykdymą canvas, su tais pačiais laukais. `workflow.run_history_encryption` įrašomas, kai savininkas įjungia arba išjungia šifravimą, su `enabled` ir `previous`; bendradarbis, kuris bando, gauna `outcome=denied` su `reason=not_owner`.
+
+[winston.audit] audit action=workflow.history_unlock outcome=success actor_id=8f2c1b04-3d5a-4f21-9c7e-1a2b3c4d5e6f actor_email=alex@example.com target=workflow:3a91d7e2-55c8-4b19-b0a1-9e8d7c6b5a43 target_name="Payroll intake" execution_id=c1d2e3f4-0a1b-4c2d-8e3f-5a6b7c8d9e0f owned=false permission=read admin=false
 
 ### Kredencialai
 
@@ -107,7 +113,7 @@ Vykdymai, pradėti pagal grafiką, paleidiklio mazgą, eilę ar įvykį, nėra a
 | Išteklius | Veiksmai |
 |-----------|----------|
 | Kintamieji | `variable.create` · `update` · `delete` · `bulk_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
-| Vektorių saugyklos | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
+| Vektorių saugyklos | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_update` · `share_remove` · `team_share_add` · `team_share_update` · `team_share_remove` |
 | Įspėjimai | `alert.create` · `update` · `delete` · `event_acknowledge` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` · `disable_on_access_revoke` |
 | Duomenų lentelės | `data_table.create` · `update` · `delete` · `clone` · `row_create` · `row_update` · `row_delete` · `rows_clear` · `rows_bulk_create` · `import_csv` · `export_csv` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
 | Valdymo skydeliai | `dashboard.create` · `update` · `delete` · `widget_create` · `widget_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |

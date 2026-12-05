@@ -9,7 +9,7 @@
 | 輸入 | 1 |
 | 輸出 | 1 |
 | Credential | BigQuery (OAuth2) |
-| 輸出 | `$nodeLabel.rows`、`$nodeLabel.total`、`$nodeLabel.schema`、`$nodeLabel.insertedCount`、`$nodeLabel.errors` |
+| 輸出 | `$nodeLabel.rows`、`$nodeLabel.totalRows`、`$nodeLabel.schema`、`$nodeLabel.insertedCount`、`$nodeLabel.success` |
 
 ## 參數
 
@@ -53,10 +53,15 @@ Token 會在背景自動更新——無需手動管理 Token。
 | 操作 | 輸出欄位 | 類型 | 說明 |
 |-----------|-------------|------|-------------|
 | `query` | `.rows` | array | 資料列物件陣列（欄位名稱 → 值） |
-| `query` | `.total` | number | 傳回的資料列數 |
-| `query` | `.schema` | array | 資料表 schema 欄位 |
+| `query` | `.totalRows` | number | 整個查詢結果的資料列數。當 `bqMaxResults` 限制傳回的資料列時，此值可能大於 `.rows`。傳回的資料列數請使用 `.rows.length()`。 |
+| `query` | `.schema` | array | 資料表結構欄位（`name`、`type`） |
 | `insertRows` | `.insertedCount` | number | 成功插入的資料列數 |
-| `insertRows` | `.errors` | array | 各資料列的插入錯誤（完全成功時為空） |
+
+所有操作成功時都會傳回 `success: true`。
+
+### 錯誤處理
+
+BigQuery 插入錯誤（例如串流 API 傳回的 `insertErrors`）會導致節點執行失敗，而不是在輸出中傳回錯誤陣列。當節點失敗時，透過該節點 error handle 連線的下游節點會在 `$nodeLabel.error` 中收到失敗訊息。
 
 ## 範例 – 執行查詢
 
@@ -74,7 +79,7 @@ Token 會在背景自動更新——無需手動管理 Token。
 }
 ```
 
-存取輸出：`$getUsers.rows`（資料列物件陣列）、`$getUsers.rows[0].email`、`$getUsers.total`。
+存取輸出：`$getUsers.rows`（資料列物件陣列）、`$getUsers.rows[0].email`、`$getUsers.totalRows`（查詢總資料列數）、`$getUsers.rows.length()`（傳回的資料列數）。
 
 ## 範例 – 插入資料列
 
@@ -97,6 +102,8 @@ Token 會在背景自動更新——無需手動管理 Token。
   }
 }
 ```
+
+存取輸出：`$logEvent.insertedCount`（插入的資料列數）、`$logEvent.success`。
 
 ## 相關內容
 

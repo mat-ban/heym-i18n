@@ -128,6 +128,7 @@ stay unreadable and are listed as described above.
 | `TIMEZONE` | IANA timezone for scheduling/display. Empty falls back to `TZ`, then `UTC`. | — |
 | `CRON_MISFIRE_GRACE_SECONDS` | How late a cron slot may still run, in seconds. Older slots are skipped. | `600` |
 | `CRON_MAX_PARALLEL_RUNS` | How many cron runs may be in flight at once. | `4` |
+| `IMAP_MAX_PARALLEL_POLLS` | How many IMAP Trigger nodes may be polled at once, each with the runs of its new emails. | `4` |
 | `HEYM_HTTP_ALLOW_PRIVATE_URLS` | Disable the instance-wide SSRF egress guard for the **HTTP, WebSocket Send, and WebSocket Trigger nodes**, plus credential-derived destinations used by Slack, Discord, Jira, Sentry, GitHub, Grist, Supabase, ClickHouse, custom LLM execution and model discovery, the AI assistant, guardrails, and RAG embeddings. The Crawler node's FlareSolverr URL is deliberately held to a narrower address rule: loopback and private addresses stay reachable, because FlareSolverr is normally deployed beside Heym, and the refused set is `169.254.0.0/16`, `fe80::/10`, the Alibaba Cloud and AWS IPv6 metadata addresses, and the IPv6 transition forms carrying one of them. That is a known-endpoint list rather than a guarantee about every provider, and it leaves other internal services on those addresses reachable through that field by design; the boundary there is who may author workflows plus your network rules. When `false` (default), target hosts must resolve only to public addresses; loopback, private, link-local, multicast, and cloud-metadata (`169.254.169.254`) targets are refused, and resolved IPs are pinned at dial time to defeat DNS rebinding. While the guard is on, guarded HTTP connections ignore `HTTP_PROXY` and `HTTPS_PROXY` so a proxy cannot route around the pin; setting this to `true` removes the pin and restores your proxy configuration. ClickHouse is the one exception to the pin: clickhouse-connect brings its own urllib3 transport, so its host is checked before the connection opens but is not pinned at dial time. Operator CA bundles configured through `SSL_CERT_FILE` or `SSL_CERT_DIR` remain supported. Guarded WebSocket connections also refuse redirects. URL scheme checks remain enabled when the address-policy opt-out is on. Set `true` only on trusted self-hosted instances that intentionally call internal services. **Upgrade note for v0.0.105:** existing integration credentials that point to loopback, private, or link-local addresses are now refused unless this setting is enabled. **Upgrade note for v0.0.109:** Slack and Discord credentials join that list, so a webhook URL pointing at an internal receiver now needs this setting. Crawler credentials are unaffected unless the FlareSolverr URL is link-local or a metadata address. This setting is also now forwarded by `docker-compose.yml`; before v0.0.109 Compose did not declare it, so setting it in the project `.env` had no effect. Keep `false` on hosted or multi-tenant deployments. | `false` |
 
 ## Files & storage
@@ -197,6 +198,8 @@ Untrusted Agent Python **skills** run in a hardened, throwaway sibling container
 | `HEYM_SKILL_WORKSPACE_DIR` | Directory (under the mount) where per-run skill workspaces are created. | `<mount>/_skill-workspaces` |
 | `HEYM_SKILL_DOCKER_WORKSPACE_VOLUME` | Docker volume shared with each skill runner. Falls back to `HEYM_CODEX_DOCKER_WORKSPACE_VOLUME` (`heym-codex-workspaces` in Compose), else the backend's own mount is inspected. | — |
 | `HEYM_SKILL_HOST_WORKSPACE_DIR` | Absolute host path for the workspace mount when using a bind mount instead of a Docker volume. | — |
+
+The workspace variables apply to a backend in a container. A native `run.sh` backend needs none of them: like the Code node, it creates each skill run under the system temp directory and bind-mounts that directory into the sandbox, and the sandbox image's own `python` runs the skill (set `HEYM_SKILL_PYTHON` to use another interpreter).
 
 ## Code node sandbox
 
@@ -300,7 +303,7 @@ The [OpenCode Go node](frontend/src/docs/content/nodes/opencode-go-node.md) runs
 | `HEYM_OPENCODE_DOCKER_ENTRYPOINT` | Entrypoint binary run inside the OpenCode runner container. | `opencode` |
 | `HEYM_OPENCODE_DOCKER_EXTRA_ARGS` | Extra `docker run` arguments appended to the OpenCode runner invocation (shell-split). | — |
 
-> `HEYM_OPENCODE_CLI_VERSION` is a **Docker build arg** (not a runtime env var) that pins the `opencode` CLI GitHub release installed into the image. Default `latest`.
+> `HEYM_OPENCODE_CLI_VERSION` is a **Docker build arg** (not a runtime env var) that pins the `opencode` CLI GitHub release installed into the image. Default `latest`. The OpenCode Go node needs OpenCode 2.x; 1.x releases take different `opencode run` flags.
 
 ## OpenTelemetry tracing
 

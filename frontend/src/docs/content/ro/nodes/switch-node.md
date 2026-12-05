@@ -8,7 +8,7 @@ Nodul **Switch** direcționează execuția către diferite căi pe baza potrivir
 |----------|-------|
 | Intrări | 1 |
 | Ieșiri | n (una pentru fiecare caz + implicită) |
-| Ieșire | Transmite intrarea către ramura potrivită |
+| Ieșire | `$nodeLabel.branch` (`case-0`, `case-1`, … sau `default`) și `$nodeLabel.value`. Intrarea nu este transmisă mai departe: citiți câmpurile unui nod anterior după eticheta acestuia |
 
 ## Parametri
 
@@ -20,8 +20,8 @@ Nodul **Switch** direcționează execuția către diferite căi pe baza potrivir
 
 ## Mânere de conexiune
 
-- Fiecare caz primește un mâner sursă (index 0, 1, 2, …)
-- Mâner implicit pentru valorile care nu se potrivesc
+- Fiecare caz primește un mâner sursă denumit după indexul său: `case-0`, `case-1`, `case-2`, …
+- `default` pentru valorile care nu se potrivesc
 
 ## Exemplu
 
@@ -36,7 +36,7 @@ Nodul **Switch** direcționează execuția către diferite căi pe baza potrivir
 }
 ```
 
-Conectați muchiile cu `sourceHandle` setat la indexul cazului (0, 1, 2) sau la mânerul implicit pentru valorile care nu se potrivesc.
+Conectați muchiile cu `sourceHandle` setat la `case-0`, `case-1`, `case-2`, … pentru cazurile în ordine, sau `default` pentru valorile care nu se potrivesc.
 
 ## Resurse conexe
 

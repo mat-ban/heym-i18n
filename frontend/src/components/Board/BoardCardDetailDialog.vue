@@ -27,6 +27,13 @@ import { boardApi } from "@/services/api";
 import { useBoardStore } from "@/stores/board";
 import { playSuccessSound } from "@/utils/audio";
 import { useToast } from "@/composables/useToast";
+import {
+  CHANGED_ELSEWHERE,
+  canResaveDescription,
+  descriptionDraftAfterReload,
+  draftFromCard,
+  type DescriptionDraft,
+} from "@/lib/boardCardFields";
 import BoardCardDescription from "./BoardCardDescription.vue";
 import BoardCardFieldsEditor from "./BoardCardFieldsEditor.vue";
 
@@ -39,8 +46,9 @@ const { showToast } = useToast();
 const { t } = useI18n();
 const detail = ref<CardDetail | null>(null);
 const loading = ref(false);
+const loadError = ref("");
 const comment = ref("");
-const editedContent = ref("");
+const draft = ref<DescriptionDraft>({ text: "", baseContent: "", baseVersion: "" });
 const savingContent = ref(false);
 const activityScroll = ref<HTMLElement | null>(null);
 const activityAtBottom = ref(false);
@@ -143,31 +151,48 @@ function syncPolling(): void {
 
 watch(
   () => [props.open, props.cardId] as const,
-  async ([open, cardId]) => {
-    if (!open || !cardId || !boardStore.activeBoard) {
-      stopPolling();
-      lastStatus.value = null;
-      return;
-    }
+  async ([open, cardId], _previous, onCleanup) => {
+    stopPolling();
+    lastStatus.value = null;
+    detail.value = null;
+    loading.value = false;
+    loadError.value = "";
+    comment.value = "";
+    const boardId = boardStore.activeBoard?.id;
+    if (!open || !cardId || !boardId) return;
+
+    let current = true;
+    onCleanup(() => { current = false; });
     loading.value = true;
     activityAtBottom.value = false;
     try {
-      const next = await boardApi.getCard(boardStore.activeBoard.id, cardId);
+      const next = await boardApi.getCard(boardId, cardId);
+      if (!current) return;
       detail.value = next;
-      editedContent.value = next.card.content;
+      draft.value = draftFromCard(next.card);
       lastStatus.value = next.card.run_status;
       syncPolling();
+    } catch (error) {
+      if (!current) return;
+      const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+      loadError.value = status === 403 || status === 404 || status === 422
+        ? "Card not found or not accessible."
+        : "Failed to load card.";
     } finally {
-      loading.value = false;
+      if (current) loading.value = false;
     }
   },
   { immediate: true },
 );
 
 async function reload(): Promise<void> {
-  if (!props.cardId || !boardStore.activeBoard) return;
-  const next = await boardApi.getCard(boardStore.activeBoard.id, props.cardId);
+  const { open, cardId } = props;
+  const boardId = boardStore.activeBoard?.id;
+  if (!open || !cardId || !boardId) return;
+  const next = await boardApi.getCard(boardId, cardId);
+  if (!props.open || cardId !== props.cardId || boardId !== boardStore.activeBoard?.id) return;
   detail.value = next;
+  draft.value = descriptionDraftAfterReload(draft.value, next.card);
   announceStatus(next);
   syncPolling();
 }
@@ -180,7 +205,7 @@ const activeBoardCardStatus = computed(
 // A card can start from the board while this dialog is already mounted. Refresh immediately
 // when the board observes that transition instead of waiting for the detail poll to discover it.
 watch(activeBoardCardStatus, (status) => {
-  if (!props.open || !props.cardId || !status || status === detail.value?.card.run_status) return;
+  if (!props.open || !detail.value || !status || status === detail.value.card.run_status) return;
   void reload();
 });
 
@@ -192,17 +217,38 @@ async function onFieldsSaved(card: BoardCard): Promise<void> {
 }
 
 const descriptionDirty = computed<boolean>(
-  () => detail.value !== null && editedContent.value !== detail.value.card.content,
+  () => detail.value !== null && draft.value.text !== draft.value.baseContent,
 );
 const descriptionSaved = ref(false);
+
+function conflictCard(error: unknown): BoardCard | null | undefined {
+  if (!axios.isAxiosError(error) || error.response?.status !== 409) return undefined;
+  return (error.response.data?.detail?.card as BoardCard | undefined) ?? null;
+}
 
 async function saveContent(): Promise<void> {
   if (!detail.value || !boardStore.activeBoard || savingContent.value) return;
   savingContent.value = true;
+  const boardId = boardStore.activeBoard.id;
+  const cardId = detail.value.card.id;
+  const editing = draft.value;
+  const send = (version: string): Promise<BoardCard> =>
+    boardApi.updateCard(boardId, cardId, { content: editing.text, expected_edit_version: version });
   try {
-    await boardApi.updateCard(boardStore.activeBoard.id, detail.value.card.id, {
-      content: editedContent.value,
-    });
+    // The version the draft started from: a description saved elsewhere since then is
+    // refused (409) instead of overwritten, however often the card reloaded meanwhile.
+    let saved: BoardCard;
+    try {
+      saved = await send(editing.baseVersion);
+    } catch (error) {
+      const latest = conflictCard(error);
+      // Only other fields changed (priority, labels, a title): keep the draft and save it
+      // over the latest version.
+      if (!latest || !canResaveDescription(editing, latest)) throw error;
+      saved = await send(latest.edit_version);
+    }
+    // Keep the text as it is now, typing during the request included; only the base moves.
+    draft.value = { ...draft.value, baseContent: saved.content, baseVersion: saved.edit_version };
     await reload();
     // The board card shows the description snippet, so refresh it too.
     await boardStore.refreshActiveBoard();
@@ -210,6 +256,15 @@ async function saveContent(): Promise<void> {
     setTimeout(() => {
       descriptionSaved.value = false;
     }, 2500);
+  } catch (error) {
+    const latest = conflictCard(error);
+    if (latest === undefined) throw error;
+    // The description itself changed: show theirs instead of overwriting it.
+    showToast(CHANGED_ELSEWHERE, "error");
+    if (latest && detail.value) {
+      detail.value = { ...detail.value, card: latest };
+      draft.value = draftFromCard(latest);
+    }
   } finally {
     savingContent.value = false;
   }
@@ -324,8 +379,6 @@ async function copyRun(run: CardRun): Promise<void> {
 async function openLiveRun(run: CardRun): Promise<void> {
   if (!run.workflow_id || !run.active_execution_id) return;
   // Replace the dialog history entry with the editor route so Back returns to the board.
-  // Dialog unmount must not history.back() after this — useDialogBackHistory skips rewind
-  // when the URL has already left the dialog entry.
   await router.replace({
     name: "editor",
     params: {
@@ -342,7 +395,6 @@ async function openLiveRun(run: CardRun): Promise<void> {
     :open="open"
     :title="detail?.card.title ?? $t('board.card')"
     size="4xl"
-    close-on-back
     @close="emit('close')"
   >
     <template
@@ -414,6 +466,13 @@ async function openLiveRun(run: CardRun): Promise<void> {
     >
       <Loader2 class="h-5 w-5 animate-spin text-muted-foreground" />
     </div>
+    <p
+      v-else-if="loadError"
+      class="p-4 text-sm text-muted-foreground"
+      role="alert"
+    >
+      {{ loadError }}
+    </p>
     <div
       v-else-if="detail"
       class="flex flex-col gap-3 p-1 text-sm"
@@ -435,7 +494,7 @@ async function openLiveRun(run: CardRun): Promise<void> {
 
       <BoardCardDescription
         :key="detail.card.id"
-        v-model="editedContent"
+        v-model="draft.text"
       >
         <div class="mt-2 flex items-center justify-end gap-2">
           <span

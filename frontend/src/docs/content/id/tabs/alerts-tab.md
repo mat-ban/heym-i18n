@@ -58,7 +58,7 @@ Membuat alert melalui lima langkah.
 
 Langkah Review menjawab pertanyaan yang benar-benar penting sebelum Anda menyimpan: *selama 24 jam terakhir, seberapa sering ini akan terpicu?*
 
-Ini melaporkan jumlah pemicuan dan nilai tertinggi yang teramati terhadap threshold Anda. Jika dikatakan kondisi tersebut akan terpicu 400 kali, Anda memperbaiki threshold sebelum menyimpan alih-alih setelah menerima notifikasi. Anda dapat memperlebar lookback menjadi 3 atau 7 hari.
+Ini melaporkan jumlah pemicuan dan nilai tertinggi yang teramati terhadap threshold Anda. Dengan pengaturan pemberitahuan ulang default, insiden yang mencakup beberapa jendela dihitung sekali, karena alert terpicu saat metrik melewati threshold dan menunggu pemulihannya sebelum terpicu lagi. Dengan cooldown, insiden dihitung lagi pada setiap periode cooldown selama pelanggaran berlangsung. Jika dikatakan kondisi tersebut akan terpicu 400 kali, Anda memperbaiki threshold sebelum menyimpan alih-alih setelah menerima notifikasi. Anda dapat memperlebar lookback menjadi 3 atau 7 hari.
 
 ## AI Drafting
 

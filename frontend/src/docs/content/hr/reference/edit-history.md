@@ -44,7 +44,7 @@ Da biste vratili prošlu verziju:
 3. Potvrdite radnju
 4. Trenutni workflow se zamjenjuje odabranom verzijom; stranica se ponovo učitava
 
-Vraćanje stvara novo "trenutno" stanje—možete se ponovno vratiti ako je potrebno.
+Vraćanje je spremanje: stanje koje zamjenjuje zadržava se kao najnovija verzija, pa se možete vratiti na njega da poništite vraćanje. Triggeri se ponovno sinkroniziraju kao pri svakom spremanju.
 
 ## Očisti povijest
 

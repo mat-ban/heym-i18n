@@ -8,7 +8,7 @@
 |----------|-------|
 | Sisendid | 1 |
 | Väljundid | 2 (true, false) |
-| Väljund | Edastab sisendi valitud harule |
+| Väljund | `$nodeLabel.branch` (`"true"` või `"false"`). Sisendit ei edastata: lugege varasema sõlme välju selle labeli järgi, näiteks `$userInput.body.text` |
 
 ## Parameetrid
 

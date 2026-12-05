@@ -8,7 +8,7 @@
 |----------|-------|
 | Входи | 1 |
 | Виходи | 1 |
-| Вихід | `$nodeLabel.status`, `$nodeLabel.message_id`, `$nodeLabel.body` (отримання) |
+| Вихід | `$nodeLabel.status`, `$nodeLabel.message_id` (надсилання); `$nodeLabel.body`, `$nodeLabel.headers`, `$nodeLabel.message_id`, `$nodeLabel.routing_key`, `$nodeLabel.exchange`, `$nodeLabel.timestamp` (отримання) |
 
 ## Параметри
 
@@ -40,9 +40,31 @@
 
 ### Отримання
 
-Режим Trigger: workflow запускається, коли надходить повідомлення. Вхідне ребро не потрібне, якщо використовується як trigger.
+Режим trigger: workflow запускається, коли з налаштованої черги надходить повідомлення. Вхідне ребро не потрібне, якщо він використовується як trigger.
 
-**Вихід:** `$nodeLabel.body` (payload повідомлення), `$nodeLabel.message_id`, `$nodeLabel.queue`
+**Поля виводу:**
+- `$nodeLabel.body`: Payload повідомлення (проаналізоване значення JSON або оригінальний текст, якщо JSON недійсний)
+- `$nodeLabel.headers`: Словник заголовків повідомлення (значення нормалізовано для сумісності з JSON)
+- `$nodeLabel.message_id`: ID повідомлення як рядок або `null`
+- `$nodeLabel.routing_key`: Routing key як рядок
+- `$nodeLabel.exchange`: Назва exchange як рядок
+- `$nodeLabel.timestamp`: Позначка часу повідомлення у форматі рядка ISO 8601 або `null`
+
+#### Нормалізація заголовків
+
+Заголовки RabbitMQ нормалізуються під час доставки повідомлень для забезпечення повної сумісності з JSON:
+- **datetime / date**: Перетворюються на рядки ISO 8601
+- **bytes / bytearray**: Декодуються як текст UTF-8 із заміною недійсних байтових послідовностей
+- **Decimal**: Перетворюються на рядки, щоб зберегти точну числову точність без округлення з плаваючою комою
+- **Вкладені контейнери**: Словники, масиви та списки перетворюються рекурсивно
+
+#### Обробка повторних спроб і dead-letter
+
+Коли повідомлення маршрутизуються з RabbitMQ dead-letter exchange (DLX), RabbitMQ додає масив `x-death` до заголовків. Наступні вузли (наприклад, вузол Condition) можуть переглядати кількість повторних спроб або метадані маршрутизації за допомогою виразів (де `trigger` — це мітка вузла отримання):
+
+```javascript
+$trigger.headers["x-death"][0].count > 3
+```
 
 ## Приклад – Надсилання
 
@@ -55,6 +77,20 @@
     "rabbitmqOperation": "send",
     "rabbitmqQueueName": "tasks",
     "rabbitmqMessageBody": "$userInput.body"
+  }
+}
+```
+
+## Приклад – Отримання
+
+```json
+{
+  "type": "rabbitmq",
+  "data": {
+    "label": "incomingTask",
+    "credentialId": "rabbitmq-credential-uuid",
+    "rabbitmqOperation": "receive",
+    "rabbitmqQueueName": "tasks"
   }
 }
 ```

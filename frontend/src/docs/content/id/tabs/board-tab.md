@@ -38,8 +38,15 @@ izin `read` atau `write`:
 - Hanya **owner** yang melihat tombol gear dan hapus, dan hanya owner yang dapat mengubah
   pengaturan board, Agentic Kanban Model, atau pembagiannya.
 
-Chain pada board yang dibagikan selalu berjalan dengan credential dan Agentic Kanban
-Model milik **owner**, sehingga kolaborator tidak perlu memilikinya sendiri.
+### Kredensial siapa yang digunakan sebuah run
+
+Sebuah chain berjalan sebagai pengguna yang **memulainya**: siapa pun yang memindahkan kartu, menekan **Run**, atau menjawab kartu yang menunggu di langkah perencanaan. Workflow-nya menggunakan kredensial dan variabel global pengguna tersebut, sama seperti run yang mereka mulai dari editor, terlepas dari siapa pemilik board atau siapa yang menambahkan Workflow ke kolom. Variabel global yang ditulis sebuah Workflow juga disimpan untuk pengguna tersebut.
+
+- Auto-advance mempertahankan pengguna yang sama: kartu yang dipindahkan seseorang menjalankan chain setiap kolom berikutnya sebagai orang tersebut.
+- Setelah [review atau pertanyaan Codex](#human-in-the-loop-and-codex-questions) dijawab, sisa chain tetap berjalan sebagai pengguna yang memulainya, bukan sebagai orang yang menjawab.
+- Sebuah Workflow dalam chain harus **dibagikan dengan** pengguna yang memulai run (atau dimiliki olehnya). Jika tidak, langkah itu tidak berjalan: kartu menampilkan “*Workflow* did not run: it is not shared with the user who started the run”, berubah merah, dan langkah sisanya dilewati.
+- Workflow yang membaca `$credentials.<name>` atau menggunakan kredensial yang dipilih di node hanya berfungsi bagi kolaborator yang dapat menggunakan kredensial tersebut: bagikan kredensial itu dengan mereka, atau setiap kolaborator menambahkan kredensial sendiri dengan nama yang sama.
+- Agentic Kanban Model tetap menjadi pengaturan board: pemetaan kartu dan ringkasan output menggunakan model pemilik untuk semua orang.
 
 ## Lampiran kartu
 
@@ -161,6 +168,8 @@ Jika eksekusi yang dilanjutkan gagal, card berubah menjadi merah dan tautan yang
 ## Card details
 
 Card details open in a wide dialog on desktop and fit the viewport on phones.
+
+Membuka kartu memperbarui alamat menjadi `/b/<board-id>/cards/<card-id>`. Salin URL tersebut untuk kembali ke kartu atau membagikannya kepada seseorang yang memiliki akses ke board. Segmen terakhir adalah UUID yang diterima [node Heym](../nodes/heym-node.md#board-reads) dalam **Get Board Card by ID**.
 Use **Preview** beside **Description** to view Markdown formatting, including unsaved
 edits. Choose **Edit** to return to the source text, then **Save description** to keep
 your changes. Label chips use brighter text in dark mode; hover over a shortened label

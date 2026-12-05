@@ -8,13 +8,24 @@
 |----------|-------|
 | Sisendid | 0 |
 | Väljundid | 1 |
-| Väljund | `$nodeLabel.event`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id` |
+| Väljund | `$nodeLabel.event`, `$nodeLabel.headers` |
 
 ## Parameetrid
 
 | Parameeter | Tüüp | Kirjeldus |
 |-----------|------|-------------|
-| `credentialId` | UUID | `slack_trigger` mandaat, mis sisaldab allkirjastamise saladust |
+| `credentialId` | UUID | `slack_trigger`-mandaat või `slack_bot`-mandaat koos signing secretiga |
+| `slackEventScope` | string | Mis käivitab käivituse: `all` (vaikimisi, iga sündmus), `messages` (isiku sõnum kanalis või DM-is), `directMessages` (DM-id botile), `mentions` (botti mainitakse), `channel` (sõnumid ühes kanalis) |
+| `slackEventChannel` | string | Kanali ID ulatuse `channel` jaoks, nt `C0123ABCD` |
+| `slackEventFilesOnly` | boolean | **Ainult failidega sõnumid**: käivitus algab ainult siis, kui sõnum sisaldab faile. Lisa triggeri järele [Slack](./slack-node.md)-sõlm valikuga **Download files**, et need Heym Drive'i salvestada. |
+
+## Üks Slacki rakendus, palju workflow'sid
+
+Slacki rakendusel on üksainus Event Subscriptions Request URL. Kasuta mandaadi sündmuste URL-i, `<Heym URL>/api/slack/events/<credential id>`, mis kuvatakse sõlme paneelil ja Slack Boti mandaadi dialoogis. Iga Slack Trigger, mis seda mandaati kasutab, võtab vastu rakenduse sündmused ja igaüks käivitub ainult oma ulatuse jaoks: üks workflow saab vastata DM-idele, samal ajal kui teine jälgib `#support`. Sõlme enda webhook-URL töötab endiselt, kui rakendust peab vastu võtma ainult see üks workflow.
+
+## Otsesõnumid
+
+DM-idel käivitumiseks vajab rakendus ulatust `im:history`, boti sündmust `message.im` ja sisselülitatud **Messages Tab** valikuga „Allow users to send Slash commands and messages from the messages tab“. Slack Boti mandaadi manifest seadistab kõik kolm. DM saabub `$nodeLabel.event.channel_type` väärtusega `im` ja vastus aadressile `$nodeLabel.event.channel` vastab samas DM-is.
 
 ## Seadistamise juhend
 
@@ -56,9 +67,8 @@ Pärast node'i käivitumist saavad järgnevad node'id juurde pääseda:
 | `$nodeLabel.event.user` | Slacki kasutaja ID, kes sündmuse käivitas |
 | `$nodeLabel.event.channel` | Kanali ID |
 | `$nodeLabel.event.ts` | Sündmuse ajatempel |
+| `$nodeLabel.event.files` | Sõnumiga jagatud failid, kui neid on |
 | `$nodeLabel.headers` | Slackist pärinevad puhastatud HTTP päised |
-| `$nodeLabel.triggered_by` | Triggeri allika silt (`"Slack"`) |
-| `$nodeLabel.trigger_node_id` | Lõuendi node ID, mis Slacki sündmuse vastu võttis |
 
 ## Näidis-workflow
 
@@ -84,5 +94,3 @@ slackTrigger → llm → slack
 - Heym vastab kohe `200 OK`-ga ja käivitab workflow taustal — see rahuldab Slacki 3-sekundilist vastuse nõuet
 - Webhook URL tuletatakse node ID-st ja ei muutu kunagi, isegi pärast workflow' ümbernimetamist
 - Ühe workflow' kohta on vaja ainult ühte `slackTrigger` node'i; kasutage **Switch** või **Condition** node'e allavoolu erinevate sündmustüüpide suunamiseks
-
-When messages contain file attachments, attachment metadata is provided in the trigger payload for downstream nodes to download or analyze.

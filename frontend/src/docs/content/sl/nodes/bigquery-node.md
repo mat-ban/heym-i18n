@@ -9,7 +9,7 @@ Vozlišče **BigQuery** izvaja SQL poizvedbe in vstavi vrstice v Google BigQuery
 | Vhodi | 1 |
 | Izhodi | 1 |
 | Poverilnica | BigQuery (OAuth2) |
-| Izhod | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.errors` |
+| Izhod | `$nodeLabel.rows`, `$nodeLabel.totalRows`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.success` |
 
 ## Parametri
 
@@ -53,10 +53,15 @@ BigQuery uporablja model **OAuth2 "Bring Your Own App"**. Vi zagotovite svoje Go
 | Operacija | Izhodno polje | Tip | Opis |
 |-----------|-------------|------|-------------|
 | `query` | `.rows` | tabela | Tabela objektov vrstic (ime stolpca → vrednost) |
-| `query` | `.total` | število | Število vrstice, vrnjenih |
-| `query` | `.schema` | tabela | Polja sheme tabele |
+| `query` | `.totalRows` | number | Število vrstic celotnega rezultata poizvedbe. Lahko je večje od `.rows`, ko `bqMaxResults` omeji vrnjene vrstice. Za število vrnjenih vrstic uporabite `.rows.length()`. |
+| `query` | `.schema` | array | Polja sheme tabele (`name`, `type`) |
 | `insertRows` | `.insertedCount` | število | Število vrstic, ki so bile uspešno vstavljene |
-| `insertRows` | `.errors` | tabela | Napake pri vstavljanju po vrsticah (prazno ob popolnem uspehu) |
+
+Vse operacije ob uspehu vrnejo `success: true`.
+
+### Ravnanje z napakami
+
+Napake pri vstavljanju v BigQuery (na primer `insertErrors`, ki jih vrne streaming API) povzročijo neuspeh izvajanja vozlišča, namesto da bi v izhodu vrnile tabelo napak. Ko vozlišče ne uspe, naslednja vozlišča, povezana prek error handle vozlišča, prejmejo sporočilo o napaki v `$nodeLabel.error`.
 
 ## Primer – Izvedba Poizvedbe
 
@@ -74,7 +79,7 @@ BigQuery uporablja model **OAuth2 "Bring Your Own App"**. Vi zagotovite svoje Go
 }
 ```
 
-Dostop do izhoda: `$getUsers.rows` (tabela objektov vrstic), `$getUsers.rows[0].email`, `$getUsers.total`.
+Dostop do izhoda: `$getUsers.rows` (tabela objektov vrstic), `$getUsers.rows[0].email`, `$getUsers.totalRows` (skupno število vrstic poizvedbe), `$getUsers.rows.length()` (število vrnjenih vrstic).
 
 ## Primer – Vstavitev Vrste
 
@@ -97,6 +102,8 @@ Dostop do izhoda: `$getUsers.rows` (tabela objektov vrstic), `$getUsers.rows[0].
   }
 }
 ```
+
+Dostop do izhoda: `$logEvent.insertedCount` (število vstavljenih vrstic), `$logEvent.success`.
 
 ## Sorodno
 

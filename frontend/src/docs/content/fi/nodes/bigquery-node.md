@@ -9,7 +9,7 @@
 | Syötteet | 1 |
 | Tulosteet | 1 |
 | Tunnistetiedot | BigQuery (OAuth2) |
-| Tulos | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.errors` |
+| Tulos | `$nodeLabel.rows`, `$nodeLabel.totalRows`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.success` |
 
 ## Parametrit
 
@@ -53,10 +53,15 @@ Tunnisteet päivittyvät automaattisesti taustalla – manuaalista tunnisteen ha
 | Toiminto | Tulostekenttä | Tyyppi | Kuvaus |
 |-----------|-------------|------|-------------|
 | `query` | `.rows` | array | Riviolioiden taulukko (sarakkeen nimi → arvo) |
-| `query` | `.total` | number | Palautettujen rivien määrä |
-| `query` | `.schema` | array | Taulukon skeeman kentät |
+| `query` | `.totalRows` | number | Koko kyselytuloksen rivimäärä. Se voi olla suurempi kuin `.rows`, kun `bqMaxResults` rajoittaa palautettavia rivejä. Käytä `.rows.length()` palautettujen rivien määrään. |
+| `query` | `.schema` | array | Taulun skeemakentät (`name`, `type`) |
 | `insertRows` | `.insertedCount` | number | Onnistuneesti lisättyjen rivien määrä |
-| `insertRows` | `.errors` | array | Lisäysvirheet riveittäin (tyhjä täydellisen onnistumisen yhteydessä) |
+
+Kaikki toiminnot palauttavat `success: true` onnistuessaan.
+
+### Virheiden käsittely
+
+BigQuery-lisäysvirheet (kuten streaming-API:n palauttamat `insertErrors`) aiheuttavat solmun suorituksen epäonnistumisen sen sijaan, että tulosteeseen palautettaisiin virhetaulukko. Kun solmu epäonnistuu, solmun virhekahvan kautta yhdistetyt alavirran solmut saavat virheilmoituksen kohteessa `$nodeLabel.error`.
 
 ## Esimerkki – Kyselyn suorittaminen
 
@@ -74,7 +79,7 @@ Tunnisteet päivittyvät automaattisesti taustalla – manuaalista tunnisteen ha
 }
 ```
 
-Tulokseen pääsee käsiksi: `$getUsers.rows` (riviolioiden taulukko), `$getUsers.rows[0].email`, `$getUsers.total`.
+Tulokseen pääsee käsiksi: `$getUsers.rows` (taulukko riviobjekteja), `$getUsers.rows[0].email`, `$getUsers.totalRows` (kyselyn rivien kokonaismäärä), `$getUsers.rows.length()` (palautettujen rivien määrä).
 
 ## Esimerkki – Rivin lisääminen
 
@@ -97,6 +102,8 @@ Tulokseen pääsee käsiksi: `$getUsers.rows` (riviolioiden taulukko), `$getUser
   }
 }
 ```
+
+Tulokseen pääsee käsiksi: `$logEvent.insertedCount` (lisättyjen rivien määrä), `$logEvent.success`.
 
 ## Aiheeseen liittyvät
 

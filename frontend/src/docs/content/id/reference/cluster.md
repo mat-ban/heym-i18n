@@ -29,6 +29,11 @@ Penempatan ditentukan dari node workflow sebelum proses dimulai. Suatu proses te
 | Trigger File Upload | File yang diunggah mendarat di disk main |
 | Send Email | Relay SMTP korporat umumnya hanya mengizinkan satu alamat sumber |
 | Node plugin | Plugin terpasang di disk salah satu instance |
+| Operasi file Slack | File yang diunduh dan dikirim berada di Heym Drive |
+| IMAP Trigger dengan **Download attachments to Drive** aktif | Lampiran disimpan ke Heym Drive selama eksekusi |
+| Gmail Trigger dengan **Download attachments to Drive** aktif | Lampiran disimpan ke Heym Drive selama eksekusi |
+| Outlook Trigger dengan **Download attachments to Drive** aktif | Lampiran disimpan ke Heym Drive selama eksekusi |
+| Gmail Send atau Outlook Send dengan **Attachments** yang ditetapkan (atau diserahkan ke agent) | Lampiran dibaca dari Heym Drive di disk main |
 
 **Semua node lainnya didistribusikan** — termasuk node Code, Playwright, dan Agent Python tools. Setiap instance menjalankan image yang sama dengan Docker socket-nya sendiri, sehingga sandbox bukan alasan untuk mempertahankan suatu proses di main, dan node-node tersebut adalah node yang paling boros CPU dalam produk ini.
 

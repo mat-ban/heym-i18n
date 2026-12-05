@@ -3,14 +3,14 @@ import json
 import logging
 import secrets
 import uuid
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Sequence
 from dataclasses import asdict, is_dataclass
 from datetime import datetime, timezone
 from typing import Any, Awaitable, Callable, TypeVar
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from fastapi.responses import JSONResponse, Response, StreamingResponse
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.analytics import upsert_workflow_analytics_snapshot
@@ -32,6 +32,7 @@ from app.db.models import (
     Credential,
     ExecutionHistory,
     LLMTrace,
+    MCPServer,
     OAuthAccessToken,
     User,
     Workflow,
@@ -89,9 +90,11 @@ from app.services.mcp_elicitation import (
     decode_client_session,
     elicitation_modes,
     encode_client_session,
+    form_elicitations,
     is_client_response,
     negotiate_protocol_version,
     parse_elicitation_reply,
+    parse_form_elicitation_reply,
 )
 from app.services.mcp_progress import (
     AGENT_PROGRESS_MESSAGE,
@@ -163,6 +166,54 @@ async def _run_mcp_protocol_limited_with_session(
 def _sanitize_workflow_tool_name(name: str) -> str:
     tool_name = name.lower().replace(" ", "_").replace("-", "_")
     return "".join(c if c.isalnum() or c == "_" else "" for c in tool_name)
+
+
+# Tool names Heym's MCP servers answer themselves, before looking for a workflow.
+BUILT_IN_TOOL_NAMES = frozenset(
+    {mcp_chat_service.MCP_CHAT_TOOL_NAME, mcp_execution_status.MCP_EXECUTION_STATUS_TOOL_NAME}
+)
+
+
+def workflow_tool_names(
+    workflows: Sequence[Workflow], owner_id: uuid.UUID | None
+) -> dict[uuid.UUID, str]:
+    """Each workflow's MCP tool name: its sanitized name, with `_2`, `_3` on a repeat.
+
+    Workflow names are not unique, and a user's list mixes owned and shared workflows, so two
+    of them can sanitize to one name. Each keeps a name of its own, as agent node tools do.
+    The plain name goes to a workflow ``owner_id`` owns before a shared one, as the first
+    match did before, and then to the oldest, so a newer workflow of the same rank does not
+    take a tool name a client already uses.
+    """
+
+    def rank(workflow: Workflow) -> tuple[bool, float, str]:
+        created_at = getattr(workflow, "created_at", None)
+        return (
+            getattr(workflow, "owner_id", None) != owner_id,
+            created_at.timestamp() if created_at else float("inf"),
+            str(workflow.id),
+        )
+
+    names: dict[uuid.UUID, str] = {}
+    # Heym's own tools are dispatched before any workflow, so a workflow named "Heym Chat"
+    # takes `heym_chat_2` instead of a name it could never be called by.
+    used: set[str] = set(BUILT_IN_TOOL_NAMES)
+    for workflow in sorted(workflows, key=rank):
+        base = _sanitize_workflow_tool_name(workflow.name)
+        name, suffix = base, 2
+        while name in used:
+            name, suffix = f"{base}_{suffix}", suffix + 1
+        used.add(name)
+        names[workflow.id] = name
+    return names
+
+
+def find_workflow_tool(
+    workflows: Sequence[Workflow], tool_name: str, owner_id: uuid.UUID | None
+) -> Workflow | None:
+    """The workflow `tools/list` offers as ``tool_name`` to ``owner_id``, or None."""
+    names = workflow_tool_names(workflows, owner_id)
+    return next((w for w in workflows if names[w.id] == tool_name), None)
 
 
 def _mcp_tool_result_jsonrpc_response(
@@ -342,7 +393,14 @@ def _stream_mcp_jsonrpc_response(
     )
 
 
-async def session_user_active(user_id_str: str) -> bool:
+async def session_user_active(
+    user_id_str: str,
+    *,
+    issued_at: float | None = None,
+    auth_source: str | None = None,
+    key_version: str | None = None,
+    server_id_str: str | None = None,
+) -> bool:
     """Whether the account behind a short-lived MCP session token may still act.
 
     The session store lives in one process's memory, so deactivation on another instance
@@ -351,11 +409,56 @@ async def session_user_active(user_id_str: str) -> bool:
     """
     try:
         user_id = uuid.UUID(user_id_str)
-    except ValueError:
+    except (ValueError, TypeError):
         return False
+
+    server_id = None
+    if server_id_str:
+        try:
+            server_id = uuid.UUID(server_id_str)
+        except (ValueError, TypeError):
+            return False
+
     async with async_session_maker() as db:
-        result = await db.execute(select(User.is_active).where(User.id == user_id))
-        return result.scalar_one_or_none() is True
+        query = select(User.id).where(User.id == user_id, User.is_active.is_(True))
+
+        if auth_source == "oauth":
+            if issued_at is None:
+                return False
+            token_time = datetime.fromtimestamp(float(issued_at), tz=timezone.utc)
+            query = query.where(
+                or_(
+                    User.sessions_revoked_at.is_(None),
+                    User.sessions_revoked_at < token_time,
+                )
+            )
+            if server_id is not None:
+                query = query.join(
+                    MCPServer,
+                    and_(MCPServer.id == server_id, MCPServer.user_id == user_id),
+                )
+        elif auth_source == "api_key":
+            if not key_version:
+                return False
+            if server_id is not None:
+                query = query.join(
+                    MCPServer,
+                    and_(
+                        MCPServer.id == server_id,
+                        MCPServer.user_id == user_id,
+                        MCPServer.api_key_version == key_version,
+                    ),
+                )
+            else:
+                query = query.where(
+                    User.mcp_api_key.is_not(None),
+                    User.mcp_api_key_version == key_version,
+                )
+        else:
+            return False
+
+        result = await db.execute(query)
+        return result.scalar_one_or_none() is not None
 
 
 def _session_user_from_id(user_id_str: str) -> User:
@@ -391,6 +494,22 @@ def _reject_if_sse_channel_missing(request: Request) -> None:
             "for MCP SSE traffic or use Streamable HTTP."
         ),
     )
+
+
+def _reject_streamable_stream_get(request: Request) -> None:
+    """Refuse a Streamable HTTP client's GET on a legacy SSE URL.
+
+    After a notification gets 202, Streamable HTTP clients may GET the same URL with their
+    `Mcp-Session-Id` to open the optional server stream. On the legacy `/sse` URLs that GET
+    would open a legacy session that stays idle and counts toward MCP_SSE_MAX_SESSIONS. A
+    legacy SSE client has no session id at that point, so it still gets its stream.
+    """
+    if request.headers.get("mcp-session-id"):
+        raise HTTPException(
+            status_code=status.HTTP_405_METHOD_NOT_ALLOWED,
+            detail="This server does not offer a stream on GET for a Streamable HTTP session.",
+            headers={"Allow": "POST"},
+        )
 
 
 def _initialize_response(request: Request, msg: MCPJSONRPCRequest) -> dict[str, Any]:
@@ -445,6 +564,10 @@ async def _accept_client_response(body: object, user_id: uuid.UUID) -> Response 
     """Store a client's reply to a request Heym sent it, such as an elicitation answer."""
     if not is_client_response(body):
         return None
+    form_reply = parse_form_elicitation_reply(body)
+    if form_reply is not None:
+        form_elicitations.resolve(user_id, form_reply)
+        return Response(status_code=status.HTTP_202_ACCEPTED)
     reply = parse_elicitation_reply(body)
     if reply is not None:
         async with async_session_maker() as db:
@@ -453,14 +576,19 @@ async def _accept_client_response(body: object, user_id: uuid.UUID) -> Response 
     return Response(status_code=status.HTTP_202_ACCEPTED)
 
 
+def _is_message_route(request: Request) -> bool:
+    return request.url.path.rstrip("/").endswith("/message")
+
+
 async def get_mcp_user(
     request: Request,
     x_mcp_key: str | None = Header(None, alias="X-MCP-Key"),
     db: AsyncSession = Depends(get_db),
 ) -> User:
     # 0. Check for short-lived SSE session token (?session=)
+    # Child session tokens are accepted only on the /message routes.
     session_param = request.query_params.get("session")
-    if session_param:
+    if session_param and _is_message_route(request):
         resolve_result = mcp_session_store.resolve(session_param)
         if resolve_result is None:
             raise HTTPException(
@@ -468,14 +596,19 @@ async def get_mcp_user(
                 detail="Invalid or expired session token",
                 headers={"WWW-Authenticate": 'Bearer realm="heym-mcp"'},
             )
-        user_id_str, _ = resolve_result  # ignore server_id for default server
-        if not await session_user_active(user_id_str):
+        if not await session_user_active(
+            resolve_result.user_id,
+            issued_at=resolve_result.issued_at,
+            auth_source=resolve_result.auth_source,
+            key_version=resolve_result.key_version,
+            server_id_str=resolve_result.server_id,
+        ):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid or expired session token",
                 headers={"WWW-Authenticate": 'Bearer realm="heym-mcp"'},
             )
-        return _session_user_from_id(user_id_str)
+        return _session_user_from_id(resolve_result.user_id)
 
     # 1. Check for Bearer token (OAuth). Header only: a long-lived token in the
     # query string lands in access logs, proxies, browser history and Referer.
@@ -510,6 +643,9 @@ async def get_mcp_user(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="User not found",
             )
+        if hasattr(request, "state"):
+            request.state.mcp_auth_source = "oauth"
+            request.state.mcp_key_version = None
         return user
 
     # 2. Fall back to X-MCP-Key. Header only, for the same reason as above.
@@ -531,6 +667,24 @@ async def get_mcp_user(
             detail="Invalid MCP API key",
         )
 
+    key_version = getattr(user, "mcp_api_key_version", None)
+    if not key_version and hasattr(user, "id"):
+        new_version = secrets.token_hex(16)
+        stmt = (
+            update(User)
+            .where(User.id == user.id)
+            .values(mcp_api_key_version=func.coalesce(User.mcp_api_key_version, new_version))
+            .returning(User.mcp_api_key_version)
+        )
+        res = await db.execute(stmt)
+        returned = res.scalar_one_or_none()
+        key_version = returned if isinstance(returned, str) else new_version
+        user.mcp_api_key_version = key_version
+        await db.flush()
+
+    if hasattr(request, "state"):
+        request.state.mcp_auth_source = "api_key"
+        request.state.mcp_key_version = key_version
     return user
 
 
@@ -546,7 +700,9 @@ async def get_mcp_user_for_sse(
     connections until the client disconnects.
     """
     async with async_session_maker() as db:
-        return await get_mcp_user(request=request, x_mcp_key=x_mcp_key, db=db)
+        user = await get_mcp_user(request=request, x_mcp_key=x_mcp_key, db=db)
+        await db.commit()
+        return user
 
 
 async def get_user_mcp_workflows(db: AsyncSession, user_id: uuid.UUID) -> list[Workflow]:
@@ -615,7 +771,7 @@ async def get_all_user_workflows(db: AsyncSession, user_id: uuid.UUID) -> list[W
     return list(result.scalars().all())
 
 
-def workflow_to_mcp_tool(workflow: Workflow) -> MCPTool:
+def workflow_to_mcp_tool(workflow: Workflow, name: str | None = None) -> MCPTool:
     input_fields = extract_input_fields_from_workflow(workflow)
     properties: dict[str, MCPToolInputProperty] = {}
     required: list[str] = []
@@ -628,7 +784,7 @@ def workflow_to_mcp_tool(workflow: Workflow) -> MCPTool:
         required.append(field.key)
 
     return MCPTool(
-        name=_sanitize_workflow_tool_name(workflow.name),
+        name=name or _sanitize_workflow_tool_name(workflow.name),
         description=workflow.description or f"Execute workflow: {workflow.name}",
         inputSchema=MCPToolInputSchema(
             type="object",
@@ -641,9 +797,16 @@ def workflow_to_mcp_tool(workflow: Workflow) -> MCPTool:
 async def build_tools_with_chat(
     workflows: list[Workflow],
     chat_settings: agent_settings.AgentSettings,
+    *,
+    owner_id: uuid.UUID | None,
 ) -> list[MCPTool]:
-    """Workflow tools for an MCP surface, plus `heym_chat` when it is enabled."""
-    tools = [workflow_to_mcp_tool(w) for w in workflows]
+    """Workflow tools for an MCP surface, plus `heym_chat` when it is enabled.
+
+    ``owner_id`` is the user whose own workflows keep a repeated name; see
+    `workflow_tool_names`.
+    """
+    names = workflow_tool_names(workflows, owner_id)
+    tools = [workflow_to_mcp_tool(w, names[w.id]) for w in workflows]
     if mcp_execution_status.should_list(workflows):
         tools.append(mcp_execution_status.build_execution_status_tool())
     if chat_settings.enabled:
@@ -654,13 +817,15 @@ async def build_tools_with_chat(
 async def global_mcp_tools(
     workflows: list[Workflow],
     chat_settings: agent_settings.AgentSettings,
+    *,
+    owner_id: uuid.UUID | None,
 ) -> list[MCPTool]:
     """The global server's tools: the shared list plus the user memory tools.
 
     The memory tools win a name clash, so a workflow named like one is not listed. Named servers
     use `build_tools_with_chat` directly and do not offer memory.
     """
-    tools = await build_tools_with_chat(workflows, chat_settings)
+    tools = await build_tools_with_chat(workflows, chat_settings, owner_id=owner_id)
     kept = [tool for tool in tools if tool.name not in USER_MEMORY_TOOL_NAMES]
     return kept + build_user_memory_mcp_tools()
 
@@ -985,6 +1150,7 @@ async def regenerate_mcp_key(
 ) -> MCPRegenerateKeyResponse:
     new_key = secrets.token_hex(32)
     current_user.mcp_api_key = hash_secret(new_key)
+    current_user.mcp_api_key_version = secrets.token_hex(16)
     await db.flush()
     await db.refresh(current_user)
 
@@ -1058,7 +1224,9 @@ async def list_mcp_tools(
 ) -> MCPToolsListResponse:
     workflows = await get_user_mcp_workflows(db, mcp_user.id)
     chat_settings = await agent_settings.get_global_agent_settings(db, mcp_user.id)
-    return MCPToolsListResponse(tools=await global_mcp_tools(workflows, chat_settings))
+    return MCPToolsListResponse(
+        tools=await global_mcp_tools(workflows, chat_settings, owner_id=mcp_user.id)
+    )
 
 
 # Server-side ceiling for the caller-supplied MCP connect timeout. The outer HTTP
@@ -1097,8 +1265,10 @@ async def fetch_mcp_tools(
     timeout_seconds = max(1.0, min(timeout_seconds, _MCP_FETCH_MAX_TIMEOUT_SECONDS))
 
     conn = dict(connection)
+    conn.pop("_oauth_user_id", None)
     conn["timeoutSeconds"] = timeout_seconds
     conn.setdefault("id", conn.get("label", "default"))
+    oauth_user_id = current_user.id if conn.get("auth") == "oauth" else None
 
     # Cap the hard timeout so a silent auth failure (e.g. 401 in a background
     # SSE task) doesn't leave the frontend spinner running for the full
@@ -1107,7 +1277,7 @@ async def fetch_mcp_tools(
     hard_timeout = min(timeout_seconds + 3.0, 15.0)
     try:
         raw_tools = await asyncio.wait_for(
-            asyncio.to_thread(list_mcp_tools, conn, timeout_seconds),
+            asyncio.to_thread(list_mcp_tools, conn, timeout_seconds, oauth_user_id),
             timeout=hard_timeout,
         )
     except asyncio.TimeoutError as exc:
@@ -1176,13 +1346,7 @@ async def call_mcp_tool(
     if tool_name == mcp_execution_status.MCP_EXECUTION_STATUS_TOOL_NAME:
         text, is_error = await mcp_execution_status.run_execution_status_tool(workflows, arguments)
         return MCPToolResult(content=[MCPTextContent(text=text)], isError=is_error)
-    target_workflow = None
-
-    for w in workflows:
-        # Match by sanitized workflow name
-        if _sanitize_workflow_tool_name(w.name) == tool_name:
-            target_workflow = w
-            break
+    target_workflow = find_workflow_tool(workflows, tool_name, mcp_user.id)
 
     if target_workflow is None:
         return MCPToolResult(
@@ -1243,10 +1407,12 @@ async def call_mcp_tool(
             global_variables_context=global_variables_context,
             trace_user_id=mcp_user.id,
             actor_user_id=mcp_user.id,
+            started_by_user_id=mcp_user.id,
             cancel_event=cancel_event,
             timeout_seconds=getattr(target_workflow, "workflow_timeout_seconds", None),
             concurrency_limit=target_workflow.concurrency_limit,
             on_queued="return",
+            mint_status_token=bool(getattr(target_workflow, "encrypt_run_history", False)),
         )
         if isinstance(execution_result, workflow_concurrency.Admission):
             text, is_error = mcp_execution_status.admission_tool_text(execution_result)
@@ -1284,6 +1450,7 @@ async def call_mcp_tool(
                 public_base_url=build_default_public_base_url(),
                 history_entry_id=execution_id,
             )
+            history_entry.executed_by_user_id = mcp_user.id
             await upsert_workflow_analytics_snapshot(
                 db,
                 workflow_id=target_workflow.id,
@@ -1316,6 +1483,7 @@ async def call_mcp_tool(
                 status=execution_result.status,
                 execution_time_ms=execution_result.execution_time_ms,
                 trigger_source="MCP",
+                executed_by_user_id=mcp_user.id,
             )
             db.add(history_entry)
             await upsert_workflow_analytics_snapshot(
@@ -1409,10 +1577,14 @@ async def _dispatch_mcp_jsonrpc(
     if msg.method == "initialize":
         return _initialize_response(request, msg)
 
+    if msg.method == "ping":
+        # MCP base protocol: the receiver answers a ping with an empty result.
+        return {"jsonrpc": "2.0", "id": msg.id, "result": {}}
+
     if msg.method == "tools/list":
         workflows = await get_user_mcp_workflows(db, mcp_user.id)
         chat_settings = await agent_settings.get_global_agent_settings(db, mcp_user.id)
-        tools = await global_mcp_tools(workflows, chat_settings)
+        tools = await global_mcp_tools(workflows, chat_settings, owner_id=mcp_user.id)
         return {
             "jsonrpc": "2.0",
             "id": msg.id,
@@ -1457,13 +1629,7 @@ async def _dispatch_mcp_jsonrpc(
                 workflows, arguments
             )
             return _mcp_tool_result_jsonrpc_response(msg.id, text, is_error=is_error)
-        target_workflow = None
-
-        for w in workflows:
-            # Match by sanitized workflow name
-            if _sanitize_workflow_tool_name(w.name) == tool_name:
-                target_workflow = w
-                break
+        target_workflow = find_workflow_tool(workflows, tool_name, mcp_user.id)
 
         if target_workflow is None:
             return {
@@ -1499,6 +1665,8 @@ async def _dispatch_mcp_jsonrpc(
             db, target_workflow.nodes, actor_user_id=mcp_user.id
         )
         credentials_context = await get_credentials_context_for_user(db, mcp_user.id)
+        # As the REST tools/call and named servers do: $global reads and writes work here too.
+        global_variables_context = await get_global_variables_context(db, mcp_user.id)
 
         execution_id = uuid.uuid4()
         cancel_event = register_execution(
@@ -1523,12 +1691,15 @@ async def _dispatch_mcp_jsonrpc(
                 execution_id=execution_id,
                 run_in_thread=True,
                 credentials_context=credentials_context,
+                global_variables_context=global_variables_context,
                 trace_user_id=mcp_user.id,
                 actor_user_id=mcp_user.id,
+                started_by_user_id=mcp_user.id,
                 cancel_event=cancel_event,
                 timeout_seconds=getattr(target_workflow, "workflow_timeout_seconds", None),
                 concurrency_limit=target_workflow.concurrency_limit,
                 on_queued="return",
+                mint_status_token=bool(getattr(target_workflow, "encrypt_run_history", False)),
             )
             if isinstance(execution_result, workflow_concurrency.Admission):
                 text, is_error = mcp_execution_status.admission_tool_text(execution_result)
@@ -1566,6 +1737,7 @@ async def _dispatch_mcp_jsonrpc(
                     public_base_url=build_default_public_base_url(),
                     history_entry_id=execution_id,
                 )
+                history_entry.executed_by_user_id = mcp_user.id
                 await upsert_workflow_analytics_snapshot(
                     db,
                     workflow_id=target_workflow.id,
@@ -1598,6 +1770,7 @@ async def _dispatch_mcp_jsonrpc(
                     status=execution_result.status,
                     execution_time_ms=execution_result.execution_time_ms,
                     trigger_source="MCP",
+                    executed_by_user_id=mcp_user.id,
                 )
                 db.add(history_entry)
                 await upsert_workflow_analytics_snapshot(
@@ -1629,6 +1802,15 @@ async def _dispatch_mcp_jsonrpc(
                         execution_time_ms=sub_exec.execution_time_ms,
                     )
 
+                await _persist_global_variables_from_execution(
+                    db,
+                    mcp_user.id,
+                    target_workflow.nodes,
+                    workflow_cache,
+                    execution_result.node_results,
+                    execution_result.sub_workflow_executions,
+                )
+
                 _add_mcp_workflow_trace(
                     db,
                     user_id=mcp_user.id,
@@ -1656,11 +1838,11 @@ async def _dispatch_mcp_jsonrpc(
                 error=str(e),
             )
             await db.flush()
-            return {
-                "jsonrpc": "2.0",
-                "id": msg.id,
-                "error": {"code": -32603, "message": f"Execution error: {str(e)}"},
-            }
+            # A tool that fails while running is a tool result with isError (MCP spec), as on
+            # named servers; JSON-RPC errors are for protocol problems such as an unknown tool.
+            return _mcp_tool_result_jsonrpc_response(
+                msg.id, f"Execution error: {str(e)}", is_error=True
+            )
         finally:
             clear_active_execution(
                 execution_id, handle=getattr(cancel_event, "_execution_handle", None)
@@ -1717,6 +1899,9 @@ async def mcp_sse_post_endpoint(
     if accepted is not None:
         return accepted
     msg = MCPJSONRPCRequest(**body)
+    if msg.id is None:
+        # Streamable HTTP: a notification gets 202 Accepted with no body, like a response.
+        return Response(status_code=status.HTTP_202_ACCEPTED)
     if _is_mcp_tool_call_with_response(msg):
         return _stream_mcp_jsonrpc_response(
             msg=msg,
@@ -1744,6 +1929,7 @@ async def mcp_sse_endpoint(
     request: Request,
     mcp_user: User = Depends(get_mcp_user_for_sse),
 ) -> StreamingResponse:
+    _reject_streamable_stream_get(request)
     # Issue a short-lived session token so the long-lived credential
     # (MCP API key or OAuth bearer) never appears in the message endpoint URL
     # or server access logs.
@@ -1752,7 +1938,19 @@ async def mcp_sse_endpoint(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="Too many active MCP SSE sessions. Try again shortly.",
         )
-    session_token = mcp_session_store.create(str(mcp_user.id))
+    auth_source = getattr(request.state, "mcp_auth_source", None)
+    if not auth_source or auth_source not in ("oauth", "api_key"):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Missing authentication source",
+            headers={"WWW-Authenticate": 'Bearer realm="heym-mcp"'},
+        )
+    key_version = getattr(request.state, "mcp_key_version", None)
+    session_token = mcp_session_store.create(
+        str(mcp_user.id),
+        auth_source=auth_source,
+        key_version=key_version,
+    )
     message_endpoint = f"/api/mcp/message?session={session_token}"
 
     async def event_generator():

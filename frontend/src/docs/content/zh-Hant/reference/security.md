@@ -40,6 +40,10 @@ Heym 平台的安全性實務與設定。
 
 所有儲存於 [Credentials](../tabs/credentials-tab.md) 面板中的 API key、webhook URL 與 bearer token，在寫入資料庫之前都會使用 AES-256（Fernet）進行靜態加密。金鑰衍生自 `ENCRYPTION_KEY` 環境變數。當其為空時，`run.sh` 與 `deploy.sh` 腳本會自動產生一組強式值；若 `ENCRYPTION_KEY` 為空或仍為已知的預留位置，應用程式會拒絕啟動。
 
+## 執行歷史加密
+
+Workflow 擁有者可以啟用 **Encrypt run history**，讓新執行的輸入、輸出與節點結果以 AES-256-GCM 依擁有者金鑰儲存。金鑰的機密以 `ENCRYPTION_KEY` 包裝，永不離開伺服器，並透過[金鑰輪替](#rotating-the-key)重新加密。檢視加密執行需要經過稽核的明確解鎖。請參閱 [Run History Encryption](./run-history-encryption.md)。
+
 ## MCP API Key
 
 MCP API key 用於驗證連接至 `/api/mcp/sse` endpoint 的外部 MCP 用戶端。當 SSE 連線建立時，會核發一個短效期（1 小時）的 session token，並將其嵌入 message endpoint URL 中，而非使用真實的 API key，以避免金鑰出現在伺服器存取日誌中。設定方式請參閱 [MCP Tab](../tabs/mcp-tab.md)。
@@ -118,6 +122,7 @@ Sandbox 限制是常數而非環境變數——512 MB 記憶體、一個 CPU、2
 - [Code Node](../nodes/code-node.md) – 具備獨立依賴項的沙箱化 Python 執行環境
 - [Agent Node](../nodes/agent-node.md) – 在沙箱中執行的自訂 Python 工具
 - [Execution Tokens](./execution-tokens.md) – 用於從外部系統呼叫 Workflow 的範圍限定 JWT
+- [Run History Encryption](./run-history-encryption.md)：加密的執行歷史，支援經過稽核的解鎖
 - [Guardrails](./guardrails.md) – 封鎖 LLM 與 Agent 節點中的不安全內容
 - [Settings](./user-settings.md) – 變更您的密碼
 - [Credentials Tab](../tabs/credentials-tab.md) – 管理 API 金鑰

@@ -15,7 +15,7 @@ El nodo **Discord** envía un mensaje a un canal de Discord mediante un Webhook 
 | Parámetro | Tipo | Descripción |
 |-----------|------|-------------|
 | `credentialId` | UUID | Credencial `discord` que contiene la URL del webhook entrante |
-| `message` | expression | Texto del mensaje saliente. Admite [expresiones](../reference/expression-dsl.md). |
+| `message` | expression | Texto del mensaje saliente. Admite [expresiones](../reference/expression-dsl.md). Obligatorio: un mensaje vacío hace fallar el nodo. |
 | `username` | expression | Nombre para mostrar opcional que reemplaza el valor predeterminado para este mensaje |
 | `avatarUrl` | expression | URL de avatar opcional que reemplaza el valor predeterminado para este mensaje |
 

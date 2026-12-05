@@ -15,7 +15,7 @@ A **Discord** csomópont üzenetet küld egy Discord csatornára egy Incoming We
 | Paraméter | Típus | Leírás |
 |-----------|------|-------------|
 | `credentialId` | UUID | `discord` hitelesítési adat, amely tartalmazza az incoming webhook URL-t |
-| `message` | expression | A kimenő üzenet szövege. Támogatja az [expressions](../reference/expression-dsl.md) szintaxist. |
+| `message` | expression | A kimenő üzenet szövege. Támogatja az [expressions](../reference/expression-dsl.md) szintaxist. Kötelező: az üres üzenet a csomópont hibáját okozza. |
 | `username` | expression | Opcionális megjelenítendő név felülírása ehhez az üzenethez |
 | `avatarUrl` | expression | Opcionális avatar URL felülírása ehhez az üzenethez |
 

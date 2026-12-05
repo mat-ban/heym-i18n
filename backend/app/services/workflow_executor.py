@@ -21,7 +21,8 @@ from collections import deque
 from collections.abc import Callable
 from concurrent.futures import FIRST_COMPLETED, CancelledError, Future, ThreadPoolExecutor, wait
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone, tzinfo
+from datetime import date, datetime, timedelta, timezone, tzinfo
+from decimal import Decimal
 from functools import lru_cache
 from threading import Event, Lock, Thread, local
 from typing import Any
@@ -38,6 +39,7 @@ from app.http_identity import HEYM_USER_AGENT
 from app.observability import tracing
 from app.services import expression_syntax
 from app.services.agent_tool_policy import node_tools_for_agent
+from app.services.app_loop import chat_turn_depth as current_chat_turn_depth
 from app.services.cancellation_bridge import CancellationBridge
 from app.services.chart_payload import (
     build_chart_payload,  # noqa: F401 - public patch alias for node handlers
@@ -74,12 +76,17 @@ from app.services.model_router import ModelRouterConfigError, build_router_for_c
 from app.services.node_execution import NodeExecutionContext, execute_node_handler
 from app.services.node_execution.extra_body import resolve_extra_body
 from app.services.node_execution.llm_batch_input import normalize_batch_user_messages
+from app.services.node_execution.pinned_output import replay_pinned_output
 from app.services.page_params import PAGE_CONTEXT_NAME, page_params_from_inputs
+from app.services.skill_python_executor import SkillWorkspaces, skill_tool_schema
 from app.services.timezone_utils import get_configured_timezone, normalize_datetime_to_timezone
 from app.services.trigger_inputs import receives_initial_inputs
 from app.services.websocket_utils import (
     send_websocket_message,  # noqa: F401 - public patch alias for node handlers
 )
+from app.services.widget_actions import WidgetAction, WidgetActionGraph
+from app.services.workflow_branch_routing import WorkflowBranchRoutingMixin
+from app.services.workflow_retry import resolve_node_retry_parameters
 
 logger = logging.getLogger(__name__)
 
@@ -207,79 +214,6 @@ def _coerce_boolean(value: object, *, default: bool = False) -> bool:
     if value is None:
         return default
     return bool(value)
-
-
-def _build_data_table_filter_clauses(filter_dict: dict, columns: list) -> list:
-    """Build SQLAlchemy filter clauses for a DataTable Mongo-style filter.
-
-    A plain value means equality. An object value applies comparison operators:
-    ``$eq``, ``$ne``, ``$gt``, ``$gte``, ``$lt``, ``$lte``, ``$contains`` (ILIKE
-    substring) and ``$in`` (list membership).
-
-    User-defined schema columns live in the JSON ``data`` blob and are matched as text
-    (numeric comparisons cast to ``NUMERIC`` when ``number``; booleans use ``"true"``/``"false"``).
-    Row metadata (``id``, ``created_at``, ``updated_at``, ``created_by``, ``updated_by``,
-    ``table_id``) are real table columns matched directly; ``$contains`` casts them to text.
-    A schema column sharing a metadata name still resolves against the JSON blob.
-    Unknown operators are ignored.
-    """
-    from sqlalchemy import Numeric, String, cast
-
-    from app.db.models import DataTableRow
-
-    if not isinstance(filter_dict, dict) or not filter_dict:
-        return []
-
-    schema_cols = {c["name"]: c for c in (columns or [])}
-    meta_cols = {"id", "table_id", "created_at", "updated_at", "created_by", "updated_by"}
-    clauses: list = []
-
-    for col_name, condition in filter_dict.items():
-        is_meta = col_name not in schema_cols and col_name in meta_cols
-        if is_meta:
-            field, is_json, is_number = getattr(DataTableRow, col_name), False, False
-        else:
-            field = DataTableRow.data.op("->>")(col_name)
-            is_json, is_number = True, schema_cols.get(col_name, {}).get("type") == "number"
-
-        is_boolean = schema_cols.get(col_name, {}).get("type") == "boolean"
-
-        def _coerce(value: object) -> object:
-            if not is_json:
-                return value
-            if is_boolean and isinstance(value, bool):
-                return "true" if value else "false"
-            return str(value)
-
-        if isinstance(condition, dict):
-            for op, raw_value in condition.items():
-                if op == "$eq":
-                    clauses.append(field == _coerce(raw_value))
-                elif op == "$ne":
-                    clauses.append(field != _coerce(raw_value))
-                elif op in ("$gt", "$gte", "$lt", "$lte"):
-                    if is_number:
-                        left, right = cast(field, Numeric), raw_value
-                    else:
-                        left, right = field, _coerce(raw_value)
-                    if op == "$gt":
-                        clauses.append(left > right)
-                    elif op == "$gte":
-                        clauses.append(left >= right)
-                    elif op == "$lt":
-                        clauses.append(left < right)
-                    else:
-                        clauses.append(left <= right)
-                elif op == "$contains":
-                    target = field if is_json else cast(field, String)
-                    clauses.append(target.ilike(f"%{raw_value}%"))
-                elif op == "$in" and isinstance(raw_value, list):
-                    clauses.append(field.in_([_coerce(v) for v in raw_value]))
-                # Unknown operators are ignored.
-        else:
-            clauses.append(field == _coerce(condition))
-
-    return clauses
 
 
 def _build_agent_execution_log_output(agent_result: dict) -> dict:
@@ -1112,24 +1046,19 @@ class DotList(list):
         return DotList(result)
 
     def sort(self, expr: str = "item", order: str = "asc") -> "DotList":
-        def get_sort_key(item: object) -> object:
-            key = self._evaluate_item_expression(expr, item)
-            if key is None:
-                return (1, "")
-            return (0, key)
-
+        keyed = [(self._evaluate_item_expression(expr, item), item) for item in self]
+        # Items without a key stay last in both orders, in their original order.
+        present = [pair for pair in keyed if pair[0] is not None]
+        missing = [item for key, item in keyed if key is None]
         reverse = order.lower() == "desc"
         try:
-            sorted_list = sorted(self, key=get_sort_key, reverse=reverse)
-            return DotList(sorted_list)
+            sorted_list = sorted(present, key=lambda pair: pair[0], reverse=reverse)
+            return DotList([item for _key, item in sorted_list] + missing)
         except TypeError:
             return DotList(self)
 
     def take(self, count: int) -> "DotList":
-        if count >= 0:
-            return DotList(self[:count])
-        else:
-            return DotList(self[count:])
+        return DotList(self[:count] if count >= 0 else self[count:])
 
 
 class DotInt(int):
@@ -1162,29 +1091,33 @@ class DotBool:
         return str(self._value).lower()
 
     def __eq__(self, other: object) -> bool:
-        if isinstance(other, DotBool):
-            return self._value == other._value
-        return self._value == other
+        val = other._value if isinstance(other, DotBool) else other
+        return self._value == val
 
     def __lt__(self, other: object) -> bool:
-        if isinstance(other, DotBool):
-            return self._value < other._value
-        return self._value < other  # type: ignore[operator]
+        val = other._value if isinstance(other, DotBool) else other
+        return self._value < val  # type: ignore[operator]
 
     def __le__(self, other: object) -> bool:
-        if isinstance(other, DotBool):
-            return self._value <= other._value
-        return self._value <= other  # type: ignore[operator]
+        val = other._value if isinstance(other, DotBool) else other
+        return self._value <= val  # type: ignore[operator]
 
     def __gt__(self, other: object) -> bool:
-        if isinstance(other, DotBool):
-            return self._value > other._value
-        return self._value > other  # type: ignore[operator]
+        val = other._value if isinstance(other, DotBool) else other
+        return self._value > val  # type: ignore[operator]
 
     def __ge__(self, other: object) -> bool:
-        if isinstance(other, DotBool):
-            return self._value >= other._value
-        return self._value >= other  # type: ignore[operator]
+        val = other._value if isinstance(other, DotBool) else other
+        return self._value >= val  # type: ignore[operator]
+
+    def __int__(self) -> int:
+        return int(self._value)
+
+    def __float__(self) -> float:
+        return float(self._value)
+
+    def __hash__(self) -> int:
+        return hash(self._value)
 
     def toString(self) -> "DotStr":  # noqa: N802
         return DotStr(str(self._value).lower())
@@ -1203,6 +1136,12 @@ class DotStr(str):
 
     def or_empty(self) -> "DotStr":
         return self.orEmpty()
+
+    def toString(self) -> "DotStr":  # noqa: N802
+        return self
+
+    def to_string(self) -> "DotStr":
+        return self
 
     def upper(self) -> "DotStr":
         return DotStr(str.upper(self))
@@ -1478,14 +1417,21 @@ class DotDateTime:
     def add_days(self, n: int) -> "DotDateTime":
         return self.addDays(n)
 
+    def _elapsed(self, delta: timedelta) -> "DotDateTime":
+        """Real elapsed time: across a DST change the wall clock moves by one hour more or less."""
+        zone = self._dt.tzinfo
+        if zone is None:
+            return DotDateTime(self._dt + delta)
+        return DotDateTime((self._dt.astimezone(timezone.utc) + delta).astimezone(zone))
+
     def addHours(self, n: int) -> "DotDateTime":  # noqa: N802
-        return DotDateTime(self._dt + timedelta(hours=n))
+        return self._elapsed(timedelta(hours=n))
 
     def add_hours(self, n: int) -> "DotDateTime":
         return self.addHours(n)
 
     def addMinutes(self, n: int) -> "DotDateTime":  # noqa: N802
-        return DotDateTime(self._dt + timedelta(minutes=n))
+        return self._elapsed(timedelta(minutes=n))
 
     def add_minutes(self, n: int) -> "DotDateTime":
         return self.addMinutes(n)
@@ -1619,19 +1565,11 @@ def _wrap_value(value: object) -> object:
 
 def _to_json_compatible(value: object) -> object:
     """Convert wrappers and recursively sanitize values for PostgreSQL JSON fields."""
-    if isinstance(value, DotDict):
-        return {
-            _to_json_compatible_key(key): _to_json_compatible(item)
-            for key, item in dict.items(value)
-        }
-    if isinstance(value, dict):
-        return {
-            _to_json_compatible_key(key): _to_json_compatible(item) for key, item in value.items()
-        }
-    if isinstance(value, DotList):
+    if isinstance(value, (DotDict, dict)):
+        items = dict.items(value) if isinstance(value, DotDict) else value.items()
+        return {_to_json_compatible_key(k): _to_json_compatible(v) for k, v in items}
+    if isinstance(value, (DotList, list, tuple)):
         return [_to_json_compatible(item) for item in list(value)]
-    if isinstance(value, list):
-        return [_to_json_compatible(item) for item in value]
     if isinstance(value, DotBool):
         return bool(value)
     if isinstance(value, DotInt):
@@ -1642,15 +1580,23 @@ def _to_json_compatible(value: object) -> object:
         return _sanitize_json_string(str(value))
     if isinstance(value, DotDateTime):
         return value.toISO()
+    if isinstance(value, (datetime, date)):
+        return value.isoformat()
+    if isinstance(value, Decimal):
+        return str(value)
+    if isinstance(value, (bytes, bytearray)):
+        return _sanitize_json_string(value.decode("utf-8", errors="replace"))
     if isinstance(value, str):
         return _sanitize_json_string(value)
     return value
 
 
 def _to_json_compatible_key(key: object) -> object:
-    if isinstance(key, str):
-        return _sanitize_json_string(str(key))
-    return key
+    if isinstance(key, DotBool):
+        return bool(key)
+    if isinstance(key, (bytes, bytearray)):
+        return _sanitize_json_string(key.decode("utf-8", errors="replace"))
+    return _sanitize_json_string(str(key)) if isinstance(key, str) else key
 
 
 def _sanitize_json_string(value: str) -> str:
@@ -1836,6 +1782,13 @@ TERMINAL_MAPPER_NODE_TYPES: frozenset[str] = frozenset({"jsonOutputMapper", "htm
 
 #: Every node type that terminates a branch and contributes the workflow's final output.
 OUTPUT_TERMINAL_NODE_TYPES: frozenset[str] = frozenset({"output", *TERMINAL_MAPPER_NODE_TYPES})
+
+
+def error_flow_terminal_output(result: "NodeResult", output: object) -> dict[str, Any]:
+    """An error flow's final output: a jsonOutputMapper's object is the body, as on success."""
+    if result.node_type == "jsonOutputMapper" and isinstance(output, dict):
+        return output
+    return {result.node_label: output}
 
 
 def unwrap_single_json_output_terminal_outputs(
@@ -2030,7 +1983,7 @@ def _restore_sub_workflow_executions(executions: list[dict] | None) -> list[SubW
     return restored
 
 
-class WorkflowExecutor:
+class WorkflowExecutor(WorkflowBranchRoutingMixin):
     # Drive files this run may open in the file sandbox; a sub-workflow keeps its parent's.
     file_scope = RunFileScope()
 
@@ -2060,7 +2013,15 @@ class WorkflowExecutor:
         node_pool: ThreadPoolExecutor | None = None,
         llm_session_id: str | None = None,
         file_scope: RunFileScope | None = None,
+        http_cookies: httpx.Cookies | None = None,
+        chat_turn_depth: int | None = None,
+        widget_action: WidgetAction | None = None,
+        ephemeral_pinned_outputs: dict[str, Any] | None = None,
     ) -> None:
+        action_graph = WidgetActionGraph(nodes, edges)
+        self.widget_action_sources = action_graph.sources() if return_on_chart_output else set()
+        nodes, edges = action_graph.render()
+        self.widget_action = widget_action
         self.nodes = {node["id"]: node for node in nodes}
         self._node_pool = node_pool or _SHARED_EXECUTOR
         self.agent_progress_queue = agent_progress_queue
@@ -2080,10 +2041,13 @@ class WorkflowExecutor:
         self.completed_node_results: list[dict] = []
         self.execution_start_time: float | None = None
         self.test_mode = test_mode
+        self.ephemeral_pinned_outputs: dict[str, Any] = dict(ephemeral_pinned_outputs or {})
         self.credentials_context = credentials_context or {}
         self.global_variables_context = global_variables_context or {}
         self.workflow_id = workflow_id
         self.file_scope = (file_scope or RunFileScope()).including_workflow(workflow_id)
+        # The HTTP node's cookies for this run; a sub-workflow keeps its parent's.
+        self.http_cookies = http_cookies if http_cookies is not None else httpx.Cookies()
         self.workflow_name = workflow_name
         self.workflow_description = workflow_description
         self.execution_id = execution_id
@@ -2092,6 +2056,12 @@ class WorkflowExecutor:
         self.actor_user_id = actor_user_id
         self.conversation_history = conversation_history
         self._sub_workflow_invocation_depth = sub_workflow_invocation_depth
+        # Heym node chat hops that led to this run. A run a chat turn starts is built in
+        # that turn's context, so the depth comes from the context unless a parent
+        # executor hands its own down; see app_loop.chat_turn_depth.
+        self.chat_turn_depth = (
+            chat_turn_depth if chat_turn_depth is not None else current_chat_turn_depth()
+        )
         # True when this executor is running a workflow that was invoked (directly or
         # transitively) by an agent's ``call_sub_workflow`` tool. Used to propagate the
         # "AI Agents" trigger_source tag down to Execute Workflow nodes inside the chain.
@@ -2208,12 +2178,17 @@ class WorkflowExecutor:
 
         return db.query(Credential).filter(Credential.id == credential_id).first()
 
-    def _get_accessible_vector_store(self, db, vector_store_id: object):
+    def _get_accessible_vector_store(self, db, vector_store_id: object, operation: str):
         from app.db.models import (
             TeamMember,
             VectorStore,
             VectorStoreShare,
             VectorStoreTeamShare,
+        )
+        from app.services.vector_store_access import (
+            PERMISSION_WRITE,
+            WRITE_OPERATIONS,
+            strongest_share_permission,
         )
 
         actor_user_id = self._require_actor_user_id("Vector store")
@@ -2229,28 +2204,31 @@ class WorkflowExecutor:
         if store is not None:
             return store
 
-        store = (
-            db.query(VectorStore)
-            .join(VectorStoreShare, VectorStoreShare.vector_store_id == VectorStore.id)
+        user_permissions = [
+            permission
+            for (permission,) in db.query(VectorStoreShare.permission)
             .filter(
-                VectorStore.id == vector_store_id,
+                VectorStoreShare.vector_store_id == vector_store_id,
                 VectorStoreShare.user_id == actor_user_id,
             )
-            .first()
-        )
-        if store is not None:
-            return store
-
-        return (
-            db.query(VectorStore)
-            .join(VectorStoreTeamShare, VectorStoreTeamShare.vector_store_id == VectorStore.id)
+            .all()
+        ]
+        team_permissions = [
+            permission
+            for (permission,) in db.query(VectorStoreTeamShare.permission)
             .join(TeamMember, TeamMember.team_id == VectorStoreTeamShare.team_id)
             .filter(
-                VectorStore.id == vector_store_id,
+                VectorStoreTeamShare.vector_store_id == vector_store_id,
                 TeamMember.user_id == actor_user_id,
             )
-            .first()
-        )
+            .all()
+        ]
+        permission = strongest_share_permission([*user_permissions, *team_permissions])
+        if permission is None:
+            return None
+        if operation in WRITE_OPERATIONS and permission != PERMISSION_WRITE:
+            raise ValueError("Write access required for this operation")
+        return db.query(VectorStore).filter(VectorStore.id == vector_store_id).first()
 
     def _get_accessible_data_table(self, db, data_table_id: object, operation: str):
         from app.db.models import DataTable, DataTableShare, DataTableTeamShare, TeamMember
@@ -2540,7 +2518,7 @@ class WorkflowExecutor:
         node = self.nodes.get(node_id, {})
         node_type = node.get("type")
         if node_type == "chartOutput" and self.return_on_chart_output:
-            return True
+            return self.widget_action is None or node_id != self.widget_action.node_id
         if node_type == "output" and node.get("data", {}).get("allowDownstream"):
             return True
         return False
@@ -2690,6 +2668,10 @@ class WorkflowExecutor:
 
         source_node = self.nodes.get(edge.get("source"), {})
         if handle_id == "true" and source_node.get("type") == "condition" and not source_handle:
+            return True
+        # An edge saved without a source handle leaves the default output, so skipping
+        # "output" skips it too. A condition's unnamed handle is "true", handled above.
+        if handle_id == "output" and not source_handle and source_node.get("type") != "condition":
             return True
 
         return False
@@ -2864,18 +2846,52 @@ class WorkflowExecutor:
         inactive_targets: list[str],
         active_exclude_node_ids: set[str] | None = None,
         inactive_stop_node_ids: set[str] | None = None,
+        keep_fed_joins: bool = True,
     ) -> None:
-        """Skip only nodes exclusive to inactive targets; keep shared downstream merge nodes active."""
+        """Skip only nodes exclusive to inactive targets; keep shared downstream merge nodes active.
+
+        With ``keep_fed_joins``, a Merge or an Output that a live input outside the skipped
+        branch still feeds stays active, with what follows it. An input from a node already
+        skipped, or from inside the branch, does not count.
+        """
         preserved_node_ids = self.get_reachable_node_ids(
             active_targets,
             exclude_node_ids=active_exclude_node_ids,
         )
+        if keep_fed_joins:
+            preserved_node_ids |= self._joins_fed_outside_branch(
+                node_id, inactive_targets, preserved_node_ids | (inactive_stop_node_ids or set())
+            )
         for target in inactive_targets:
             self.mark_branch_as_skipped(
                 target,
                 preserve_node_ids=preserved_node_ids,
                 stop_node_ids=inactive_stop_node_ids,
             )
+
+    def _joins_fed_outside_branch(
+        self, node_id: str, start_node_ids: list[str], stop_node_ids: set[str]
+    ) -> set[str]:
+        """Return the Merge and Output nodes below the starts that a live input still feeds."""
+        input_edges = [
+            edge for edge in self.get_active_edges() if edge.get("targetHandle") != "tool-input"
+        ]
+        kept: set[str] = set()
+        while True:
+            branch = self.get_reachable_node_ids(
+                start_node_ids, exclude_node_ids=stop_node_ids | kept
+            )
+            dead = branch | self.skipped_nodes | {node_id}
+            fed = {
+                edge["target"]
+                for edge in input_edges
+                if edge["target"] in branch
+                and self.nodes.get(edge["target"], {}).get("type") in ("merge", "output")
+                and edge["source"] not in dead
+            }
+            if not fed:
+                return kept
+            kept |= fed
 
     def get_loop_body_node_ids(self, loop_node_id: str, edges: list[dict]) -> set[str]:
         """Return nodes in a loop body, stopping before the loop-back edge reaches the loop node."""
@@ -3302,9 +3318,9 @@ class WorkflowExecutor:
             self.store_node_output(node_id, result.node_label, result.output, inputs)
             with self.lock:
                 if result.output.get("_errorBranch"):
-                    self._handle_error_branch_routing(node_id)
+                    self._handle_error_branch_routing(node_id, result)
                 else:
-                    self._handle_success_branch_routing(node_id)
+                    self._handle_success_branch_routing(node_id, result)
         live_result = _serialize_node_result(result)
         if self.credentials_context:
             live_result["output"] = mask_sensitive_output(
@@ -3315,114 +3331,6 @@ class WorkflowExecutor:
         with self.lock:
             self.completed_node_results.append(live_result)
         return result
-
-    def _handle_success_branch_routing(self, node_id: str) -> None:
-        """Skip error-handle branches when the source node completed successfully."""
-        active_edges = [
-            edge for edge in self.get_active_edges() if edge.get("targetHandle") != "tool-input"
-        ]
-        success_targets = [
-            edge["target"]
-            for edge in active_edges
-            if edge["source"] == node_id and edge.get("sourceHandle") != "error"
-        ]
-        error_targets = [
-            edge["target"]
-            for edge in active_edges
-            if edge["source"] == node_id and edge.get("sourceHandle") == "error"
-        ]
-        if not error_targets:
-            return
-
-        preserved_node_ids: set[str] = set()
-        for target in success_targets:
-            preserved_node_ids.update(self.get_branch_node_ids(target, active_edges))
-
-        exclusive_nodes = self.get_exclusive_branch_node_ids(
-            root_node_id=node_id,
-            start_node_ids=error_targets,
-            edges=active_edges,
-            preserve_node_ids=preserved_node_ids,
-        )
-        self.skipped_nodes.update(exclusive_nodes)
-
-    def _handle_error_branch_routing(self, node_id: str) -> None:
-        """Skip only non-error downstream nodes that depend exclusively on the failed node."""
-        active_edges = [
-            edge for edge in self.get_active_edges() if edge.get("targetHandle") != "tool-input"
-        ]
-        error_targets = [
-            edge["target"]
-            for edge in active_edges
-            if edge["source"] == node_id and edge.get("sourceHandle") == "error"
-        ]
-        inactive_targets = [
-            edge["target"]
-            for edge in active_edges
-            if edge["source"] == node_id and edge.get("sourceHandle") != "error"
-        ]
-        preserved_node_ids: set[str] = set()
-        for target in error_targets:
-            preserved_node_ids.update(self.get_branch_node_ids(target, active_edges))
-
-        exclusive_nodes = self.get_exclusive_branch_node_ids(
-            root_node_id=node_id,
-            start_node_ids=inactive_targets,
-            edges=active_edges,
-            preserve_node_ids=preserved_node_ids,
-        )
-        self.skipped_nodes.update(exclusive_nodes)
-
-    def get_exclusive_branch_node_ids(
-        self,
-        *,
-        root_node_id: str,
-        start_node_ids: list[str],
-        edges: list[dict],
-        preserve_node_ids: set[str] | None = None,
-    ) -> set[str]:
-        """Return downstream nodes whose execution depends only on the branch root.
-
-        Shared downstream nodes, such as a common output reached by another parallel branch, must
-        stay active so the other branch can still complete the workflow.
-        """
-        preserved = preserve_node_ids or set()
-        branch_node_ids: set[str] = set()
-        for start_node_id in start_node_ids:
-            branch_node_ids.update(
-                self.get_branch_node_ids(
-                    start_node_id,
-                    edges,
-                    exclude_node_ids=preserved,
-                )
-            )
-
-        exclusive_node_ids: set[str] = set()
-        changed = True
-        while changed:
-            changed = False
-            for candidate in branch_node_ids - exclusive_node_ids - preserved:
-                incoming_edges = [
-                    edge
-                    for edge in edges
-                    if edge["target"] == candidate
-                    and not (
-                        self.nodes.get(candidate, {}).get("type") == "loop"
-                        and edge.get("targetHandle") == "loop"
-                    )
-                ]
-                if not incoming_edges:
-                    continue
-
-                depends_only_on_root_or_exclusive_nodes = all(
-                    edge["source"] == root_node_id or edge["source"] in exclusive_node_ids
-                    for edge in incoming_edges
-                )
-                if depends_only_on_root_or_exclusive_nodes:
-                    exclusive_node_ids.add(candidate)
-                    changed = True
-
-        return exclusive_node_ids
 
     def _record_notification_branch_results(self, results: list[NodeResult]) -> None:
         if not results:
@@ -3725,31 +3633,30 @@ class WorkflowExecutor:
                                 trace_context=trace_context,
                             )
                         )
-                        out = dict(result)
-                        self._attach_latest_trace_id(out, trace_context)
-                        last_trace_id = self._latest_trace_id(trace_context) or last_trace_id
-                        if attempt_idx > 0:
-                            out["fallbackUsed"] = True
-                            out["model"] = mod
-                        return out
+                    else:
+                        from app.services.llm_service import execute_image_generation
 
-                    from app.services.llm_service import execute_image_generation
-
-                    result = run_async(
-                        execute_image_generation(
-                            credential_type=credential_type.value,
-                            api_key=api_key,
-                            base_url=base_url,
-                            model=mod,
-                            prompt=user_message,
-                            size=image_size,
-                            quality=image_quality,
-                            trace_context=trace_context,
+                        result = run_async(
+                            execute_image_generation(
+                                credential_type=credential_type.value,
+                                api_key=api_key,
+                                base_url=base_url,
+                                model=mod,
+                                prompt=user_message,
+                                size=image_size,
+                                quality=image_quality,
+                                trace_context=trace_context,
+                            )
                         )
-                    )
                     out = dict(result)
                     self._attach_latest_trace_id(out, trace_context)
                     last_trace_id = self._latest_trace_id(trace_context) or last_trace_id
+                    if out.get("error") and attempt_idx < len(attempts) - 1:
+                        # Google image calls report a failed attempt in the result
+                        # instead of raising; the fallback gets its turn either way.
+                        last_error = ValueError(str(out["error"]))
+                        last_model = mod
+                        continue
                     if attempt_idx > 0:
                         out["fallbackUsed"] = True
                         out["model"] = mod
@@ -3903,8 +3810,10 @@ class WorkflowExecutor:
         from app.services.mcp_tool_executor import list_mcp_tools
 
         conn = dict(connection)
+        conn.pop("_oauth_user_id", None)
         conn.setdefault("id", conn.get("label", "default"))
-        return list_mcp_tools(conn, timeout_seconds)
+        user_id = self.trace_user_id if conn.get("auth") == "oauth" else None
+        return list_mcp_tools(conn, timeout_seconds, user_id)
 
     def _parse_json_output(self, text: str) -> object:
         if not text:
@@ -4156,12 +4065,14 @@ class WorkflowExecutor:
                 trace_user_id=self.trace_user_id,
                 actor_user_id=self.actor_user_id,
                 sub_workflow_invocation_depth=self._sub_workflow_invocation_depth + 1,
+                chat_turn_depth=self.chat_turn_depth,
                 cancel_event=sub_cancel_event,
                 invoked_by_agent=True,
                 execution_id=str(_sub_execution_id),
                 llm_session_id=self.llm_session_id,
-                node_pool=self._node_pool,
+                node_pool=_BACKGROUND_NODE_EXECUTOR,
                 file_scope=self.file_scope,
+                http_cookies=self.http_cookies,
             )
             enriched_inputs = {
                 "headers": {},
@@ -5068,14 +4979,26 @@ class WorkflowExecutor:
             source_label=str(node_data.get("label") or "Agent"),
             workflow_id=self.workflow_id,
         )
-        if toolbox is None:
-            return self._run_agent_node(node_id, inputs, node_data, guardrails_config)
+        # A skill keeps one workspace for this execution, so a later call sees earlier files.
+        skill_workspaces = SkillWorkspaces()
         try:
-            return self._run_agent_node(
-                node_id, inputs, node_data, guardrails_config, file_toolbox=toolbox
-            )
+            if toolbox is None:
+                return self._run_agent_node(
+                    node_id, inputs, node_data, guardrails_config, skill_workspaces=skill_workspaces
+                )
+            try:
+                return self._run_agent_node(
+                    node_id,
+                    inputs,
+                    node_data,
+                    guardrails_config,
+                    file_toolbox=toolbox,
+                    skill_workspaces=skill_workspaces,
+                )
+            finally:
+                toolbox.workspace.delete()
         finally:
-            toolbox.workspace.delete()
+            skill_workspaces.close()
 
     def _run_agent_node(
         self,
@@ -5084,6 +5007,7 @@ class WorkflowExecutor:
         node_data: dict,
         guardrails_config: dict | None = None,
         file_toolbox: FileToolbox | None = None,
+        skill_workspaces: SkillWorkspaces | None = None,
     ) -> dict:
         combined_input = ""
         for data in self._visible_inputs(inputs).values():
@@ -5340,7 +5264,11 @@ class WorkflowExecutor:
 
         from app.db.session import SessionLocal
         from app.services.encryption import decrypt_config
-        from app.services.llm_service import execute_llm, execute_llm_with_tools
+        from app.services.llm_service import (
+            execute_llm,
+            execute_llm_with_tools,
+            tool_loop_progress,
+        )
 
         if guardrails_config and guardrails_config.get("enabled"):
             from app.services.guardrails_service import (
@@ -5501,29 +5429,21 @@ class WorkflowExecutor:
             skill_name = (skill.get("name") or "skill").replace(" ", "_").lower()
             skill_timeout = float(skill.get("timeoutSeconds") or tool_timeout_seconds)
             drive_files_enabled = bool(skill.get("driveFilesEnabled"))
-            skill_description = (
-                f"Run {skill.get('name', 'skill')} Python script. Pass arguments as JSON."
+            skill_description, skill_parameters = skill_tool_schema(
+                str(skill.get("name") or "skill"),
+                skill_files,
+                drive_files_enabled=drive_files_enabled,
             )
-            if drive_files_enabled:
-                skill_description += (
-                    " This skill can import heym_drive to read accessible Drive files by "
-                    "file_id or filename."
-                )
             merged_tools.append(
                 {
                     "name": f"skill_{skill_name}",
                     "description": skill_description,
-                    "parameters": json.dumps(
-                        {
-                            "type": "object",
-                            "properties": {
-                                "input": {"type": "string", "description": "Input for the script"}
-                            },
-                            "required": [],
-                        }
-                    ),
+                    "parameters": json.dumps(skill_parameters),
                     "_source": "skill",
                     "_skill_files": skill_files,
+                    "_skill_workspace": skill_workspaces.for_skill(skill_name)
+                    if skill_workspaces is not None
+                    else None,
                     "_skill_timeout": skill_timeout,
                     "_drive_files_enabled": drive_files_enabled,
                     "_actor_user_id": str(self.actor_user_id) if self.actor_user_id else None,
@@ -5714,6 +5634,8 @@ class WorkflowExecutor:
         agent_last_error: Exception | None = None
         agent_last_model = model
         agent_last_trace_id: str | None = None
+        # Set when an attempt failed after running tools: the fallback continues from there.
+        continue_from = None
         for attempt_idx, (cid, mod) in enumerate(attempts):
             credential_type = None
             credential_name = ""
@@ -5844,6 +5766,9 @@ class WorkflowExecutor:
                             use_responses_api=agent_use_responses_api,
                             router=router,
                             repair_json_output=json_output_enabled,
+                            continue_from=continue_from,
+                            # A review resume's history was written by the primary.
+                            initial_messages_from_another_model=attempt_idx > 0,
                         )
                     )
                 else:
@@ -5874,6 +5799,7 @@ class WorkflowExecutor:
                 agent_last_error = e
                 agent_last_model = mod
                 agent_last_trace_id = self._latest_trace_id(trace_context) or agent_last_trace_id
+                continue_from = tool_loop_progress(e) or continue_from
                 continue
 
             result = dict(result)
@@ -6358,8 +6284,12 @@ class WorkflowExecutor:
             "split": lambda s, sep=None: (
                 DotList(list(s) if sep == "" else s.split(sep)) if isinstance(s, str) else s
             ),
-            "join": lambda sep, lst: sep.join(lst) if isinstance(lst, list) else lst,
+            "join": lambda sep, lst: DotList(lst).join(sep) if isinstance(lst, list) else lst,
             "replace": lambda s, old, new: s.replace(old, new) if isinstance(s, str) else s,
+            "regexReplace": lambda s, pattern, replacement: (
+                DotStr(s).regexReplace(pattern, replacement) if isinstance(s, str) else s
+            ),
+            "hash": lambda s: DotStr(s).hash() if isinstance(s, str) else s,
             "concat": concat_func,
             "Date": create_date,
             "randomInt": random_int,
@@ -6971,80 +6901,11 @@ class WorkflowExecutor:
         self,
         curl_command: str,
         resolve: Callable[[str], str] | None = None,
-    ) -> tuple[str, str, dict[str, str], str | None, bool]:
-        """Parse a curl DSL command into its request parts.
+    ) -> tuple[str, str, dict[str, str], str | None, bool, bool]:
+        """Parse a curl DSL command into its request parts (see `curl_parser.parse_curl`)."""
+        from app.services.node_execution.curl_parser import parse_curl
 
-        ``resolve`` renders ``$…`` spans in every token except the ``-d`` payload,
-        which callers render themselves so JSON bodies keep their types. It must be
-        applied before the token is interpreted: a header-type credential resolves to
-        a whole ``key: value`` line and a URL can come entirely from an expression,
-        so parsing the raw template would drop the header and lose the URL.
-        """
-        if not curl_command:
-            return "GET", "", {}, None, False
-        normalized_cmd = curl_command.replace("\\\n", " ").replace("\\\r\n", " ")
-        masked_cmd, masked_expressions = self._mask_curl_expressions(normalized_cmd)
-        tokens = [
-            self._unmask_curl_expressions(token, masked_expressions)
-            for token in self._split_curl_tokens(masked_cmd)
-        ]
-        if tokens and tokens[0].lower() == "curl":
-            tokens = tokens[1:]
-
-        def rendered(token: str) -> str:
-            if resolve is None or "$" not in token:
-                return token
-            return resolve(token)
-
-        method = "GET"
-        headers: dict[str, str] = {}
-        data = None
-        url = ""
-        follow_redirects = False
-        i = 0
-        while i < len(tokens):
-            token = tokens[i]
-            if token in ("-X", "--request") and i + 1 < len(tokens):
-                i += 1
-                method = rendered(tokens[i]).upper()
-            elif token in ("-H", "--header") and i + 1 < len(tokens):
-                i += 1
-                header = rendered(tokens[i])
-                if ":" in header:
-                    key, value = header.split(":", 1)
-                    headers[key.strip()] = value.strip()
-            elif token in ("-L", "--location"):
-                follow_redirects = True
-            elif token in (
-                "-d",
-                "--data",
-                "--data-raw",
-                "--data-binary",
-                "--data-urlencode",
-            ) and i + 1 < len(tokens):
-                i += 1
-                data = tokens[i]
-                if method == "GET":
-                    method = "POST"
-            elif token == "--url" and i + 1 < len(tokens):
-                i += 1
-                url = rendered(tokens[i])
-            elif not token.startswith("-"):
-                candidate = rendered(token)
-                if candidate.startswith(("http://", "https://")):
-                    url = candidate
-            i += 1
-
-        if not url:
-            for token in reversed(tokens):
-                if token is data:
-                    continue
-                candidate = rendered(token)
-                if candidate.startswith(("http://", "https://")):
-                    url = candidate
-                    break
-
-        return method, url, headers, data, follow_redirects
+        return parse_curl(self, curl_command, resolve)
 
     def _find_expressions(self, text: str) -> list[tuple[int, int, str]]:
         """Find all $ expressions with proper nested parentheses handling."""
@@ -7286,6 +7147,8 @@ class WorkflowExecutor:
             tail = expr[len(core) :]
             if preserve_type and isinstance(result, str):
                 return result + tail
+            if preserve_type and isinstance(self._unwrap_value(result), (dict, list)):
+                return expression_syntax.render_in_text(self._unwrap_value(result)) + tail
             return (str(result) if result is not None else core) + tail
 
         return self._replace_expressions(template, replace_expr)
@@ -7352,9 +7215,7 @@ class WorkflowExecutor:
         node_data = node.get("data", {})
         node_label = node_data.get("label", node_id)
 
-        retry_enabled = node_data.get("retryEnabled", False)
-        retry_max_attempts = node_data.get("retryMaxAttempts", 3) if retry_enabled else 1
-        retry_wait_seconds = node_data.get("retryWaitSeconds", 5) if retry_enabled else 0
+        retry_max_attempts, retry_wait_seconds = resolve_node_retry_parameters(node_data)
         on_error_enabled = node_data.get("onErrorEnabled", False)
 
         last_error = None
@@ -7455,95 +7316,21 @@ class WorkflowExecutor:
     ) -> NodeResult:
         try:
             self.check_cancelled()
-            if self.test_mode and node_data.get("pinnedData") is not None:
-                pinned_output = node_data.get("pinnedData")
-                output = (
-                    copy.deepcopy(pinned_output)
-                    if isinstance(pinned_output, dict)
-                    else {"value": pinned_output}
-                )
-                if allow_branch_skip and node_type == "condition":
-                    branch = output.get("branch")
-                    true_targets = self.get_downstream_nodes(node_id, "true")
-                    false_targets = self.get_downstream_nodes(node_id, "false")
-                    if branch == "true":
-                        output["_skip_loop_source_handles"] = ["false"]
-                        loop_back_targets = self._loop_back_targets_for_source_handle(
-                            node_id, "true"
-                        )
-                        with self.lock:
-                            self.skip_branch_targets_preserving_shared_downstream(
-                                node_id,
-                                active_targets=true_targets,
-                                inactive_targets=false_targets,
-                                active_exclude_node_ids=loop_back_targets,
-                                inactive_stop_node_ids=loop_back_targets,
-                            )
-                    elif branch == "false":
-                        output["_skip_loop_source_handles"] = ["true"]
-                        loop_back_targets = self._loop_back_targets_for_source_handle(
-                            node_id, "false"
-                        )
-                        with self.lock:
-                            self.skip_branch_targets_preserving_shared_downstream(
-                                node_id,
-                                active_targets=false_targets,
-                                inactive_targets=true_targets,
-                                active_exclude_node_ids=loop_back_targets,
-                                inactive_stop_node_ids=loop_back_targets,
-                            )
-                if allow_branch_skip and node_type == "switch":
-                    branch = output.get("branch")
-                    cases = node_data.get("cases", [])
-                    if isinstance(cases, list):
-                        handles = [f"case-{index}" for index in range(len(cases))]
-                    else:
-                        handles = []
-                    handles.append("default")
-                    if branch:
-                        active_targets = self.get_downstream_nodes(node_id, branch)
-                        inactive_targets: list[str] = []
-                        skipped_handles: list[str] = []
-                        for handle_id in handles:
-                            if handle_id != branch:
-                                skipped_handles.append(handle_id)
-                                inactive_targets.extend(
-                                    self.get_downstream_nodes(node_id, handle_id)
-                                )
-                        output["_skip_loop_source_handles"] = skipped_handles
-                        loop_back_targets = self._loop_back_targets_for_source_handle(
-                            node_id, branch
-                        )
-                        with self.lock:
-                            self.skip_branch_targets_preserving_shared_downstream(
-                                node_id,
-                                active_targets=active_targets,
-                                inactive_targets=inactive_targets,
-                                active_exclude_node_ids=loop_back_targets,
-                                inactive_stop_node_ids=loop_back_targets,
-                            )
-                execution_time_ms = (time.time() - start_time) * 1000
-                return NodeResult(
-                    node_id=node_id,
-                    node_label=node_label,
-                    node_type=node_type,
-                    status="success",
-                    output=output,
-                    execution_time_ms=execution_time_ms,
-                )
-            handler_output = execute_node_handler(
-                NodeExecutionContext(
-                    executor=self,
-                    node_id=node_id,
-                    inputs=inputs,
-                    allow_branch_skip=allow_branch_skip,
-                    start_time=start_time,
-                    node=node,
-                    node_type=node_type,
-                    node_data=node_data,
-                    node_label=node_label,
-                )
+            node_ctx = NodeExecutionContext(
+                executor=self,
+                node_id=node_id,
+                inputs=inputs,
+                allow_branch_skip=allow_branch_skip,
+                start_time=start_time,
+                node=node,
+                node_type=node_type,
+                node_data=node_data,
+                node_label=node_label,
             )
+            pinned_result = replay_pinned_output(node_ctx)
+            if pinned_result is not None:
+                return pinned_result
+            handler_output = execute_node_handler(node_ctx)
             if isinstance(handler_output, NodeResult):
                 return handler_output
             output = handler_output
@@ -7642,8 +7429,9 @@ class WorkflowExecutor:
             results.append(result)
             completed.add(node_id)
 
-            if node_type == "output" and result.status == "success":
-                error_flow_output = {result.node_label: result.output}
+            # An htmlOutputMapper here still ends with the error message, as before.
+            if node_type in ("output", "jsonOutputMapper") and result.status == "success":
+                error_flow_output = error_flow_terminal_output(result, result.output)
                 if node_id in output_nodes_with_downstream:
                     remaining_queue = list(queue)
                     remaining_pending = dict(pending_count)
@@ -7795,14 +7583,31 @@ class WorkflowExecutor:
         pending_lock = Lock()
         early_return_output = None
 
-        output_nodes_with_downstream = set()
-        for node_id in active_nodes:
-            node = self.nodes.get(node_id, {})
-            if (node.get("type") == "output" and node.get("data", {}).get("allowDownstream")) or (
-                self.return_on_chart_output and node.get("type") == "chartOutput"
-            ):
-                output_nodes_with_downstream.add(node_id)
+        output_nodes_with_downstream = {
+            node_id for node_id in active_nodes if self._is_early_return_node(node_id)
+        }
         self._downstream_global_node_ids = frozenset()
+        pending_loop_reexecutions: dict[str, tuple[str, list[dict]]] = {}
+
+        def trigger_pending_loops() -> None:
+            for loop_id in list(pending_loop_reexecutions.keys()):
+                body_ids = self.get_loop_body_node_ids(loop_id, active_edges)
+                if any(nid in body_ids for nid in running_futures.values()):
+                    continue
+                src_id, edges = pending_loop_reexecutions.pop(loop_id)
+                if self.prepare_loop_for_reexecution(
+                    loop_node_id=loop_id,
+                    active_edges=edges,
+                    completed_nodes=completed_nodes,
+                    pending_count=pending_count,
+                ):
+                    already_running = any(nid == loop_id for nid in running_futures.values())
+                    if not already_running:
+                        inputs = self.get_loop_reexecution_inputs(loop_id, src_id, edges)
+                        new_future = self._node_pool.submit(
+                            self.execute_node_parallel, loop_id, inputs
+                        )
+                        running_futures[new_future] = loop_id
 
         def schedule_downstream(
             source_node_id: str, source_result: NodeResult | None = None
@@ -7815,6 +7620,11 @@ class WorkflowExecutor:
             )
             skip_loop_source_handles = (
                 set(source_result.metadata.get("skip_loop_source_handles") or [])
+                if source_result
+                else set()
+            )
+            skip_loop_edge_ids = (
+                set(source_result.metadata.get("skip_loop_edge_ids") or [])
                 if source_result
                 else set()
             )
@@ -7832,62 +7642,53 @@ class WorkflowExecutor:
                     pending_count=pending_count,
                 )
             ready_targets: list[str] = []
-            for edge in active_edges:
-                if edge["source"] == source_node_id:
-                    if self._source_handle_is_skipped(edge, skip_source_handles):
-                        continue
-                    target = edge["target"]
-                    target_handle = edge.get("targetHandle")
-                    target_node = self.nodes.get(target, {})
+            outgoing_edges = self._order_downstream_edges(
+                [edge for edge in active_edges if edge["source"] == source_node_id],
+                source_result,
+            )
+            for edge in outgoing_edges:
+                if self._source_handle_is_skipped(edge, skip_source_handles):
+                    continue
+                target = edge["target"]
+                target_handle = edge.get("targetHandle")
+                target_node = self.nodes.get(target, {})
 
-                    if target_node.get("type") == "loop" and target_handle == "loop":
-                        if source_is_skipped:
-                            continue
-                        if self._source_handle_is_skipped(edge, skip_loop_source_handles):
-                            continue
-                        if self.prepare_loop_for_reexecution(
-                            loop_node_id=target,
-                            active_edges=active_edges,
-                            completed_nodes=completed_nodes,
-                            pending_count=pending_count,
-                        ):
-                            already_running = any(nid == target for nid in running_futures.values())
-                            if not already_running:
-                                inputs = self.get_loop_reexecution_inputs(
-                                    target, source_node_id, active_edges
-                                )
-                                new_future = self._node_pool.submit(
-                                    self.execute_node_parallel, target, inputs
-                                )
-                                running_futures[new_future] = target
+                if target_node.get("type") == "loop" and target_handle == "loop":
+                    if source_is_skipped:
                         continue
+                    if self._source_handle_is_skipped(edge, skip_loop_source_handles):
+                        continue
+                    if self._edge_matches_skipped_loop_edge(edge, skip_loop_edge_ids):
+                        continue
+                    pending_loop_reexecutions[target] = (source_node_id, active_edges)
+                    continue
 
-                    if target not in pending_count:
-                        continue
-                    if target in completed_nodes:
-                        continue
-                    pending_count[target] -= 1
-                    if pending_count[target] == 0:
-                        if target in self.skipped_nodes:
-                            node = self.nodes[target]
-                            node_label = node.get("data", {}).get("label", target)
-                            skipped_result = self._stamp_node_result(
-                                NodeResult(
-                                    node_id=target,
-                                    node_label=node_label,
-                                    node_type=node.get("type", "unknown"),
-                                    status="skipped",
-                                    output={},
-                                    execution_time_ms=0,
-                                )
+                if target not in pending_count:
+                    continue
+                if target in completed_nodes:
+                    continue
+                pending_count[target] -= 1
+                if pending_count[target] == 0:
+                    if target in self.skipped_nodes:
+                        node = self.nodes[target]
+                        node_label = node.get("data", {}).get("label", target)
+                        skipped_result = self._stamp_node_result(
+                            NodeResult(
+                                node_id=target,
+                                node_label=node_label,
+                                node_type=node.get("type", "unknown"),
+                                status="skipped",
+                                output={},
+                                execution_time_ms=0,
                             )
-                            node_results.append(skipped_result)
-                            completed_nodes.add(target)
-                            schedule_downstream(target, skipped_result)
-                        else:
-                            already_running = any(nid == target for nid in running_futures.values())
-                            if not already_running:
-                                ready_targets.append(target)
+                        )
+                        node_results.append(skipped_result)
+                        completed_nodes.add(target)
+                        schedule_downstream(target, skipped_result)
+                    else:
+                        already_running = any(nid == target for nid in running_futures.values())
+                        if not already_running:
+                            ready_targets.append(target)
 
             for target in self._prioritize_ready_node_ids(ready_targets):
                 already_running = any(nid == target for nid in running_futures.values())
@@ -7896,6 +7697,8 @@ class WorkflowExecutor:
                 inputs = self.get_node_inputs_for_edges(target, active_edges)
                 new_future = self._node_pool.submit(self.execute_node_parallel, target, inputs)
                 running_futures[new_future] = target
+
+            trigger_pending_loops()
 
         root_nodes = self._prioritize_ready_node_ids(
             [nid for nid, count in pending_count.items() if count == 0]
@@ -7968,6 +7771,32 @@ class WorkflowExecutor:
                     def run_remaining_downstream():
                         nonlocal has_error
                         remaining_futures = dict(running_futures)
+                        bg_pending_loops: dict[str, tuple[str, list[dict]]] = dict(
+                            pending_loop_reexecutions
+                        )
+
+                        def trigger_bg_pending_loops():
+                            for loop_id in list(bg_pending_loops.keys()):
+                                body_ids = self.get_loop_body_node_ids(loop_id, active_edges)
+                                if any(n in body_ids for n in remaining_futures.values()):
+                                    continue
+                                src, edges = bg_pending_loops.pop(loop_id)
+                                if self.prepare_loop_for_reexecution(
+                                    loop_node_id=loop_id,
+                                    active_edges=edges,
+                                    completed_nodes=completed_nodes,
+                                    pending_count=pending_count,
+                                ):
+                                    already = any(n == loop_id for n in remaining_futures.values())
+                                    if not already:
+                                        inp = self.get_loop_reexecution_inputs(loop_id, src, edges)
+                                        new_f = self._node_pool.submit(
+                                            self.execute_node_parallel,
+                                            loop_id,
+                                            inp,
+                                        )
+                                        remaining_futures[new_f] = loop_id
+
                         while remaining_futures:
                             done_bg, _ = wait(remaining_futures.keys(), return_when=FIRST_COMPLETED)
                             for future_bg in done_bg:
@@ -7986,6 +7815,9 @@ class WorkflowExecutor:
                                         skip_loop_source_handles = set(
                                             res.metadata.get("skip_loop_source_handles") or []
                                         )
+                                        skip_loop_edge_ids = set(
+                                            res.metadata.get("skip_loop_edge_ids") or []
+                                        )
                                         if (
                                             result_node.get("type") == "loop"
                                             and res.output.get("branch") == "done"
@@ -7998,66 +7830,58 @@ class WorkflowExecutor:
                                                 completed_nodes=completed_nodes,
                                                 pending_count=pending_count,
                                             )
-                                        for edge in active_edges:
-                                            if edge["source"] == nid:
+                                        outgoing_edges = self._order_downstream_edges(
+                                            [
+                                                edge
+                                                for edge in active_edges
+                                                if edge["source"] == nid
+                                            ],
+                                            res,
+                                        )
+                                        for edge in outgoing_edges:
+                                            if self._source_handle_is_skipped(
+                                                edge, skip_source_handles
+                                            ):
+                                                continue
+                                            tgt = edge["target"]
+                                            tgt_handle = edge.get("targetHandle")
+                                            tgt_node = self.nodes.get(tgt, {})
+                                            if (
+                                                tgt_node.get("type") == "loop"
+                                                and tgt_handle == "loop"
+                                            ):
                                                 if self._source_handle_is_skipped(
-                                                    edge, skip_source_handles
+                                                    edge, skip_loop_source_handles
                                                 ):
                                                     continue
-                                                tgt = edge["target"]
-                                                tgt_handle = edge.get("targetHandle")
-                                                tgt_node = self.nodes.get(tgt, {})
-                                                if (
-                                                    tgt_node.get("type") == "loop"
-                                                    and tgt_handle == "loop"
+                                                if self._edge_matches_skipped_loop_edge(
+                                                    edge, skip_loop_edge_ids
                                                 ):
-                                                    if self._source_handle_is_skipped(
-                                                        edge, skip_loop_source_handles
-                                                    ):
-                                                        continue
-                                                    if self.prepare_loop_for_reexecution(
-                                                        loop_node_id=tgt,
-                                                        active_edges=active_edges,
-                                                        completed_nodes=completed_nodes,
-                                                        pending_count=pending_count,
-                                                    ):
-                                                        skip_add_to_completed = True
-                                                        already = any(
-                                                            n == tgt
-                                                            for n in remaining_futures.values()
+                                                    continue
+                                                bg_pending_loops[tgt] = (nid, active_edges)
+                                                skip_add_to_completed = True
+                                                continue
+                                            if tgt not in pending_count:
+                                                continue
+                                            if tgt in completed_nodes:
+                                                continue
+                                            pending_count[tgt] -= 1
+                                            if pending_count[tgt] == 0:
+                                                if tgt not in self.skipped_nodes:
+                                                    already = any(
+                                                        n == tgt for n in remaining_futures.values()
+                                                    )
+                                                    if not already:
+                                                        inp = self.get_node_inputs_for_edges(
+                                                            tgt, active_edges
                                                         )
-                                                        if not already:
-                                                            inp = self.get_loop_reexecution_inputs(
-                                                                tgt, nid, active_edges
-                                                            )
-                                                            new_f = self._node_pool.submit(
-                                                                self.execute_node_parallel,
-                                                                tgt,
-                                                                inp,
-                                                            )
-                                                            remaining_futures[new_f] = tgt
-                                                    continue
-                                                if tgt not in pending_count:
-                                                    continue
-                                                if tgt in completed_nodes:
-                                                    continue
-                                                pending_count[tgt] -= 1
-                                                if pending_count[tgt] == 0:
-                                                    if tgt not in self.skipped_nodes:
-                                                        already = any(
-                                                            n == tgt
-                                                            for n in remaining_futures.values()
+                                                        new_f = self._node_pool.submit(
+                                                            self.execute_node_parallel,
+                                                            tgt,
+                                                            inp,
                                                         )
-                                                        if not already:
-                                                            inp = self.get_node_inputs_for_edges(
-                                                                tgt, active_edges
-                                                            )
-                                                            new_f = self._node_pool.submit(
-                                                                self.execute_node_parallel,
-                                                                tgt,
-                                                                inp,
-                                                            )
-                                                            remaining_futures[new_f] = tgt
+                                                        remaining_futures[new_f] = tgt
+                                        trigger_bg_pending_loops()
                                 if not skip_add_to_completed:
                                     completed_nodes.add(nid)
                         self.drain_bg_futures()
@@ -8291,6 +8115,13 @@ def execute_workflow(
     llm_session_id: str | None = None,
     file_scope: RunFileScope | None = None,
 ) -> ExecutionResult:
+    widget_action = WidgetAction.from_inputs(inputs) if return_on_chart_output else None
+    if widget_action is not None:
+        nodes, edges = WidgetActionGraph(nodes, edges).branch(widget_action.node_id)
+        if not nodes:
+            return ExecutionResult(
+                workflow_id, "error", {"error": "HTML widget action is no longer available"}, 0.0
+            )
     if refused := refused_run_result(workflow_id, credentials_context, nodes, workflow_cache):
         return refused
     executor = WorkflowExecutor(
@@ -8313,6 +8144,7 @@ def execute_workflow(
         execution_id=execution_id,
         llm_session_id=llm_session_id,
         file_scope=file_scope,
+        widget_action=widget_action,
     )
     try:
         result = executor.execute(workflow_id, inputs)
@@ -8564,6 +8396,30 @@ def resume_workflow_execution(
         ):
             output_nodes_with_downstream.add(node_id)
     wf_executor._downstream_global_node_ids = frozenset()
+    pending_loop_reexecutions: dict[str, tuple[str, list[dict]]] = {}
+
+    def trigger_pending_loops() -> None:
+        for loop_id in list(pending_loop_reexecutions.keys()):
+            body_ids = wf_executor.get_loop_body_node_ids(loop_id, active_edges)
+            if any(nid in body_ids for nid in running_futures.values()):
+                continue
+            src_id, edges = pending_loop_reexecutions.pop(loop_id)
+            if wf_executor.prepare_loop_for_reexecution(
+                loop_node_id=loop_id,
+                active_edges=edges,
+                completed_nodes=completed_nodes,
+                pending_count=pending_count,
+            ):
+                already_running = any(
+                    pending_node_id == loop_id for pending_node_id in running_futures.values()
+                )
+                if not already_running:
+                    new_future = wf_executor._node_pool.submit(
+                        wf_executor.execute_node_parallel,
+                        loop_id,
+                        wf_executor.get_loop_reexecution_inputs(loop_id, src_id, edges),
+                    )
+                    running_futures[new_future] = loop_id
 
     def schedule_downstream(source_node_id: str, source_result: NodeResult | None = None) -> None:
         skip_source_handles = (
@@ -8573,6 +8429,9 @@ def resume_workflow_execution(
             set(source_result.metadata.get("skip_loop_source_handles") or [])
             if source_result
             else set()
+        )
+        skip_loop_edge_ids = (
+            set(source_result.metadata.get("skip_loop_edge_ids") or []) if source_result else set()
         )
         source_is_skipped = source_result is not None and source_result.status == "skipped"
         source_node = wf_executor.nodes.get(source_node_id, {})
@@ -8588,67 +8447,53 @@ def resume_workflow_execution(
                 pending_count=pending_count,
             )
         ready_targets: list[str] = []
-        for edge in active_edges:
-            if edge["source"] == source_node_id:
-                if wf_executor._source_handle_is_skipped(edge, skip_source_handles):
-                    continue
-                target = edge["target"]
-                target_handle = edge.get("targetHandle")
-                target_node = wf_executor.nodes.get(target, {})
+        outgoing_edges = wf_executor._order_downstream_edges(
+            [edge for edge in active_edges if edge["source"] == source_node_id],
+            source_result,
+        )
+        for edge in outgoing_edges:
+            if wf_executor._source_handle_is_skipped(edge, skip_source_handles):
+                continue
+            target = edge["target"]
+            target_handle = edge.get("targetHandle")
+            target_node = wf_executor.nodes.get(target, {})
 
-                if target_node.get("type") == "loop" and target_handle == "loop":
-                    if source_is_skipped:
-                        continue
-                    if wf_executor._source_handle_is_skipped(edge, skip_loop_source_handles):
-                        continue
-                    if wf_executor.prepare_loop_for_reexecution(
-                        loop_node_id=target,
-                        active_edges=active_edges,
-                        completed_nodes=completed_nodes,
-                        pending_count=pending_count,
-                    ):
-                        already_running = any(
-                            pending_node_id == target
-                            for pending_node_id in running_futures.values()
-                        )
-                        if not already_running:
-                            new_future = wf_executor._node_pool.submit(
-                                wf_executor.execute_node_parallel,
-                                target,
-                                wf_executor.get_loop_reexecution_inputs(
-                                    target, source_node_id, active_edges
-                                ),
-                            )
-                            running_futures[new_future] = target
+            if target_node.get("type") == "loop" and target_handle == "loop":
+                if source_is_skipped:
                     continue
+                if wf_executor._source_handle_is_skipped(edge, skip_loop_source_handles):
+                    continue
+                if wf_executor._edge_matches_skipped_loop_edge(edge, skip_loop_edge_ids):
+                    continue
+                pending_loop_reexecutions[target] = (source_node_id, active_edges)
+                continue
 
-                if target not in pending_count or target in completed_nodes:
-                    continue
-                pending_count[target] -= 1
-                if pending_count[target] == 0:
-                    if target in wf_executor.skipped_nodes:
-                        node = wf_executor.nodes[target]
-                        node_label = node.get("data", {}).get("label", target)
-                        skipped_result = wf_executor._stamp_node_result(
-                            NodeResult(
-                                node_id=target,
-                                node_label=node_label,
-                                node_type=node.get("type", "unknown"),
-                                status="skipped",
-                                output={},
-                                execution_time_ms=0,
-                            )
+            if target not in pending_count or target in completed_nodes:
+                continue
+            pending_count[target] -= 1
+            if pending_count[target] == 0:
+                if target in wf_executor.skipped_nodes:
+                    node = wf_executor.nodes[target]
+                    node_label = node.get("data", {}).get("label", target)
+                    skipped_result = wf_executor._stamp_node_result(
+                        NodeResult(
+                            node_id=target,
+                            node_label=node_label,
+                            node_type=node.get("type", "unknown"),
+                            status="skipped",
+                            output={},
+                            execution_time_ms=0,
                         )
-                        node_results.append(skipped_result)
-                        completed_nodes.add(target)
-                        schedule_downstream(target, skipped_result)
-                    else:
-                        already_running = any(
-                            pending_node_id == target
-                            for pending_node_id in running_futures.values()
-                        )
-                        if not already_running:
-                            ready_targets.append(target)
+                    )
+                    node_results.append(skipped_result)
+                    completed_nodes.add(target)
+                    schedule_downstream(target, skipped_result)
+                else:
+                    already_running = any(
+                        pending_node_id == target for pending_node_id in running_futures.values()
+                    )
+                    if not already_running:
+                        ready_targets.append(target)
 
         for target in wf_executor._prioritize_ready_node_ids(ready_targets):
             already_running = any(
@@ -8662,6 +8507,8 @@ def resume_workflow_execution(
                 wf_executor.get_node_inputs_for_edges(target, active_edges),
             )
             running_futures[new_future] = target
+
+        trigger_pending_loops()
 
     with pending_lock:
         if hitl_resume_mode in {"rerun_agent", "continue_agent"}:
@@ -8710,6 +8557,36 @@ def resume_workflow_execution(
 
                 def run_remaining_downstream() -> None:
                     remaining_futures = dict(running_futures)
+                    bg_pending_loops: dict[str, tuple[str, list[dict]]] = dict(
+                        pending_loop_reexecutions
+                    )
+
+                    def trigger_bg_pending_loops() -> None:
+                        for loop_id in list(bg_pending_loops.keys()):
+                            body_ids = wf_executor.get_loop_body_node_ids(loop_id, active_edges)
+                            if any(n in body_ids for n in remaining_futures.values()):
+                                continue
+                            src, edges = bg_pending_loops.pop(loop_id)
+                            if wf_executor.prepare_loop_for_reexecution(
+                                loop_node_id=loop_id,
+                                active_edges=edges,
+                                completed_nodes=completed_nodes,
+                                pending_count=pending_count,
+                            ):
+                                already = any(
+                                    pending_node_id == loop_id
+                                    for pending_node_id in remaining_futures.values()
+                                )
+                                if not already:
+                                    new_future = wf_executor._node_pool.submit(
+                                        wf_executor.execute_node_parallel,
+                                        loop_id,
+                                        wf_executor.get_loop_reexecution_inputs(
+                                            loop_id, src, edges
+                                        ),
+                                    )
+                                    remaining_futures[new_future] = loop_id
+
                     while remaining_futures:
                         done_bg, _ = wait(remaining_futures.keys(), return_when=FIRST_COMPLETED)
                         for future_bg in done_bg:
@@ -8728,6 +8605,9 @@ def resume_workflow_execution(
                                     skip_loop_source_handles = set(
                                         res.metadata.get("skip_loop_source_handles") or []
                                     )
+                                    skip_loop_edge_ids = set(
+                                        res.metadata.get("skip_loop_edge_ids") or []
+                                    )
                                     if (
                                         result_node.get("type") == "loop"
                                         and res.output.get("branch") == "done"
@@ -8740,64 +8620,51 @@ def resume_workflow_execution(
                                             completed_nodes=completed_nodes,
                                             pending_count=pending_count,
                                         )
-                                    for edge in active_edges:
-                                        if edge["source"] == nid:
+                                    outgoing_edges = wf_executor._order_downstream_edges(
+                                        [edge for edge in active_edges if edge["source"] == nid],
+                                        res,
+                                    )
+                                    for edge in outgoing_edges:
+                                        if wf_executor._source_handle_is_skipped(
+                                            edge, skip_source_handles
+                                        ):
+                                            continue
+                                        tgt = edge["target"]
+                                        tgt_handle = edge.get("targetHandle")
+                                        tgt_node = wf_executor.nodes.get(tgt, {})
+                                        if tgt_node.get("type") == "loop" and tgt_handle == "loop":
                                             if wf_executor._source_handle_is_skipped(
-                                                edge, skip_source_handles
+                                                edge, skip_loop_source_handles
                                             ):
                                                 continue
-                                            tgt = edge["target"]
-                                            tgt_handle = edge.get("targetHandle")
-                                            tgt_node = wf_executor.nodes.get(tgt, {})
-                                            if (
-                                                tgt_node.get("type") == "loop"
-                                                and tgt_handle == "loop"
+                                            if wf_executor._edge_matches_skipped_loop_edge(
+                                                edge, skip_loop_edge_ids
                                             ):
-                                                if wf_executor._source_handle_is_skipped(
-                                                    edge, skip_loop_source_handles
-                                                ):
-                                                    continue
-                                                if wf_executor.prepare_loop_for_reexecution(
-                                                    loop_node_id=tgt,
-                                                    active_edges=active_edges,
-                                                    completed_nodes=completed_nodes,
-                                                    pending_count=pending_count,
-                                                ):
-                                                    skip_add_to_completed = True
-                                                    already = any(
-                                                        pending_node_id == tgt
-                                                        for pending_node_id in remaining_futures.values()
-                                                    )
-                                                    if not already:
-                                                        new_future = wf_executor._node_pool.submit(
-                                                            wf_executor.execute_node_parallel,
-                                                            tgt,
-                                                            wf_executor.get_loop_reexecution_inputs(
-                                                                tgt, nid, active_edges
-                                                            ),
-                                                        )
-                                                        remaining_futures[new_future] = tgt
                                                 continue
-                                            if tgt not in pending_count or tgt in completed_nodes:
-                                                continue
-                                            pending_count[tgt] -= 1
-                                            if (
-                                                pending_count[tgt] == 0
-                                                and tgt not in wf_executor.skipped_nodes
-                                            ):
-                                                already = any(
-                                                    pending_node_id == tgt
-                                                    for pending_node_id in remaining_futures.values()
+                                            bg_pending_loops[tgt] = (nid, active_edges)
+                                            skip_add_to_completed = True
+                                            continue
+                                        if tgt not in pending_count or tgt in completed_nodes:
+                                            continue
+                                        pending_count[tgt] -= 1
+                                        if (
+                                            pending_count[tgt] == 0
+                                            and tgt not in wf_executor.skipped_nodes
+                                        ):
+                                            already = any(
+                                                pending_node_id == tgt
+                                                for pending_node_id in remaining_futures.values()
+                                            )
+                                            if not already:
+                                                new_future = wf_executor._node_pool.submit(
+                                                    wf_executor.execute_node_parallel,
+                                                    tgt,
+                                                    wf_executor.get_node_inputs_for_edges(
+                                                        tgt, active_edges
+                                                    ),
                                                 )
-                                                if not already:
-                                                    new_future = wf_executor._node_pool.submit(
-                                                        wf_executor.execute_node_parallel,
-                                                        tgt,
-                                                        wf_executor.get_node_inputs_for_edges(
-                                                            tgt, active_edges
-                                                        ),
-                                                    )
-                                                    remaining_futures[new_future] = tgt
+                                                remaining_futures[new_future] = tgt
+                                    trigger_bg_pending_loops()
                             if not skip_add_to_completed:
                                 completed_nodes.add(nid)
                     wf_executor.drain_bg_futures()
@@ -9021,6 +8888,25 @@ def execute_llm_batch_notification_branch(
         )
         running_futures[new_future] = node_id
 
+    pending_loop_reexecutions: dict[str, tuple[str, list[dict]]] = {}
+
+    def trigger_pending_loops() -> None:
+        for loop_id in list(pending_loop_reexecutions.keys()):
+            body_ids = wf_executor.get_loop_body_node_ids(loop_id, branch_edges)
+            if any(nid in body_ids for nid in running_futures.values()):
+                continue
+            src_id, edges = pending_loop_reexecutions.pop(loop_id)
+            if wf_executor.prepare_loop_for_reexecution(
+                loop_node_id=loop_id,
+                active_edges=edges,
+                completed_nodes=completed_nodes,
+                pending_count=pending_count,
+            ):
+                _submit_node(
+                    loop_id,
+                    wf_executor.get_loop_reexecution_inputs(loop_id, src_id, edges),
+                )
+
     def schedule_downstream(
         source_id: str,
         source_result: NodeResult | None = None,
@@ -9035,6 +8921,9 @@ def execute_llm_batch_notification_branch(
             if source_result
             else set()
         )
+        skip_loop_edge_ids = (
+            set(source_result.metadata.get("skip_loop_edge_ids") or []) if source_result else set()
+        )
         source_is_skipped = source_result is not None and source_result.status == "skipped"
         source_node = wf_executor.nodes.get(source_id, {})
         if (
@@ -9048,12 +8937,16 @@ def execute_llm_batch_notification_branch(
                 completed_nodes=completed_nodes,
                 pending_count=pending_count,
             )
-        for edge in branch_edges:
-            if edge["source"] != source_id:
-                continue
-            source_handle = edge.get("sourceHandle")
-            if only_source_handles is not None and source_handle not in only_source_handles:
-                continue
+        outgoing_edges = wf_executor._order_downstream_edges(
+            [
+                edge
+                for edge in branch_edges
+                if edge["source"] == source_id
+                and (only_source_handles is None or edge.get("sourceHandle") in only_source_handles)
+            ],
+            source_result,
+        )
+        for edge in outgoing_edges:
             if wf_executor._source_handle_is_skipped(edge, skip_source_handles):
                 continue
 
@@ -9065,16 +8958,9 @@ def execute_llm_batch_notification_branch(
                     continue
                 if wf_executor._source_handle_is_skipped(edge, skip_loop_source_handles):
                     continue
-                if wf_executor.prepare_loop_for_reexecution(
-                    loop_node_id=target,
-                    active_edges=branch_edges,
-                    completed_nodes=completed_nodes,
-                    pending_count=pending_count,
-                ):
-                    _submit_node(
-                        target,
-                        wf_executor.get_loop_reexecution_inputs(target, source_id, branch_edges),
-                    )
+                if wf_executor._edge_matches_skipped_loop_edge(edge, skip_loop_edge_ids):
+                    continue
+                pending_loop_reexecutions[target] = (source_id, branch_edges)
                 continue
 
             if target not in pending_count or target in completed_nodes:
@@ -9101,6 +8987,8 @@ def execute_llm_batch_notification_branch(
                     schedule_downstream(target, skipped_result)
                 else:
                     _submit_node(target)
+
+        trigger_pending_loops()
 
     with pending_lock:
         schedule_downstream(source_node_id, only_source_handles={"batchStatus"})
@@ -9222,6 +9110,30 @@ def execute_hitl_notification_branch(
     branch_node_results: list[NodeResult] = []
     running_futures: dict = {}
     pending_lock = Lock()
+    pending_loop_reexecutions: dict[str, tuple[str, list[dict]]] = {}
+
+    def trigger_pending_loops() -> None:
+        for loop_id in list(pending_loop_reexecutions.keys()):
+            body_ids = wf_executor.get_loop_body_node_ids(loop_id, active_edges)
+            if any(nid in body_ids for nid in running_futures.values()):
+                continue
+            src_id, edges = pending_loop_reexecutions.pop(loop_id)
+            if wf_executor.prepare_loop_for_reexecution(
+                loop_node_id=loop_id,
+                active_edges=edges,
+                completed_nodes=completed_nodes,
+                pending_count=pending_count,
+            ):
+                already_running = any(
+                    pending_node_id == loop_id for pending_node_id in running_futures.values()
+                )
+                if not already_running:
+                    new_future = wf_executor._node_pool.submit(
+                        wf_executor.execute_node_parallel,
+                        loop_id,
+                        wf_executor.get_loop_reexecution_inputs(loop_id, src_id, edges),
+                    )
+                    running_futures[new_future] = loop_id
 
     def schedule_downstream(
         source_node_id: str,
@@ -9237,6 +9149,9 @@ def execute_hitl_notification_branch(
             if source_result
             else set()
         )
+        skip_loop_edge_ids = (
+            set(source_result.metadata.get("skip_loop_edge_ids") or []) if source_result else set()
+        )
         source_is_skipped = source_result is not None and source_result.status == "skipped"
         source_node = wf_executor.nodes.get(source_node_id, {})
         if (
@@ -9250,13 +9165,16 @@ def execute_hitl_notification_branch(
                 completed_nodes=completed_nodes,
                 pending_count=pending_count,
             )
-        for edge in active_edges:
-            if edge["source"] != source_node_id:
-                continue
-
-            source_handle = edge.get("sourceHandle")
-            if only_source_handles is not None and source_handle not in only_source_handles:
-                continue
+        outgoing_edges = wf_executor._order_downstream_edges(
+            [
+                edge
+                for edge in active_edges
+                if edge["source"] == source_node_id
+                and (only_source_handles is None or edge.get("sourceHandle") in only_source_handles)
+            ],
+            source_result,
+        )
+        for edge in outgoing_edges:
             if wf_executor._source_handle_is_skipped(edge, skip_source_handles):
                 continue
 
@@ -9269,24 +9187,9 @@ def execute_hitl_notification_branch(
                     continue
                 if wf_executor._source_handle_is_skipped(edge, skip_loop_source_handles):
                     continue
-                if wf_executor.prepare_loop_for_reexecution(
-                    loop_node_id=target,
-                    active_edges=active_edges,
-                    completed_nodes=completed_nodes,
-                    pending_count=pending_count,
-                ):
-                    already_running = any(
-                        pending_node_id == target for pending_node_id in running_futures.values()
-                    )
-                    if not already_running:
-                        new_future = wf_executor._node_pool.submit(
-                            wf_executor.execute_node_parallel,
-                            target,
-                            wf_executor.get_loop_reexecution_inputs(
-                                target, source_node_id, active_edges
-                            ),
-                        )
-                        running_futures[new_future] = target
+                if wf_executor._edge_matches_skipped_loop_edge(edge, skip_loop_edge_ids):
+                    continue
+                pending_loop_reexecutions[target] = (source_node_id, active_edges)
                 continue
 
             if target not in pending_count or target in completed_nodes:
@@ -9320,6 +9223,8 @@ def execute_hitl_notification_branch(
                             wf_executor.get_node_inputs_for_edges(target, active_edges),
                         )
                         running_futures[new_future] = target
+
+        trigger_pending_loops()
 
     with pending_lock:
         schedule_downstream(paused_node_id, only_source_handles={source_handle})
@@ -9442,7 +9347,7 @@ def _execute_error_flow_streaming(
         completed.add(node_id)
 
         if node_type in OUTPUT_TERMINAL_NODE_TYPES and result.status == "success":
-            error_flow_output = {result.node_label: output}
+            error_flow_output = error_flow_terminal_output(result, output)
             if not final_output_emitted:
                 final_output_emitted = True
                 yield {
@@ -9553,6 +9458,7 @@ def _execute_workflow_streaming_impl(
     workflow_description: str = "",
     execution_id: str = "",
     llm_session_id: str | None = None,
+    ephemeral_pinned_outputs: dict[str, Any] | None = None,
 ):
     import queue
 
@@ -9579,6 +9485,7 @@ def _execute_workflow_streaming_impl(
         workflow_description=workflow_description,
         execution_id=execution_id,
         llm_session_id=llm_session_id,
+        ephemeral_pinned_outputs=ephemeral_pinned_outputs,
     )
     wf_executor._ensure_execution_id()
     wf_executor._arm_deadline()
@@ -9685,6 +9592,29 @@ def _execute_workflow_streaming_impl(
 
         return result
 
+    pending_loop_reexecutions: dict[str, tuple[str, list[dict]]] = {}
+
+    def trigger_pending_loops() -> None:
+        for loop_id in list(pending_loop_reexecutions.keys()):
+            body_ids = wf_executor.get_loop_body_node_ids(loop_id, active_edges)
+            if any(nid in body_ids for nid in running_futures.values()):
+                continue
+            src_id, edges = pending_loop_reexecutions.pop(loop_id)
+            if wf_executor.prepare_loop_for_reexecution(
+                loop_node_id=loop_id,
+                active_edges=edges,
+                completed_nodes=completed_nodes,
+                pending_count=pending_count,
+            ):
+                already_running = any(nid == loop_id for nid in running_futures.values())
+                if not already_running:
+                    new_future = wf_executor._node_pool.submit(
+                        execute_and_report,
+                        loop_id,
+                        wf_executor.get_loop_reexecution_inputs(loop_id, src_id, edges),
+                    )
+                    running_futures[new_future] = loop_id
+
     def schedule_downstream(source_node_id: str, source_result: NodeResult | None = None) -> None:
         wf_executor.check_cancelled()
         skip_source_handles = (
@@ -9694,6 +9624,9 @@ def _execute_workflow_streaming_impl(
             set(source_result.metadata.get("skip_loop_source_handles") or [])
             if source_result
             else set()
+        )
+        skip_loop_edge_ids = (
+            set(source_result.metadata.get("skip_loop_edge_ids") or []) if source_result else set()
         )
         source_is_skipped = source_result is not None and source_result.status == "skipped"
         source_node = wf_executor.nodes.get(source_node_id, {})
@@ -9708,65 +9641,66 @@ def _execute_workflow_streaming_impl(
                 completed_nodes=completed_nodes,
                 pending_count=pending_count,
             )
-        for edge in active_edges:
-            if edge["source"] == source_node_id:
-                if wf_executor._source_handle_is_skipped(edge, skip_source_handles):
-                    continue
-                target = edge["target"]
-                target_handle = edge.get("targetHandle")
-                target_node = wf_executor.nodes.get(target, {})
+        if hasattr(wf_executor, "_order_downstream_edges"):
+            outgoing_edges = wf_executor._order_downstream_edges(
+                [edge for edge in active_edges if edge["source"] == source_node_id],
+                source_result,
+            )
+        else:
+            outgoing_edges = [edge for edge in active_edges if edge["source"] == source_node_id]
+        for edge in outgoing_edges:
+            if hasattr(
+                wf_executor, "_source_handle_is_skipped"
+            ) and wf_executor._source_handle_is_skipped(edge, skip_source_handles):
+                continue
+            target = edge["target"]
+            target_handle = edge.get("targetHandle")
+            target_node = wf_executor.nodes.get(target, {})
 
-                if target_node.get("type") == "loop" and target_handle == "loop":
-                    if source_is_skipped:
-                        continue
-                    if wf_executor._source_handle_is_skipped(edge, skip_loop_source_handles):
-                        continue
-                    if wf_executor.prepare_loop_for_reexecution(
-                        loop_node_id=target,
-                        active_edges=active_edges,
-                        completed_nodes=completed_nodes,
-                        pending_count=pending_count,
-                    ):
-                        already_running = any(nid == target for nid in running_futures.values())
-                        if not already_running:
-                            new_future = wf_executor._node_pool.submit(
-                                execute_and_report,
-                                target,
-                                wf_executor.get_loop_reexecution_inputs(
-                                    target, source_node_id, active_edges
-                                ),
-                            )
-                            running_futures[new_future] = target
+            if target_node.get("type") == "loop" and target_handle == "loop":
+                if source_is_skipped:
                     continue
+                if hasattr(
+                    wf_executor, "_source_handle_is_skipped"
+                ) and wf_executor._source_handle_is_skipped(edge, skip_loop_source_handles):
+                    continue
+                if hasattr(
+                    wf_executor, "_edge_matches_skipped_loop_edge"
+                ) and wf_executor._edge_matches_skipped_loop_edge(edge, skip_loop_edge_ids):
+                    continue
+                pending_loop_reexecutions[target] = (source_node_id, active_edges)
+                continue
 
-                if target not in pending_count:
-                    continue
-                if target in completed_nodes:
-                    continue
-                pending_count[target] -= 1
-                if pending_count[target] == 0:
-                    if target in wf_executor.skipped_nodes:
-                        node = wf_executor.nodes[target]
-                        node_label = node.get("data", {}).get("label", target)
-                        skipped_result = wf_executor._stamp_node_result(
-                            NodeResult(
-                                node_id=target,
-                                node_label=node_label,
-                                node_type=node.get("type", "unknown"),
-                                status="skipped",
-                                output={},
-                                execution_time_ms=0,
-                            )
+            if target not in pending_count:
+                continue
+            if target in completed_nodes:
+                continue
+            pending_count[target] -= 1
+            if pending_count[target] == 0:
+                if target in wf_executor.skipped_nodes:
+                    node = wf_executor.nodes[target]
+                    node_label = node.get("data", {}).get("label", target)
+                    skipped_result = wf_executor._stamp_node_result(
+                        NodeResult(
+                            node_id=target,
+                            node_label=node_label,
+                            node_type=node.get("type", "unknown"),
+                            status="skipped",
+                            output={},
+                            execution_time_ms=0,
                         )
-                        node_results.append(skipped_result)
-                        completed_nodes.add(target)
-                        nodes_to_schedule.append(target)
-                        schedule_downstream(target, skipped_result)
-                    else:
-                        already_running = any(nid == target for nid in running_futures.values())
-                        if not already_running:
-                            new_future = wf_executor._node_pool.submit(execute_and_report, target)
-                            running_futures[new_future] = target
+                    )
+                    node_results.append(skipped_result)
+                    completed_nodes.add(target)
+                    nodes_to_schedule.append(target)
+                    schedule_downstream(target, skipped_result)
+                else:
+                    already_running = any(nid == target for nid in running_futures.values())
+                    if not already_running:
+                        new_future = wf_executor._node_pool.submit(execute_and_report, target)
+                        running_futures[new_future] = target
+
+        trigger_pending_loops()
 
     root_nodes = [nid for nid, count in pending_count.items() if count == 0]
     for node_id in root_nodes:

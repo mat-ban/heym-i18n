@@ -113,6 +113,7 @@ Uporabite `$Availability.available_slots` ali `$Booking.meet_url` v nadaljnjih v
 
 ## Sorodno
 
+- [Outlook Calendar](outlook-calendar-node.md) za Outlook in Microsoft 365
 - [Poverilnice](../reference/credentials.md)
 - [Integracije Tretjih Oseb](../reference/integrations.md)
 - [Deljenje Poverilnic](../reference/credentials-sharing.md)

@@ -18,9 +18,9 @@ Nodul **DataTable** citește, scrie și gestionează date în tabelele de date H
 | `dataTableOperation` | string | Operațiune: `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove`, `upsert` |
 | `dataTableRowId` | expression | UUID-ul rândului (pentru getById, update, remove) |
 | `dataTableData` | JSON string | Valorile coloanelor: `{"column_name": "value"}` |
-| `dataTableFilter` | JSON string | Filtru (find/upsert/count). `find` și `count` acceptă operatori `{"age": {"$gt": 18}}`; `upsert` utilizează potrivirea exactă `{"column_name": "value"}` |
+| `dataTableFilter` | JSON string | Filtru (find/upsert/count). `find` și `count` acceptă operatori `{"age": {"$gt": 18}}`; `upsert` utilizează potrivirea exactă `{"column_name": "value"}`. Coloanele booleene folosesc valorile JSON fără ghilimele `true` și `false`. |
 | `dataTableSort` | string | Coloana de sortare, prefixul `-` pentru ordine descrescătoare |
-| `dataTableLimit` | number | Numărul maxim de rânduri returnate (implicit: 100) |
+| `dataTableLimit` | number | Numărul maxim de rânduri returnate. Un nod adăugat din canvas pornește de la `100`; gol sau `0` returnează toate rândurile potrivite |
 
 ## Operațiuni
 
@@ -34,6 +34,8 @@ Nodul **DataTable** citește, scrie și gestionează date în tabelele de date H
 | `update` | dataTableId, dataTableRowId, dataTableData | Actualizează rândul (îmbină datele) |
 | `remove` | dataTableId, dataTableRowId | Șterge un rând |
 | `upsert` | dataTableId, dataTableFilter, dataTableData | Actualizează dacă se găsește o potrivire, altfel inserează |
+
+`insert`, și `upsert` când inserează, completează valorile implicite ale coloanelor tabelului pentru coloanele pe care datele le omit, așa cum face fila DataTable. Nodul nu respinge un rând pentru o coloană obligatorie lipsă, o valoare de alt tip sau o coloană necunoscută, astfel încât un workflow care scrie, de exemplu, ieșirea unui model într-o coloană numerică continuă să ruleze. Coloanele unice sunt aplicate, iar `update` și `upsert` verifică doar valorile pe care le modifică.
 
 ## Exemplu - Găsirea rândurilor
 
@@ -95,7 +97,7 @@ Rezultatul este disponibil ca `$activeAdults.count`. Un filtru gol sau omis num�
 | `$contains` | Potrivire de subșir fără a ține cont de majuscule/minuscule |
 | `$in` | Valoarea se află în tabloul dat |
 
-Exemplu care combină mai mulți operatori: `{"status": "active", "is_active": true, "age": {"$gte": 18}, "plan": {"$in": ["pro", "team"]}, "name": {"$contains": "jo"}}`. Operatorii necunoscuți sunt ignorați. Filtrele `upsert` utilizează în continuare valori cu potrivire exactă pentru a găsi rândul de actualizat.
+Exemplu care combină mai mulți operatori: `{"status": "active", "is_active": true, "age": {"$gte": 18}, "plan": {"$in": ["pro", "team"]}, "name": {"$contains": "jo"}}`. O valoare `null` corespunde celulelor nule sau lipsă, iar `{"$ne": null}` corespunde celulelor care conțin o valoare. O celulă ștearsă în grila Data Tables conține un șir gol, cu care `null` nu corespunde: folosiți `""` pentru ea. Într-un filtru `upsert`, `{"email": null}` găsește un rând al cărui e-mail este null sau lipsește și îl actualizează, în loc să insereze un rând nou. Operatorii necunoscuți sunt ignorați. Filtrele `upsert` utilizează în continuare valori cu potrivire exactă pentru a găsi rândul de actualizat. Coloanele booleene folosesc valorile JSON fără ghilimele `true` și `false`.
 
 De asemenea, puteți filtra după metadatele rândului — `id`, `table_id`, `created_at`, `updated_at`, `created_by`, `updated_by` — care sunt stocate ca coloane reale, nu în interiorul datelor dvs. Pentru date, transmiteți o valoare completă pentru comparații de interval (de ex. `{"created_at": {"$gt": "2026-06-04"}}`) sau utilizați `$contains` pentru o potrivire parțială de text (de ex. `{"created_at": {"$contains": "2026-06-04"}}`). Dacă una dintre coloanele dvs. are același nume ca un câmp de metadate, coloana de date are prioritate.
 

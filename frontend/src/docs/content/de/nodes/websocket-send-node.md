@@ -21,7 +21,7 @@ Der **WebSocket-Senden**-Knoten öffnet eine ausgehende Client-Verbindung zu ein
 
 ## Regeln zur Nachrichten-Serialisierung
 
-- Wenn `websocketMessage` zu einem **String** aufgelöst wird, sendet Heym einen Text-Frame.
+- Wenn `websocketMessage` zu einem **String** aufgelöst wird, sendet Heym einen Text-Frame. Erforderlich: Eine leere Nachricht lässt den Knoten fehlschlagen.
 - Wenn es zu einem **Objekt**, **Array**, **number**, **boolean** oder `null` aufgelöst wird, serialisiert Heym es als JSON-Text.
 - Wenn es zu **bytes** aufgelöst wird, sendet Heym einen binären Frame.
 - Vollständige Ausdrücke wie `$input` bewahren native Typen vor der Serialisierung.

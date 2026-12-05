@@ -20,11 +20,13 @@ Každý sloupec má:
 |----------|-------------|
 | Name | Zobrazovaný název sloupce |
 | Type | `string`, `number`, `boolean`, `date` nebo `json` |
-| Required | Zda nové řádky musí tento sloupec obsahovat |
+| Required | Zda nové řádky musí mít v tomto sloupci hodnotu. `null` a prázdný text se považují za chybějící; `0` a `false` jsou hodnoty |
 | Unique | Zda hodnoty musí být v rámci řádků jedinečné |
-| Default Value | Automaticky vyplněno, pokud řádek tento sloupec vynechá |
+| Default Value | Vyplní se automaticky, když řádek tento sloupec vynechá nebo ponechá povinný sloupec prázdný |
 
 Sloupce přidávejte, upravujte nebo odebírejte v záhlaví detailu tabulky.
+
+Pravidla platí při přidávání řádků, importu z CSV nebo hromadném vytváření. Úprava řádku kontroluje pouze hodnoty změněné úpravou, takže řádek, který již pravidlo porušuje (například zapsaný před zapnutím pravidla), zůstává upravitelný. Zapnutí **Unique** pro sloupec nebo změna typu jedinečného sloupce je odmítnuta, dokud dva řádky sdílejí hodnotu, a zpráva jednu takovou hodnotu uvede. Porovnání je stejné jako u řádků: `1` a `1.0` jsou jedno číslo a prázdné hodnoty a booleovské sloupce se přeskakují.
 
 ## Generování sloupců pomocí AI
 

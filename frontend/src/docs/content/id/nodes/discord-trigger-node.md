@@ -8,7 +8,7 @@ Node **Discord Trigger** adalah titik masuk tanpa input yang menerima webhook Di
 |----------|-------|
 | Input | 0 |
 | Output | 1 |
-| Output | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Output | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Parameter
 
@@ -54,8 +54,6 @@ Setelah node terpicu, node hilir dapat mengakses:
 | `$nodeLabel.data.name` | Nama slash command, jika berlaku |
 | `$nodeLabel.data.options` | Array opsi slash command |
 | `$nodeLabel.headers` | Header webhook yang telah disanitasi |
-| `$nodeLabel.triggered_by` | Label sumber trigger (`"Discord"`) |
-| `$nodeLabel.trigger_node_id` | ID node kanvas yang menerima interaksi Discord |
 | `$nodeLabel.triggered_at` | Timestamp ISO untuk eksekusi workflow ini |
 
 ## Contoh Workflow

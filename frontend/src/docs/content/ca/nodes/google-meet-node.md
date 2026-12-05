@@ -113,6 +113,7 @@ Utilitzeu `$Availability.available_slots` o `$Booking.meet_url` en nodes posteri
 
 ## Related
 
+- [Outlook Calendar](outlook-calendar-node.md) per a Outlook i Microsoft 365
 - [Credencials](../reference/credentials.md)
 - [Integracions](../reference/integrations.md)
 - [Compartició de credencials](../reference/credentials-sharing.md)

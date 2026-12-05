@@ -89,7 +89,7 @@ data: {"type":"execution_complete","status":"success","outputs":{"LLM":{"text":"
 - các workflow `anonymous`, `jwt` và `header_auth` hoạt động giống như endpoint webhook thông thường
 - bộ nhớ đệm phản hồi vẫn được áp dụng khi `cache_ttl_seconds` được cấu hình
 - giới hạn tần suất của workflow vẫn được áp dụng khi `rate_limit_requests` và `rate_limit_window_seconds` được cấu hình
-- `test_run` bỏ qua cả bộ nhớ đệm và giới hạn tần suất, giống như cách nó làm với `/execute`
+- các lần chạy thử của chính editor bỏ qua cả bộ nhớ đệm và giới hạn tần suất, giống như cách chúng làm với `/execute`; `test_run=true` từ bất kỳ bên gọi nào khác sẽ chạy như một lệnh gọi thông thường
 
 ## Liên quan
 

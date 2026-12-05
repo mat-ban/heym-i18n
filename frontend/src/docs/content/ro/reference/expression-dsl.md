@@ -215,6 +215,7 @@ Creați obiecte/dicționare folosind sintaxa cu acolade și orice chei de tip st
 - `join(separator, list)` - Unire listă
 - `replace(text, old, new)` - Înlocuire text
 - `regexReplace(text, pattern, replacement)` - Înlocuire cu model regex
+- `hash(text)` - Hash MD5 al textului
 - `base64Encode(text)` - Codificare text UTF-8 ca Base64 standard
 - `base64Decode(text)` - Decodificare Base64 standard în text UTF-8
 - `toJson(text)` - Parsare string JSON într-un obiect, array sau valoare
@@ -230,7 +231,7 @@ Creați obiecte/dicționare folosind sintaxa cu acolade și orice chei de tip st
 - `.contains(text)` - Verificare dacă conține substring
 - `.startswith(prefix)` / `.endswith(suffix)` - Verificare prefix/sufix
 - `.indexOf(text)` - Găsire poziție (returnează -1 dacă nu este găsit)
-- `.replace(old, new)` - Înlocuire prima apariție
+- `.replace(old, new)` - Înlocuire toate aparițiile (la fel ca `.replaceAll`)
 - `.replaceAll(old, new)` - Înlocuire toate aparițiile
 - `.regexReplace(pattern, replacement)` - Înlocuire cu model regex
 - `.hash()` - Hash MD5 al string-ului

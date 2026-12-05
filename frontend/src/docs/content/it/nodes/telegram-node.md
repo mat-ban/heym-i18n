@@ -16,7 +16,7 @@ Il nodo **Telegram** invia un messaggio tramite la Telegram Bot API. Lo si utili
 |-----------|------|-------------|
 | `credentialId` | UUID | Credenziale `telegram` contenente il token del bot |
 | `chatId` | expression | ID della chat, del gruppo o del canale di destinazione |
-| `message` | expression | Testo del messaggio in uscita. Supporta le [espressioni](../reference/expression-dsl.md). |
+| `message` | expression | Testo del messaggio in uscita. Supporta le [espressioni](../reference/expression-dsl.md). Obbligatorio: un messaggio vuoto fa fallire il nodo. |
 
 ## Configurazione
 
@@ -44,7 +44,7 @@ Il nodo **Telegram** invia un messaggio tramite la Telegram Bot API. Lo si utili
 
 | Espressione | Descrizione |
 |------------|-------------|
-| `$nodeLabel.status` | `"sent"` in caso di successo |
+| `$nodeLabel.status` | Codice di stato HTTP della risposta di Telegram (`200` in caso di successo) |
 | `$nodeLabel.ok` | Flag di successo della Telegram API |
 | `$nodeLabel.result` | Oggetto risultato grezzo di `sendMessage` restituito da Telegram |
 | `$nodeLabel.result.message_id` | ID del messaggio Telegram |

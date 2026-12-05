@@ -23,7 +23,15 @@
 - **write**——可完全使用看板：卡片、移动、评论和运行。
 - 只有**所有者**能看到齿轮和删除按钮，也只有所有者能更改看板设置、其 Agentic Kanban Model 或其共享配置。
 
-共享看板上的链始终使用**所有者**的凭证和 Agentic Kanban Model 运行，因此协作者无需自备。
+### 运行使用谁的凭证
+
+链以**启动**它的用户身份运行：移动卡片、按下 **Run** 或在规划步骤回答等待中卡片的人。其 Workflow 使用该用户的凭证和全局变量，就像该用户从编辑器启动的运行一样，无论看板归谁所有，也无论谁将 Workflow 添加到该列。Workflow 写入的全局变量也会保存到该用户。
+
+- 自动推进保持同一用户：一个人移动的卡片，其后每一列的链都以该人的身份运行。
+- [审核或 Codex 问题](#human-in-the-loop-and-codex-questions)得到回答后，链的其余部分仍以启动它的用户身份运行，而不是以回答者的身份运行。
+- 链中的 Workflow 必须**共享给**启动该运行的用户（或归其所有）。如果没有，该步骤不会运行：卡片显示“*Workflow* did not run: it is not shared with the user who started the run”，变为红色，并跳过剩余步骤。
+- 读取 `$credentials.<name>` 或在节点中使用所选凭证的 Workflow，仅对可以使用该凭证的协作者有效：请与他们共享该凭证，或让每位协作者添加自己同名的凭证。
+- Agentic Kanban Model 仍是看板设置：卡片映射和输出摘要对所有人使用所有者的模型。
 
 ## 卡片附件
 
@@ -109,6 +117,8 @@ Workflow 可在 `$input.card.attachments` 处读取它们（并且无论映射�
 ## Card details
 
 Card details open in a wide dialog on desktop and fit the viewport on phones.
+
+打开卡片会将地址更新为 `/b/<board-id>/cards/<card-id>`。复制该 URL 即可返回该卡片，或将其分享给有权访问看板的人。最后一段是 [Heym 节点](../nodes/heym-node.md#board-reads)在 **Get Board Card by ID** 中使用的 UUID。
 Use **Preview** beside **Description** to view Markdown formatting, including unsaved
 edits. Choose **Edit** to return to the source text, then **Save description** to keep
 your changes. Label chips use brighter text in dark mode; hover over a shortened label

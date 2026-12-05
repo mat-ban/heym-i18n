@@ -27,18 +27,20 @@ Beide Backends können auch über Anmeldedaten des Typs *RAG: Custom Embeddings*
 | `vectorStoreId` | UUID | Vektorspeicher aus dem Reiter [Vektorspeicher](../tabs/vectorstores-tab.md) |
 | `ragOperation` | `"insert"` \| `"upsert"` \| `"delete"` \| `"search"` | Operationstyp (auch `operation`) |
 | `documentContent` | expression | Zu speichernder Dokumenttext (insert, upsert) |
-| `documentMetadata` | JSON-String | Metadaten für gespeicherte Dokumente (insert, upsert); Werte unterstützen Ausdrücke |
+| `documentMetadata` | JSON-String | Metadaten für gespeicherte Dokumente (insert, upsert); Werte unterstützen Ausdrücke, oder das gesamte Feld kann ein einzelner Ausdruck wie `$start.meta` sein. Text, der kein gültiges JSON ist, oder ein Wert, der kein Objekt ist, lässt den Knoten fehlschlagen, anstatt das Dokument ohne Metadaten zu speichern |
 | `documentIdField` | string | Payload-Feld mit der eindeutigen ID (upsert, delete; Standard `doc_id`) |
 | `documentId` | expression | Wert der eindeutigen ID (upsert, delete) |
 | `queryText` | expression | Suchanfrage (nur search) |
 | `searchLimit` | number | Maximale Ergebnisanzahl (Standard: 5) |
-| `metadataFilters` | JSON-String | Metadaten-Filter für die Suche (Werte unterstützen Ausdrücke) |
+| `metadataFilters` | JSON-String | Metadaten-Filter für die Suche (Werte unterstützen Ausdrücke, oder das gesamte Feld kann ein einzelner Ausdruck wie `$start.filter` sein). Text, der kein gültiges JSON ist, oder ein Wert, der kein Objekt ist, lässt den Knoten fehlschlagen, anstatt ohne Filter zu suchen |
 | `hybridSearch` | boolean | Vektorsuche mit BM25-Schlüsselwortsuche kombinieren (nur search; Standard: aus) |
 | `enableReranker` | boolean | Cohere verwenden, um Suchergebnisse neu zu ordnen |
 | `rerankerCredentialId` | UUID | Cohere-Anmeldedaten für das Reranking |
 | `rerankerTopN` | number | Anzahl der besten Ergebnisse, die nach dem Reranking behalten werden sollen |
 
 ## Operationen
+
+Bei einem mit Ihnen geteilten Speicher benötigt **Search** eine Lese-Freigabe. **Insert**, **Upsert** und **Delete** benötigen eine Schreib-Freigabe; bei einer Lese-Freigabe schlägt der Knoten mit „Write access required for this operation“ fehl. Siehe [Vektorspeicher › Freigabe](../tabs/vectorstores-tab.md#sharing).
 
 ### Insert
 
@@ -49,7 +51,7 @@ Dokumente zum Vektorspeicher hinzufügen.
 | `documentContent` | Ja | Zu embeddender und speichernder Text |
 | `documentMetadata` | Nein | JSON-Objekt, z. B. `{"source": "user", "category": "general"}` |
 
-**Ausgabe:** `$nodeLabel.status`, `$nodeLabel.inserted_ids`
+**Ausgabe:** `$nodeLabel.success`, `$nodeLabel.point_id` (die gespeicherte Point-ID)
 
 ### Metadaten-Ausdrücke
 
@@ -62,6 +64,10 @@ Metadaten-Werte akzeptieren Ausdrücke, sodass ein Dokument mit dem Kontext der 
 Ausdrücke werden nach dem Parsen des JSON aufgelöst, nicht durch Einsetzen von Text hinein. Ein Wert, der ein einzelner vollständiger Ausdruck ist, behält seinen aufgelösten Typ bei — `{"count": "$start.count"}` speichert eine Zahl und nicht `"7"` —, was entscheidend ist, da Such-`metadataFilters` auf exakten Typen abgleichen. Gemischter Text wie `"page $start.count"` wird zu einem String aufgelöst, und verschachtelte Objekte und Arrays werden ebenfalls durchlaufen.
 
 Dasselbe gilt für `upsert` und für die `metadataFilters` der Suche: Sie werden zuerst geparst und ihre Werte danach nach denselben Regeln aufgelöst. Ein als `{"count": "$start.count"}` geschriebener Filter stimmt also mit der Zahl überein, die ein Insert gespeichert hat, und nicht mit dem String `"7"`.
+
+Das gesamte Feld kann auch ein einzelner Ausdruck sein, z. B. `$start.meta`, um das Objekt aus dem Lauf zu übernehmen. Es wird einmal aufgelöst: ein Objekt oder Text, der ein JSON-Objekt enthält, wird unverändert verwendet. Seine Werte stammen bereits aus dem Lauf, daher bleibt ein `$` darin als Text erhalten und Zahlen bleiben Zahlen.
+
+Leer, `{}` und `null` speichern keine eigenen Metadaten (und suchen ohne Filter). Alles andere, das kein JSON-Objekt ist, lässt den Knoten fehlschlagen: Text, der kein gültiges JSON ist, ein Array oder ein Wert sowie ein Ausdruck, der sich nicht zu einem Objekt auflöst. Das Dokument ohne seine Metadaten zu speichern, würde es aus jeder Suche ausschließen, die nach diesen Metadaten filtert.
 
 ### Welcher Workflow ein Dokument gespeichert hat
 

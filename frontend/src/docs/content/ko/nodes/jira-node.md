@@ -1,6 +1,6 @@
 # Jira
 
-**Jira** 노드는 프로젝트, 이슈, 댓글, 첨부 파일, 사용자, 알림, 전환 자동화를 위해 Workflow를 Jira REST API에 연결합니다. 기본 작업은 **Search Issues**입니다.
+**Jira** 노드는 프로젝트, 이슈, 댓글, 첨부 파일, 사용자, 알림, 전환 자동화를 위해 Workflow를 Jira REST API에 연결합니다. 새 Jira 노드는 **Search Issues**에서 시작합니다. 작업이 없는 노드는 "Jira node requires an operation" 오류로 실패합니다.
 
 ## 개요
 
@@ -84,7 +84,7 @@ Personal access token은 Jira Data Center / Server 8.14 이상이 필요합니�
 | 필드 | 사용처 | 비고 |
 | --- | --- | --- |
 | `credentialId` | 모든 작업 | 소유한 Jira credential UUID |
-| `jiraOperation` | 모든 작업 | 기본값은 `searchIssues` |
+| `jiraOperation` | 모든 작업 | 필수입니다. 편집기는 새 노드에 `searchIssues`를 설정합니다 |
 | `jiraProjectKey` | Create Issue | `ENG`와 같은 프로젝트 키 |
 | `jiraIssueKey` | 이슈, 댓글, 첨부 파일, 알림, 전환 작업 | `ENG-123`과 같은 이슈 키 또는 숫자 이슈 ID |
 | `jiraIssueType` | Create Issue | 기본값은 `Task` |

@@ -1,6 +1,6 @@
 # 傳送電子郵件
 
-**Send Email** 節點透過 SMTP 傳送電子郵件。可用於通知、警示及交易型電子郵件。
+**Send Email** 節點透過 SMTP 傳送電子郵件。可用於通知、警示及交易型電子郵件。 若要從 Gmail 帳戶或 Outlook 或 Microsoft 365 信箱傳送電子郵件而不使用 SMTP 密碼，請使用 [Gmail Send](./gmail-send-node.md) 或 [Outlook Send](./outlook-send-node.md)：它們具有相同的欄位。
 
 ## 概觀
 
@@ -30,8 +30,8 @@
 
 新增 SMTP 認證，包含伺服器、連接埠、電子郵件及密碼。顯示的寄件者為認證中選填的 **From** 欄位；若 From 留空，則會以使用者名稱作為寄件者傳送。常見的 SMTP 伺服器：
 
-- Gmail：`smtp.gmail.com`，連接埠 587（需要應用程式密碼）
-- Outlook：`smtp.office365.com`，連接埠 587
+- Gmail：`smtp.gmail.com`，連接埠 587（需要應用程式密碼）。[Gmail Send](./gmail-send-node.md) 不需要。
+- Outlook：`smtp.office365.com`，連接埠 587。[Outlook Send](./outlook-send-node.md) 改用 OAuth 登入。
 
 ## 範例
 
@@ -56,6 +56,8 @@
 ## 相關內容
 
 - [Node Types](../reference/node-types.md) – 所有節點類型概觀
+- [Gmail Send](./gmail-send-node.md) – 從 Gmail 帳戶傳送
+- [Outlook Send](./outlook-send-node.md) – 從 Outlook 或 Microsoft 365 信箱傳送
 - [Error Handler](./error-handler-node.md) – 於失敗時傳送電子郵件
 - [Credentials Tab](../tabs/credentials-tab.md) – 新增 SMTP 認證
 - [Third-Party Integrations](../reference/integrations.md#smtp-email) – SMTP 供應商設定（Gmail、Outlook、Mailgun、SendGrid）

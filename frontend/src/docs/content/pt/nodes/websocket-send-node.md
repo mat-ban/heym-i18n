@@ -21,7 +21,7 @@ O nó **WebSocket Send** abre uma conexão de cliente de saída para um servidor
 
 ## Regras de serialização de mensagens
 
-- Se `websocketMessage` for resolvido como uma **string**, o Heym envia um frame de texto.
+- Se `websocketMessage` for resolvido como uma **string**, o Heym envia um frame de texto. Obrigatório: uma mensagem vazia faz o nó falhar.
 - Se for resolvido como um **objeto**, **array**, **número**, **booleano** ou `null`, o Heym o serializa como texto JSON.
 - Se for resolvido como **bytes**, o Heym envia um frame binário.
 - Expressões completas como `$input` preservam os tipos nativos antes da serialização.

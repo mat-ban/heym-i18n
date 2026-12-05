@@ -29,6 +29,11 @@ Miejsce wykonania jest ustalane na podstawie węzłów workflow przed rozpoczęc
 | Trigger File Upload | Przesłany plik trafia na dysk main |
 | Send Email | Firmowe przekaźniki SMTP zwykle dopuszczają jeden adres źródłowy |
 | Węzły wtyczek | Wtyczka jest zainstalowana na dysku jednej instancji |
+| Operacje na plikach Slack | Pobrane i wysłane pliki znajdują się w Heym Drive |
+| IMAP Trigger z włączonym **Download attachments to Drive** | Załączniki są zapisywane w Heym Drive podczas wykonania |
+| Gmail Trigger z włączonym **Download attachments to Drive** | Załączniki są zapisywane w Heym Drive podczas wykonania |
+| Outlook Trigger z włączonym **Download attachments to Drive** | Załączniki są zapisywane w Heym Drive podczas wykonania |
+| Gmail Send lub Outlook Send z ustawionym **Attachments** (lub pozostawionym agentowi) | Załączniki są odczytywane z Heym Drive na dysku main |
 
 **Wszystko inne jest rozdzielane** — w tym węzeł Code, Playwright oraz narzędzia Agent Python. Każda instancja uruchamia ten sam obraz z własnym gniazdem Docker, więc sandbox nie jest powodem do pozostawienia uruchomienia na main, a to właśnie najbardziej obciążające CPU węzły w produkcie.
 

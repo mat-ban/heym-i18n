@@ -17,6 +17,29 @@ Funktionen aktiveres i Agent-node-egenskaberne (**Persistent hukommelse (graf)**
 
 Dialogen viser enheder som en animeret, kraft-dirigeret graf – farvede cirkler størrelsesjusteret efter forbindelsesantal og grupperet efter enhedstype – samt redigering og navigation (fit view, tidy layout, tastaturgenveje). Det er muligt at **tilføje, redigere eller slette** noder og kanter manuelt; Source/Target-relationsvælgerne er søgbare for grafer med mange enheder. Ved valg af en node vises dens udgående og indgående forbindelser, hvor hver kan klikkes for at hoppe til den pågældende node. Ændringer anvendes kun på **denne** agents graf (grafen for canvas-noden, hvis hjerne der er åbnet).
 
+### AI-indsættelse og Ryd alt
+
+To knapper findes i øverste højre hjørne af dialogboksen, ved siden af **Genindlæs**:
+
+| Knap | Hvad den gør |
+|--------|--------------|
+| **AI-indsættelse** (gnister) | Åbner et tekstfelt. Indsæt noter, en e-mail eller et dokument, og tryk på **Indsæt** (Cmd/Ctrl+Enter). Agentens credential og model læser teksten og udtrækker entiteter og relationer, som flettes ind i denne graf på samme måde som udtrækket efter en kørsel: en entitet, der allerede findes (samme navn, uafhængigt af store og små bogstaver), får de nye egenskaber, og en ny arbejdsgiver eller placering erstatter den gamle forbindelse. AI-indsættelse sletter aldrig en entitet. Teksten kan være op til 24.000 tegn. |
+| **Ryd alt** (papirkurv) | Efter en bekræftelse sletter den hver entitet og relation i denne agents graf. Peers' grafer påvirkes ikke. Dette kan ikke fortrydes. |
+
+AI-indsættelse er deaktiveret, indtil agentnoden har både en **credential** og en **model** valgt; hold musen over knappen for at se hvorfor. Ryd alt er deaktiveret, så længe grafen er tom. Ingen af handlingerne kommer i dialogboksens Ctrl+Z-historik, og begge rydder den, fordi tidligere trin muligvis ikke længere gælder. Begge kræver skriveadgang til workflow.
+
+### Fra Chat og MCP
+
+[Chat](../tabs/chat-tab.md) og MCP-værktøjet `heym_chat` kan udføre den samme AI-indsættelse. Spørg for eksempel: "Føj disse produktfakta til supportagentens hukommelse: …". Assistenten finder agenten (den spørger hvilken, hvis workflowet har flere) og indsætter teksten fra din besked. Når du spørger uden at angive teksten, for eksempel "Aktivér supportagentens hukommelse, så jeg kan udfylde den", spørger den, hvad der skal indsættes:
+
+| Hvor | Hvordan du angiver teksten |
+|-------|-----------------------|
+| Chat-fanen, Heym Work Chat | Et spørgsmålskort med fritekst i samtalen |
+| MCP-klient med formular-elicitering | Klientens eget fritekstfelt; kaldet venter op til fem minutter |
+| Andre MCP-klienter | Et spørgsmål i resultatet; svar med teksten og samme `conversation_id` |
+
+Agentens credential og model udtrækker teksten (op til 24.000 tegn pr. indsættelse) i denne graf. Når `persistentMemoryEnabled` er slået fra, aktiverer samme trin det, gemt som en editorgemning, med den forrige version bevaret i Redigeringshistorikken. En mislykket indsættelse ændrer intet. Indsættelse kræver skriveadgang til workflow.
+
 ## Deling med andre agenter
 
 I hukommelsesgrafdialogen giver **Del hukommelse med andre agenter** mulighed for at tilknytte **peers**, der kan anvende denne graf under kørsel:

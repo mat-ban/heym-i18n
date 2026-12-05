@@ -89,7 +89,7 @@ data: {"type":"execution_complete","status":"success","outputs":{"LLM":{"text":"
 - `anonymous`, `jwt` un `header_auth` workflow darbojas tāpat kā parastais webhook endpoint
 - atbilžu kešatmiņa joprojām tiek piemērota, ja ir konfigurēts `cache_ttl_seconds`
 - workflow pieprasījumu ierobežojumi joprojām tiek piemēroti, ja ir konfigurēti `rate_limit_requests` un `rate_limit_window_seconds`
-- `test_run` apiet gan kešatmiņu, gan pieprasījumu ierobežošanu tāpat kā tas dara attiecībā uz `/execute`
+- redaktora paša testa izpildes apiet gan kešatmiņu, gan pieprasījumu ierobežošanu tāpat kā attiecībā uz `/execute`; `test_run=true` no jebkura cita izsaucēja tiek izpildīts kā parasts izsaukums
 
 ## Saistītie resursi
 

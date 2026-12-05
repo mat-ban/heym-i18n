@@ -107,6 +107,20 @@ $credentials.MyNotionWorkspace
 - [節點類型](./node-types.md) – 使用 credential 的節點（[LLM](../nodes/llm-node.md)、[Agent](../nodes/agent-node.md)、[Codex](../nodes/codex-node.md)、[Jira](../nodes/jira-node.md)、[Linear](../nodes/linear-node.md)、[RAG](../nodes/rag-node.md)、[Playwright](../nodes/playwright-node.md)、[HTTP](../nodes/http-node.md)、[Notion](../nodes/notion-node.md)、[Sentry](../nodes/sentry-node.md)、[Supabase](../nodes/supabase-node.md)、[ClickHouse](../nodes/clickhouse-node.md)、[Telegram](../nodes/telegram-node.md)、[Telegram Trigger](../nodes/telegram-trigger-node.md)、[Discord](../nodes/discord-node.md)、[Discord Trigger](../nodes/discord-trigger-node.md)、[Slack](../nodes/slack-node.md)）
 - [Agent 節點](../nodes/agent-node.md) – 使用 `credentialId` 存取 LLM
 
+## Gmail 信箱存取權
+
+共用 [Gmail 憑證](../nodes/gmail-trigger-node.md) 後，與其共用的人員的工作流程可以讀取已連線信箱中的每封電子郵件，並可透過 Gmail Trigger 的執行後動作將郵件標示為已讀、封存或移至垃圾桶。它也可讓其工作流程以該帳戶及該帳戶的 Send mail as 地址身分，透過 [Gmail Send](../nodes/gmail-send-node.md) 傳送電子郵件。它不允許永久刪除。請僅與你願意讓其讀取該信箱並以該信箱名義寫入的人員共用。只有憑證擁有者可以重新連線其 Google 授權。
+
+## Outlook 信箱存取權
+
+共用 [Outlook 憑證](../nodes/outlook-trigger-node.md) 後，與其共用的人員的工作流程可以讀取已連線信箱中的每封電子郵件，並可透過 Outlook Trigger 的執行後動作將郵件標示為已讀或移至 Archive 或 Deleted Items。以 `Mail.Send` 連線後，它也可讓其工作流程以該帳戶身分，透過 [Outlook Send](../nodes/outlook-send-node.md) 傳送電子郵件。它不允許永久刪除。請僅與你願意讓其讀取該信箱並以該信箱名義寫入的人員共用。只有憑證擁有者可以重新連線其 Microsoft 授權。
+
+登入 Exchange Server 的 Outlook Mail 或 Outlook Calendar 憑證包含該使用者的 Windows 密碼。共用該憑證後，工作流程可以在信箱或行事曆上以該使用者身分操作；密碼本身永遠不會向任何人顯示，包括擁有者，而且只有擁有者可以變更密碼或將憑證指向其他伺服器。
+
+## Outlook Calendar 權限
+
+共用 [Outlook Calendar 憑證](../nodes/outlook-calendar-node.md) 後，使用它的工作流程可以讀取已連線帳戶的行事曆及其組織允許其查看之人員的忙碌/空閒狀態，並以已連線的 Microsoft 帳戶身分建立、變更或刪除事件，包括傳送邀請與取消通知。它不提供信箱的存取權。只有憑證擁有者可以重新連線其 Microsoft 授權。
+
 ## Google Meet 日曆權限
 
 共用 [Google Meet 認證](../nodes/google-meet-node.md) 允許使用它的工作流程讀取可存取日曆的忙碌/空閒時間段，並以已連線的 Google 帳戶身分建立、修改或刪除行程活動，包含傳送邀請與取消通知。訪客的與會者電子郵件不會變更哪個帳戶擁有或授權該活動。只有認證擁有者可以重新連線其 Google 授權。

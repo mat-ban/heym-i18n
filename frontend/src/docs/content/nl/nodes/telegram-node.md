@@ -16,7 +16,7 @@ De **Telegram**-node verzendt een bericht via de Telegram Bot API. Gebruik deze 
 |-----------|------|-------------|
 | `credentialId` | UUID | `telegram`-referentie met het bot-token |
 | `chatId` | expressie | ID van de bestemmingschat, -groep of -kanaal |
-| `message` | expressie | Tekst van het uitgaande bericht. Ondersteunt [expressies](../reference/expression-dsl.md). |
+| `message` | expressie | Tekst van het uitgaande bericht. Ondersteunt [expressies](../reference/expression-dsl.md). Vereist: een leeg bericht laat de node mislukken. |
 
 ## Configuratie
 
@@ -44,7 +44,7 @@ De **Telegram**-node verzendt een bericht via de Telegram Bot API. Gebruik deze 
 
 | Expressie | Beschrijving |
 |------------|-------------|
-| `$nodeLabel.status` | `"sent"` bij succes |
+| `$nodeLabel.status` | HTTP-statuscode van het antwoord van Telegram (`200` bij succes) |
 | `$nodeLabel.ok` | Succesmarkering van de Telegram API |
 | `$nodeLabel.result` | Onbewerkt `sendMessage`-resultaatobject van Telegram |
 | `$nodeLabel.result.message_id` | Telegram-bericht-ID |

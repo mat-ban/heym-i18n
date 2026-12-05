@@ -15,7 +15,8 @@
 | Параметър | Тип | Описание |
 |-----------|------|-------------|
 | `credentialId` | UUID | Slack удостоверение (webhook URL) от [Удостоверения](../tabs/credentials-tab.md) |
-| `message` | expression | Текст на съобщението. Поддържа [expressions](../reference/expression-dsl.md). |
+| `message` | expression | Текст на съобщението. Поддържа [expressions](../reference/expression-dsl.md). С идентификационни данни за Webhook празно съобщение води до неуспех на възела, както при операциите на Bot, които изискват съобщение. |
+| `slackAllowedUsers` | expression | Кой може да отговори на одобрение, бутони или формуляр: потребителски идентификатори или имейли (разделени със запетая, израз или списък). Празно позволява на всеки в канала да отговори; израз, който не води до никого, води до неуспех на стъпката. |
 
 ## Настройка
 
@@ -38,7 +39,7 @@
 
 Използвайте с [Error Handler](./error-handler-node.md) за нотификации при грешки:
 ```json
-"message": "Error in $errorHandler.errorNode: $errorHandler.error"
+"message": "Error in $errorHandler.error.node_label: $errorHandler.error.message"
 ```
 
 ## Egress Safety

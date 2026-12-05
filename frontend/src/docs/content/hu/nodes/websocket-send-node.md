@@ -21,7 +21,7 @@ A **WebSocket Send** csomópont kimenő klienskapcsolatot nyit egy külső WebSo
 
 ## Üzenetszerializálási szabályok
 
-- Ha a `websocketMessage` **string** értékre oldódik fel, a Heym szöveges frame-et küld.
+- Ha a `websocketMessage` **string** értékre oldódik fel, a Heym szöveges frame-et küld. Kötelező: az üres üzenet a csomópont hibáját okozza.
 - Ha **object**, **array**, **number**, **boolean** vagy `null` értékre oldódik fel, a Heym JSON szövegként szerializálja.
 - Ha **bytes** értékre oldódik fel, a Heym bináris frame-et küld.
 - A teljes kifejezések, mint például a `$input`, a szerializálás előtt megőrzik a natív típusokat.
@@ -39,7 +39,7 @@ A **WebSocket Send** csomópont kimenő klienskapcsolatot nyit egy külső WebSo
 
 ## Példa workflow
 
-**HTTP request → transform → publish over WebSocket**
+**HTTP-kérés → átalakítás → közzététel WebSocketen**
 
 ```
 input → set → websocketSend → output

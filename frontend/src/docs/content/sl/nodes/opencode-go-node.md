@@ -22,7 +22,7 @@ Vozlišče prav tako zahteva **GitHub** poverilnico za kloniranje zasebnih repoz
 Izolacija izvajanja je izbrana z `HEYM_OPENCODE_CLI_COMMAND`, prav tako kot pri vozlišču Codex:
 
 - **Lokalni razvoj (`run.sh`)** ga pusti na privzetem `opencode`, tako da OpenCode deluje kot podproces gostitelja proti kloniranemu delovnemu prostoru — Docker ni potreben, brez dodatnih zastavic.
-- **Docker implementacije (`deploy.sh` in enotna slika GHCR)** ga nastavijo na `/usr/local/bin/heym-opencode-docker`, ovitek, ki izvaja `opencode run` znotraj **utrjenega, enkratnega sosednjega vsebnika**, ki deli volumen delovnega prostora OpenCode. On [Kubernetes](../getting-started/kubernetes.md) the same wrapper runs it as a restricted pod.
+- **Docker implementacije (`deploy.sh` in enotna slika GHCR)** ga nastavijo na `/usr/local/bin/heym-opencode-docker`, ovitek, ki izvaja `opencode run` znotraj **utrjenega, enkratnega sosednjega vsebnika**, ki deli volumen delovnega prostora OpenCode. V [Kubernetes](../getting-started/kubernetes.md) isti wrapper zažene kot omejen pod. Iz nosilca delovnega prostora OpenCode se pripnejo samo delovni prostor tega izvajanja in njegova mapa `.oc-home`.
 
 Utrjen izvajalni vsebnik odstrani vse Linux zmogljivosti, nastavi `no-new-privileges`, uporablja samo za branje koren z tmpfs `/tmp` in uporablja omejitve za pid/memory/CPU. Omogočen je izhod omrežja (OpenCode mora doseči modelni prehod). **GitHub token nikoli ni postavljen znotraj vsebnika** — vse git in GitHub operacije se izvajajo na strani gostitelja, tako da so znotraj le API ključ OpenCode in datoteke repozitorija.
 
@@ -41,7 +41,7 @@ Seznam modelov OpenCode Go se pogosto spreminja, zato je polje **Model** napolnj
 | URL repozitorija | HTTPS URL GitHub repozitorija; podpira izraze |
 | Osnovna veja | Veja, ki jo je treba klonirati pred izvajanjem OpenCode, privzeto `main` |
 | Model | OpenCode Go model (živi iskalni spustni seznam, `opencode-go/<model>`); prazno uporablja privzeto vrednost izvajalca |
-| Različica razmišljanja | Opcionalno; preslika na `opencode run --variant` za modele, ki podpirajo napor razmišljanja |
+| Različica razmišljanja | Opcionalno; pošlje se kot `--model provider/model#variant`. Model brez te različice se izvede s privzeto vrednostjo |
 | Naloga Prompt | Naloga kodiranja za OpenCode; podpira izraze, kot je `$input.text` |
 | Način objave | Kako se dostavljajo spremembe (glejte spodnjo tabelo) |
 | Ime veje | Delovna veja za načine PR/commit, privzeto `opencode/$executionId` |
@@ -87,7 +87,7 @@ Vaš **Task Prompt** je zasebni vhod, ne vsebina PR. Objavljeni sta le dve stvar
 
 Poziv izvajalca navaja to politiko, Heym pa jo tudi uveljavlja po zaključku izvajanja: preden je karkoli zavezanega ali odprtega kot pull request, odstrani odseke, ki ponavljajo poziv (`## Task`, `## Prompt`, `## Instructions`, `## Original Request`, …) in vsak odstavek, ki je dobesedno kopiran iz poziva naloge, iz povzetka, telesa PR in sporočila o zavezi.
 
-Heym prebere odsek `## Change Summary` iz sporočil agenta, namesto da bi vzel karkoli, kar je zadnje povedal, ker OpenCode odda sporočilo za vsak korak, končno pa je pogosto komentar sredi izvajanja. Pripovedovanje korakov (`Oba sta uspešna. Dajte mi narediti končni pregled:`) je prav tako zavrnjeno kot naslov PR ali predmet zaveze. Če izvajanje ne ustvari uporabnega povzetka spremembe, se pull request vrne k seznamu spremenjenih datotek namesto objavljanju komentarjev.
+Heym prebere odsek `## Change Summary` iz sporočil agenta, namesto da bi vzel karkoli, kar je zadnje povedal, ker OpenCode odda sporočilo za vsak korak, končno pa je pogosto komentar sredi izvajanja. Pripovedovanje korakov (`Both pass. Let me do a final review:`) je prav tako zavrnjeno kot naslov PR ali predmet zaveze. Če izvajanje ne ustvari uporabnega povzetka spremembe, se pull request vrne k seznamu spremenjenih datotek namesto objavljanju komentarjev.
 
 ## Kot orodje agenta
 

@@ -20,11 +20,13 @@ Cada columna dispone de:
 |----------|-------------|
 | Name | Nombre visible de la columna |
 | Type | `string`, `number`, `boolean`, `date` o `json` |
-| Required | Indica si las nuevas filas deben incluir esta columna |
+| Required | Indica si las nuevas filas deben tener un valor en esta columna. `null` y un texto vacío cuentan como ausentes; `0` y `false` son valores |
 | Unique | Indica si los valores deben ser únicos entre filas |
-| Default Value | Se rellena automáticamente cuando una fila omite esta columna |
+| Default Value | Se rellena automáticamente cuando una fila omite esta columna o deja vacía una columna obligatoria |
 
 Añada, edite o elimine columnas desde la cabecera de la vista de detalle de la tabla.
+
+Las reglas se aplican al añadir filas, importarlas desde CSV o crearlas en masa. Al editar una fila solo se comprueban los valores que cambia la edición, por lo que una fila que ya incumple una regla (por ejemplo, una escrita antes de activar la regla) sigue siendo editable. Activar **Unique** en una columna, o cambiar el tipo de una columna única, se rechaza mientras dos filas compartan un valor en ella, y el mensaje nombra uno de esos valores. La comparación es la que usan las filas: `1` y `1.0` son un mismo número, y los valores vacíos y las columnas booleanas se omiten.
 
 ## Generar columnas con IA
 

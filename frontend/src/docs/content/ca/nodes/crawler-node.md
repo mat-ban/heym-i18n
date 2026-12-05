@@ -8,7 +8,7 @@ El node **Crawler** extreu contingut de pàgines web mitjançant FlareSolverr, a
 |----------|-------|
 | Entrades | 1 |
 | Sortides | 1 |
-| Sortida | `$nodeLabel.body` (HTML o contingut extret) |
+| Sortida | `$nodeLabel.html`, `$nodeLabel.url`, `$nodeLabel.status` i `$nodeLabel.extracted` en mode `extract` |
 
 ## Paràmetres
 
@@ -18,8 +18,8 @@ El node **Crawler** extreu contingut de pàgines web mitjançant FlareSolverr, a
 | `crawlerUrl` | expressió | URL a extreure (admet expressions) |
 | `crawlerWaitSeconds` | number | Segons d'espera abans d'extreure (per defecte: 0) |
 | `crawlerMaxTimeout` | number | Temps d'espera màxim en ms (per defecte: 60000) |
-| `crawlerMode` | string | `"basic"` o altres modes |
-| `crawlerSelectors` | array | Selectors CSS per a l'extracció. Cadascun: `{ selector, attribute? }` |
+| `crawlerMode` | string | `"basic"` retorna l'HTML de la pàgina; `"extract"` també executa `crawlerSelectors` (per defecte: `"basic"`) |
+| `crawlerSelectors` | array | Només en mode `extract`. Cadascun: `{ name, selector, attributes? }`; un selector sense `name` s'omet |
 
 ## Exemple
 
@@ -31,13 +31,16 @@ El node **Crawler** extreu contingut de pàgines web mitjançant FlareSolverr, a
     "credentialId": "flaresolverr-credential-uuid",
     "crawlerUrl": "$userInput.body.url",
     "crawlerWaitSeconds": 2,
+    "crawlerMode": "extract",
     "crawlerSelectors": [
-      { "selector": "h1" },
-      { "selector": ".content", "attribute": "innerHTML" }
+      { "name": "title", "selector": "h1" },
+      { "name": "links", "selector": "a.post-link", "attributes": ["href"] }
     ]
   }
 }
 ```
+
+`$scrapePage.extracted.title` és una llista amb un objecte `{"text": ...}` per cada element coincident, i cada element de `$scrapePage.extracted.links` també porta el seu `href`. `$scrapePage.html` conté l'HTML de la pàgina en tots dos modes.
 
 ## Seguretat de sortida
 

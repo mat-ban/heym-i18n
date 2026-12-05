@@ -9,7 +9,7 @@ Uzel **Google Sheets** čte, zapisuje a spravuje data v tabulkách Google Sheets
 | Vstupy | 1 |
 | Výstupy | 1 |
 | Přihlašovací údaje | Google Sheets (OAuth2) |
-| Výstup | `$nodeLabel.values`, `$nodeLabel.updatedRange`, `$nodeLabel.sheets`, `$nodeLabel.success` |
+| Výstup | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.updatedRange`, `$nodeLabel.updatedRows`, `$nodeLabel.sheets`, `$nodeLabel.success` |
 
 ## Parametry
 
@@ -23,12 +23,11 @@ Uzel **Google Sheets** čte, zapisuje a spravuje data v tabulkách Google Sheets
 | `gsMaxRows` | expression | Pro `readRange`: maximální počet datových řádků (0 = všechny). |
 | `gsHasHeader` | boolean | Pro `readRange`: pokud je true, řádek 1 se považuje za názvy sloupců. |
 | `gsUpdateRow` | expression | Pouze pro `updateRange`: číslo řádku listu (indexováno od 1) k aktualizaci (sloupce A–Z); pokud není nastaveno, použije se `gsStartRow`. Nejde o batchUpdate — jde o jedno volání values API PUT. |
-| `gsRange` | expression | Rozsah v A1 notaci (např. `A1:D100`). Zastaralé příklady; editor používá pole řádků pro čtení/aktualizaci. |
 | `gsKeepHeader` | boolean | Pouze pro `clearRange`: pokud je true, řádek 1 zůstane zachován a datové řádky pod ním se vymažou (sloupce A–Z). |
 | `gsAppendPlacement` | `append` \| `prepend` | Pouze pro `appendRows`: **Bottom** přidá za poslední řádek s daty; **Top** vloží nové řádky přímo pod řádek 1 (posune data dolů). |
 | `gsValuesInputMode` | `raw` \| `selective` | Pro `appendRows` / `updateRange`: **Raw** = úplné JSON pole; **Selective** = jeden řádek listu, pouze pole sloupců (bez A1 popisků). |
 | `gsValuesSelectiveCols` | string | Selective režim: počet sloupců (A–Z). |
-| `gsValues` | expression | JSON 2D pole hodnot (např. `[["Name","Age"],["Alice",30]]`). Vyžadováno pro `appendRows`, `updateRange`. |
+| `gsValues` | expression | JSON 2D pole hodnot (např. `[["Name","Age"],["Alice",30]]`). Vyžadováno pro `appendRows`, `updateRange`. Každá buňka se vyhodnocuje samostatně, takže hodnota obsahující uvozovky nebo zalomení řádku, například tělo e-mailu, se zapíše tak, jak je. |
 
 ## ID tabulky
 
@@ -42,7 +41,7 @@ Google Sheets používá model **OAuth2 „Bring Your Own App"**. Poskytujete vl
 
 1. Přejděte do [Google Cloud Console](https://console.cloud.google.com) → **APIs & Services** → **Enable APIs** → povolte **Google Sheets API**.
 2. Přejděte do **Credentials** → **Create Credentials** → **OAuth client ID** → vyberte **Web application**.
-3. V části **Authorized redirect URIs** přidejte přesně: `{vaše FRONTEND_URL}/api/credentials/google-sheets/oauth/callback` (například `https://your-heym-domain/api/credentials/google-sheets/oauth/callback`).
+3. V části **Authorized redirect URIs** přidejte přesně: `{your FRONTEND_URL}/api/credentials/google-sheets/oauth/callback` (například `https://your-heym-domain/api/credentials/google-sheets/oauth/callback`).
 4. Zkopírujte **Client ID** a **Client Secret**.
 5. V Heym Dashboard → **Přihlašovací údaje** → **Nový** → vyberte **Google Sheets (OAuth2)**.
 6. Zadejte Client ID, Client Secret a název, poté klikněte na **Connect** pro dokončení souhlasu OAuth2 ve vyskakovacím okně prohlížeče.
@@ -53,27 +52,28 @@ Tokeny se automaticky obnovují na pozadí — není vyžadována žádná ručn
 
 | Operace | Povinná pole | Popis |
 |-----------|-----------------|-------------|
-| `readRange` | gsSpreadsheetId, gsSheetName, gsStartRow, gsMaxRows, gsHasHeader | Čte hodnoty buněk (A–Z); volitelné `gsRange` v zastaralých tocích |
+| `readRange` | gsSpreadsheetId, gsSheetName, gsStartRow, gsMaxRows, gsHasHeader | Čte hodnoty buněk (A–Z) |
 | `appendRows` | gsSpreadsheetId, gsSheetName, gsValues | Přidá řádky na konec (`gsAppendPlacement` append) nebo pod řádek 1 (`prepend`) |
 | `updateRange` | gsSpreadsheetId, gsSheetName, gsUpdateRow, gsValues | Přepíše řádek/řádky počínaje `gsUpdateRow` (A–Z); vícerádkový JSON zapisuje po sobě jdoucí řádky |
 | `clearRange` | gsSpreadsheetId, gsSheetName | Vymaže všechny hodnoty ve sloupcích A–Z pro daný list; volitelné `gsKeepHeader` zachová první řádek |
-| `getSheetInfo` | gsSpreadsheetId | Získá název tabulky a seznam listů |
+| `getSheetInfo` | gsSpreadsheetId | Získá seznam listů tabulky |
 
 ## Reference výstupu
 
 | Operace | Výstupní pole | Typ | Popis |
 |-----------|-------------|------|-------------|
-| `readRange` | `.rows` | array | Objekty řádků: klíče sloupců (názvy hlaviček nebo A, B, …) plus **`rowIndex`** (řádek listu indexovaný od 1) |
+| `readRange` | `.rows` | array | Objekty řádků: klíče sloupců (názvy hlaviček nebo A, B, …) plus **`rowIndex`** (řádek listu indexovaný od 1). S řádkem hlavičky každý název drží buňku svého sloupce (opakovaný název — poslední takový sloupec, prázdné názvy — klíč `""`), a za `rowIndex` buňky, které žádný název nedrží (všechny sloupce s prázdným názvem, které si také zachovávají `""`; dřívější sloupec s opakovaným názvem; sloupec za koncem řádku hlavičky) s klíčem podle písmene sloupce, nebo `C_2`, když je tento klíč již obsazen |
 | `readRange` | `.total` | number | Počet vrácených datových řádků |
 | `appendRows` | `.updatedRange` | string | Zapsaný rozsah |
-| `appendRows` | `.updates` | number | Počet přidaných řádků |
+| `appendRows` | `.updatedRows` | number | Počet přidaných řádků |
+| `appendRows` | `.updatedCells` | number | Počet aktualizovaných buněk (když je `gsAppendPlacement` nastaveno na `prepend`) |
 | `updateRange` | `.updatedRange` | string | Zapsaný rozsah |
 | `updateRange` | `.updatedCells` | number | Počet aktualizovaných buněk |
 | `clearRange` | `.clearedRange` | string | Rozsah, který byl vymazán |
-| `getSheetInfo` | `.title` | string | Název tabulky |
-| `getSheetInfo` | `.sheets` | array | Seznam objektů `{sheetId, title}` |
+| `getSheetInfo` | `.sheets` | array | Seznam objektů listů: `{title, sheetId, index}` (k názvu listu přistupte přes `.sheets[i].title`) |
 
-Všechny operace zahrnují ve výstupu `success: true` a `operation: "<name>"`.
+Všechny operace zahrnují ve výstupu `success: true`.
+
 ## Příklad – Čtení rozsahu
 
 ```json
@@ -85,7 +85,9 @@ Všechny operace zahrnují ve výstupu `success: true` a `operation: "<name>"`.
     "gsOperation": "readRange",
     "gsSpreadsheetId": "1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms",
     "gsSheetName": "Sheet1",
-    "gsRange": "A1:D100"
+    "gsStartRow": "1",
+    "gsMaxRows": "100",
+    "gsHasHeader": true
   }
 }
 ```
@@ -108,8 +110,11 @@ Přístup k výstupu: `$readReport.rows[0]` (objekt prvního datového řádku),
 }
 ```
 
+Přístup k výstupu: `$logEntry.updatedRange` (zapsaný rozsah), `$logEntry.updatedRows` (počet přidaných řádků).
+
 ## Související
 
 - [Typy uzlů](../reference/node-types.md) – Přehled všech typů uzlů
 - [Karta Přihlašovací údaje](../tabs/credentials-tab.md) – Přidání přihlašovacích údajů Google Sheets OAuth2
 - [Integrace třetích stran](../reference/integrations.md#google-sheets-oauth2) – Nastavení přihlašovacích údajů Google Sheets
+- [Google Sheets Trigger](./google-sheets-trigger-node.md): Spuštění workflow při změně řádku

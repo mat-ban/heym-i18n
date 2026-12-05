@@ -58,7 +58,7 @@ Att skapa en alert går igenom fem steg.
 
 Steget Review besvarar frågan som faktiskt spelar roll innan sparandet: *under de senaste 24 timmarna, hur ofta skulle detta ha utlösts?*
 
-Det rapporterar antalet utlösningar och det högsta observerade värdet mot tröskelvärdet. Om det står att villkoret skulle ha utlösts 400 gånger, justeras tröskelvärdet innan sparandet i stället för efter att ha blivit larmad. Lookback-perioden kan utökas till 3 eller 7 dagar.
+Det rapporterar antalet utlösningar och det högsta observerade värdet mot tröskelvärdet. Med standardinställningen för återavisering räknas en incident som sträcker sig över flera fönster en gång, eftersom larmet utlöses när mätvärdet passerar tröskelvärdet och väntar på återhämtning innan det utlöses igen. Med en cooldown räknas det igen varje cooldownperiod så länge överträdelsen varar. Om det står att villkoret skulle ha utlösts 400 gånger, justeras tröskelvärdet innan sparandet i stället för efter att ha blivit larmad. Lookback-perioden kan utökas till 3 eller 7 dagar.
 
 ## AI-utkast
 

@@ -15,7 +15,8 @@ Der **Slack**-Knoten sendet eine Nachricht an einen Slack-Kanal über einen Inco
 | Parameter | Typ | Beschreibung |
 |-----------|------|-------------|
 | `credentialId` | UUID | Slack-Anmeldedaten (Webhook-URL) aus [Anmeldedaten](../tabs/credentials-tab.md) |
-| `message` | expression | Nachrichtentext. Unterstützt [Ausdrücke](../reference/expression-dsl.md). |
+| `message` | expression | Nachrichtentext. Unterstützt [Ausdrücke](../reference/expression-dsl.md). Bei Webhook-Anmeldedaten schlägt der Knoten bei einer leeren Nachricht fehl, ebenso bei den Bot-Operationen, die eine Nachricht benötigen. |
+| `slackAllowedUsers` | expression | Wer eine Genehmigung, Buttons oder ein Formular beantworten darf: Benutzer-IDs oder E-Mail-Adressen (kommagetrennt, ein Ausdruck oder eine Liste). Leer lässt jeden im Kanal antworten; ein Ausdruck, der niemanden auflöst, lässt den Schritt fehlschlagen. |
 
 ## Einrichtung
 
@@ -38,7 +39,7 @@ Der **Slack**-Knoten sendet eine Nachricht an einen Slack-Kanal über einen Inco
 
 Verwende ihn mit dem [Error Handler](./error-handler-node.md) für Fehlerbenachrichtigungen:
 ```json
-"message": "Error in $errorHandler.errorNode: $errorHandler.error"
+"message": "Error in $errorHandler.error.node_label: $errorHandler.error.message"
 ```
 
 ## Egress-Sicherheit

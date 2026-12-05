@@ -9,7 +9,7 @@ Nodul **Google Sheets** citește, scrie și gestionează date în foi de calcul 
 | Intrări | 1 |
 | Ieșiri | 1 |
 | Acreditare | Google Sheets (OAuth2) |
-| Ieșire | `$nodeLabel.values`, `$nodeLabel.updatedRange`, `$nodeLabel.sheets`, `$nodeLabel.success` |
+| Ieșire | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.updatedRange`, `$nodeLabel.updatedRows`, `$nodeLabel.sheets`, `$nodeLabel.success` |
 
 ## Parametri
 
@@ -23,12 +23,11 @@ Nodul **Google Sheets** citește, scrie și gestionează date în foi de calcul 
 | `gsMaxRows` | expression | Pentru `readRange`: numărul maxim de rânduri de date (0 = toate). |
 | `gsHasHeader` | boolean | Pentru `readRange`: tratează rândul 1 ca nume de coloane când este true. |
 | `gsUpdateRow` | expression | Doar pentru `updateRange`: numărul rândului din foaie, indexat de la 1, de actualizat (coloanele A–Z); dacă nu este setat, se folosește `gsStartRow`. Nu este batchUpdate — un singur PUT către values API. |
-| `gsRange` | expression | Interval în notație A1 (de ex. `A1:D100`). Exemple legacy; editorul folosește câmpuri de rând pentru citire/actualizare. |
 | `gsKeepHeader` | boolean | Doar pentru `clearRange`: când este true, rândul 1 este păstrat, iar rândurile de date de dedesubt sunt șterse (coloanele A–Z). |
 | `gsAppendPlacement` | `append` \| `prepend` | Doar pentru `appendRows`: **Bottom** adaugă după ultimul rând cu date; **Top** inserează rânduri noi direct sub rândul 1 (deplasează datele în jos). |
 | `gsValuesInputMode` | `raw` \| `selective` | Pentru `appendRows` / `updateRange`: **Raw** = array JSON complet; **Selective** = un singur rând din foaie, doar câmpuri de coloană (fără etichete A1). |
 | `gsValuesSelectiveCols` | string | Modul Selective: numărul de coloane (A–Z). |
-| `gsValues` | expression | Array JSON 2D de valori (de ex. `[["Name","Age"],["Alice",30]]`). Necesar pentru `appendRows`, `updateRange`. |
+| `gsValues` | expression | Array JSON 2D de valori (de ex. `[["Name","Age"],["Alice",30]]`). Necesar pentru `appendRows`, `updateRange`. Fiecare celulă este rezolvată separat, astfel încât o valoare cu ghilimele sau întreruperi de rând, cum ar fi corpul unui e-mail, este scrisă așa cum este. |
 
 ## ID-ul foii de calcul
 
@@ -53,27 +52,28 @@ Token-urile se reîmprospătează automat în fundal — nu este necesară gesti
 
 | Operațiune | Câmpuri obligatorii | Descriere |
 |-----------|-----------------|-------------|
-| `readRange` | gsSpreadsheetId, gsSheetName, gsStartRow, gsMaxRows, gsHasHeader | Citește valorile celulelor (A–Z); `gsRange` opțional în fluxurile legacy |
+| `readRange` | gsSpreadsheetId, gsSheetName, gsStartRow, gsMaxRows, gsHasHeader | Citește valorile celulelor (A–Z) |
 | `appendRows` | gsSpreadsheetId, gsSheetName, gsValues | Adaugă rânduri la final (`gsAppendPlacement` append) sau sub rândul 1 (`prepend`) |
 | `updateRange` | gsSpreadsheetId, gsSheetName, gsUpdateRow, gsValues | Suprascrie rândul (rândurile) începând de la `gsUpdateRow` (A–Z); un JSON cu mai multe rânduri scrie rânduri consecutive |
 | `clearRange` | gsSpreadsheetId, gsSheetName | Șterge toate valorile din coloanele A–Z pentru filă; `gsKeepHeader` opțional păstrează primul rând |
-| `getSheetInfo` | gsSpreadsheetId | Obține titlul foii de calcul și lista de file |
+| `getSheetInfo` | gsSpreadsheetId | Obține lista de file a foii de calcul |
 
 ## Referință pentru ieșire
 
 | Operațiune | Câmp de ieșire | Tip | Descriere |
 |-----------|-------------|------|-------------|
-| `readRange` | `.rows` | array | Obiecte de rând: chei de coloană (nume de antet sau A, B, …) plus **`rowIndex`** (rândul din foaie, indexat de la 1) |
+| `readRange` | `.rows` | array | Obiecte de rând: chei de coloană (nume de antet sau A, B, …) plus **`rowIndex`** (rândul din foaie, indexat de la 1). Cu un rând de antet, fiecare titlu conține celula coloanei sale (un titlu repetat ultima astfel de coloană, titlurile goale cheia `""`), apoi, după `rowIndex`, celulele pe care niciun titlu nu le deține (fiecare coloană cu titlu gol, care păstrează și ea `""`; o coloană anterioară cu titlu repetat; o coloană dincolo de sfârșitul rândului de antet) indexate după litera coloanei sau `C_2` când acea cheie este deja ocupată |
 | `readRange` | `.total` | number | Numărul de rânduri de date returnate |
 | `appendRows` | `.updatedRange` | string | Intervalul scris |
-| `appendRows` | `.updates` | number | Numărul de rânduri adăugate |
+| `appendRows` | `.updatedRows` | number | Numărul de rânduri adăugate |
+| `appendRows` | `.updatedCells` | number | Numărul de celule actualizate (când `gsAppendPlacement` este `prepend`) |
 | `updateRange` | `.updatedRange` | string | Intervalul scris |
 | `updateRange` | `.updatedCells` | number | Numărul de celule actualizate |
 | `clearRange` | `.clearedRange` | string | Intervalul care a fost șters |
-| `getSheetInfo` | `.title` | string | Titlul foii de calcul |
-| `getSheetInfo` | `.sheets` | array | Listă de obiecte `{sheetId, title}` |
+| `getSheetInfo` | `.sheets` | array | Listă de obiecte filă: `{title, sheetId, index}` (accesați titlul unei file prin `.sheets[i].title`) |
 
-Toate operațiunile includ `success: true` și `operation: "<name>"` în ieșire.
+Toate operațiunile includ `success: true` în ieșire.
+
 ## Exemplu – Citirea unui interval
 
 ```json
@@ -85,7 +85,9 @@ Toate operațiunile includ `success: true` și `operation: "<name>"` în ieșire
     "gsOperation": "readRange",
     "gsSpreadsheetId": "1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms",
     "gsSheetName": "Sheet1",
-    "gsRange": "A1:D100"
+    "gsStartRow": "1",
+    "gsMaxRows": "100",
+    "gsHasHeader": true
   }
 }
 ```
@@ -108,8 +110,11 @@ Accesarea rezultatului: `$readReport.rows[0]` (primul obiect rând de date), `$r
 }
 ```
 
+Accesarea rezultatului: `$logEntry.updatedRange` (intervalul scris), `$logEntry.updatedRows` (numărul de rânduri adăugate).
+
 ## Resurse conexe
 
 - [Tipuri de noduri](../reference/node-types.md) – Prezentare generală a tuturor tipurilor de noduri
 - [Fila Acreditări](../tabs/credentials-tab.md) – Adăugarea acreditării Google Sheets OAuth2
 - [Integrări terțe](../reference/integrations.md#google-sheets-oauth2) – Configurarea acreditării Google Sheets
+- [Google Sheets Trigger](./google-sheets-trigger-node.md): porniți un workflow când se modifică un rând

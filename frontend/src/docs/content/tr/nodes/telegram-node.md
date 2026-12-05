@@ -16,7 +16,7 @@
 |-----------|------|-------------|
 | `credentialId` | UUID | Bot token'ını içeren `telegram` credential |
 | `chatId` | expression | Hedef sohbet, grup veya kanal ID'si |
-| `message` | expression | Giden mesaj metni. [expression](../reference/expression-dsl.md) desteği sunar. |
+| `message` | expression | Giden mesaj metni. [expression](../reference/expression-dsl.md) desteği sunar. Zorunlu: boş bir mesaj düğümün başarısız olmasına neden olur. |
 
 ## Kurulum
 
@@ -44,7 +44,7 @@
 
 | Expression | Açıklama |
 |------------|-------------|
-| `$nodeLabel.status` | Başarı durumunda `"sent"` |
+| `$nodeLabel.status` | Telegram yanıtının HTTP durum kodu (başarı durumunda `200`) |
 | `$nodeLabel.ok` | Telegram API başarı bayrağı |
 | `$nodeLabel.result` | Telegram'dan gelen ham `sendMessage` sonuç nesnesi |
 | `$nodeLabel.result.message_id` | Telegram mesaj ID'si |

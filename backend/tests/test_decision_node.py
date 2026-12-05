@@ -30,6 +30,9 @@ class _FakeExecutor:
     def _resolve_template(self, template, inputs, node_id):
         return str(template).replace("$input.text", "payouts failing")
 
+    def evaluate_message_template(self, template, inputs, node_id):
+        return self._resolve_template(template, inputs, node_id)
+
     def _build_llm_trace_context(self, credential_id, node_id):
         return self._trace_context
 
@@ -91,6 +94,20 @@ class DecisionNodeTests(unittest.TestCase):
     def test_a_single_expression_state_preserves_its_type(self) -> None:
         self._run(_base_node(state="$input"))
         self.assertEqual(self.call.call_args.kwargs["body"]["state"], {"ticket": "structured"})
+
+    def test_an_unset_state_reads_the_input_text(self) -> None:
+        # Documented default `$input.text`; a node built without the field sent null.
+        node = _base_node()
+        del node["state"]
+        with mock.patch.object(
+            _FakeExecutor, "_resolve_template", side_effect=lambda t, *_a: f"resolved:{t}"
+        ):
+            with mock.patch.object(
+                _FakeExecutor, "_is_single_dollar_expression", return_value=False
+            ):
+                self._run(node)
+
+        self.assertEqual(self.call.call_args.kwargs["body"]["state"], "resolved:$input.text")
 
     def test_a_literal_state_is_left_alone(self) -> None:
         self._run(_base_node(state="A plain sentence."))

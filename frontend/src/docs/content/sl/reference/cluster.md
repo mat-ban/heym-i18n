@@ -29,6 +29,11 @@ Postavitev se odloči na podlagi vozlišč workflow pred začetkom izvajanja. Iz
 | Trigger za nalaganje datotek | Naložena datoteka pristane na disku glavne instance |
 | Pošlji e-pošto | Korporativni SMTP posredniki običajno dovolijo en vir naslov |
 | Vozlišča vtičnikov | Vtičnik je nameščen na disku ene instance |
+| Slack operacije z datotekami | Prenesene in poslane datoteke se nahajajo v Heym Drive |
+| IMAP Trigger z vklopljenim **Download attachments to Drive** | Priloge se med izvajanjem shranijo v Heym Drive |
+| Gmail Trigger z vklopljenim **Download attachments to Drive** | Priloge se med izvajanjem shranijo v Heym Drive |
+| Outlook Trigger z vklopljenim **Download attachments to Drive** | Priloge se med izvajanjem shranijo v Heym Drive |
+| Gmail Send ali Outlook Send z nastavljenim **Attachments** (ali prepuščenim agentu) | Priloge se berejo iz Heym Drive na disku main |
 
 **Vse ostalo je razdeljeno** — vključno z vozliščem Code, Playwright in orodji Agent Python. Vsaka instanca izvaja isto sliko s svojim Docker vtičnikom, zato peskovnik ni razlog za ohranjanje izvajanja na glavni instanci, in to so najbolj procesorsko zahtevna vozlišča v produktu.
 

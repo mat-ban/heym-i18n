@@ -21,7 +21,7 @@
 
 ## メッセージシリアライズ規則
 
-- `websocketMessage` が **string** に解決される場合、Heym はテキストフレームを送信します。
+- `websocketMessage` が **string** に解決される場合、Heym はテキストフレームを送信します。必須です。空のメッセージはノードを失敗させます。
 - **object**、**array**、**number**、**boolean**、または `null` に解決される場合、Heym は JSON テキストとしてシリアライズします。
 - **bytes** に解決される場合、Heym はバイナリフレームを送信します。
 - `$input` のような完全な式は、シリアライズ前にネイティブ型を保持します。
@@ -39,7 +39,7 @@
 
 ## Workflow の例
 
-**HTTP request → transform → publish over WebSocket**
+**HTTP リクエスト → 変換 → WebSocket 経由で公開**
 
 ```
 input → set → websocketSend → output

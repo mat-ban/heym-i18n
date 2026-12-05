@@ -89,6 +89,8 @@ OPERATOR_CASES: list[tuple[str, str, Expected]] = [
     ("strSubstr", "$sample.text.trim().substr(5, 8)", "Workflow"),
     ("strReplace", "$sample.text.trim().replace('Heym', 'Flow')", "Flow Workflow"),
     ("strReplaceAll", "$sample.text.trim().replaceAll(' ', '-')", "Heym-Workflow"),
+    # .replace changes every occurrence, like .replaceAll (docs and DSL prompt say so).
+    ("strReplaceEvery", "$sample.text.trim().replace('o', '0')", "Heym W0rkfl0w"),
     ("strStartswith", "$sample.text.trim().startswith('Heym')", True),
     ("strEndswith", "$sample.text.trim().endswith('Workflow')", True),
     ("strContains", "$sample.text.contains('Work')", True),
@@ -109,6 +111,8 @@ OPERATOR_CASES: list[tuple[str, str, Expected]] = [
     ("strUrlDecode", "$sample.url.urlEncode().urlDecode()", SAMPLE_URL),
     ("strToJson", "$sample.jsonText.toJson().name", "ada"),
     ("strOrEmpty", "$sample.missing.orEmpty()", ""),
+    ("strToString", "$sample.text.trim().toString()", "Heym Workflow"),
+    ("strToStringSnake", "$sample.text.trim().to_string()", "Heym Workflow"),
     # --- DotInt / DotFloat / DotBool --------------------------------------------
     ("intToString", "$sample.num.toString()", "7"),
     ("floatToString", "$sample.ratio.toString()", "2.5"),
@@ -117,6 +121,9 @@ OPERATOR_CASES: list[tuple[str, str, Expected]] = [
     ("boolGreaterThanOrEqual", "$sample.flag >= true", True),
     ("boolLessThan", "$sample.flag < true", False),
     ("boolLessThanOrEqual", "$sample.flag <= false", False),
+    ("boolMapInt", "$sample.flags.map('int(item)')", [1, 0, 1]),
+    ("boolMapFloat", "$sample.flags.map('float(item)')", [1.0, 0.0, 1.0]),
+    ("boolFieldInt", "$sample.users.map('int(item.active)')", [1, 0]),
     ("intArithmetic", "$sample.num + 3", 10),
     ("floatArithmetic", "$sample.ratio - 0.5", 2.0),
     # --- DotList -----------------------------------------------------------------
@@ -210,6 +217,9 @@ OPERATOR_CASES: list[tuple[str, str, Expected]] = [
     ("fnSplit", "$split('a,b', ',')", ["a", "b"]),
     ("fnJoin", "$join('-', $sample.words)", "beta-alpha-beta"),
     ("fnReplace", "$replace('heym', 'h', 'H')", "Heym"),
+    ("fnJoinNumbers", "$join('-', $sample.people.map('item.age'))", "36-24"),
+    ("fnRegexReplace", "$regexReplace('a1b2', '[0-9]', '')", "ab"),
+    ("fnHash", "$hash('Heym')", "96185805a3779d69bd66e473f55646cb"),
     ("fnConcat", "$concat('a', 'b')", "ab"),
     ("fnToJson", "$toJson($sample.jsonText).age", 36),
     ("fnBase64Encode", "$base64Encode('Heym')", "SGV5bQ=="),

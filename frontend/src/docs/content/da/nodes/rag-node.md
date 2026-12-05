@@ -27,18 +27,20 @@ Begge backends kan også tilgås via en *RAG: Custom Embeddings*-legitimationsop
 | `vectorStoreId` | UUID | Vektorlager fra fanen [Vektorlagre](../tabs/vectorstores-tab.md) |
 | `ragOperation` | `"insert"` \| `"upsert"` \| `"delete"` \| `"search"` | Operationstype (også `operation`) |
 | `documentContent` | udtryk | Dokumenttekst der skal lagres (indsæt, opdater) |
-| `documentMetadata` | JSON-streng | Metadata for lagrede dokumenter (indsæt, opdater); værdier understøtter udtryk |
+| `documentMetadata` | JSON-streng | Metadata til lagrede dokumenter (insert, upsert); værdier understøtter udtryk, eller hele feltet kan være ét udtryk som `$start.meta`. Tekst, der ikke er gyldig JSON, eller en værdi, der ikke er et objekt, får noden til at mislykkes i stedet for at lagre dokumentet uden metadata |
 | `documentIdField` | streng | Payload-felt med det unikke id (opdater, slet; standard `doc_id`) |
 | `documentId` | udtryk | Værdi af det unikke id (opdater, slet) |
 | `queryText` | udtryk | Søgeforespørgsel (kun søgning) |
 | `searchLimit` | tal | Maksimalt antal resultater (standard: 5) |
-| `metadataFilters` | JSON-streng | Metadatafiltre til søgning (værdier understøtter udtryk) |
+| `metadataFilters` | JSON-streng | Metadatafiltre til søgning (værdier understøtter udtryk, eller hele feltet kan være ét udtryk som `$start.filter`). Tekst, der ikke er gyldig JSON, eller en værdi, der ikke er et objekt, får noden til at mislykkes i stedet for at søge uden filter |
 | `hybridSearch` | boolean | Kombiner vektorsøgning med BM25-nøgleordssøgning (kun search; standard: fra) |
 | `enableReranker` | boolean | Brug Cohere til reranking af søgeresultater |
 | `rerankerCredentialId` | UUID | Cohere-legitimationsoplysning til reranking |
 | `rerankerTopN` | tal | Antal topresultater der skal beholdes efter reranking |
 
 ## Operationer
+
+På et lager, der er delt med dig, kræver **Search** en læsedeling. **Insert**, **Upsert** og **Delete** kræver en skrivedeling; med en læsedeling mislykkes noden med »Write access required for this operation«. Se [Vectorstores › Sharing](../tabs/vectorstores-tab.md#sharing).
 
 ### Indsæt
 
@@ -49,7 +51,7 @@ Tilføj dokumenter til vektorlageret.
 | `documentContent` | ja | Tekst der skal embeddes og lagres |
 | `documentMetadata` | nej | JSON-objekt, f.eks. `{"source": "user", "category": "general"}` |
 
-**Output:** `$nodeLabel.status`, `$nodeLabel.inserted_ids`
+**Output:** `$nodeLabel.success`, `$nodeLabel.point_id` (id'et for det lagrede punkt)
 
 ### Metadata-udtryk
 
@@ -62,6 +64,10 @@ Metadata-værdier accepterer udtryk, så et dokument kan lagres med kontekst fra
 Udtryk løses efter JSON er parset, ikke ved at substituere tekst ind i det, så en værdi der indeholder et anførselstegn eller linjeskift kan ikke bryde objektet ad. En værdi der er et helt udtryk bevarer sin løste type — `{"count": "$start.count"}` lagrer et tal, ikke `"7"` — hvilket er vigtigt fordi søgningens `metadataFilters` matcher på præcis type. Blandet tekst som `"side $start.count"` løses til en streng, og indlejrede objekter og arrays gennemgås også.
 
 Det samme gælder for `upsert`, og for søgningens `metadataFilters`: det parses først og dens værdier løses efter, med samme regler. Så et filter skrevet som `{"count": "$start.count"}` matcher det tal en indsætning lagrede, i stedet for strengen `"7"`.
+
+Hele feltet kan også være ét udtryk, såsom `$start.meta`, for at hente objektet fra kørslen. Det opløses én gang: et objekt, eller tekst der indeholder et JSON-objekt, bruges som det er. Dets værdier kommer allerede fra kørslen, så et `$` i dem bevares som tekst, og tal forbliver tal.
+
+Tomt, `{}` og `null` gemmer ingen egne metadata (og søger uden filter). Alt andet, der ikke er et JSON-objekt, får noden til at mislykkes: tekst, der ikke er gyldig JSON, et array eller en værdi, og et udtryk, der ikke opløses til et objekt. At gemme dokumentet uden dets metadata ville udelukke det fra enhver søgning filtreret på disse metadata.
 
 ### Hvilket workflow lagrede et dokument
 

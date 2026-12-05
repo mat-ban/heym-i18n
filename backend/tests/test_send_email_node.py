@@ -2,7 +2,7 @@
 
 import unittest
 import uuid
-from email import message_from_string
+from email import message_from_string, policy
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
@@ -146,6 +146,122 @@ class SendEmailFromHeaderTests(unittest.TestCase):
         self.assertEqual(msg["From"], "team@test.com")
         self._assert_signs_in_as_username(server)
 
+    def test_every_message_has_a_date_and_its_own_message_id(self) -> None:
+        from email.utils import parsedate_to_datetime
+
+        _, first = self._send({})
+        _, second = self._send({"smtp_from": "Acme Support <support@acme.test>"})
+
+        for msg in (first, second):
+            self.assertIsNotNone(parsedate_to_datetime(msg["Date"]).tzinfo)
+        self.assertTrue(first["Message-ID"].endswith("@test.com>"))
+        self.assertTrue(second["Message-ID"].endswith("@acme.test>"))
+        self.assertNotEqual(first["Message-ID"], second["Message-ID"])
+
+    def test_a_from_name_with_accents_keeps_its_address(self) -> None:
+        server, _ = self._send({"smtp_from": "Café Zürich <team@test.com>"})
+
+        msg = message_from_string(server.sendmail.call_args.args[2], policy=policy.default)
+        (sender,) = msg["From"].addresses
+        self.assertEqual((sender.display_name, sender.addr_spec), ("Café Zürich", "team@test.com"))
+        self._assert_signs_in_as_username(server)
+
+
+class SendEmailRecipientListTests(unittest.TestCase):
+    """To/Cc/Bcc are address lists: a quoted display name may hold a comma."""
+
+    def _envelope(self, **fields: str) -> tuple[list[str], object]:
+        nr, server = _run_send_email(
+            {
+                "label": "sendEmail",
+                "credentialId": str(uuid.uuid4()),
+                "subject": "Hi",
+                "emailBody": "Body text",
+                **fields,
+            },
+            uuid.uuid4(),
+            _make_db_mock([]),
+        )
+        self.assertEqual(nr["status"], "success")
+        return _sent_message(server)
+
+    def test_a_display_name_with_a_comma_is_one_recipient(self) -> None:
+        envelope, msg = self._envelope(
+            to='"Doe, John" <john@x.com>, Jane Roe <jane@x.com>',
+            cc='"M\u00fcller, Hans" <hans@y.de>',
+            bcc="audit@x.com",
+        )
+        self.assertEqual(envelope, ["john@x.com", "jane@x.com", "hans@y.de", "audit@x.com"])
+        self.assertEqual(msg["To"], '"Doe, John" <john@x.com>, Jane Roe <jane@x.com>')
+
+    def test_names_with_accents_keep_their_addresses_in_the_headers(self) -> None:
+        nr, server = _run_send_email(
+            {
+                "label": "sendEmail",
+                "credentialId": str(uuid.uuid4()),
+                "to": "José García <jose@x.com>, b@x.com",
+                "cc": '"Müller, Hans" <hans@y.de>',
+                "subject": "Hi",
+            },
+            uuid.uuid4(),
+            _make_db_mock([]),
+        )
+        self.assertEqual(nr["status"], "success")
+        self.assertEqual(server.sendmail.call_args.args[1], ["jose@x.com", "b@x.com", "hans@y.de"])
+
+        msg = message_from_string(server.sendmail.call_args.args[2], policy=policy.default)
+        to = [(a.display_name, a.addr_spec) for a in msg["To"].addresses]
+        cc = [(a.display_name, a.addr_spec) for a in msg["Cc"].addresses]
+        self.assertEqual(to, [("José García", "jose@x.com"), ("", "b@x.com")])
+        self.assertEqual(cc, [("Müller, Hans", "hans@y.de")])
+
+    def test_plain_comma_separated_addresses_are_unchanged(self) -> None:
+        envelope, _ = self._envelope(to="a@x.com, b@x.com,c@x.com,", cc=" ")
+        self.assertEqual(envelope, ["a@x.com", "b@x.com", "c@x.com"])
+
+
+class SendEmailBlankFieldTests(unittest.TestCase):
+    """A blank field stays blank instead of becoming the node's whole input."""
+
+    def _send(self, **fields: str) -> tuple[dict, MagicMock]:
+        return _run_send_email(
+            {
+                "label": "sendEmail",
+                "credentialId": str(uuid.uuid4()),
+                "to": "ops@x.com",
+                "subject": "Invoice 42",
+                "emailBody": "See attached.",
+                **fields,
+            },
+            uuid.uuid4(),
+            _make_db_mock([]),
+        )
+
+    def test_blank_subject_sends_an_empty_subject(self) -> None:
+        nr, server = self._send(subject="")
+        self.assertEqual(nr["status"], "success")
+        _, msg = _sent_message(server)
+        self.assertEqual(msg["Subject"], "")
+        self.assertEqual(nr["output"]["subject"], "")
+
+    def test_blank_body_sends_an_empty_body(self) -> None:
+        nr, server = self._send(emailBody="")
+        self.assertEqual(nr["status"], "success")
+        _, msg = _sent_message(server)
+        plain = next(p for p in msg.walk() if p.get_content_type() == "text/plain")
+        self.assertEqual(plain.get_payload(decode=True).decode().strip(), "")
+
+    def test_blank_to_fails_before_sending(self) -> None:
+        nr, server = self._send(to="")
+        self.assertEqual(nr["status"], "error")
+        self.assertEqual(nr["error"], "Email recipient (to) is required")
+        server.sendmail.assert_not_called()
+
+    def test_expressions_still_resolve(self) -> None:
+        nr, server = self._send(subject="Re: $in.text")
+        _, msg = _sent_message(server)
+        self.assertEqual(msg["Subject"], "Re: hi")
+
 
 class SendEmailCcBccTests(unittest.TestCase):
     def test_cc_appears_in_header_and_envelope(self) -> None:
@@ -217,6 +333,41 @@ class SendEmailAttachmentTests(unittest.TestCase):
         _, msg = _sent_message(server)
         filenames = [p.get_filename() for p in msg.walk() if p.get_filename()]
         self.assertIn("report.pdf", filenames)
+
+    def test_an_attachment_keeps_its_drive_file_type(self) -> None:
+        for filename, mime_type, sent_type in (
+            ("chart.png", "image/png", "image/png"),
+            ("meeting.ics", "text/calendar", "text/calendar"),
+            ("report.pdf", "application/pdf", "application/pdf"),
+            ("blob", "", "application/octet-stream"),
+        ):
+            with self.subTest(mime_type=mime_type):
+                owner = uuid.uuid4()
+                file_id = uuid.uuid4()
+                file_row = SimpleNamespace(
+                    id=file_id,
+                    owner_id=owner,
+                    filename=filename,
+                    mime_type=mime_type,
+                    storage_path=f"{owner}/{file_id}/{filename}",
+                )
+                nr, server = _run_send_email(
+                    {
+                        "label": "sendEmail",
+                        "credentialId": str(uuid.uuid4()),
+                        "to": "a@x.com",
+                        "subject": "Hi",
+                        "attachments": str(file_id),
+                    },
+                    owner,
+                    _make_db_mock([file_row]),
+                )
+                self.assertEqual(nr["status"], "success")
+                _, msg = _sent_message(server)
+                (part,) = [p for p in msg.walk() if p.get_filename()]
+                self.assertEqual(part.get_content_type(), sent_type)
+                self.assertEqual(part["Content-Transfer-Encoding"], "base64")
+                self.assertEqual(part.get_payload(decode=True), b"PDFDATA")
 
     def test_team_shared_drive_file_attached(self) -> None:
         owner = uuid.uuid4()
@@ -302,6 +453,65 @@ class SendEmailBodyRenderingTests(unittest.TestCase):
         content_types = {p.get_content_type() for p in msg.walk()}
         self.assertIn("text/html", content_types)
         self.assertIn("text/plain", content_types)
+
+    def test_html_tags_with_attributes_make_an_html_body(self) -> None:
+        for body in ('<p style="margin:0">Shipped</p>', 'Shipped<br class="gap">Tracking: 42'):
+            with self.subTest(body=body):
+                nr, server = _run_send_email(
+                    {
+                        "label": "sendEmail",
+                        "credentialId": str(uuid.uuid4()),
+                        "to": "a@x.com",
+                        "subject": "Hi",
+                        "emailBody": body,
+                    },
+                    uuid.uuid4(),
+                    _make_db_mock([]),
+                )
+                self.assertEqual(nr["status"], "success")
+                _, msg = _sent_message(server)
+                kinds = {part.get_content_type() for part in msg.walk()}
+                self.assertTrue({"text/html", "text/plain"} <= kinds, kinds)
+
+    def test_a_body_full_of_unclosed_tags_is_read_in_linear_time(self) -> None:
+        import time
+
+        from app.services.email_compose import is_html_body
+
+        # 240 KB of "<p " with no ">": about 7 s when the attributes may run past a "<".
+        body = "<p " * 80000
+        started = time.perf_counter()
+        self.assertFalse(is_html_body(body))
+        self.assertLess(time.perf_counter() - started, 1.0)
+        self.assertTrue(is_html_body(body + "<p>Shipped</p>"))
+
+    def test_the_plain_part_of_an_html_body_reads_as_text(self) -> None:
+        html = (
+            "<html><head><style>body { font-family: Arial }</style></head><body>"
+            "<p>Hi Tom &amp; Jerry,</p><p>Your order #42 shipped.</p>"
+            "<ul><li>Item A &times; 2</li><li>Item B</li></ul>"
+            "<table><tr><td>Total</td><td>&euro;30</td></tr></table>"
+            '<p><a href="https://acme.test/t/42">Track it</a></p></body></html>'
+        )
+        nr, server = _run_send_email(
+            {
+                "label": "sendEmail",
+                "credentialId": str(uuid.uuid4()),
+                "to": "a@x.com",
+                "subject": "Hi",
+                "emailBody": html,
+            },
+            uuid.uuid4(),
+            _make_db_mock([]),
+        )
+        self.assertEqual(nr["status"], "success")
+        _, msg = _sent_message(server)
+        plain = next(p for p in msg.walk() if p.get_content_type() == "text/plain")
+        self.assertEqual(
+            plain.get_payload(decode=True).decode(plain.get_content_charset()),
+            "Hi Tom & Jerry,\nYour order #42 shipped.\nItem A \u00d7 2\nItem B\n"
+            "Total \u20ac30\nTrack it (https://acme.test/t/42)",
+        )
 
 
 class SendEmailAgentToolTests(unittest.TestCase):

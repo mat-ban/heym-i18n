@@ -84,7 +84,7 @@ async function addColumn(): Promise<void> {
         @click="addingColumn = true"
       >
         <Plus class="h-5 w-5" />
-        <span>{{ $t("board.addColumn") }}</span>
+        <span>Add column</span>
       </button>
       <div
         v-else
@@ -93,7 +93,8 @@ async function addColumn(): Promise<void> {
         <input
           v-model="newColumnName"
           type="text"
-          :placeholder="$t('board.columnName')"
+          maxlength="255"
+          placeholder="Column name"
           class="w-full bg-transparent text-sm outline-none"
           @keydown.enter="addColumn"
           @keydown.esc="addingColumn = false"

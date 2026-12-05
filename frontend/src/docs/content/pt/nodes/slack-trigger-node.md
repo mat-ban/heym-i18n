@@ -8,13 +8,24 @@ O nó **Slack Trigger** é um ponto de entrada sem entradas que recebe webhooks 
 |----------|-------|
 | Entradas | 0 |
 | Saídas | 1 |
-| Saída | `$nodeLabel.event`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id` |
+| Saída | `$nodeLabel.event`, `$nodeLabel.headers` |
 
 ## Parâmetros
 
 | Parâmetro | Tipo | Descrição |
 |-----------|------|-------------|
-| `credentialId` | UUID | Credencial `slack_trigger` contendo o signing secret |
+| `credentialId` | UUID | Credencial `slack_trigger`, ou uma credencial `slack_bot` com um signing secret |
+| `slackEventScope` | string | O que inicia uma execução: `all` (predefinido, todos os eventos), `messages` (a mensagem de uma pessoa num canal ou DM), `directMessages` (DMs para o bot), `mentions` (o bot é mencionado), `channel` (mensagens num canal) |
+| `slackEventChannel` | string | ID do canal para o âmbito `channel`, por exemplo `C0123ABCD` |
+| `slackEventFilesOnly` | boolean | **Apenas mensagens com ficheiros**: uma execução só começa quando a mensagem contém ficheiros. Faça seguir o trigger de um nó [Slack](./slack-node.md) com **Download files** para os guardar no Heym Drive. |
+
+## Uma app Slack, muitos workflows
+
+Uma app Slack tem um único Request URL em Event Subscriptions. Use o URL de eventos da credencial, `<Heym URL>/api/slack/events/<credential id>`, mostrado no painel do nó e na janela da credencial Slack Bot. Cada Slack Trigger que usa a credencial recebe os eventos da app, e cada um começa apenas para o seu próprio âmbito: um workflow pode responder a DMs enquanto outro vigia `#support`. O URL de webhook do próprio nó continua a funcionar quando apenas esse workflow deve receber a app.
+
+## Mensagens diretas
+
+Para começar em DMs, a app precisa do âmbito `im:history`, do evento de bot `message.im` e do **Messages Tab** ativado com «Allow users to send Slash commands and messages from the messages tab». O manifest de uma credencial Slack Bot define os três. Uma DM chega com `$nodeLabel.event.channel_type` definido como `im`, e uma resposta para `$nodeLabel.event.channel` responde na mesma DM.
 
 ## Guia de Configuração
 
@@ -56,9 +67,8 @@ Após o nó ser acionado, os nós subsequentes podem acessar:
 | `$nodeLabel.event.user` | ID do usuário do Slack que acionou o evento |
 | `$nodeLabel.event.channel` | ID do canal |
 | `$nodeLabel.event.ts` | Timestamp do evento |
+| `$nodeLabel.event.files` | Ficheiros partilhados com a mensagem, quando existirem |
 | `$nodeLabel.headers` | Cabeçalhos HTTP sanitizados do Slack |
-| `$nodeLabel.triggered_by` | Rótulo da origem do trigger (`"Slack"`) |
-| `$nodeLabel.trigger_node_id` | ID do nó no canvas que recebeu o evento do Slack |
 
 ## Exemplo de Workflow
 
@@ -84,5 +94,3 @@ slackTrigger → llm → slack
 - O Heym responde com `200 OK` imediatamente e executa o workflow em segundo plano — isso atende ao requisito de resposta em 3 segundos do Slack
 - A webhook URL é derivada do ID do nó e nunca muda, mesmo após renomear o workflow
 - Apenas um nó `slackTrigger` por workflow é necessário; utilize nós **Switch** ou **Condition** subsequentes para rotear diferentes tipos de eventos
-
-When messages contain file attachments, attachment metadata is provided in the trigger payload for downstream nodes to download or analyze.

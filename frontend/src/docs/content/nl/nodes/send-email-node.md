@@ -1,6 +1,6 @@
 # E-mail verzenden
 
-De node **E-mail verzenden** verzendt e-mails via SMTP. Gebruik deze voor meldingen, waarschuwingen en transactionele e-mails.
+De node **E-mail verzenden** verzendt e-mails via SMTP. Gebruik deze voor meldingen, waarschuwingen en transactionele e-mails. Om vanaf een Gmail-account of een Outlook- of Microsoft 365-mailbox te verzenden zonder SMTP-wachtwoord, gebruikt u [Gmail verzenden](./gmail-send-node.md) of [Outlook verzenden](./outlook-send-node.md): die hebben dezelfde velden.
 
 ## Overzicht
 
@@ -30,8 +30,8 @@ Voeg bestanden uit uw [Drive](./drive-node.md) bij door een of meer Drive-bestan
 
 Voeg een SMTP-referentie toe met server, poort, e-mail en wachtwoord. De zichtbare afzender is het optionele veld **From** van de referentie; bij een leeg From-veld wordt verzonden met de gebruikersnaam. Veelvoorkomende SMTP-servers:
 
-- Gmail: `smtp.gmail.com`, poort 587 (App-wachtwoord vereist)
-- Outlook: `smtp.office365.com`, poort 587
+- Gmail: `smtp.gmail.com`, poort 587 (App-wachtwoord vereist). [Gmail verzenden](./gmail-send-node.md) heeft er geen nodig.
+- Outlook: `smtp.office365.com`, poort 587. [Outlook verzenden](./outlook-send-node.md) meldt zich in plaats daarvan aan met OAuth.
 
 ## Voorbeeld
 
@@ -56,6 +56,8 @@ De waarde van `attachments` hierboven verwijst naar een upstream [Drive](./drive
 ## Gerelateerd
 
 - [Node Types](../reference/node-types.md) – Overzicht van alle node-typen
+- [Gmail verzenden](./gmail-send-node.md) – Verzenden vanaf een Gmail-account
+- [Outlook verzenden](./outlook-send-node.md) – Verzenden vanaf een Outlook- of Microsoft 365-mailbox
 - [Error Handler](./error-handler-node.md) – E-mail verzenden bij een fout
 - [Credentials Tab](../tabs/credentials-tab.md) – SMTP-referenties toevoegen
 - [Third-Party Integrations](../reference/integrations.md#smtp-email) – SMTP-providerconfiguratie (Gmail, Outlook, Mailgun, SendGrid)

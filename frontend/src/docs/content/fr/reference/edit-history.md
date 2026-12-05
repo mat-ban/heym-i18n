@@ -44,7 +44,7 @@ Pour restaurer une version passée :
 3. Confirmez l'action
 4. Le workflow actuel est remplacé par la version sélectionnée ; la page se recharge
 
-Le rétablissement crée un nouvel état « actuel » — vous pouvez rétablir à nouveau si nécessaire.
+Le rétablissement est un enregistrement : l'état qu'il remplace est conservé comme la version la plus récente, de sorte que vous pouvez y revenir pour annuler le rétablissement. Les Trigger sont resynchronisés comme lors de tout enregistrement.
 
 ## Effacer l'historique
 

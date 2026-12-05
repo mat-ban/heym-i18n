@@ -15,11 +15,13 @@ Der Reiter **Analysen** (Analytics) zeigt Ausführungsmetriken und Trends für I
 
 ## Zeitbereich
 
-- **1h**, **3h**, **6h** – Letzte Stunde, 3 Stunden oder 6 Stunden. Analysen werden stundenweise erfasst, daher zählen diese die angefangene Stunde des Fensters voll: Letzte Stunde um 15:20 umfasst den Zeitraum von 14:00 bis jetzt
+- **1h**, **3h**, **6h** – Letzte Stunde, 3 Stunden oder 6 Stunden
 - **24h** – Letzte 24 Stunden
 - **7d** – Letzte 7 Tage
 - **30d** – Letzte 30 Tage
 - **All** – Gesamter verfügbarer Verlauf
+
+Analysen werden stundenweise erfasst, daher zählt jedes Zeitfenster die Stunde, in der es beginnt, vollständig mit: „Letzte Stunde“ um 15:20 umfasst 14:00 bis jetzt, und 24h um 15:20 umfasst 15:00 des Vortags bis jetzt.
 
 ## Workflow-Filter
 

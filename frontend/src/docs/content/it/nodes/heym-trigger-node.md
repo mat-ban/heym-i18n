@@ -24,7 +24,7 @@ Il nodo **Heym Trigger** avvia un workflow quando Heym stesso pubblica un evento
 | `heym.started` | La piattaforma Heym si avvia | A livello di istanza: ogni sottoscrittore lo riceve |
 | `workflow.created` | Viene creato un workflow | Solo i sottoscrittori del proprietario del workflow |
 | `workflow.updated` | Viene salvato un workflow | Solo i sottoscrittori del proprietario del workflow |
-| `workflow.deleted` | Viene eliminato un workflow | Solo i sottoscrittori del proprietario del workflow |
+| `workflow.deleted` | Viene eliminato un workflow, subito o quando viene eseguita la sua eliminazione pianificata | Solo i sottoscrittori del proprietario del workflow |
 
 I widget della dashboard sono memorizzati internamente come workflow, ma non producono mai eventi `workflow.*`.
 
@@ -82,7 +82,7 @@ Gli eventi vengono conservati per **7 giorni** e poi eliminati.
 { "version": "1.4.2", "started_at": "2026-08-11T09:30:00+00:00" }
 ```
 
-`workflow.deleted` riporta il nome acquisito appena prima dell'eliminazione, poiché la riga del workflow è già scomparsa nel momento in cui si legge l'evento.
+`workflow.deleted` riporta il nome acquisito appena prima dell'eliminazione, poiché la riga del workflow è già scomparsa nel momento in cui si legge l'evento. Quando l'eliminazione è pianificata, eseguita dalla pulizia notturna anziché da una persona, `actor_user_id` è `null`; usare `owner_id` per vedere a chi apparteneva il workflow.
 
 ## Workflow di esempio
 

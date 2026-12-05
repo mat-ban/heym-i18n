@@ -18,6 +18,7 @@ Credentials 用於儲存 workflow 節點所使用的 API keys 與 secrets。您�
 | [Codex](../nodes/codex-node.md) | OpenAI Codex + GitHub | ChatGPT 訂閱登入（OAuth）或供 runner 使用的 Codex access token，以及用於 repository 操作的 GitHub PAT |
 | [OpenCode Go](../nodes/opencode-go-node.md) | OpenCode Go + GitHub | 供 runner 使用的 OpenCode Go gateway API key（選用 base URL），以及用於 repository 操作的 GitHub PAT |
 | [Agent](../nodes/agent-node.md)、[HTTP](../nodes/http-node.md)、[GitHub](../nodes/github-node.md) | GitHub | 用於 GitHub API 呼叫、GitHub 節點操作及 MCP 整合的 GitHub personal access token（PAT） |
+| [Agent](../nodes/agent-node.md), [MCP Call](../nodes/mcp-call-node.md) | MCP OAuth Login | 由 **OAuth Login** 為單一遠端 MCP 伺服器建立。在 agent 上命名為 `{agent} - {mcp}`，在 MCP Call 上命名為 `{mcp} - login`。不會手動建立，像其他任何認證一樣共用，且不能作為 `$credentials` 使用。 |
 | [Jira](../nodes/jira-node.md) | Jira | Cloud email/API token、Data Center 使用者名稱/密碼或 personal access token、Jira site base URL、部署模式，以及選用的 REST API 版本 |
 | [Linear](../nodes/linear-node.md) | Linear | 用於 teams、projects、issues 及 comments 的 Personal API key 或 OAuth2 |
 | [HTTP](../nodes/http-node.md) | Bearer、Header | 請求的驗證 |
@@ -27,12 +28,15 @@ Credentials 用於儲存 workflow 節點所使用的 API keys 與 secrets。您�
 | [RAG](../nodes/rag-node.md) | RAG: Qdrant + OpenAI、RAG: Psql + OpenAI、RAG: Custom Embeddings | Vector store 連線（外部 Qdrant，或 Heym 自身透過 pgvector 的 Postgres），搭配 OpenAI 或任何 OpenAI 相容的 embedding endpoint |
 | [Slack](../nodes/slack-node.md) | Slack | Webhook 或 API token |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | IMAP |  inbound mailbox 連線 |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md) | Gmail (OAuth2) | Client ID + Client Secret + OAuth2 同意 |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md), [Outlook Send](../nodes/outlook-send-node.md) | Outlook Mail (OAuth2) | 應用程式（用戶端）ID + Client Secret + Tenant + OAuth2 同意（傳送需要 `Mail.Send`），或 [Exchange Server 登入](./integrations.md#exchange-server-on-premises)：電子郵件、`DOMAIN\user` 和密碼 |
 | [Send Email](../nodes/send-email-node.md) | SMTP | Mail server |
 | [Redis](../nodes/redis-node.md) | Redis | 連線 |
 | [Grist](../nodes/grist-node.md) | Grist | API key + server URL |
 | [Google Sheets](../nodes/google-sheets-node.md) | Google Sheets (OAuth2) | Client ID + Client Secret + OAuth2 同意 |
 | [Google Drive](../nodes/google-drive-node.md) | Google Drive (OAuth2) | Client ID + Client Secret + OAuth2 同意 |
 | [Google Meet](../nodes/google-meet-node.md) | `google_meet` | OAuth2 (`client_id`, `client_secret`) |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Outlook Calendar (OAuth2) | Exchange Server 登入（電子郵件、`DOMAIN\user`、密碼），或應用程式（用戶端）ID + Client Secret + Tenant + OAuth2 同意 |
 | [BigQuery](../nodes/bigquery-node.md) | BigQuery (OAuth2) | Client ID + Client Secret + OAuth2 同意 |
 | [Supabase](../nodes/supabase-node.md) | Supabase | Project URL + API key（+ 選用的預設 schema） |
 | [ClickHouse](../nodes/clickhouse-node.md) | ClickHouse | Host + port + 使用者名稱/密碼 + database（+ secure） |

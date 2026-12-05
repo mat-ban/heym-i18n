@@ -33,6 +33,12 @@
 }
 ```
 
+## エラーハンドリング
+
+実行された sub-workflow が失敗すると、Execute ノードは sub-workflow のエラーメッセージで失敗し、呼び出し元の実行を失敗としてマークします（`status: "error"`）。親 Workflow を失敗させずに sub-workflow の失敗を処理するには、ノードの設定で **On Error**（`onErrorEnabled`）を有効にし、実行をエラーブランチにルーティングします。
+
+> **再試行に関する注意:** Execute ノードで **Retry on failure** を有効にすると、各試行で sub-workflow 全体が最初から再実行されます。sub-workflow が失敗する前に実行された副作用のあるステップ（テーブル行の作成、ファイルの書き込み、外部通知の送信など）は、再試行のたびに再度実行されます。
+
 ## 待機しない場合
 
 `executeDoNotWait: true` の場合、ノードはサブ Workflow をバックグラウンドスレッドへディスパッチし、即座に以下を返します：

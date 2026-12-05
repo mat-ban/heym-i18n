@@ -47,11 +47,27 @@ Node **HTTP** melakukan permintaan HTTP menggunakan sintaks cURL. Node ini dapat
 }
 ```
 
-Gunakan sintaks cURL dengan `-H` untuk header, `-d` untuk body POST, dan sebagainya. Ekspresi dapat digunakan di mana saja dalam string curl, termasuk pada URL, header, atau seluruh baris header. [Credential](../reference/credentials.md) Header akan di-resolve menjadi `key: value`, sehingga `-H "$credentials.MyApiKey"` mengirimkan header secara lengkap:
+Gunakan sintaks cURL dengan `-H` untuk header, `-d` untuk body POST, dan sebagainya. Seperti di curl, `-XDELETE` dibaca sebagai `-X DELETE`, dan opsi singkat digabungkan: `-fsSL` mengikuti pengalihan dan `-sXPOST` adalah `-s -X POST`. Pengalihan yang diikuti dengan `-L` ke skema, host, atau port lain hanya membawa header `Accept`, `Content-Type`, dan `User-Agent` perintah; header dari `-H`, `-b`, `-u`, atau credential tetap bersama origin pertama. Pengalihan ke origin pertama mempertahankan semuanya, termasuk peningkatan http ke https pada host yang sama dan pengalihan yang kembali setelah mengunjungi origin lain, dan mengirim cookie yang ditetapkan server selama eksekusi bersama cookie `-b`. `--location-trusted` mengikuti pengalihan dan mengirim header perintah ke setiap host, seperti yang dilakukan curl; gunakan hanya untuk host yang Anda percayai dengan kredensial tersebut. Pengalihan 307 atau 308 mengirim metode dan body yang sama ke lokasi baru, termasuk ke origin lain; 301, 302, dan 303 mengubah POST menjadi GET tanpa body. Ekspresi dapat digunakan di mana saja dalam string curl, termasuk pada URL, header, atau seluruh baris header. [Credential](../reference/credentials.md) Header akan di-resolve menjadi `key: value`, sehingga `-H "$credentials.MyApiKey"` mengirimkan header secara lengkap:
 
 ```
 curl -X GET "https://api.example.com/search?q=$query.body.text.urlEncode()" -H "$credentials.MyApiKey"
 ```
+
+`-u user:password` (seperti yang didokumentasikan Stripe, Twilio, dan Mailgun untuk API mereka) mengirim autentikasi HTTP Basic; `-H "Authorization: ..."` yang eksplisit lebih diutamakan, dan output menampilkan header Basic sebagai `Basic **`. `--json '{...}'` mengirim body JSON dan menetapkan `Content-Type` serta `Accept` ke `application/json` kecuali perintah menetapkannya. Body JSON (`application/json` atau tipe `application/*+json` apa pun) merender ekspresi secara aman untuk JSON, sehingga nilai dengan tanda kutip atau jeda baris tetap JSON yang valid. Untuk tipe `+json`, nilai teks di luar tanda kutip yang sudah berupa JSON dimasukkan apa adanya, sehingga `-d '$json'` tetap dapat mengirim dokumen JSON yang sudah siap:
+
+```
+curl https://api.stripe.com/v1/customers -u "$credentials.Stripe:"
+curl https://api.example.com/users --json '{"name": "$input.body.name"}'
+```
+
+Opsi `-d` yang berulang digabungkan dengan `&`, seperti yang dilakukan curl, sehingga `-d name=$input.body.name -d email=$input.body.email` mengirim kedua field. `--data-urlencode "name=value"` mengenkode secara persen bagian setelah `=` pertama setelah ekspresinya diisi, sehingga `+`, `&`, atau `#` dalam nilai tetap berada di nilai tersebut. `-G` mengirim data sebagai query string URL dari GET alih-alih body, seperti yang didokumentasikan Stripe untuk endpoint daftarnya; `-X` eksplisit tetap menetapkan metode. `-A`, `-b 'name=value'`, dan `-e` menetapkan `User-Agent`, `Cookie`, dan `Referer`, dan header yang sama yang diberikan dengan `-H` lebih diutamakan:
+
+```
+curl -G https://api.stripe.com/v1/customers -u "$credentials.Stripe:" -d limit=3
+curl -G "https://quickbooks.api.intuit.com/v3/company/$input.body.realm/query" --data-urlencode "query=SELECT * FROM Customer WHERE PrimaryEmailAddr = '$input.body.email'"
+```
+
+`-I` (`--head`) mengirim permintaan `HEAD` kecuali `-X` menetapkan metode; seperti curl, ia menolak `-d`, `--data`, atau `--json` (dengan `-G` data masuk ke query string). `-x` (`--proxy`, `--proxy1.0`) tidak digunakan: node terhubung langsung ke URL.
 
 Tanda kutip dan spasi di dalam sebuah ekspresi merupakan bagian dari ekspresi tersebut, bukan bagian dari perintah cURL, sehingga metode yang menerima argumen string dapat digunakan secara inline:
 

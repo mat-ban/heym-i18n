@@ -107,6 +107,20 @@ A végrehajtás után a `mask_sensitive_output()` maszkolja a hitelesítési ada
 - [Csomópont típusok](./node-types.md) – Hitelesítési adatokat használó csomópontok ([LLM](../nodes/llm-node.md), [Agent](../nodes/agent-node.md), [Codex](../nodes/codex-node.md), [Jira](../nodes/jira-node.md), [Linear](../nodes/linear-node.md), [RAG](../nodes/rag-node.md), [Playwright](../nodes/playwright-node.md), [HTTP](../nodes/http-node.md), [Notion](../nodes/notion-node.md), [Sentry](../nodes/sentry-node.md), [Supabase](../nodes/supabase-node.md), [ClickHouse](../nodes/clickhouse-node.md), [Telegram](../nodes/telegram-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [Discord](../nodes/discord-node.md), [Discord Trigger](../nodes/discord-trigger-node.md), [Slack](../nodes/slack-node.md))
 - [Agent csomópont](../nodes/agent-node.md) – `credentialId` használata az LLM-hez
 
+## Gmail-postafiókhoz való hozzáférés
+
+A [Gmail hitelesítési adatok](../nodes/gmail-trigger-node.md) megosztása lehetővé teszi azon személyek workflow-jai számára, akikkel megosztja, hogy elolvassák a csatlakoztatott postaláda összes e-mailjét, és egy Gmail Trigger futás utáni műveletével olvasottnak jelöljék, archiválják vagy a Kukába helyezzék az e-mailt. Azt is lehetővé teszi, hogy workflow-jaik az adott fiókként, valamint annak „Send mail as” címeiként küldjenek e-mailt a [Gmail Send](../nodes/gmail-send-node.md) segítségével. Nem tesz lehetővé végleges törlést. Csak olyan személyekkel ossza meg, akiknek megengedné, hogy elolvassák azt a postaládát, és a nevében írjanak. Csak a hitelesítési adat tulajdonosa csatlakoztathatja újra a Google-engedélyezést.
+
+## Outlook-postafiókhoz való hozzáférés
+
+Az [Outlook hitelesítési adatok](../nodes/outlook-trigger-node.md) megosztása lehetővé teszi azon személyek workflow-jai számára, akikkel megosztja, hogy elolvassák a csatlakoztatott postaláda összes e-mailjét, és egy Outlook Trigger futás utáni műveletével olvasottnak jelöljék vagy Archive vagy Deleted Items mappába helyezzék az e-mailt. Miután `Mail.Send` engedéllyel csatlakozott, azt is lehetővé teszi, hogy workflow-jaik az adott fiókként küldjenek e-mailt az [Outlook Send](../nodes/outlook-send-node.md) segítségével. Nem tesz lehetővé végleges törlést. Csak olyan személyekkel ossza meg, akiknek megengedné, hogy elolvassák azt a postaládát, és a nevében írjanak. Csak a hitelesítési adat tulajdonosa csatlakoztathatja újra a Microsoft-engedélyezést.
+
+Az Exchange Serverbe bejelentkező Outlook Mail vagy Outlook Calendar hitelesítési adatok tartalmazzák az adott felhasználó Windows-jelszavát. Megosztásuk lehetővé teszi a workflow-k számára, hogy az adott felhasználóként működjenek a postaládán vagy a naptáron; maga a jelszó soha nem jelenik meg senkinek, a tulajdonosnak sem, és csak a tulajdonos módosíthatja, vagy irányíthatja a hitelesítési adatokat másik kiszolgálóra.
+
+## Outlook Calendar-engedélyek
+
+Az [Outlook Calendar hitelesítési adatok](../nodes/outlook-calendar-node.md) megosztása lehetővé teszi az azokat használó workflow-k számára, hogy elolvassák a csatlakoztatott fiók naptárait és azon személyek szabad/elfoglalt állapotát, akiket a szervezete látni enged, valamint hogy a csatlakoztatott Microsoft-fiókként eseményeket hozzanak létre, módosítsanak vagy töröljenek, beleértve a meghívók és lemondások küldését is. Nem ad hozzáférést a postaládához. Csak a hitelesítési adat tulajdonosa csatlakoztathatja újra a Microsoft-engedélyezést.
+
 ## Google Meet naptárengedélyek
 
 A [Google Meet hitelesítési adatok](../nodes/google-meet-node.md) megosztása lehetővé teszi a workflow-k számára a hozzáférhető naptárak szabad/elfoglalt időközeinek olvasását, valamint események létrehozását, módosítását vagy törlését a csatlakoztatott Google-fiókként, beleértve a meghívók és lemondások küldését is. A látogató résztvevői e-mail-címe nem változtatja meg, hogy melyik fiók a tulajdonosa vagy jogosultja az eseménynek. Csak a hitelesítési adat tulajdonosa csatlakoztathatja újra a Google-engedélyezést.

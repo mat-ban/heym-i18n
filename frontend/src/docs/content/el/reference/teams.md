@@ -55,7 +55,7 @@
 - `GET/POST/DELETE /api/workflows/{id}/team-shares` – το body του POST δέχεται `permission` (`read` ή `write`, προεπιλογή `write`)· η εκ νέου υποβολή υπάρχουσας ομάδας ενημερώνει το δικαίωμά της
 - `GET/POST/DELETE /api/credentials/{id}/team-shares`
 - `GET/POST/DELETE /api/global-variables/{id}/team-shares`
-- `GET/POST/DELETE /api/vector-stores/{id}/team-shares`
+- `GET/POST/DELETE /api/vector-stores/{id}/team-shares` – το σώμα POST δέχεται `permission` (`read` ή `write`, προεπιλογή `read`)· η εκ νέου αποστολή υπάρχουσας ομάδας ενημερώνει το δικαίωμά της
 - `PATCH /api/files/{id}/team-sharing`
 
 ## Σχετικά

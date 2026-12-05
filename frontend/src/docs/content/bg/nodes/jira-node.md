@@ -1,6 +1,6 @@
 # Jira Node
 
-**Jira** node свързва workflows с Jira REST API за автоматизация на проекти, issues, коментари, прикачени файлове, потребители, известия и преходи. Операцията по подразбиране е **Search Issues**.
+**Jira** node свързва workflows с Jira REST API за автоматизация на проекти, issues, коментари, прикачени файлове, потребители, известия и преходи. Нов Jira възел започва с **Search Issues**; възел без операция се проваля с „Jira node requires an operation“.
 
 ## Общ преглед
 
@@ -86,7 +86,7 @@
 | Поле | Използва се от | Бележки |
 | --- | --- | --- |
 | `credentialId` | Всички операции | UUID на притежавано Jira удостоверение |
-| `jiraOperation` | Всички операции | По подразбиране е `searchIssues` |
+| `jiraOperation` | Всички операции | Задължително. Редакторът задава `searchIssues` на нов възел |
 | `jiraProjectKey` | Create Issue | Ключ на проект, например `ENG` |
 | `jiraIssueKey` | Операции с issue, коментари, прикачени файлове, известия и преходи | Ключ на issue, например `ENG-123`, или числов ID на issue |
 | `jiraIssueType` | Create Issue | По подразбиране е `Task` |

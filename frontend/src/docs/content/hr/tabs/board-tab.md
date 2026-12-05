@@ -23,7 +23,15 @@ Postavke odbora također dijele odbor s **korisnicima** (prema e-pošti) i s **t
 - **write** — potpuna upotreba odbora: kartice, premještanja, komentari i pokretanja.
 - Samo **vlasnik** vidi ikone zupčanika i gumbe za brisanje, a samo vlasnik može promijeniti postavke odbora, njegovu Agentnu Kanban Mrežu ili dijeljenja.
 
-Lanci na dijeljenom odboru uvijek se izvršavaju s vjerodajnicama i Agentnom Kanban Mrežom **vlasnika**, tako da suradnici nikada ne trebaju svoje.
+### Čije vjerodajnice koristi izvršavanje
+
+Lanac se izvršava kao korisnik koji ga je **pokrenuo**: onaj koji je pomaknuo karticu, pritisnuo **Run** ili odgovorio na karticu koja je čekala u koraku planiranja. Njegovi workflowi koriste vjerodajnice i globalne varijable tog korisnika, kao izvršavanje pokrenuto iz editora, bez obzira na to kome pripada odbor ili tko je dodao workflow u stupac. Globalne varijable koje workflow zapiše također se spremaju za tog korisnika.
+
+- Automatsko napredovanje zadržava istog korisnika: karticu koju je pomaknula jedna osoba izvršava lanac svakog sljedećeg stupca kao ta osoba.
+- Nakon što se odgovori na [pregled ili Codex pitanje](#human-in-the-loop-and-codex-questions), ostatak lanca i dalje se izvršava kao korisnik koji ga je pokrenuo, a ne kao onaj koji je odgovorio.
+- Workflow u lancu mora biti **dijeljen s** korisnikom koji je pokrenuo izvršavanje (ili biti njegov). Ako nije, taj se korak ne izvršava: kartica prikazuje „*Workflow* did not run: it is not shared with the user who started the run”, postaje crvena, a preostali koraci se preskaču.
+- Workflow koji čita `$credentials.<name>` ili koristi vjerodajnicu odabranu u čvoru radi samo za suradnike koji mogu koristiti tu vjerodajnicu: podijelite je s njima ili svaki suradnik doda vlastitu vjerodajnicu s istim nazivom.
+- Agentic Kanban Model ostaje postavka odbora: mapiranje kartica i sažeci izlaza koriste vlasnikov model za sve.
 
 ## Prilozi karticama
 
@@ -111,6 +119,8 @@ Jednom kada odgovorite, lanac se nastavlja sam: pauzirani workflow završava, nj
 ## Card details
 
 Card details open in a wide dialog on desktop and fit the viewport on phones.
+
+Otvaranje kartice ažurira adresu na `/b/<board-id>/cards/<card-id>`. Kopirajte taj URL za povratak na karticu ili za dijeljenje s osobom koja ima pristup odboru. Posljednji segment je UUID koji [Heym čvor](../nodes/heym-node.md#board-reads) preuzima u **Get Board Card by ID**.
 Use **Preview** beside **Description** to view Markdown formatting, including unsaved
 edits. Choose **Edit** to return to the source text, then **Save description** to keep
 your changes. Label chips use brighter text in dark mode; hover over a shortened label

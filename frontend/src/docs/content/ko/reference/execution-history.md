@@ -13,6 +13,13 @@
 | **Node results** | 노드별 출력, 상태, 실행 시간 |
 | **Status** | `success`, `error`, `pending`, `skipped`, 또는 `failed` ([Crash Recovery](#crash-recovery) 참조) |
 | **trigger_source** | 실행이 Trigger된 방식 ([Triggers](./triggers.md) 참조) |
+| **시작한 사용자** | 실행을 시작한 로그인 사용자로, 실행 목록에 아바타와 이름으로 표시됩니다([실행을 시작한 사용자](#who-started-a-run) 참조) |
+
+## 실행을 시작한 사용자
+
+두 기록 대화상자 모두 로그인한 사용자가 시작한 실행의 트리거 태그 옆에 사용자의 **아바타와 이름**(Gravatar 또는 이니셜)을 표시합니다. 편집기에서, 세션, API 키 또는 [실행 토큰](./execution-tokens.md)을 사용한 API를 통해, [MCP](../tabs/mcp-tab.md) 도구에서, [Board](../tabs/board-tab.md) 카드에서, 또는 Chat에서 시작된 실행이 대상입니다. 사용자가 없는 트리거(일정, 세션이 없는 Webhook, Slack, Telegram 및 기타 메시징 트리거)가 시작한 실행은 태그만 표시합니다. 전체 기록의 Chat 및 어시스턴트 실행에는 본인의 이름이 표시됩니다.
+
+소급 적용되지 않습니다. 이 기능이 추가되기 전에 기록된 실행에는 이름이 표시되지 않습니다. 사용자를 삭제하면 해당 사용자의 실행에서 이름이 제거되고 실행은 유지됩니다.
 
 ## 기록 접근
 
@@ -48,6 +55,14 @@
 ### 실행 딥 링크
 
 `/workflows/{workflowId}/{executionId}`에서 Workflow를 열면 해당 실행이 자동으로 캔버스에 로드됩니다 — 실행을 선택하고 **Bring to Canvas**를 선택하는 것과 동일합니다. 이를 통해 특정 과거 실행을 URL로 공유할 수 있습니다. 실행을 찾을 수 없는 경우(잘못되었거나 삭제된 id), 편집기는 일반 Workflow 로드로 대체됩니다.
+
+### Canvas 재실행 바
+
+**Bring to Canvas**(또는 실행 딥링크 열기) 후 Canvas **하단 중앙**에 두 가지 빠른 작업이 있는 닫을 수 있는 작업 바가 나타납니다:
+
+- **재실행**(주황색) – 가져온 기록 실행의 입력을 사용하여 Workflow를 다시 실행합니다.
+- **데이터로 재실행** – 가져온 실행의 기록된 노드 출력을 **해당 실행에만 일시적으로 고정**하여 Workflow를 실행합니다(Workflow에 저장된 고정을 수정하거나 편집 기록 항목을 추가하지 않음). 실행을 가져온 후 편집한 노드는 새로 실행되므로 변경 사항이 고정된 업스트림 데이터에 대해 테스트됩니다.
+  - 가져온 실행에 실패한 노드(`error`)가 포함된 경우 **데이터로 재실행**을 클릭하면 메뉴가 열려 **실패한 노드 재실행**(성공한 출력을 고정하고 실패한 노드 재실행) 또는 **실패한 노드 재실행 안 함**(기록된 모든 출력 고정)을 선택할 수 있습니다.
 
 ### 사용 사례
 
@@ -149,6 +164,20 @@ Workflow가 실행 중일 때 서버가 재시작되면(배포, 컨테이너 재
 
 Inputs 또는 Outputs 옆의 **Copy**를 사용하여 JSON을 클립보드에 복사하십시오.
 
+## 암호화된 실행
+
+Workflow에서 **Encrypt run history**가 켜져 있으면 해당 실행에 자물쇠 아이콘이 표시되고 입력, 출력 또는 노드 결과 없이 **암호화된 실행**으로 열립니다. **잠금 해제**를 클릭하고 확인하면 서버에서 실행이 복호화되며, 잠금 해제는 감사 로그에 기록됩니다. 잠긴 실행은 Canvas로 가져올 수 없으며, 실행 중인 실행에서 **Open live**를 사용하면 동일한 확인을 요청합니다. [실행 기록 암호화](./run-history-encryption.md)를 참조하세요.
+
+## 실행 삭제
+
+목록 중 하나에서 실행 위로 마우스를 이동하고 나타나는 휴지통 아이콘을 클릭하여 해당 실행만 삭제합니다. 먼저 확인을 요청하며 삭제는 취소할 수 없습니다.
+
+- Workflow 실행은 **Clear history**와 마찬가지로 Workflow 소유자만 삭제할 수 있습니다. 공유받은 Workflow의 실행에는 휴지통 아이콘이 표시되지 않습니다.
+- 전체 기록에서는 본인의 Chat 및 어시스턴트 실행도 삭제할 수 있습니다.
+- [암호화된 실행](./run-history-encryption.md)은 잠금 해제 없이 삭제할 수 있습니다.
+- 해당 실행의 하위 Workflow 실행은 각자의 Workflow 기록 항목이며 그대로 유지됩니다.
+- 각 삭제는 [감사 로그](./audit.md)에 `workflow.history_delete`로 기록되고, 거부된 시도는 `outcome=denied`로 기록됩니다.
+
 ## 기록 지우기
 
 - **Workflow별**: Editor 기록 대화상자에서 **Clear history**를 클릭하여 현재 Workflow의 실행을 제거합니다.
@@ -168,6 +197,7 @@ Inputs 또는 Outputs 옆의 **Copy**를 사용하여 JSON을 클립보드에 �
 
 - [Triggers](./triggers.md) – Workflow가 시작되는 방식입니다. 기록은 `trigger_source`를 기록합니다([Board](../tabs/board-tab.md) 카드 이동 및 후속 작업으로 시작된 실행의 경우 `board` 포함).
 - [Human-in-the-Loop](./human-in-the-loop.md) – 대기 중인 검토 URL 및 재개 동작
+- [실행 기록 암호화](./run-history-encryption.md): Workflow 실행을 암호화하고 감사 추적과 함께 잠금을 해제합니다
 - [Edit History](./edit-history.md) – Workflow 저장에 대한 버전 관리(되돌리기, 비교)
 - [Quick Start](../getting-started/quick-start.md) – 첫 번째 Workflow를 빌드하고 실행합니다
 - [Workflows Tab](../tabs/workflows-tab.md) – Workflow를 생성하고 관리합니다

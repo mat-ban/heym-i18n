@@ -13,6 +13,13 @@ Her execution şunları saklar:
 | **Node results** | Node başına çıktılar, durum ve execution süresi |
 | **Status** | `success`, `error`, `pending`, `skipped` veya `failed` (bkz. [Crash Recovery](#crash-recovery)) |
 | **trigger_source** | Çalışmanın nasıl tetiklendiği (bkz. [Triggers](./triggers.md)) |
+| **Başlatan** | Çalıştırmayı başlatan oturum açmış kullanıcı, çalıştırma listesinde avatar ve ad olarak gösterilir (bkz. [Çalıştırmayı kim başlattı](#who-started-a-run)) |
+
+## Çalıştırmayı kim başlattı
+
+Her iki geçmiş iletişim kutusu, oturum açmış bir kullanıcının başlattığı çalıştırmanın tetikleyici etiketinin yanında kullanıcının **avatarını ve adını** (Gravatar'ı veya baş harfi) gösterir: editörden, bir oturum, API anahtarı veya [yürütme tokenı](./execution-tokens.md) ile API üzerinden, [MCP](../tabs/mcp-tab.md) araçlarından, bir [Board](../tabs/board-tab.md) kartından veya Chat'ten. Kullanıcısı olmayan bir tetikleyicinin başlattığı çalıştırmalar (bir zamanlama, oturumsuz webhook, Slack, Telegram ve diğer mesajlaşma tetikleyicileri) yalnızca etiketlerini gösterir. Tüm Geçmiş'teki sohbet ve asistan çalıştırmaları kendi adınızı gösterir.
+
+Hiçbir şey geriye dönük doldurulmaz: bu özellik eklenmeden önce kaydedilen çalıştırmalar ad göstermez. Bir kullanıcı silindiğinde adı çalıştırmalarından kaldırılır ve çalıştırmalar korunur.
 
 ## History'e Erişim
 
@@ -48,6 +55,14 @@ Dialog'u açmak için **History** düğmesine (saat simgesi) tıklayın.
 ### Execution deep link
 
 Bir workflow'u `/workflows/{workflowId}/{executionId}` adresinde açmak, o execution'ı otomatik olarak canvas'a getirir — çalışmayı seçip **Bring to Canvas**'ı seçmekle aynıdır. Bu, belirli bir geçmiş çalışmayı URL olarak paylaşılabilir kılar. Execution bulunamazsa (yanlış veya silinmiş id), editor düz workflow'u yüklemeye geri döner.
+
+### Canvas'ta yeniden çalıştırma çubuğu
+
+**Bring to Canvas** sonrasında (veya bir çalıştırma doğrudan bağlantısı açıldığında) canvas'ın **alt-orta** kısmında iki hızlı eylem içeren kapatılabilir bir eylem çubuğu görünür:
+
+- **Yeniden çalıştır** (turuncu) – Workflow'u getirilen geçmiş çalıştırmasının girdileriyle yeniden çalıştırır.
+- **Verilerle yeniden çalıştır** – Workflow'u, getirilen çalıştırmanın kaydedilmiş düğüm çıktılarıyla, bu çıktılar **yalnızca o çalıştırma için geçici olarak sabitlenmiş** şekilde çalıştırır (workflow'daki kayıtlı pinleri değiştirmeden veya Düzenleme Geçmişi'ne kayıt eklemeden). Çalıştırmayı getirdikten sonra düzenlediğiniz düğümler yeniden çalışır, böylece değişiklikleriniz sabitlenmiş upstream verilere karşı test edilir.
+  - Getirilen çalıştırma başarısız düğümler (`error`) içeriyorsa **Verilerle yeniden çalıştır** seçeneğine tıklandığında bir menü açılır; burada **Başarısız düğümleri yeniden çalıştır** (başarılı çıktıları sabitle ve başarısız düğümleri yeniden çalıştır) veya **Başarısız düğümleri yeniden çalıştırma** (tüm kaydedilmiş çıktıları sabitle) seçebilirsiniz.
 
 ### Kullanım durumları
 
@@ -153,6 +168,20 @@ Bu özellikle portal çalıştırmaları ve devam etmeden önce saatler veya gü
 
 JSON'u panoya kopyalamak için Inputs veya Outputs yanındaki **Copy** seçeneğini kullanın.
 
+## Şifrelenmiş çalıştırmalar
+
+Bir workflow'da **Encrypt run history** açık olduğunda, çalıştırmaları bir kilit simgesi gösterir ve girdiler, çıktılar veya düğüm sonuçları olmadan **Şifrelenmiş çalıştırma** olarak açılır. Çalıştırmanın sunucuda şifresini çözmek için **Kilidi aç** seçeneğine tıklayıp onaylayın; kilit açma işlemi audit log'a yazılır. Kilitli bir çalıştırma canvas'a getirilemez ve çalışan bir çalıştırmada **Open live** aynı onayı ister. Bkz. [Çalıştırma geçmişi şifrelemesi](./run-history-encryption.md).
+
+## Çalıştırma silme
+
+Listelerden birinde bir çalıştırmanın üzerine gelin ve yalnızca o çalıştırmayı silmek için görünen çöp kutusu simgesine tıklayın. Önce onay istenir ve silme geri alınamaz.
+
+- Bir workflow çalıştırmasını yalnızca workflow sahibi silebilir, tıpkı **Clear history** gibi. Sizinle paylaşılan bir workflow'un çalıştırmaları çöp kutusu simgesi göstermez.
+- Tüm Geçmiş'te kendi sohbet ve asistan çalıştırmalarınızı da silebilirsiniz.
+- [Şifrelenmiş bir çalıştırma](./run-history-encryption.md) kilidi açılmadan silinebilir.
+- O çalıştırmanın alt workflow çalıştırmaları kendi workflow'larının geçmişlerinde girdi olarak kalır.
+- Her silme işlemi [audit log'a](./audit.md) `workflow.history_delete` olarak, reddedilen bir deneme ise `outcome=denied` olarak yazılır.
+
 ## Clear History
 
 - **Workflow başına**: Editör geçmiş iletişim kutusunda, geçerli workflow'un çalıştırmalarını kaldırmak için **Clear history** seçeneğine tıklayın.
@@ -172,6 +201,7 @@ Tuval ve dashboard geçmiş iletişim kutuları, çalıştırma kontrollerini te
 
 - [Triggers](./triggers.md) – Workflow'ların nasıl başlatıldığı; geçmiş `trigger_source` kaydeder ([Board](../tabs/board-tab.md) kart hareketleri ve takipleriyle başlatılan çalıştırmalar için `board` dahil)
 - [Human-in-the-Loop](./human-in-the-loop.md) – Bekleyen inceleme URL'leri ve devam etme davranışı
+- [Çalıştırma geçmişi şifrelemesi](./run-history-encryption.md): bir workflow'un çalıştırmalarını şifreleyin ve bir audit iziyle kilidini açın
 - [Edit History](./edit-history.md) – Workflow kayıtları için sürüm kontrolü (geri alma, diff)
 - [Quick Start](../getting-started/quick-start.md) – İlk workflow'unuzu oluşturun ve çalıştırın
 - [Workflows Tab](../tabs/workflows-tab.md) – Workflow'ları oluşturun ve yönetin

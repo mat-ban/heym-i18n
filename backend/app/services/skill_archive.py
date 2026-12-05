@@ -1,8 +1,9 @@
 """Read a chat zip and separate skill bundles from ordinary files.
 
-A skill bundle is a directory that contains ``SKILL.md`` plus any ``.py`` and extra
-``.md`` files beside it. The model sees a short summary. ``apply_skill`` writes the
-original bytes, so a later reply cannot drop a Python file the prompt left out.
+A skill bundle is a directory that contains ``SKILL.md`` plus every file below it: Python,
+extra Markdown, and assets. A binary asset travels as base64, which the agent node stores
+as it is. The model sees a short summary. ``apply_skill`` writes the original bytes, so a
+later reply cannot drop a file the prompt left out.
 """
 
 from __future__ import annotations
@@ -10,8 +11,11 @@ from __future__ import annotations
 import base64
 import binascii
 import io
+import re
 import zipfile
+import zlib
 from dataclasses import dataclass
+from typing import Literal
 
 MAX_ZIP_BYTES = 8 * 1024 * 1024
 MAX_UNCOMPRESSED_BYTES = 8 * 1024 * 1024
@@ -23,14 +27,17 @@ PROMPT_TOTAL_CHARS = 24_000
 _IGNORED_DIRS = {"__MACOSX"}
 _IGNORED_NAMES = {".DS_Store"}
 _SKILL_MARKDOWN = "skill.md"
+# General purpose bit 0: the member is encrypted, and reading it needs a password.
+_ENCRYPTED_FLAG = 0x1
 
 
 @dataclass(frozen=True)
 class ArchiveFile:
-    """One text file from the archive."""
+    """One file from the archive: text as it is, or a binary file as base64."""
 
     path: str
     content: str
+    encoding: Literal["text", "base64"] = "text"
 
 
 @dataclass(frozen=True)
@@ -41,6 +48,8 @@ class SkillBundle:
     content: str
     files: tuple[ArchiveFile, ...]
     directory: str
+    # Set by the sender of the zip, never read from it: the skill may read Drive files.
+    drive_files: bool = False
 
 
 @dataclass(frozen=True)
@@ -110,6 +119,8 @@ def read_zip(raw: bytes) -> ZipRead:
         return ZipRead((), (), ("The attachment is not a zip file.",))
 
     texts: list[ArchiveFile] = []
+    binaries: list[ArchiveFile] = []
+    skipped: set[str] = set()
     notes: list[str] = []
     total = 0
     with archive:
@@ -127,18 +138,52 @@ def read_zip(raw: bytes) -> ZipRead:
             if total > MAX_UNCOMPRESSED_BYTES:
                 notes.append("Stopped reading: the zip expands past 8 MB.")
                 break
-            text = _read_text(archive.read(info))
+            if info.flag_bits & _ENCRYPTED_FLAG:
+                notes.append(f"Skipped {path}: the file is password-protected.")
+                skipped.add(path)
+                continue
+            try:
+                data = archive.read(info)
+            except (zipfile.BadZipFile, zlib.error, NotImplementedError, EOFError):
+                notes.append(f"Skipped {path}: the file is damaged or could not be unpacked.")
+                skipped.add(path)
+                continue
+            text = _read_text(data)
             if text is None:
-                notes.append(f"Skipped binary file {path}.")
+                binaries.append(ArchiveFile(path, base64.b64encode(data).decode(), "base64"))
                 continue
             texts.append(ArchiveFile(path, text))
 
-    skills, rest = _skills_from(texts)
-    return ZipRead(tuple(skills), tuple(rest), tuple(notes))
+    # A skipped member takes part in grouping as an empty placeholder, so the skill that owns
+    # it is known.
+    placeholders = [ArchiveFile(path, "", "base64") for path in sorted(skipped)]
+    bundles, rest = _skills_from(texts + binaries + placeholders)
+    # A skill missing a member it owns is left out: saving it would replace the stored skill
+    # and drop the stored copy of that member. Its readable files stay as context.
+    skills = []
+    for bundle in bundles:
+        prefix = f"{bundle.directory}/" if bundle.directory else ""
+        missing = [prefix + item.path for item in bundle.files if prefix + item.path in skipped]
+        if not missing:
+            skills.append(bundle)
+            continue
+        notes.append(f"Did not read skill {bundle.name}: {', '.join(missing)} could not be read.")
+        rest.append(ArchiveFile(f"{prefix}SKILL.md", bundle.content))
+        rest.extend(
+            ArchiveFile(prefix + item.path, item.content, item.encoding) for item in bundle.files
+        )
+    rest = [item for item in rest if item.path not in skipped]
+    kept_text = [item for item in rest if item.encoding == "text"]
+    notes.extend(f"Skipped binary file {item.path}." for item in rest if item.encoding == "base64")
+    return ZipRead(tuple(skills), tuple(kept_text), tuple(notes))
 
 
 def _skills_from(files: list[ArchiveFile]) -> tuple[list[SkillBundle], list[ArchiveFile]]:
-    marks = [item for item in files if item.path.rsplit("/", 1)[-1].lower() == _SKILL_MARKDOWN]
+    marks = [
+        item
+        for item in files
+        if item.encoding == "text" and item.path.rsplit("/", 1)[-1].lower() == _SKILL_MARKDOWN
+    ]
     if not marks:
         return [], files
     bundles: list[SkillBundle] = []
@@ -157,8 +202,6 @@ def _skills_from(files: list[ArchiveFile]) -> tuple[list[SkillBundle], list[Arch
                 continue
             if item.path.rsplit("/", 1)[-1].lower() == _SKILL_MARKDOWN:
                 continue
-            if not item.path.lower().endswith((".md", ".py")):
-                continue
             relative = item.path[len(prefix) :]
             if any(relative.startswith(f"{folder[len(prefix) :]}/") for folder in nested):
                 continue
@@ -167,7 +210,9 @@ def _skills_from(files: list[ArchiveFile]) -> tuple[list[SkillBundle], list[Arch
             directory.rsplit("/", 1)[-1] if directory else "skill"
         )
         relative = tuple(
-            ArchiveFile(item.path[len(prefix) :] if prefix else item.path, item.content)
+            ArchiveFile(
+                item.path[len(prefix) :] if prefix else item.path, item.content, item.encoding
+            )
             for item in owned
         )
         bundles.append(
@@ -187,16 +232,29 @@ def _clip(text: str, limit: int) -> str:
     return text[:limit] + "\n...[truncated]"
 
 
+ZIP_BLOCK_HEADER = "[ATTACHED ZIP: "
+SKILL_ZIP_NOTE = (
+    "This zip contains a skill. Call apply_skill to put it on an agent. "
+    "Do not paste these files into save_workflow or into your reply; the server "
+    "keeps the original files, including Python the summary cuts short."
+)
+_SKILL_LINE = re.compile(r"^Skill (.+?)\. Other files: ", re.MULTILINE)
+
+
+def skill_names_in_zip_block(block: str) -> list[str]:
+    """The skills a stored ``prompt_for_zip`` block names, so a later turn knows them too."""
+    head, _, _rest = block.partition("\nSKILL.md:\n")
+    if SKILL_ZIP_NOTE not in head:
+        return []
+    return [match.group(1) for match in _SKILL_LINE.finditer(block)]
+
+
 def prompt_for_zip(name: str, reading: ZipRead) -> str:
     """The user-message block for a zip. File bytes the tool will write are not required here."""
-    lines = [f"[ATTACHED ZIP: {name}]"]
+    lines = [f"{ZIP_BLOCK_HEADER}{name}]"]
     lines.extend(reading.notes)
     if reading.skills:
-        lines.append(
-            "This zip contains a skill. Call apply_skill to put it on an agent. "
-            "Do not paste these files into save_workflow or into your reply; the server "
-            "keeps the original files, including Python the summary cuts short."
-        )
+        lines.append(SKILL_ZIP_NOTE)
         for skill in reading.skills:
             paths = ", ".join(item.path for item in skill.files) or "none"
             lines.append(f"Skill {skill.name}. Other files: {paths}.")

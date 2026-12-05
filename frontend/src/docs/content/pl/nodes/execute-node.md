@@ -33,6 +33,12 @@ Węzeł **Execute** wywołuje inny workflow (pod-workflow) i przekazuje do niego
 }
 ```
 
+## Obsługa błędów
+
+Gdy wykonywany sub-workflow zakończy się niepowodzeniem, węzeł Execute kończy się niepowodzeniem z komunikatem błędu sub-workflow, oznaczając wywołujące uruchomienie jako nieudane (`status: "error"`). Aby obsłużyć błędy sub-workflow bez przerywania nadrzędnego workflow, włącz **On Error** (`onErrorEnabled`) w ustawieniach węzła, aby skierować wykonanie do gałęzi błędu.
+
+> **Uwaga o ponownych próbach:** gdy opcja **Retry on failure** jest włączona w węźle Execute, każda próba ponownie uruchamia cały sub-workflow od początku. Kroki z efektami ubocznymi (takie jak tworzenie wierszy tabeli, zapisywanie plików lub wysyłanie zewnętrznych powiadomień) wykonane przed niepowodzeniem sub-workflow zostaną wykonane ponownie przy każdej próbie.
+
 ## Tryb bez oczekiwania
 
 Gdy `executeDoNotWait: true`, węzeł uruchamia pod-workflow w wątku w tle i natychmiast zwraca:

@@ -215,6 +215,7 @@ Vytvářejte objekty/slovníky pomocí syntaxe se složenými závorkami s libov
 - `join(separator, list)` - Spojení seznamu
 - `replace(text, old, new)` - Nahrazení textu
 - `regexReplace(text, pattern, replacement)` - Nahrazení pomocí regex vzoru
+- `hash(text)` - MD5 hash textu
 - `base64Encode(text)` - Kódování UTF-8 textu do standardního Base64
 - `base64Decode(text)` - Dekódování standardního Base64 do UTF-8 textu
 - `toJson(text)` - Parsování JSON řetězce na objekt, pole nebo hodnotu
@@ -230,7 +231,7 @@ Vytvářejte objekty/slovníky pomocí syntaxe se složenými závorkami s libov
 - `.contains(text)` - Kontrola, zda obsahuje podřetězec
 - `.startswith(prefix)` / `.endswith(suffix)` - Kontrola prefixu/sufixu
 - `.indexOf(text)` - Nalezení pozice (vrací -1, pokud nenalezeno)
-- `.replace(old, new)` - Nahrazení prvního výskytu
+- `.replace(old, new)` - Nahrazení všech výskytů (stejně jako `.replaceAll`)
 - `.replaceAll(old, new)` - Nahrazení všech výskytů
 - `.regexReplace(pattern, replacement)` - Nahrazení pomocí regex vzoru
 - `.hash()` - MD5 hash řetězce

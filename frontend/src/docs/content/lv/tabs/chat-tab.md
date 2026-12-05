@@ -28,10 +28,13 @@ Jūs varat arī uzsākt sarunu no čata lodziņa [Workflows cilnē](./workflows-
 - **Akreditācijas dati** – Kad workflow, ko Čats izveido vai rediģē, prasa akreditācijas datus, Čats jautā, kuru izmantot, piedāvā izveidot jaunu sarunu laikā vai ļauj Jums turpināt bez tā. Jūs varat arī lūgt Čatu izveidot akreditācijas datus vai atjaunināt Jums piederošos; tas atver akreditācijas datu veidlapu sarunā. Modelis redz akreditācijas datu nosaukumu un veidu, nekad to vērtības, gan jūsu īpašumā esošajiem, gan ar jums kopīgotajiem akreditācijas datiem. Čata pievienotie LLM un Agent mezgli darbojas ar čatam izvēlētajiem akreditācijas datiem un modeli, tostarp kopīgotajiem akreditācijas datiem; kad Čats rediģē workflow, tā esošie LLM un Agent mezgli saglabā savus akreditācijas datus un modeli. Skatiet [AI Palīgs › Akreditācijas dati](../reference/ai-assistant.md#credentials)
 - **Dashboards** – Jautājiet, kādi [dashboards](./dashboard-tab.md) jums ir, kas atrodas kādā no tiem vai kurā informācijas panelī atrodas workflow. Lūdziet Chat pievienot jaunu logrīku informācijas panelim (tas ievieto tur tukšu logrīku, pēc tam izveido un pārbauda tā darbplūsmu), ievietot esošu darbplūsmu informācijas panelī kā logrīku, pārdēvēt vai dzēst logrīku vai sakārtot informācijas paneļa izkārtojumu. Heym Work parāda šos informācijas paneļus kā savas lapas. Skatiet [Dashboard › No Chat un MCP](./dashboard-tab.md#no-chat-un-mcp)
 - **Datu tabulas** – Kad Chat izveidotā vai rediģētā darbplūsma saglabā ierakstus, Chat jautā, kuru [datu tabulu](./datatable-tab.md) izmantot, vai piedāvā izveidot jaunu ar nepieciešamajām kolonnām. Tas var arī pārbaudīt rindas, pievienot vai noņemt kolonnas un tieši ievietot, atjaunināt vai dzēst rindas tabulās, kas jums pieder vai kuras varat rediģēt. Norādiet tabulas nosaukumu vai DataTable saiti. Kolonnu noņemšana un visu rindu notīrīšana prasa apstiprinājumu; kolonnu pievienošana saglabā esošos datus. Skatiet [AI asistents › Datu tabulas](../reference/ai-assistant.md#data-tables)
+- **Agenta atmiņa** – Lūdziet Chat pievienot agenta atmiņai piezīmes, faktus vai dokumentu, piemēram, “pievieno šos produkta faktus atbalsta agenta atmiņai”. Paša agenta modelis iegūst entītijas un attiecības tā [pastāvīgajā atmiņas grafā](../reference/agent-persistent-memory.md#no-chat-un-mcp), ne vairāk kā 24 000 rakstzīmju vienā ievietošanā. Ja jautājat, nenorādot tekstu, Chat to pieprasa brīvā teksta jautājumā. Ja agenta pastāvīgā atmiņa ir izslēgta, ievietošana to ieslēdz kā parastu saglabāšanu
+- **Zināšanu bāzes** – Uzdodiet jautājumu, uz kuru atbild jūsu dokumenti, piemēram, “ko mūsu atmaksas politika saka par digitālajām precēm?”, un Chat pirms workflow palaišanas meklē [vector store](./vectorstores-tab.md#no-chata-un-mcp), kuru nosaukums vai apraksts atbilst, un atbild no atbilstošajiem fragmentiem, nosaucot izmantotos dokumentus. Tas meklē jums piederošajos store un tajos, kas kopīgoti ar jums tieši vai ar komandu, tāpat kā Vector Stores cilnes meklēšana. Varat arī jautāt, kādas zināšanu bāzes jums ir vai kādi dokumenti ir kādā no tām. Labs katra store apraksts palīdz Chat izvēlēties pareizo. Skatiet [Vector Stores › No Chata un MCP](./vectorstores-tab.md#no-chata-un-mcp)
 - **Straumējošas atbildes** – Redziet modeļa izvadi, kamēr tā tiek straumēta
 - **Pārtraukt atbildi** – Pārtrauciet pašreizējo straumējošo atbildi jebkurā laikā; pārtraukšana arī notīra rindā esošos ziņojumus šai sarunai
 - **Markdown attēlošana** – Atbildes atbalsta markdown formatējumu, tostarp iekļautas attēlus
 - **Attēlu attēlošana** – Atbildēs iekļautie attēli (piemēram, no LLM attēlu ģenerēšanas) parādās iekšēji; noklikšķiniet uz jebkura attēla, lai to skatītu pilnekrāna režīmā. Nospiediet **Esc** vai atpakaļ pogu (mobilajā) lai aizvērtu pilnekrāna skatu
+- **Ziņojumu laiki** – Zem katra ziņojuma ir laiks, kad to nosūtījāt vai kad ienāca atbilde, jūsu pārlūkprogrammas laika joslā un valodā, piemēram, `14:32`, `Vakar 14:32` vai `27. nov. 14:32`. Atbilde arī parāda, cik ilgi tā aizņēma pēc jūsu ziņojuma, piemēram, `14:33 · 48s`. Novietojiet kursoru uz laika, lai redzētu pilnu datumu ar sekundēm un laika joslu. Heym Work Chat rāda tos pašus laikus
 - **Kopēt ziņojumus** – Kopējiet jebkuru ziņojumu starpliktuvē
 - **Notīrīt čatu** – Sāciet jaunu sarunu
 - **Balss ievade** – Izmantojiet mikrofonu, lai pārvērstu runu tekstā (pārlūkprogrammas atbalstīts). Kad ierakstīšana apstājas, Heym var viegli notīrīt transkriptu pirms Jūs to nosūtāt
@@ -41,13 +44,17 @@ Jūs varat arī uzsākt sarunu no čata lodziņa [Workflows cilnē](./workflows-
 - **Tiešraides izpildes statuss** – Jautājiet, kas šobrīd tiek izpildīts, un Čats atbild ar skaitu, workflow nosaukumiem, cik ilgi katra izpilde ir notikusi, kurā mezglā tā atrodas, un saiti tieši uz tiešo izpildi
 ## Izmantojot Chat no MCP klienta
 
-Chat dzinējs ir pieejams arī ārpus pārlūkprogrammas. Iespējojiet **Heym Chat Tool** [MCP / A2A cilnē](./mcp-tab.md), un MCP klienti — Claude, Cursor un jebkas cits, kas runā MCP — saņem vienu `heym_chat` rīku, kas darbojas ar šo pašu dzinēju un visām tā iespējām.
+Chat dzinējs ir pieejams arī ārpus pārlūkprogrammas. Iespējojiet **Heym Chat Tool** [MCP / A2A cilnē](./mcp-tab.md), un MCP klienti — Claude, Cursor un jebkas cits, kas runā MCP — saņem vienu `heym_chat` rīku, kas darbojas ar šo pašu dzinēju un visām tā iespējām. Workflow var arī nosūtīt šim dzinējam ziņojumu, izmantojot [Heym mezgla](../nodes/heym-node.md) darbību **Send Chat Message**; šīs sarunas rāda workflow ikonu.
 
 Šīs sarunas tiek saglabātas šīs cilnes vēsturē, atzīmētas ar kontaktligzdas ikonu sarunu sarakstā. Atveriet vienu, lai izlasītu, ko klients jautāja, redzētu rīku kartes, kuras tas aktivizēja, un turpinātu pavedienu pats. Atbildot uz precizējošu jautājumu, tas darbojas tāpat, vai nu pagrieziens sākās šeit, vai no MCP klienta.
 
 Pār MCP Chat neuzskaita, neizvēlas, neizveido akreditācijas datus. Workflows, ko tas veido, atstāj akreditācijas lauku tukšus, un atbilde nosauc mezglus, kuriem nepieciešama akreditācija, lai Jūs varētu tos iestatīt redaktorā.
 
 Datu tabulas darbojas arī pār MCP: Chat uzskaita Jūsu tabulas, izveido jaunas un savieno tās ar veidotajiem workflows. Tā tabulas jautājums ierodas kā teksts rezultātā, tādēļ atbildiet uz to ar to pašu `conversation_id`.
+
+Zināšanu bāzes darbojas arī caur MCP: uzdodiet `heym_chat` jautājumu, uz kuru atbild jūsu dokumenti, un tas meklē atbilstošās zināšanu bāzes un atbild ar atbildi un avota dokumentiem.
+
+Agenta atmiņa darbojas arī caur MCP. Ja trūkst ievietojamā teksta, klients, kas atbalsta MCP veidlapu elicitation, to pieprasa brīvā teksta laukā; citi klienti saņem jautājumu rezultātā. Skatiet [MCP cilne › Agenta atmiņa](./mcp-tab.md#agenta-atmiņa).
 
 ## Konteksta ierobežojums
 
@@ -66,6 +73,20 @@ Tas ir vislabāk piemērots pieprasījumiem, kur Jūs vēlaties, lai darbs tiktu
 Jautājiet Chat parastā valodā, piemēram, “Pievienojiet uzdevumu ar nosaukumu Labot pieteikšanās kļūdu” vai “Izveidojiet jaunu karti Atjaunināt dokumentāciju uz Launch dēļa.” Jūs varat iekļaut aprakstu tajā pašā pieprasījumā. Chat vienmēr izveido karti izvēlētā dēļa pirmajā kolonnā.
 
 Ja Jūsu darba telpai ir vairāki dēļi un Jūs nenorādāt vienu, Chat apstājas ar vienas izvēles dēļa izvēlni. Izvēlieties dēli, lai pabeigtu kartes izveidi. Nav nepieciešama ne slīpsvītras komanda, ne īpašs ziņojuma formāts.
+
+## Jautājumi par Heym Work
+
+Ja [Heym Work](../reference/heym-work.md) ir savienots, Chat var atbildēt no tā jūsu vārdā. Jautājiet vienkāršā valodā, piemēram, “cik flow man ir un kā tie pēdējo reizi darbojās?”, “kas ir mana pasaule Orders stūrī?”, “cik skill man ir un kuri ir kopīgoti ar mani?”, “ko atrada mana pēdējā Discover meklēšana?” vai “sāc Discover meklēšanu skill, kas lasa rēķinus”.
+
+| Jūs jautājat par | Chat atbild ar |
+|---------------|-------------------|
+| **World** | Jūsu nozares pasaules stūriem, ar datu tabulu vai workflow aiz katra. Lai lasītu stūra tabulas rindas, Chat lasa šo [datu tabulu](./datatable-tab.md) Heym, tāpēc Heym vēlreiz pārbauda jūsu piekļuvi. |
+| **Flows** | Cik flow jums ir (visi skaitās aktīvi, jo katra trigger ir aktīvs), katra flow trigger, soļus un pēdējo izpildi. Flow, kas darbojas tagad, Chat jautā [kas notiek](#jautājot-kas-notiek). |
+| **Skills** | Cik skill jums ir, cik ir jūsu un cik kopīgoti ar jums, skaitu pa mapēm un viena skill detaļas: tā `SKILL.md`, failus un to, ko Discover par to teica. |
+| **Discover** | Jūsu jaunākās meklēšanas un to, ko katra atrada, un jaunu meklēšanu no saites vai apraksta. Meklēšana darbojas fonā Heym Work; jautājiet vēlreiz, lai lasītu tās rezultātus, un importējiet rezultātu Heym Work Discover ekrānā. |
+| **Documentation** | Heym Work paša rakstus ar saitēm uz Heym Work. |
+
+Heym Work piemēro jūsu Heym Work lomu, tāpat kā tā ekrānos: Viewer var jautāt par pasauli un dokumentāciju, un Flows, Skills un Discover nepieciešams Editor vai Owner. Kāds, kas nav Heym Work dalībnieks, vai instalācija, kuras licence nav aktīva, var meklēt tikai Heym Work dokumentācijā. Deaktivizēts Heym konts nesaņem neko. Ja Heym Work neatbild, Chat to pasaka, nevis min.
 
 ## Jautājot, kas notiek
 

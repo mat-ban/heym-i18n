@@ -22,7 +22,7 @@ Node ini juga memerlukan kredensial **GitHub** untuk mengkloning repositori priv
 Isolasi eksekusi dipilih oleh `HEYM_OPENCODE_CLI_COMMAND`, persis seperti node Codex:
 
 - **Pengembangan lokal (`run.sh`)** membiarkannya pada default `opencode`, sehingga OpenCode berjalan sebagai subproses host terhadap workspace yang dikloning — tidak memerlukan Docker, tanpa flag tambahan.
-- **Deployment Docker (`deploy.sh` dan image GHCR tunggal)** mengaturnya ke `/usr/local/bin/heym-opencode-docker`, sebuah wrapper yang menjalankan `opencode run` di dalam **container saudara sekali pakai yang diperkuat** yang berbagi named volume workspace OpenCode. On [Kubernetes](../getting-started/kubernetes.md) the same wrapper runs it as a restricted pod.
+- **Deployment Docker (`deploy.sh` dan image GHCR tunggal)** mengaturnya ke `/usr/local/bin/heym-opencode-docker`, sebuah wrapper yang menjalankan `opencode run` di dalam **container saudara sekali pakai yang diperkuat** yang berbagi named volume workspace OpenCode. Di [Kubernetes](../getting-started/kubernetes.md), wrapper yang sama menjalankannya sebagai pod terbatas. Dari volume ruang kerja OpenCode, hanya ruang kerja eksekusi ini dan direktori `.oc-home`-nya yang di-mount.
 
 Container runner yang diperkuat menghapus semua kapabilitas Linux, menetapkan `no-new-privileges`, menggunakan root read-only dengan tmpfs `/tmp`, dan menerapkan batas pid/memori/CPU. Egress jaringan diizinkan (OpenCode harus menjangkau gateway model). **Token GitHub tidak pernah ditempatkan di dalam container** — semua operasi git dan GitHub berjalan di sisi host, sehingga hanya API key OpenCode dan file repositori yang berada di dalamnya.
 
@@ -41,7 +41,7 @@ Daftar model OpenCode Go sering berubah, sehingga kolom **Model** diisi secara l
 | Repository URL | URL repositori GitHub HTTPS; mendukung ekspresi |
 | Base Branch | Branch yang dikloning sebelum OpenCode dijalankan, default `main` |
 | Model | Model OpenCode Go (dropdown pencarian langsung, `opencode-go/<model>`); kosong menggunakan default runner |
-| Reasoning Variant | Opsional; memetakan ke `opencode run --variant` untuk model yang mendukung reasoning effort |
+| Reasoning Variant | Opsional; dikirim sebagai `--model provider/model#variant`. Model tanpa varian tersebut berjalan dengan defaultnya |
 | Task Prompt | Tugas pengkodean untuk OpenCode; mendukung ekspresi seperti `$input.text` |
 | Publish Mode | Bagaimana perubahan dikirimkan (lihat tabel di bawah) |
 | Branch Name | Branch kerja untuk mode PR/commit, default `opencode/$executionId` |

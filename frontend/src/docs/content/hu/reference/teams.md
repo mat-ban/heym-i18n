@@ -55,7 +55,7 @@ Team-megosztások erőforrásonként:
 - `GET/POST/DELETE /api/workflows/{id}/team-shares` – a POST body elfogadja a `permission` értéket (`read` vagy `write`, alapértelmezés: `write`); egy meglévő team újbóli beküldése frissíti annak jogosultságát
 - `GET/POST/DELETE /api/credentials/{id}/team-shares`
 - `GET/POST/DELETE /api/global-variables/{id}/team-shares`
-- `GET/POST/DELETE /api/vector-stores/{id}/team-shares`
+- `GET/POST/DELETE /api/vector-stores/{id}/team-shares` – a POST törzs `permission` értéket fogad (`read` vagy `write`, alapértelmezés `read`); egy meglévő csapat újbóli elküldése frissíti az engedélyét
 - `PATCH /api/files/{id}/team-sharing`
 
 ## Kapcsolódó témák

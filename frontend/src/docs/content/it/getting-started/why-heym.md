@@ -99,7 +99,7 @@ Heym include un [Nodo RAG / Vector Store](../nodes/rag-node.md) e una scheda ges
 - Scegliere il backend vettoriale: **Qdrant** (server esterno) oppure **Postgres (pgvector)**, che archivia i vettori nel database di Heym senza servizi aggiuntivi da eseguire
 - Inserire documenti in un archivio vettoriale direttamente da un nodo di workflow
 - Eseguire ricerca semantica e alimentare i risultati verso un nodo LLM o Agent
-- Referenziare i risultati con espressioni come `$ragNode.results.map("item.payload.content").join("\n\n")`
+- Referenziare i risultati con espressioni come `$ragNode.results.map("item.text").join("\n\n")`
 
 In Heym, il RAG è composto da due nodi con pieno controllo su embedding e retrieval.
 
@@ -158,7 +158,7 @@ La [scheda Board](../tabs/board-tab.md) è una board Kanban integrata in cui le 
 - **Catene di workflow per colonna** – Spostare una card in una colonna attiva la catena di workflow di quella colonna; un **Agentic Kanban Model** (la propria credenziale + modello) mappa il contenuto della card negli input del workflow e trasforma gli output in testo leggibile
 - **Allegati delle card** – Trascinare file su una card; i documenti vengono estratti in testo e le immagini vengono passate a modelli con capacità di visione prima di ogni esecuzione
 - **Canvas di esecuzione live** – Aprire l'esecuzione attiva all'interno di una card e osservarla eseguire sul canvas reale del workflow, nodo per nodo
-- **Condivisione con il team** – Condividere board con utenti o team con permessi di lettura/scrittura; le catene sulle board condivise vengono eseguite con le credenziali del proprietario, così i collaboratori non necessitano mai delle proprie
+- **Condivisione con il team** – Condividere board con utenti o team con permessi di lettura/scrittura; una catena viene eseguita come l'utente che l'ha avviata, con le proprie credenziali e variabili globali, come nell'editor
 - **Visibilità dei fallimenti** – Le card fallite mostrano un indicatore della cronologia degli errori, e le esecuzioni successive possono mettersi in pausa in attesa di commenti
 
 La board è una superficie nativa della piattaforma: card, workflow, credenziali ed esecuzioni live risiedono tutte in un unico posto.

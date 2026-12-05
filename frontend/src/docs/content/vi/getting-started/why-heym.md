@@ -99,7 +99,7 @@ Heym bao gồm một [RAG / Vector Store Node](../nodes/rag-node.md) và một t
 - Chọn backend vector của bạn: **Qdrant** (máy chủ bên ngoài) hoặc **Postgres (pgvector)**, lưu trữ vector trong cơ sở dữ liệu của chính Heym mà không cần chạy thêm dịch vụ nào
 - Chèn tài liệu vào một vector store trực tiếp từ một node workflow
 - Thực hiện tìm kiếm ngữ nghĩa và đưa kết quả vào một LLM hoặc Agent node
-- Tham chiếu kết quả bằng các biểu thức như `$ragNode.results.map("item.payload.content").join("\n\n")`
+- Tham chiếu kết quả bằng các biểu thức như `$ragNode.results.map("item.text").join("\n\n")`
 
 Trong Heym, RAG là hai node với toàn quyền kiểm soát embeddings và truy xuất.
 
@@ -158,7 +158,7 @@ Trỏ một instance Heym thứ hai vào cùng cơ sở dữ liệu PostgreSQL v
 - **Chuỗi workflow theo cột** – Di chuyển một card vào một cột sẽ kích hoạt chuỗi workflow của cột đó; một **Agentic Kanban Model** (credential + model của bạn) ánh xạ nội dung card thành input của workflow và chuyển output trở lại thành văn bản dễ đọc
 - **Tệp đính kèm của card** – Kéo thả file vào một card; tài liệu được trích xuất thành văn bản và hình ảnh được truyền tới các model có khả năng xử lý thị giác trước mỗi run
 - **Canvas run trực tiếp** – Mở run đang hoạt động bên trong một card và theo dõi nó thực thi trên canvas workflow thực, từng node một
-- **Chia sẻ theo nhóm** – Chia sẻ board với người dùng hoặc nhóm với quyền đọc/ghi; các chuỗi trên board được chia sẻ sẽ chạy bằng credential của chủ sở hữu, nhờ đó cộng tác viên không cần credential riêng
+- **Chia sẻ theo nhóm** – Chia sẻ board với người dùng hoặc nhóm với quyền đọc/ghi; chuỗi chạy với tư cách người dùng đã khởi chạy nó, dùng credential và biến toàn cục của chính họ, như trong editor
 - **Khả năng hiển thị lỗi** – Các card thất bại sẽ hiển thị chỉ báo lịch sử lỗi, và các run tiếp theo có thể tạm dừng để chờ bình luận
 
 Board là một bề mặt gốc của nền tảng: card, workflow, credential và các run trực tiếp đều nằm trong một nơi.

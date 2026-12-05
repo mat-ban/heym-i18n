@@ -8,7 +8,7 @@ Węzeł **Switch** kieruje wykonanie do różnych ścieżek na podstawie dopasow
 |----------|-------|
 | Wejścia | 1 |
 | Wyjścia | n (po jednym na każdy przypadek + domyślne) |
-| Wyjście | Przekazuje dane wejściowe do dopasowanej gałęzi |
+| Wyjście | `$nodeLabel.branch` (`case-0`, `case-1`, … lub `default`) oraz `$nodeLabel.value`. Wejście nie jest przekazywane dalej: odczytaj pola wcześniejszego węzła po jego etykiecie |
 
 ## Parametry
 
@@ -20,8 +20,8 @@ Węzeł **Switch** kieruje wykonanie do różnych ścieżek na podstawie dopasow
 
 ## Uchwyty krawędzi
 
-- Każdy przypadek otrzymuje uchwyt źródłowy (indeks 0, 1, 2, …)
-- Uchwyt domyślny dla wartości niedopasowanych
+- Każdy przypadek otrzymuje uchwyt źródłowy nazwany według jego indeksu: `case-0`, `case-1`, `case-2`, …
+- `default` dla wartości niedopasowanych
 
 ## Przykład
 
@@ -36,7 +36,7 @@ Węzeł **Switch** kieruje wykonanie do różnych ścieżek na podstawie dopasow
 }
 ```
 
-Należy połączyć krawędzie z `sourceHandle` ustawionym na indeks przypadku (0, 1, 2) lub na uchwyt domyślny dla wartości niedopasowanych.
+Połącz krawędzie z `sourceHandle` ustawionym na `case-0`, `case-1`, `case-2`, … dla kolejnych przypadków lub `default` dla wartości niedopasowanych.
 
 ## Powiązane
 

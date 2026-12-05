@@ -12,6 +12,8 @@ Heym tarjoaa monipuolisia solmutyyppejä workflowien rakentamiseen. Käytä [lau
 | [Slack-käynnistin](../nodes/slack-trigger-node.md) | Käynnistä, kun Slack lähettää Events API -webhookin | 1 |
 | [Discord-käynnistin](../nodes/discord-trigger-node.md) | Käynnistä, kun Discord lähettää sovelluksen interaktio-webhookin | 1 |
 | [IMAP-käynnistin](../nodes/imap-trigger-node.md) | Käynnistä, kun uusi sähköposti saapuu IMAP-postilaatikkoon | 1 |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md) | Käynnistyy, kun uusi sähköpostiviesti saapuu Gmail-postilaatikkoon, -välilehteen tai -tunnisteeseen; voi merkitä sen luetuksi, arkistoida sen tai siirtää sen Roskakoriin | 1 |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md) | Käynnistyy, kun uusi tai merkitty sähköpostiviesti saapuu Outlook- tai Microsoft 365 -postilaatikkoon, kohdistettuun saapuneet-kansioon tai kansioon; voi merkitä sen luetuksi, arkistoida sen tai siirtää sen Poistettuihin kohteisiin | 1 |
 | [Heym-käynnistin](../nodes/heym-trigger-node.md) | Käynnistä, kun Heym julkaisee alustatapahtuman (erämuodossa oleva taulukko) | 1 |
 | [WebSocket-käynnistin](../nodes/websocket-trigger-node.md) | Käynnistä ulospäin suuntautuvasta yhteydestä ulkoiseen WebSocket-palvelimeen | 1 |
 | [Tiedostonlatauskäynnistin](../nodes/file-upload-trigger-node.md) | Luo kertakäyttöinen latauslinkki ja aloita, kun suuri tiedosto ladataan | 1 |
@@ -50,7 +52,7 @@ Katso [Käynnistimet](./triggers.md) kaikista aloituspisteistä.
 | [Koodi](../nodes/code-node.md) | Suorita Pythonia erillisessä, verkosta eristetyssä hiekkalaatikossa omassa requirements.txt -tiedostossa | 1 | 1 |
 | [Muuttuja](../nodes/variable-node.md) | Aseta tai hae muuttuja (workflow-lokaali tai [globaali](./global-variables.md)) | 1 | 1 |
 | [Suorita](../nodes/execute-node.md) | Kutsu toista workflowta | 1 | 1 |
-| [Heym](../nodes/heym-node.md) | Lue Heym-workflowt ja suoritushistoria | 1 | 1 |
+| [Heym](../nodes/heym-node.md) | Lukee Heym-workflowita, suoritushistoriaa ja kanban-tauluja tai lähettää viestin Heym Chatiin | 1 | 1 (2 Send Chat Message -toiminnolla) |
 ## Integraatiosolmut
 
 | Solmu | Kuvaus | Syötteet | Tulosteet |
@@ -61,6 +63,8 @@ Katso [Käynnistimet](./triggers.md) kaikista aloituspisteistä.
 | [Slack](../nodes/slack-node.md) | Lähetä Slack-viestejä | 1 | 1 |
 | [Discord](../nodes/discord-node.md) | Lähetä Discord-webhook-viestejä | 1 | 1 |
 | [Send Email](../nodes/send-email-node.md) | Lähetä sähköposteja SMTP:n kautta | 1 | 1 |
+| [Gmail Send](../nodes/gmail-send-node.md) | Lähettää sähköpostiviestejä Gmail-tilistä, valinnaisesti yhtenä sen Send mail as -osoitteista | 1 | 1 |
+| [Outlook Send](../nodes/outlook-send-node.md) | Lähettää sähköpostiviestejä Outlook- tai Microsoft 365 -postilaatikosta, valinnaisesti aliaksena tai jaettuna postilaatikkona | 1 | 1 |
 | [Redis](../nodes/redis-node.md) | Redis-operaatiot (set, get, hasKey, deleteKey) | 1 | 1 |
 | [Grist](../nodes/grist-node.md) | Lue/kirjoita Grist-taulukoita | 1 | 1 |
 | [GitHub](../nodes/github-node.md) | Hallinnoi GitHub-repositorioita, käyttäjiä, issueita, pull requesteja, arvosteluja, julkaisuja, Actions-workfloweja ja tiedostoja GitHub REST API:n kautta | 1 | 1 |
@@ -69,6 +73,7 @@ Katso [Käynnistimet](./triggers.md) kaikista aloituspisteistä.
 | [Google Sheets](../nodes/google-sheets-node.md) | Lue/kirjoita Google Sheets -tiedostoja OAuth2:n kautta | 1 | 1 |
 | [Google Drive](../nodes/google-drive-node.md) | Listaa, lataa, päivitä ja poista Google Drive -tiedostoja OAuth2:n kautta | 1 | 1 |
 | [Google Meet](../nodes/google-meet-node.md) | Lue saatavuus ja luo, päivitä tai poista Meet-kutsuja | 1 | 1 |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Lukee Outlook- tai Microsoft 365 -käytettävyyttä ja luo, päivittää tai poistaa kutsuja Teams-linkeillä | 1 | 1 |
 | [BigQuery](../nodes/bigquery-node.md) | Suorita SQL-kyselyitä ja lisää rivejä BigQueryssä | 1 | 1 |
 | [Supabase](../nodes/supabase-node.md) | Kysely ja muokkaus Supabase-taulukoissa PostgREST:n kautta | 1 | 1 |
 | [ClickHouse](../nodes/clickhouse-node.md) | Suorita SQL-, CRUD- ja laskentaoperaatioita ClickHouseen | 1 | 1 |

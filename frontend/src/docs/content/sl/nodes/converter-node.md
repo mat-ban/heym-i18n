@@ -1,6 +1,6 @@
 # Pretvornik
 
-**Pretvornik** vozlišče pretvarja podatke in datoteke med različnimi formati brez pisanja kode. Je tehnološko nevtralen, zato se lahko sčasoma dodajajo novi formati. Pretvarja podatke CSV, JSON in XML v obe smeri, izvaja Tesseract OCR za pridobivanje besedila iz slik in PDF-jev ter prepisuje shranjeno datoteko v drug format.
+**Pretvornik** vozlišče pretvarja podatke in datoteke med različnimi formati brez pisanja kode. Je tehnološko nevtralen, zato se lahko sčasoma dodajajo novi formati. Pretvarja podatke CSV, JSON in XML v obe smeri, izvaja Tesseract OCR za pridobivanje besedila iz slik in PDF-jev ter prepisuje shranjeno datoteko v drug format. Pretvarja tudi govor v zvočnih datotekah v besedilo.
 
 ## Pregled
 
@@ -8,15 +8,14 @@
 |----------|-------|
 | Vhodi | 1 |
 | Izhodi | 1 |
-| Izhod | `$nodeLabel.result` (analizirani podatki za `csvToJson` / `xmlToJson`, besedilo za `jsonToCsv` / `jsonToXml`, pridobljeno besedilo za `imageToText` / `pdfToText`, nova metapodatka datoteke za `fileConvert`) |
+| Izhod | `$nodeLabel.result` (analizirani podatki za `csvToJson` / `xmlToJson`, besedilo za `jsonToCsv` / `jsonToXml`, pridobljeno besedilo za `imageToText` / `pdfToText`, nova metapodatka datoteke za `fileConvert`, prepisano besedilo za `audioToText`) |
 
 ## Parametri
 
 | Parameter | Tip | Opis |
 |-----------|------|-------------|
 | `label` | niz | Identifikator vozlišča (camelCase) |
-| `conversion` | niz | `csvToJson` (CSV besedilo → tabela objektov vrstic), `jsonToCsv` (tabela objektov/vrstic → CSV besedilo), `xmlToJson` (XML besedilo → objekt), `jsonToXml` (objekt → XML besedilo), `imageToText` (OCR slike), `pdfToText` (OCR vsake izbrane PDF strani) ali `fileConvert` (prepis shranjene datoteke v drug format) |
-| `audio` | Transcribe voice notes and recordings (mp3, wav, ogg, opus, flac) to text using Whisper on your instance | `text`, `segments`, `language` |
+| `conversion` | niz | `csvToJson` (CSV besedilo → tabela objektov vrstic), `jsonToCsv` (tabela objektov/vrstic → CSV besedilo), `xmlToJson` (XML besedilo → objekt), `jsonToXml` (objekt → XML besedilo), `imageToText` (OCR slike), `pdfToText` (OCR vsake izbrane PDF strani), `audioToText` (prepis govora iz zvočne datoteke v besedilo) ali `fileConvert` (prepis shranjene datoteke v drug format) |
 | `source` | izraz | Podatki za pretvorbo. Pustite prazno, da uporabite prvi vhod vozlišča |
 | `delimiter` | niz | Enoznačni ločevalnik polj (privzeto `,`) |
 | `hasHeader` | boolean | Samo `csvToJson` — obravnava prvo vrstico kot glavo (privzeto `true`) |
@@ -32,16 +31,19 @@
 | `ocrPsm` | niz | Samo OCR — način segmentacije strani Tesseract (privzeto `3`) |
 | `ocrDpi` | število | Samo `pdfToText` — DPI rasterizacije strani (privzeto `300`) |
 | `ocrPageRange` | izraz | Samo `pdfToText` — `3` ali `2-5`. Prazno pomeni vsako stran |
+| `sttLanguage` | string | Samo `audioToText`: `auto` (privzeto), jezikovna koda, kot je `tr`, ali `custom` |
+| `sttLanguageCustom` | string | Samo `audioToText`: jezikovna koda, ki se uporabi, ko je `sttLanguage` nastavljen na `custom`, npr. `yue` |
 
 ## Obnašanje
 
 - **`csvToJson`** analizira izvorno CSV besedilo. Z `hasHeader: true` vsaka vrstica postane objekt, ki ga ključijo vrednosti glav; z `hasHeader: false` vsaka vrstica postane tabela vrednosti celic. Oznake, vgrajeni ločevalniki in vgrajeni novi vrstici se obravnavajo v skladu z RFC 4180. Vodilni UTF-8 BOM (pogost pri izvozu iz Excela) se odstrani, imena podvojenih glav pa postanejo edinstvena brez prepisovanja pravega stolpca (`a, a, a_2` → `a`, `a_3`, `a_2`). Nastavite `delimiter` na `\t`, da analizirate vrednosti, ločene s tabulatorjem.
 - **`trimValues`** (privzeto `true`) odstrani okolišnje presledke iz imen glav in vrednosti celic, **vključno znotraj citiranih polj** (`" padded "` → `padded`). RFC 4180 obravnava citirane presledke kot podatke, zato nastavite `trimValues: false`, da jih ohranite natančno.
-- **`jsonToCsv`** gradi CSV besedilo iz tabele objektov (ali tabel). Vrstni red stolpcev se prevzame iz `converterColumns`, ko je na voljo, sicer se izpelje iz ključev prvega objekta. Vrednosti, ki vsebujejo ločevalnik, citate ali nove vrstice, se samodejno citirajo.
+- **`jsonToCsv`** gradi CSV besedilo iz tabele objektov (ali tabel). Vrstni red stolpcev se prevzame iz `converterColumns`, ko je na voljo, sicer se izpelje iz ključev prvega objekta. Vrednosti, ki vsebujejo ločevalnik, citate ali nove vrstice, se samodejno citirajo. Besedilni vir, ki ni veljaven JSON, na primer NDJSON z enim objektom na vrstico, ali posamezna vrednost JSON, kot je `"text"` ali `123`, povzroči neuspeh vozlišča namesto praznega CSV. Začetni BOM UTF-8 se prezre.
 - **`xmlToJson`** analizira XML v objekt. Atributi uporabljajo `@` predpone, besedilo, pomešano z atributi, pa uporablja `#text`; ponovljeni sosednji elementi postanejo tabele. Razširitev XML entitet je onemogočena.
 - **`jsonToXml`** serializira objekt v XML dokument. Objekt mora imeti natančno en ključ na vrhnji ravni, ki postane korenski element XML. Uporabite isto konvencijo `@attribute` in `#text`, kot pri `xmlToJson`, da ustvarite atribute in besedilo poleg otroških elementov.
 - **`imageToText`** izvaja Tesseract nad eno sliko (PNG, JPEG, TIFF, WebP, BMP).
 - **`pdfToText`** rasterizira vsako izbrano stran pri `ocrDpi` in jo prepozna. Vsaka stran gre skozi OCR, zato se digitalni PDF z dobro besedilno plastjo še vedno prebere iz pikslov. To ohranja skenirane in digitalne dokumente, da se obnašajo identično, na račun hitrosti, zato ozko `ocrPageRange` pri dolgih datotekah.
+- **`audioToText`** prepiše govor v zvočni datoteki (mp3, wav, ogg, opus in flac; glasovna sporočila WhatsApp so datoteke `.opus`). Prepoznavanje teče na sami instanci Heym z modelom Whisper, zato zvok nikoli ne zapusti instance in niso potrebne nobene poverilnice. En večjezični model pokriva približno sto jezikov in zazna, kateri se govori. Posnetki so lahko dolgi do 30 minut.
 - **`fileConvert`** prepisuje izvorno datoteko v drug format in shrani rezultat kot **novo** datoteko v Drive. Izvirnik nikoli ni spremenjen. Dokumenti gredo skozi pandoc, slike skozi Pillow, in JSON v CSV skozi Python csv pisca. Slika ne more postati dokument in dokument ne more postati slika; za pridobitev besedila iz slike uporabite `imageToText`.
 
 ## Pridobivanje datoteke
@@ -61,6 +63,16 @@ Poimenovanje jezika je še vedno natančnejše, ko ga poznate. Uporabite enotno 
 
 Vsaka slika Heym vsebuje `osd`, angleščino, turščino, nemščino, francoščino, španščino, italijanščino, portugalščino, nizozemščino, ruščino, arabščino, poenostavljeno kitajščino, japonščino, korejščino ter modele pisav Latin, Cyrillic, Arabic, HanS, Japanese in Hangul.
 
+## Prepis govora
+
+`audioToText` prebere posnetek iz Heym Drive in vrne, kaj je bilo povedano. Tipični viri so glasovno sporočilo, ki je prispelo prek [File upload trigger](./file-upload-trigger-node.md), posnetek klica, pridobljen z vozliščem [Drive](./drive-node.md), ali datoteka, ki jo je preneslo vozlišče [Slack](./slack-node.md).
+
+Pustite `sttLanguage` na `auto` in model bo jezik ugotovil iz prvih sekund govora ter ga sporočil kot `$label.language`. Jezik navedite, ko ga poznate: kratki posnetki in posnetki, ki se začnejo s tišino ali glasbo, so tisti, kjer zaznavanje najverjetneje zgreši. Kode so dvomestne kode, ki jih uporablja Whisper, na primer `en`, `tr`, `de`, `es`, `fr`, `ar`, `zh` in `ja`.
+
+Prepis se vrne kot en niz v `$label.result` in kot deli s časovnimi žigi v `$label.segments`, kar potrebujete za podnapise ali za citiranje trenutka, ko je bilo nekaj povedano. Natančnost je odvisna od posnetka: jasen govor blizu mikrofona se dobro prepiše, medtem ko so prekrivajoči se glasovi, hrup v ozadju ter imena ali izrazi izdelkov mesta, kjer se pojavijo napake. Prepis posredujte vozlišču [LLM](./llm-node.md) ali [Agent](./agent-node.md), ko želite povzetek ali očiščeno različico.
+
+Prepis je delo CPU. Pričakujte, da bo posnetek na nekaj jedrih trajal delček svoje dolžine, na majhni instanci pa dlje. Datoteka, daljša od 30 minut, je zavrnjena, zato dolge posnetke najprej razdelite.
+
 ## Kodiranje
 
 Prepoznano besedilo je v UTF-8 in ohrani vsak znak, ki ga je Tesseract ustvaril. `ocrNormalizeUnicode` (privzeto vklopljen) uporablja NFC normalizacijo, tako da črka, napisana kot `s`, plus kombinacijski cedilla postane en sam `ş` — vredno je pustiti vklopljeno, ker ti dve obliki nista enaki pri primerjavah ali iskanju v podatkovnih bazah.
@@ -78,6 +90,16 @@ Prepoznano besedilo je v UTF-8 in ohrani vsak znak, ki ga je Tesseract ustvaril.
 | `$label.encoding` | Znakovni nabor, na katerega je bilo besedilo normalizirano |
 | `$label.page_count` | Število prepoznanih strani |
 | `$label.pages` | Polje `{ page, text }` za obravnavo po straneh |
+| `$label.file` | `{ id, filename, mime_type, size_bytes }` izvorne datoteke |
+
+`audioToText` doda:
+
+| Polje | Opis |
+|-------|-------------|
+| `$label.result` | Celoten prepis |
+| `$label.language` | Zaznana jezikovna koda ali tista, ki ste jo izbrali |
+| `$label.duration_seconds` | Trajanje posnetka |
+| `$label.segments` | Polje `{ start, end, text }` s časi v sekundah |
 | `$label.file` | `{ id, filename, mime_type, size_bytes }` izvorne datoteke |
 
 `fileConvert` vrne novo datoteko:
@@ -140,7 +162,23 @@ Branje skeniranega računa, naloženega preko sprožilca za nalaganje datotek:
 }
 ```
 
-Agent ali LLM vozlišče downstream lahko nato izvleče strukturirane podatke iz `$readInvoice.result`.
+[Agent](./agent-node.md) ali [LLM](./llm-node.md) vozlišče downstream lahko nato izvleče strukturirane podatke iz `$readInvoice.result`.
+
+Prepis glasovnega sporočila, naloženega prek sprožilca za nalaganje datotek:
+
+```json
+{
+  "type": "converter",
+  "data": {
+    "label": "transcribe",
+    "conversion": "audioToText",
+    "converterFileId": "$audio.file.id",
+    "sttLanguage": "auto"
+  }
+}
+```
+
+`$transcribe.result` vsebuje prepis, `$transcribe.language` pa zaznani jezik, pripravljeno za vozlišče LLM, ki sporočilo povzame ali usmeri.
 
 Pretvorba markdown poročila agenta v PDF:
 
@@ -160,7 +198,7 @@ Downstream vozlišča preberejo `$convertDoc.download_url`, da delijo PDF, ali `
 
 ## Zahteve
 
-OCR uporablja `tesseract` in popplerjev `pdftoppm`, dokumentna pretvorba pa uporablja pandoc. Vse tri so vključene v vsak način delovanja Heym, vključno z `run.sh`, docker-compose in enotno izdajo slike, zato ni potrebno nobeno konfiguriranje. Omejitve strani, časovne omejitve in največja DPI so fiksne vrednosti platforme in ne nastavitve.
+OCR prek lupine kliče `tesseract` in popplerjev `pdftoppm`, pretvorba dokumentov uporablja pandoc, prepis govora pa izvaja model Whisper. Vsi so priloženi vsakemu načinu izvajanja Heym, vključno z `run.sh`, docker-compose in edino izdajno sliko v Dockerju ali Kubernetesu, zato ni ničesar za konfigurirati. Omejitve strani, časovne omejitve, največji DPI in največja dolžina posnetka so fiksne vrednosti platforme, ne nastavitve.
 
 ## Sorodno
 
@@ -170,6 +208,3 @@ OCR uporablja `tesseract` in popplerjev `pdftoppm`, dokumentna pretvorba pa upor
 - [Drive](./drive-node.md) – Shranite, pridobite in delite datoteke
 - [Node Types](../reference/node-types.md) – Pregled vseh vrst vozlišč
 - [Expression DSL](../reference/expression-dsl.md) – Funkcije in sintaksa
-## Voice Transcription (Whisper)
-
-The Converter node transcribes spoken audio locally using an embedded Whisper model without sending voice data to external APIs. It outputs full `text` alongside timestamped `segments` (`start_seconds`, `end_seconds`, `text`) and detected `language`.

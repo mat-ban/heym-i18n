@@ -13,6 +13,7 @@ import {
 } from "@/lib/opencodeCatalog";
 import { opencodeApi } from "@/services/api";
 import { usePropertiesPanelContext } from "../usePropertiesPanelController";
+import { useWholeNumberSetting } from "../wholeNumberSetting";
 
 const {
   workflowStore,
@@ -48,6 +49,22 @@ onMounted(async () => {
     models.value = [...OPENCODE_MODEL_FALLBACK];
     usingFallback.value = true;
   }
+});
+
+const {
+  draft: timeoutDraft,
+  error: timeoutError,
+  handleInput: handleTimeoutInput,
+  handleBlur: handleTimeoutBlur,
+  handleFocus: handleTimeoutFocus,
+} = useWholeNumberSetting({
+  selectedNode,
+  updateNodeData,
+  fieldKey: "timeoutSeconds",
+  min: 60,
+  max: 21600,
+  defaultValue: 3600,
+  fieldName: "Timeout",
 });
 </script>
 
@@ -128,12 +145,22 @@ onMounted(async () => {
         <Label>Timeout</Label>
         <Input
           type="number"
-          :model-value="String(selectedNode.data.timeoutSeconds ?? 3600)"
+          :model-value="timeoutDraft"
           min="60"
           max="21600"
           step="60"
-          @update:model-value="updateNodeData('timeoutSeconds', parseInt($event as string, 10) || 3600)"
+          placeholder="3600"
+          :error="Boolean(timeoutError)"
+          @update:model-value="handleTimeoutInput"
+          @blur="handleTimeoutBlur"
+          @focus="handleTimeoutFocus"
         />
+        <p
+          v-if="timeoutError"
+          class="text-xs text-destructive"
+        >
+          {{ timeoutError }}
+        </p>
       </div>
     </div>
 
@@ -175,8 +202,8 @@ onMounted(async () => {
         @update:model-value="updateNodeData('opencodeVariant', $event)"
       />
       <p class="text-xs text-muted-foreground">
-        Optional. Maps to <code class="text-xs">opencode run --variant</code> for models that support
-        reasoning effort.
+        Optional. Sent as <code class="text-xs">--model provider/model#variant</code>. A model without
+        that variant runs with its default.
       </p>
     </div>
 

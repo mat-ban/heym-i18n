@@ -102,7 +102,7 @@ Skills mở rộng ngữ cảnh hệ thống của agent và có thể thêm cá
 - **Cấu trúc**: `AgentSkill` = `{ id, name, content, files?, timeoutSeconds? }`
 - **Nội dung**: Được thêm vào đầu system instruction (nối với nhau bằng `---`)
 - **Python tool**: Với mỗi skill có tệp `.py`, một tool `skill_{skill_name}` được thêm vào
-- **Thực thi**: `skill_python_executor.py` chạy các script bằng `uv run python` trong một thư mục tạm; args dưới dạng JSON trên stdin, kết quả dưới dạng JSON trên stdout
+- **Thực thi**: `skill_python_executor.py` chạy skill trong sandbox. Công cụ nhận `script` (một trong các tệp `.py` của chính skill; mặc định là `main.py`, `run.py` hoặc tệp đầu tiên), `args` (argv, không bao giờ qua shell; `{output_dir}` là thư mục mà các tệp trong đó được đưa vào Drive) và `input` (stdin). Lệnh gọi chỉ có `input` giữ nguyên dạng cũ: đầu vào, hoặc các đối số dưới dạng JSON, trên stdin. Kết quả là stdout của script, được đọc dưới dạng JSON khi đó là JSON
 
 Có thể thêm Skills bằng cách kéo thả tệp `.zip` hoặc `.md` vào vùng Skills trong cấu hình [Agent Node](../nodes/agent-node.md).
 

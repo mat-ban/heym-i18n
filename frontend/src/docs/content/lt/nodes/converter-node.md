@@ -1,6 +1,6 @@
 # Konverteris
 
-**Konverteris** mazgas konvertuoja duomenis ir failus tarp formatų, nerašant kodo. Jis yra technologijų neutralus, todėl laikui bėgant galima pridėti daugiau formatų. Jis konvertuoja CSV, JSON ir XML duomenis abiem kryptimis, vykdo Tesseract OCR, kad iš gautų tekstą iš vaizdų ir PDF failų, ir perrašo saugomą failą kitu formatu.
+**Konverteris** mazgas konvertuoja duomenis ir failus tarp formatų, nerašant kodo. Jis yra technologijų neutralus, todėl laikui bėgant galima pridėti daugiau formatų. Jis konvertuoja CSV, JSON ir XML duomenis abiem kryptimis, vykdo Tesseract OCR, kad iš gautų tekstą iš vaizdų ir PDF failų, ir perrašo saugomą failą kitu formatu. Jis taip pat transkribuoja kalbą garso failuose į tekstą.
 
 ## Apžvalga
 
@@ -8,15 +8,14 @@
 |---------|-------|
 | Įvestys | 1 |
 | Išvestys | 1 |
-| Išvestis | `$nodeLabel.result` (išanalizuoti duomenys `csvToJson` / `xmlToJson`, tekstas `jsonToCsv` / `jsonToXml`, išgautas tekstas `imageToText` / `pdfToText`, naujo failo metaduomenys `fileConvert`) |
+| Išvestis | `$nodeLabel.result` (išanalizuoti duomenys `csvToJson` / `xmlToJson`, tekstas `jsonToCsv` / `jsonToXml`, išgautas tekstas `imageToText` / `pdfToText`, naujo failo metaduomenys `fileConvert`, transkribuotas tekstas, kai naudojama `audioToText`) |
 
 ## Parametrai
 
 | Parametras | Tipas | Aprašymas |
 |------------|-------|-----------|
 | `label` | string | Mazgo identifikatorius (camelCase) |
-| `conversion` | string | `csvToJson` (CSV tekstas → eilučių objektų masyvas), `jsonToCsv` (objektų/eilučių masyvas → CSV tekstas), `xmlToJson` (XML tekstas → objektas), `jsonToXml` (objektas → XML tekstas), `imageToText` (OCR vaizdui), `pdfToText` (OCR kiekvienai pasirinktos PDF puslapiui), arba `fileConvert` (perrašyti saugomą failą kitu formatu) |
-| `audio` | Transcribe voice notes and recordings (mp3, wav, ogg, opus, flac) to text using Whisper on your instance | `text`, `segments`, `language` |
+| `conversion` | string | `csvToJson` (CSV tekstas → eilučių objektų masyvas), `jsonToCsv` (objektų/eilučių masyvas → CSV tekstas), `xmlToJson` (XML tekstas → objektas), `jsonToXml` (objektas → XML tekstas), `imageToText` (OCR vaizdui), `pdfToText` (OCR kiekvienai pasirinktos PDF puslapiui), `audioToText` (kalbos transkribavimas iš garso failo į tekstą), arba `fileConvert` (perrašyti saugomą failą kitu formatu) |
 | `source` | expression | Duomenys, kuriuos reikia konvertuoti. Palikite tuščią, kad naudotumėte pirmą mazgo įvestį |
 | `delimiter` | string | Vieno simbolio laukų separatorius (numatytasis `,`) |
 | `hasHeader` | boolean | Tik `csvToJson` — laikyti pirmą eilutę kaip antraštę (numatytasis `true`) |
@@ -32,16 +31,19 @@
 | `ocrPsm` | string | Tik OCR — Tesseract puslapio segmentavimo režimas (numatytasis `3`) |
 | `ocrDpi` | number | Tik `pdfToText` — puslapio rasterizavimo DPI (numatytasis `300`) |
 | `ocrPageRange` | expression | Tik `pdfToText` — `3` arba `2-5`. Tuščia reiškia kiekvieną puslapį |
+| `sttLanguage` | string | Tik `audioToText`: `auto` (numatytasis), kalbos kodas, pvz., `tr`, arba `custom` |
+| `sttLanguageCustom` | string | Tik `audioToText`: kalbos kodas, naudojamas, kai `sttLanguage` yra `custom`, pvz., `yue` |
 
 ## Elgsena
 
 - **`csvToJson`** analizuoja šaltinio CSV tekstą. Su `hasHeader: true` kiekviena eilutė tampa objektu, kurio raktai yra antraštės vertės; su `hasHeader: false` kiekviena eilutė tampa langelių verčių masyvu. Cituojami laukai, įterpti separatoriai ir įterpti nauji eilutės simboliai yra tvarkomi pagal RFC 4180. Priešpriešinis UTF-8 BOM (dažnas Excel eksportuose) yra pašalinamas, o pasikartojančių antraščių pavadinimai padaromi unikalūs, neperrašant tikro stulpelio (`a, a, a_2` → `a`, `a_3`, `a_2`). Nustatykite `delimiter` į `\t`, kad analizuotumėte tabuliuotus duomenis.
 - **`trimValues`** (numatytasis `true`) pašalina aplinkinius tarpus iš antraščių pavadinimų ir langelių verčių, **įskaitant cituotuose laukuose** (`" padded "` → `padded`). RFC 4180 traktuoja cituotus tarpus kaip duomenis, todėl nustatykite `trimValues: false`, kad išsaugotumėte juos tiksliai.
-- **`jsonToCsv`** sudaro CSV tekstą iš objektų (arba masyvų) masyvo. Stulpelių tvarka imama iš `converterColumns`, kai ji pateikiama, kitaip ji nustatoma pagal pirmo objekto raktus. Vertės, turinčios separatorius, cituojamus simbolius ar naujų eilučių simbolius, automatiškai cituojamos.
+- **`jsonToCsv`** sudaro CSV tekstą iš objektų (arba masyvų) masyvo. Stulpelių tvarka imama iš `converterColumns`, kai ji pateikiama, kitaip ji nustatoma pagal pirmo objekto raktus. Vertės, turinčios separatorius, cituojamus simbolius ar naujų eilučių simbolius, automatiškai cituojamos. Teksto šaltinis, kuris nėra galiojantis JSON, pavyzdžiui, NDJSON su vienu objektu eilutėje, arba viena JSON reikšmė, pvz., `"text"` arba `123`, sukelia mazgo klaidą vietoj tuščio CSV. Pradinis UTF-8 BOM ignoruojamas.
 - **`xmlToJson`** analizuoja XML į objektą. Atributai naudoja `@` prefiksus, o tekstas, sumaišytas su atributais, naudoja `#text`; pakartotiniai broliniai elementai tampa masyvais. XML objekto plėtimas yra išjungtas.
 - **`jsonToXml`** serializuoja objektą į XML dokumentą. Objektas turi turėti tik vieną viršutinio lygio raktą, kuris tampa XML šakninio elemento. Naudokite tą patį `@attribute` ir `#text` konvenciją kaip `xmlToJson`, kad sukurtumėte atributus ir tekstą kartu su vaikų elementais.
 - **`imageToText`** vykdo Tesseract vienam vaizdui (PNG, JPEG, TIFF, WebP, BMP).
 - **`pdfToText`** rasterizuoja kiekvieną pasirinktą puslapį `ocrDpi` ir atpažįsta jį. Kiekvienas puslapis pereina per OCR, todėl skaitmeninis PDF su puikiai geru teksto sluoksniu vis tiek yra perskaitytas iš pikselių. Tai leidžia nuskaityti ir skaitmeninius dokumentus elgtis identiškai, tačiau tai sumažina greitį, todėl siaurinkite `ocrPageRange` ilguose failuose.
+- **`audioToText`** transkribuoja garso failo kalbą (mp3, wav, ogg, opus ir flac; WhatsApp balso žinutės yra `.opus` failai). Atpažinimas vykdomas pačioje Heym instancijoje su Whisper modeliu, todėl garsas jos niekada nepalieka ir nereikia jokių kredencialų. Vienas daugiakalbis modelis apima apie šimtą kalbų ir nustato, kuri kalbama. Įrašai gali būti iki 30 minučių ilgio.
 - **`fileConvert`** perrašo šaltinio failą kitu formatu ir saugo rezultatą kaip **naują** Drive failą. Originalas niekada nėra modifikuojamas. Dokumentai pereina per pandoc, vaizdai per Pillow, o JSON į CSV per Python csv rašytoją. Vaizdas negali tapti dokumentu, o dokumentas negali tapti vaizdu; norint išgauti tekstą iš vaizdo, naudokite `imageToText`.
 
 ## Failo įkėlimas
@@ -61,6 +63,16 @@ Nurodyti kalbą vis tiek yra tikslesnis sprendimas, kai tai žinote. Naudokite v
 
 Kiekvienas Heym vaizdas apima `osd`, anglų, turkų, vokiečių, prancūzų, ispanų, italų, portugalų, olandų, rusų, arabų, supaprastintą kinų, japonų, korėjiečių, taip pat Latin, Cyrillic, Arabic, HanS, japonų ir Hangul rašto modelius.
 
+## Kalbos transkribavimas
+
+`audioToText` nuskaito įrašą iš Heym Drive ir grąžina tai, kas buvo pasakyta. Tipiški šaltiniai yra balso žinutė, gauta per [File upload trigger](./file-upload-trigger-node.md), skambučio įrašas, gautas su [Drive](./drive-node.md) mazgu, arba failas, kurį atsisiuntė [Slack](./slack-node.md) mazgas.
+
+Palikite `sttLanguage` reikšmę `auto`, ir modelis nustatys kalbą iš pirmųjų kalbos sekundžių bei praneš ją kaip `$label.language`. Nurodykite kalbą, kai ją žinote: trumpi klipai ir įrašai, prasidedantys tyla ar muzika, yra vietos, kur atpažinimas dažniausiai suklysta. Kodai yra dviejų raidžių kodai, kuriuos naudoja Whisper, pavyzdžiui, `en`, `tr`, `de`, `es`, `fr`, `ar`, `zh` ir `ja`.
+
+Transkripcija grąžinama kaip viena eilutė lauke `$label.result` ir kaip dalys su laiko žymomis lauke `$label.segments`, ko reikia subtitrams arba momento citavimui. Tikslumas priklauso nuo įrašo: aiški kalba arti mikrofono transkribuojama gerai, o persidengiantys balsai, fono triukšmas ir vardai ar produkto terminai yra vietos, kur atsiranda klaidų. Perduokite transkripciją [LLM](./llm-node.md) arba [Agent](./agent-node.md) mazgui, kai norite santraukos ar sutvarkytos versijos.
+
+Transkribavimas yra CPU darbas. Tikitės, kad įrašas keliose branduoliuose užtruks savo ilgio dalį, o mažoje instancijoje – ilgiau. Ilgesnis nei 30 minučių failas atmetamas, todėl pirmiausia padalykite ilgus įrašus.
+
 ## Kodavimas
 
 Atpažintas tekstas yra UTF-8 ir išlaiko kiekvieną simbolį, kurį sukūrė Tesseract. `ocrNormalizeUnicode` (numatytasis įjungtas) taiko NFC normalizavimą, todėl raidė, parašyta kaip `s`, plius derinimo cedilla, tampa vienu `ş` — verta palikti įjungtą, nes dvi formos nėra lygios palyginimuose ar duomenų bazės paieškose.
@@ -79,6 +91,16 @@ Atpažintas tekstas yra UTF-8 ir išlaiko kiekvieną simbolį, kurį sukūrė Te
 | `$label.page_count` | Atpažintų puslapių skaičius |
 | `$label.pages` | `{ page, text }` masyvas puslapių tvarkymui |
 | `$label.file` | `{ id, filename, mime_type, size_bytes }` šaltinio failo |
+
+`audioToText` prideda:
+
+| Laukas | Aprašymas |
+|-------|-------------|
+| `$label.result` | Visa transkripcija |
+| `$label.language` | Aptiktas kalbos kodas arba jūsų pasirinktas |
+| `$label.duration_seconds` | Įrašo trukmė |
+| `$label.segments` | Masyvas `{ start, end, text }` su laikais sekundėmis |
+| `$label.file` | Šaltinio failo `{ id, filename, mime_type, size_bytes }` |
 
 `fileConvert` grąžina naują failą:
 
@@ -142,6 +164,22 @@ Skaitant nuskenuotą sąskaitą, įkeliamą per failo įkėlimo trigger'į:
 
 Žemiau esantis [Agent](./agent-node.md) arba [LLM](./llm-node.md) mazgas gali tada ištraukti struktūrizuotus laukus iš `$readInvoice.result`.
 
+Per failo įkėlimo trigger'į įkeltos balso žinutės transkribavimas:
+
+```json
+{
+  "type": "converter",
+  "data": {
+    "label": "transcribe",
+    "conversion": "audioToText",
+    "converterFileId": "$audio.file.id",
+    "sttLanguage": "auto"
+  }
+}
+```
+
+`$transcribe.result` saugo transkripciją, o `$transcribe.language` – aptiktą kalbą, paruoštą LLM mazgui, kuris apibendrins žinutę arba ją nukreips.
+
 Agentų markdown ataskaitos konvertavimas į PDF:
 
 ```json
@@ -160,7 +198,7 @@ Agentų markdown ataskaitos konvertavimas į PDF:
 
 ## Reikalavimai
 
-OCR naudoja `tesseract` ir poppler `pdftoppm`, o dokumentų konversija naudoja pandoc. Visi trys yra įtraukti į kiekvieną Heym veikimo būdą, įskaitant `run.sh`, docker-compose ir vieną išleidimo vaizdą, todėl nieko nereikia konfigūruoti. Puslapio limitai, laikini limitai ir maksimalus DPI yra fiksuoti platformos parametrai, o ne nustatymai.
+OCR per shell kviečia `tesseract` ir poppler `pdftoppm`, dokumentų konvertavimas naudoja pandoc, o kalbos transkribavimas vykdo Whisper modelį. Visi jie pateikiami su kiekvienu Heym paleidimo būdu, įskaitant `run.sh`, docker-compose ir vieną release image Docker arba Kubernetes aplinkoje, todėl nieko konfigūruoti nereikia. Puslapių limitai, laiko limitai, maksimalus DPI ir maksimali įrašo trukmė yra fiksuotos platformos reikšmės, o ne nustatymai.
 
 ## Susiję
 
@@ -170,6 +208,3 @@ OCR naudoja `tesseract` ir poppler `pdftoppm`, o dokumentų konversija naudoja p
 - [Drive](./drive-node.md) – Saugojimas, gavimas ir failų dalijimasis
 - [Node Types](../reference/node-types.md) – Visų mazgų tipų apžvalga
 - [Expression DSL](../reference/expression-dsl.md) – Funkcijos ir sintaksė
-## Voice Transcription (Whisper)
-
-The Converter node transcribes spoken audio locally using an embedded Whisper model without sending voice data to external APIs. It outputs full `text` alongside timestamped `segments` (`start_seconds`, `end_seconds`, `text`) and detected `language`.

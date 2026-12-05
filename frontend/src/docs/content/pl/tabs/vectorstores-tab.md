@@ -20,6 +20,10 @@ Zakładka **Magazyny wektorowe** zarządza magazynami wektorowymi używanymi prz
 - **Przesyłanie plików** – Przeciągnij i upuść lub wybierz pliki (PDF, TXT itp.)
 - **Obsługa duplikatów** – Wybierz nadpisanie lub pominięcie zduplikowanych nazw plików
 - **Postęp** – Postęp przesyłania jest wyświetlany podczas przetwarzania
+- **Dokumenty Word** – treść jest czytana w kolejności: akapity, wiersze tabel, kontrolki zawartości i pola tekstowe. Śledzone zmiany liczą się jako zaakceptowane. Nagłówki, stopki, przypisy i komentarze są pomijane
+- **Skoroszyty Excel** – czytany jest każdy arkusz. Jego pierwszy niepusty wiersz nazywa kolumny, a każdy kolejny wiersz staje się jednym fragmentem, `Column: value | Column: value`, jak wiersz CSV. Każdy fragment zachowuje swój `sheet` i numer `row` tak, jak pokazuje je Excel. Kolumna bez nazwy jest oznaczana swoją literą, a formuły są czytane jako ostatnia wartość zapisana przez Excel
+
+Obraz bez czytelnego tekstu, dokument Word lub skoroszyt Excel bez tekstu, plik audio bez mowy oraz plik binarny innego typu są odrzucane z komunikatem.
 
 ## Zarządzanie zawartością
 
@@ -36,9 +40,28 @@ Zakładka **Magazyny wektorowe** zarządza magazynami wektorowymi używanymi prz
 
 ## Udostępnianie
 
-- Udostępniaj magazyny wektorowe innym użytkownikom przez adres e-mail
-- Udostępnione magazyny są oznaczone wskaźnikiem
-- Cofnij udostępnianie z menu karty magazynu
+Właściciel udostępnia magazyn użytkownikom przez e-mail lub zespołowi i wybiera uprawnienie dla każdego udostępnienia:
+
+| Uprawnienie | Co użytkownik może robić |
+|------------|----------------------|
+| **Read** | Wyświetlać magazyn i jego dokumenty, przeszukiwać go i używać w operacjach RAG `search` |
+| **Write** | Wszystko, co pozwala Read, plus przesyłanie dokumentów, usuwanie dokumentów i fragmentów, odrzucanie nieudanych przesyłań w tle oraz wykonywanie operacji RAG `insert`, `upsert` i `delete` |
+
+Zmienić uprawnienie udostępnienia z listy rozwijanej w oknie lub usunąć udostępnienie
+Zmiana nazwy, usuwanie i udostępnianie magazynu pozostają przy właścicielu
+Udostępnienia utworzone przed wprowadzeniem uprawnień są **Read**
+Użytkownik, który dociera do magazynu przez kilka udostępnień, otrzymuje najsilniejsze
+Udostępnione magazyny pokazują uprawnienie na karcie (**Shared · Read** lub **Shared · Write**)
+`POST /api/vector-stores/{id}/shares` i `/team-shares` przyjmują `permission` (`read` lub `write`, domyślnie `read`); ponowne opublikowanie istniejącego użytkownika lub zespołu aktualizuje jego uprawnienie
+
+## Z Chatu i MCP
+
+[Chat](./chat-tab.md), Chat Heym Work, [narzędzie MCP](./mcp-tab.md) `heym_chat` i [A2A](../reference/a2a.md) traktują Twoje vector stores jako bazy wiedzy:
+
+- **Zadawanie pytania** – Gdy nazwa lub opis magazynu pasuje do pytania, na przykład „co nasza polityka zwrotów mówi o produktach cyfrowych?”, Chat przeszukuje ten magazyn przed uruchomieniem workflow i odpowiada na podstawie pasujących fragmentów, wskazując użyte dokumenty. Może przeszukać do pięciu magazynów w jednym kroku i mówi o tym, gdy żaden nie obejmuje pytania
+- **Wyświetlanie magazynów i dokumentów** – Zapytaj, jakie masz bazy wiedzy lub jakie dokumenty znajdują się w danej bazie; Chat wymienia każdy dokument wraz z liczbą fragmentów
+- **Dostęp** – Chat dociera do magazynów, których jesteś właścicielem, oraz udostępnionych Ci bezpośrednio lub przez zespół, i przeszukuje je przez ten sam endpoint wyszukiwania co Heym Work
+- **Opisy mają znaczenie** – W każdej turze Chat widzi nazwę i pierwsze 200 znaków opisu maksymalnie 50 magazynów (pozostałe wymienia na żądanie), więc krótki opis zawartości magazynu pomaga mu wybrać właściwy
 
 ## Używanie w workflow
 
@@ -55,7 +78,7 @@ W [węźle RAG](../nodes/rag-node.md) wybierz magazyn wektorowy po nazwie. Węze
 ## Uploading Documents
 
 - **Upload files** – Drag and drop or pick several files. A store takes:
-  - **Documents** – PDF, Markdown, text, CSV and JSON
+  - **Documents** – PDF, Word (DOCX), Excel (XLSX), Markdown, text, CSV and JSON
   - **Images** – PNG, JPEG, TIFF, WebP and BMP, read with the same Tesseract OCR as the
     [Converter](../nodes/converter-node.md) node, language detected automatically
   - **Audio** – mp3, wav, ogg, opus (WhatsApp voice notes) and flac, transcribed with the Converter's Whisper model on your

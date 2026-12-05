@@ -8,12 +8,29 @@ import { CHAT_CONTEXT_HEADER } from "@/lib/chatContext";
 import { messagesBeforeEdit } from "@/lib/chatMessageEdit";
 import { applyChatLiveEvent, visibleDraft } from "@/lib/chatLive";
 import { mergeEvalSuite } from "@/lib/evalSuitePreview";
+import { withServerTimes } from "@/lib/messageTime";
 import { chatApi } from "@/services/api";
 import { useAuthStore } from "@/stores/auth";
 import { useWidgetRevertsStore } from "@/stores/widgetReverts";
 import { randomUUID } from "@/lib/uuid";
 
 const DEFAULT_CONVERSATION_TITLE = "New Chat";
+
+/** The list title shown the moment a message is sent, before the model answers. */
+export function titleFromContent(content: string): string {
+  const cutIndexes = ["\n\n[ATTACHED FILE:", DRIVE_ATTACHMENT_MARKER, `\n\n${CHAT_CONTEXT_HEADER}`]
+    .map((marker) => content.indexOf(marker))
+    .filter((index) => index !== -1);
+  const cutIdx = cutIndexes.length > 0 ? Math.min(...cutIndexes) : -1;
+  const cleaned = (cutIdx !== -1 ? content.slice(0, cutIdx) : content).trim().replace(/^["'`“‘”’]+|["'`“‘”’]+$/g, "");
+  if (!cleaned) return DEFAULT_CONVERSATION_TITLE;
+  if (cleaned.length > 50) {
+    const boundary = cleaned.indexOf(" ", 50);
+    const cut = boundary !== -1 ? cleaned.slice(0, boundary) : cleaned.slice(0, 50);
+    return `${cut.replace(/[.,:;!?]+$/, "")}...`;
+  }
+  return `${cleaned.replace(/[.,:;!?]+$/, "")}...`;
+}
 const SIDEBAR_OPEN_KEY = "heym-chat-sidebar-open";
 const MOBILE_SIDEBAR_MEDIA_QUERY = "(max-width: 767px)";
 const CHAT_CACHE_KEY_PREFIX = "heym-chat-cache";
@@ -341,6 +358,7 @@ export const useChatStore = defineStore("chat", () => {
     const isFirstMessage = activeConversation.value.messages.length === 0;
     const wasStreaming = getStreamState(conversationId).isStreaming;
     userCancelledConvIds.delete(conversationId);
+    _noteMessageSent(conversationId, content, isFirstMessage);
 
     try {
       const response = await chatApi.sendMessage(conversationId, content, credentialId, model, attachments);
@@ -358,8 +376,7 @@ export const useChatStore = defineStore("chat", () => {
       _appendMessageIfMissing(conversationId, displayMessage);
 
       if (isFirstMessage && activeConversation.value.title === DEFAULT_CONVERSATION_TITLE) {
-        const immediateTitle = _titleFromContent(content);
-        _patchConversationTitle(conversationId, immediateTitle);
+        _patchConversationTitle(conversationId, titleFromContent(content));
       }
 
       _setStreamState(conversationId, {
@@ -399,6 +416,7 @@ export const useChatStore = defineStore("chat", () => {
     if (getStreamState(conversationId).isStreaming) return;
     if (!messagesBeforeEdit(activeConversation.value.messages, messageId)) return;
     userCancelledConvIds.delete(conversationId);
+    _refreshConversationTimestamp(conversationId);
 
     const response = await chatApi.sendMessage(
       conversationId,
@@ -452,7 +470,8 @@ export const useChatStore = defineStore("chat", () => {
     void _writeCachedConversation(activeConversation.value);
   }
 
-  function _finalizeStreamingAssistant(conversationId: string): boolean {
+  // `savedAt` is the time Heym stored the reply; the browser clock stands in when it is missing.
+  function _finalizeStreamingAssistant(conversationId: string, savedAt?: string): boolean {
     const final = getStreamState(conversationId);
     const hasContent =
       final.content.length > 0 ||
@@ -469,7 +488,7 @@ export const useChatStore = defineStore("chat", () => {
         ...(final.workflowPreview ? { workflowPreview: final.workflowPreview } : {}),
         ...(final.evalSuites.length > 0 ? { evalSuites: [...final.evalSuites] } : {}),
         ...(final.toolCalls.length > 0 ? { tool_calls: [...final.toolCalls] } : {}),
-        created_at: new Date().toISOString(),
+        created_at: savedAt ?? new Date().toISOString(),
       });
     }
     return hasContent;
@@ -623,7 +642,7 @@ export const useChatStore = defineStore("chat", () => {
                 : tool),
             });
           }
-          const hasContent = _finalizeStreamingAssistant(conversationId);
+          const hasContent = _finalizeStreamingAssistant(conversationId, payload.createdAt);
           _setStreamState(conversationId, _emptyStreamingPatch(true));
           _refreshConversationTimestamp(conversationId);
           if (hasContent) _playDing();
@@ -802,19 +821,14 @@ export const useChatStore = defineStore("chat", () => {
     }
   }
 
-  function _titleFromContent(content: string): string {
-    const cutIndexes = ["\n\n[ATTACHED FILE:", DRIVE_ATTACHMENT_MARKER, `\n\n${CHAT_CONTEXT_HEADER}`]
-      .map((marker) => content.indexOf(marker))
-      .filter((index) => index !== -1);
-    const cutIdx = cutIndexes.length > 0 ? Math.min(...cutIndexes) : -1;
-    const cleaned = (cutIdx !== -1 ? content.slice(0, cutIdx) : content).trim().replace(/^["'`“‘”’]+|["'`“‘”’]+$/g, "");
-    if (!cleaned) return DEFAULT_CONVERSATION_TITLE;
-    if (cleaned.length > 50) {
-      const boundary = cleaned.indexOf(" ", 50);
-      const cut = boundary !== -1 ? cleaned.slice(0, boundary) : cleaned.slice(0, 50);
-      return `${cut.replace(/[.,:;!?]+$/, "")}...`;
+  function _noteMessageSent(id: string, content: string, isFirstMessage: boolean): void {
+    const current = conversations.value.find((item) => item.id === id);
+    const untitled = !current || current.title === DEFAULT_CONVERSATION_TITLE;
+    if (isFirstMessage && untitled) {
+      _patchConversationTitle(id, titleFromContent(content));
+      return;
     }
-    return `${cleaned.replace(/[.,:;!?]+$/, "")}...`;
+    _refreshConversationTimestamp(id);
   }
 
   function _patchConversationTitle(id: string, title: string): void {
@@ -858,16 +872,18 @@ export const useChatStore = defineStore("chat", () => {
     if (current.messages.length === 0 || editedElsewhere) {
       return { ...fetched, queued_messages: fetched.queued_messages ?? [] };
     }
+    // The local copy keeps fields only the stream carried, but the saved times win.
+    const local = withServerTimes(current.messages, fetched.messages);
     if (fetched.messages.length <= current.messages.length) {
       return {
         ...fetched,
-        messages: current.messages,
+        messages: local,
         queued_messages: fetched.queued_messages ?? [],
       };
     }
     return {
       ...fetched,
-      messages: [...current.messages, ...fetched.messages.slice(current.messages.length)],
+      messages: [...local, ...fetched.messages.slice(current.messages.length)],
       queued_messages: fetched.queued_messages ?? [],
     };
   }

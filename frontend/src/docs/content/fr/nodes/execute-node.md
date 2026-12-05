@@ -33,6 +33,12 @@ Le nœud **Execute** appelle un autre workflow (sous-workflow) et lui transmet u
 }
 ```
 
+## Gestion des erreurs
+
+Lorsque le sous-workflow exécuté échoue, le nœud Execute échoue avec le message d'erreur du sous-workflow, en marquant l'exécution appelante comme échouée (`status: "error"`). Pour gérer les échecs de sous-workflow sans faire échouer le workflow parent, activez **On Error** (`onErrorEnabled`) dans les paramètres du nœud afin d'orienter l'exécution vers la branche d'erreur.
+
+> **Note sur les tentatives :** lorsque **Retry on failure** est activé sur le nœud Execute, chaque tentative exécute à nouveau l'intégralité du sous-workflow depuis le début. Les étapes à effet de bord (comme la création de lignes de table, l'écriture de fichiers ou l'envoi de notifications externes) exécutées avant l'échec du sous-workflow seront réexécutées à chaque tentative.
+
 ## Ne pas attendre
 
 Lorsque `executeDoNotWait: true`, le nœud dispatche le sous-workflow vers un thread en arrière-plan et retourne immédiatement :

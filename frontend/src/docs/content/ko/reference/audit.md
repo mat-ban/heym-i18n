@@ -80,7 +80,7 @@ docker logs heym-backend 2>&1 | grep 'target=credential:3a91d7e2-55c8-4b19-b0a1-
 
 ### Workflows
 
-`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_clear` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
+`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_unlock` · `workflow.live_run_unlock` · `workflow.history_clear` · `workflow.history_delete` · `workflow.run_history_encryption` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
 
 `workflow.run`은 API(편집기의 실행 버튼, 세션이 있는 execute 엔드포인트, API 키 또는 웹훅, 채팅 포털 및 MCP 도구)를 통해 실행이 시작될 때 기록됩니다. 누가, 어떻게 시작했는지, 어떻게 끝났는지를 기록합니다:
 
@@ -92,10 +92,16 @@ docker logs heym-backend 2>&1 | grep 'target=credential:3a91d7e2-55c8-4b19-b0a1-
 
 일정, 트리거 노드, 큐 또는 이벤트에 의해 시작된 실행은 감사 라인이 아닙니다. 이를 요구한 인스턴스에서 실행되며 트리거 소스 및 이를 실행한 인스턴스와 함께 실행 이력에 기록됩니다.
 
+`workflow.history_delete`는 누군가 기록에서 실행 하나를 삭제할 때 기록됩니다. `execution_id`와 workflow 실행의 경우 `encrypted`가 포함됩니다. 시도한 협업자는 `reason=not_owner`와 함께 `outcome=denied`를 받습니다. 자신의 채팅 실행 삭제는 `run_type=chat`으로 기록됩니다.
+
 `workflow.history_view`는 누군가가 워크플로의 실행 이력을 열 때 기록됩니다. 캔버스나 목록에서 워크플로의 최신 실행을 보여주는 간단한 조회는 감사되지 않습니다.
 
 
 `workflow.history_view`는 협업자가 다른 사람의 실행 이력을 읽을 때 `owned=false`를 기록합니다. `workflow.delete`는 협업자가 삭제를 시도할 때 `reason=not_owner`와 함께 `outcome=denied`를 기록합니다.
+
+`workflow.history_unlock`은 누군가 [암호화된 실행](./run-history-encryption.md)의 잠금을 해제할 때마다 기록되며, 소유자, 협업자 또는 인스턴스 관리자 누구든 해당됩니다. `execution_id`, `owned`, `permission`(`write` 또는 `read`), `admin`이 포함됩니다. workflow에 접근 권한이 없는 사용자는 `outcome=denied`를 받고, 더 이상 복호화할 수 없는 실행은 `reason=undecryptable`과 함께 `outcome=failure`를 받습니다. `workflow.live_run_unlock`은 누군가 canvas에서 아직 실행 중인 암호화된 실행을 시청하기로 확인할 때 동일한 필드로 기록됩니다. `workflow.run_history_encryption`은 소유자가 암호화를 켜거나 끌 때 `enabled`와 `previous`로 기록됩니다. 시도한 협업자는 `reason=not_owner`와 함께 `outcome=denied`를 받습니다.
+
+[winston.audit] audit action=workflow.history_unlock outcome=success actor_id=8f2c1b04-3d5a-4f21-9c7e-1a2b3c4d5e6f actor_email=alex@example.com target=workflow:3a91d7e2-55c8-4b19-b0a1-9e8d7c6b5a43 target_name="Payroll intake" execution_id=c1d2e3f4-0a1b-4c2d-8e3f-5a6b7c8d9e0f owned=false permission=read admin=false
 
 ### Credentials
 
@@ -107,7 +113,7 @@ docker logs heym-backend 2>&1 | grep 'target=credential:3a91d7e2-55c8-4b19-b0a1-
 | 리소스 | 액션 |
 |----------|---------|
 | Variables | `variable.create` · `update` · `delete` · `bulk_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
-| Vector stores | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
+| Vector stores | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_update` · `share_remove` · `team_share_add` · `team_share_update` · `team_share_remove` |
 | Alerts | `alert.create` · `update` · `delete` · `event_acknowledge` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` · `disable_on_access_revoke` |
 | Data tables | `data_table.create` · `update` · `delete` · `clone` · `row_create` · `row_update` · `row_delete` · `rows_clear` · `rows_bulk_create` · `import_csv` · `export_csv` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
 | Dashboards | `dashboard.create` · `update` · `delete` · `widget_create` · `widget_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |

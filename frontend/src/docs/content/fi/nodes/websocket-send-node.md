@@ -21,7 +21,7 @@
 
 ## Viestin sarjallistamissäännöt
 
-- Jos `websocketMessage` ratkaisee **merkkijonoksi**, Heym lähettää tekstikehyksen.
+- Jos `websocketMessage` ratkaisee **merkkijonoksi**, Heym lähettää tekstikehyksen. Pakollinen: tyhjä viesti aiheuttaa solmun epäonnistumisen.
 - Jos se ratkaisee **objektiksi**, **taulukoksi**, **numeroksi**, **totuusarvoksi** tai `null`:ksi, Heym sarjallistaa sen JSON-tekstinä.
 - Jos se ratkaisee **tavuiksi**, Heym lähettää binäärisen kehyksen.
 - Täydelliset lausekkeet kuten `$input` säilyttävät alkuperäiset tyypit ennen sarjallistamista.

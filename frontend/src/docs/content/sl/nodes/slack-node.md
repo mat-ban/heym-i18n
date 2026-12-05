@@ -15,7 +15,8 @@ Vozlišče **Slack** pošlje sporočilo v Slack kanal prek Incoming Webhook. Upo
 | Parameter | Tip | Opis |
 |-----------|------|-------------|
 | `credentialId` | UUID | Poverilnica Slack (URL za webhook) iz [Poverilnic](../tabs/credentials-tab.md) |
-| `message` | izraz | Besedilo sporočila. Podpira [izraze](../reference/expression-dsl.md). |
+| `message` | izraz | Besedilo sporočila. Podpira [izraze](../reference/expression-dsl.md). S poverilnicami Webhook prazno sporočilo povzroči neuspeh vozlišča, tako kot pri operacijah Bota, ki potrebujejo sporočilo. |
+| `slackAllowedUsers` | izraz | Kdo lahko odgovori na odobritev, gumbe ali obrazec: uporabniški ID-ji ali e-poštni naslovi (ločeni z vejicami, izraz ali seznam). Prazno pusti, da odgovori kdorkoli v kanalu; izraz, ki ne razreši nikogar, povzroči neuspeh koraka. |
 
 ## Nastavitev
 
@@ -38,7 +39,7 @@ Vozlišče **Slack** pošlje sporočilo v Slack kanal prek Incoming Webhook. Upo
 
 Uporabite z [Obvladovalcem napak](./error-handler-node.md) za obvestila o napakah:
 ```json
-"message": "Error in $errorHandler.errorNode: $errorHandler.error"
+"message": "Error in $errorHandler.error.node_label: $errorHandler.error.message"
 ```
 
 ## Varnost izhoda

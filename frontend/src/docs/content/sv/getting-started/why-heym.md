@@ -98,7 +98,7 @@ Heym innehåller en [RAG / Vector Store-nod](../nodes/rag-node.md) och en hanter
 - Välja sin vektorbackend: **Qdrant** (extern server) eller **Postgres (pgvector)**, som lagrar vektorer i Heyms egen databas utan extra tjänst att köra
 - Infoga dokument i ett vektorlager direkt från en workflow-nod
 - Utföra semantisk sökning och mata in resultat i en LLM- eller Agent-nod
-- Referera till resultat med uttryck som `$ragNode.results.map("item.payload.content").join("\n\n")`
+- Referera till resultat med uttryck som `$ragNode.results.map("item.text").join("\n\n")`
 
 I Heym är RAG två noder med full kontroll över embeddings och hämtning.
 
@@ -156,7 +156,7 @@ Fliken [Board](../tabs/board-tab.md) är en inbyggd Kanban-tavla där kolumnerna
 - **Kolumnens workflow-kedjor** – Att flytta ett kort till en kolumn utlöser kolumnens workflow-kedja; en **Agentic Kanban Model** (egen credential + modell) mappar kortets innehåll till workflow-indata och omvandlar utdata tillbaka till läsbar text
 - **Kortbilagor** – Släpp filer på ett kort; dokument extraheras till text och bilder skickas till visionskapabla modeller före varje körning
 - **Live run-canvas** – Öppna den aktiva körningen inuti ett kort och se den köras på den riktiga workflow-canvasen, nod för nod
-- **Teamdelning** – Dela tavlor med användare eller team med läs-/skrivbehörigheter; kedjor på delade tavlor körs med ägarens credentials, så medarbetare behöver aldrig egna
+- **Teamdelning** – Dela tavlor med användare eller team med läs-/skrivbehörigheter; en kedja körs som användaren som startade den, med sina egna credentials och globala variabler, som i editorn
 - **Synlighet vid fel** – Misslyckade kort visar en indikator för felhistorik, och uppföljande körningar kan pausa för att invänta kommentarer
 
 Tavlan är en inbyggd yta i plattformen: kort, workflows, credentials och live-körningar finns alla på ett ställe.

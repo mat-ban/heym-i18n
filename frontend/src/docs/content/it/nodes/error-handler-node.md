@@ -8,25 +8,25 @@ Il nodo **Error Handler** intercetta gli errori provenienti da qualsiasi nodo de
 |----------|-------|
 | Input | 0 (attivato in caso di errore) |
 | Output | 1 |
-| Output | `$nodeLabel.error`, `$nodeLabel.errorNode`, `$nodeLabel.errorNodeType`, `$nodeLabel.timestamp` |
+| Output | `$nodeLabel.error.message`, `$nodeLabel.error.node_label`, `$nodeLabel.error.node_type`, `$nodeLabel.error.node_id`, e `$nodeLabel.message` quando `message` è impostato |
 
 ## Parametri
 
 | Parametro | Tipo | Descrizione |
 |-----------|------|-------------|
 | `label` | string | Identificatore del nodo (camelCase) |
-| `message` | expression | Opzionale. Predefinito: `$error.message` |
+| `message` | expression | Opzionale. Valore predefinito (precompilato sul canvas): `$error.message`. Il suo testo viene aggiunto all'output come `message`. Al suo interno, `$error.message`, `$error.node_label`, `$error.node_type` e `$error.node_id` descrivono l'errore |
 
 ## Contesto dell'errore
 
-Quando l'error handler viene eseguito, sono disponibili i seguenti campi:
+Quando l'Error Handler viene eseguito, sono disponibili i seguenti campi:
 
 | Campo | Descrizione |
 |-------|-------------|
-| `$errorHandler.error` | Stringa del messaggio di errore |
-| `$errorHandler.errorNode` | Label del nodo che ha fallito |
-| `$errorHandler.errorNodeType` | Tipo del nodo che ha fallito |
-| `$errorHandler.timestamp` | Momento in cui si è verificato l'errore |
+| `$errorHandler.error.message` | Stringa del messaggio di errore |
+| `$errorHandler.error.node_label` | Label del nodo che ha fallito |
+| `$errorHandler.error.node_type` | Tipo del nodo che ha fallito |
+| `$errorHandler.error.node_id` | ID del nodo che ha fallito |
 
 ## Casi d'uso
 
@@ -49,12 +49,12 @@ Quando l'error handler viene eseguito, sono disponibili i seguenti campi:
 
 Collegare a Output per una risposta di errore personalizzata:
 ```json
-{"message": "Error: $errorHandler.error at $errorHandler.errorNode"}
+{"message": "Error: $errorHandler.error.message at $errorHandler.error.node_label"}
 ```
 
 Oppure collegare a Slack per le notifiche:
 ```json
-{"message": "Workflow failed: $errorHandler.error in $errorHandler.errorNode"}
+{"message": "Workflow failed: $errorHandler.error.message in $errorHandler.error.node_label"}
 ```
 
 ## Correlati

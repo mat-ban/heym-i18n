@@ -13,6 +13,8 @@ Startknooppunten (zonder inkomende edges) die de uitvoering initiëren:
 | [Telegram Trigger](../nodes/telegram-trigger-node.md) | Start wanneer Telegram een bot-webhook-update naar de knooppuntspecifieke webhook-URL stuurt. |
 | [Discord Trigger](../nodes/discord-trigger-node.md) | Start wanneer Discord een Interactions API-webhook naar het knooppuntspecifieke endpoint stuurt. |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | Pollt een IMAP-mailbox en start één keer voor elke nieuw gedetecteerde e-mail. With **Download attachments to Drive** on, it downloads each attachment to Heym Drive and outputs `attachments` and `file_ids`. |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md) | Pollt een Gmail-postvak, tabblad of label via de Gmail API en start één keer voor elke nieuwe e-mail. |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md) | Pollt een Outlook- of Microsoft 365-postvak, de gerichte inbox of een map via Microsoft Graph en start één keer voor elke nieuwe of gemarkeerde e-mail. |
 | [Heym Trigger](../nodes/heym-trigger-node.md) | Start wanneer Heym een platformevent publiceert. Events binnen één dispatch-venster komen samen aan als een array. |
 | [WebSocket Trigger](../nodes/websocket-trigger-node.md) | Opent een uitgaande clientverbinding naar een externe socket en start bij geselecteerde socket-events. |
 | [File Upload Trigger](../nodes/file-upload-trigger-node.md) | Genereert een eenmalig bruikbare upload-URL en start wanneer een aanroeper een groot multipart-bestand plaatst. |
@@ -26,9 +28,11 @@ Startknooppunten (zonder inkomende edges) die de uitvoering initiëren:
 | **Webhook/API** | `POST /api/workflows/{id}/execute` | `anonymous` / `jwt` / `header_auth` |
 | **MCP** | `POST /api/mcp/tools/call`, `/message`, `/sse` | `X-MCP-Key`-header of `Authorization: Bearer` (alleen headers) |
 | **Portal** | `POST /api/portal/{slug}/execute` | Portal-sessietoken |
-| **Board** | [Board](../tabs/board-tab.md) kaartverplaatsing / follow-up-run naar een kolom met een workflow-keten (`trigger_source="board"`) | JWT (board-eigenaar) |
+| **Board** | [Board](../tabs/board-tab.md) kaartverplaatsing / follow-up-run naar een kolom met een workflow-keten (`trigger_source="board"`) | JWT (voert uit als de gebruiker die de kaart heeft verplaatst, uitgevoerd of beantwoord) |
 | **Cron** | Cron-scheduler (draait elke 60s, evalueert cron-expressies) | N.v.t. |
 | **IMAP** | IMAP-triggerbeheerder (leader-worker, pollinterval per knooppunt) | IMAP-gebruikersnaam/wachtwoord |
+| **Gmail** | Gmail-triggerbeheerder (leader-worker, poll-interval per node) | Gmail OAuth2-referentie |
+| **Outlook** | Outlook-triggerbeheerder (leader-worker, poll-interval per node) | Outlook Mail OAuth2-referentie |
 | **WebSocket** | Uitgaande WebSocket-triggerbeheerder (leader-worker, persistente clientverbindingen) | Optionele headers per knooppunt |
 | **File Upload** | `POST /api/file-intake/u/{token}` nadat een slot is aangemaakt | Eenmalig bruikbaar capability-token |
 | **RabbitMQ** | RabbitMQ-consumer (leader-worker) | N.v.t. |
@@ -60,7 +64,15 @@ De cron-scheduler draait elke 60 seconden, vindt workflows met actieve `cron`-kn
 
 ### IMAP
 
-De IMAP-triggerbeheerder draait in de leader-worker en controleert actieve `imapTrigger`-knooppunten op hun geconfigureerde `pollIntervalMinutes`. Elk knooppunt slaat een IMAP-cursor op (`UIDVALIDITY` + laatst geziene UID). De input bevat `email`, `triggered_by: "imap"`, `trigger_node_id` en `triggered_at`.
+De IMAP-triggerbeheerder draait in de leader-worker en controleert actieve `imapTrigger`-knooppunten op hun geconfigureerde `pollIntervalMinutes`. Elk knooppunt slaat een IMAP-cursor op (`UIDVALIDITY` + laatst geziene UID). De input bevat `email`, `triggered_by: "imap"`, `trigger_node_id` en `triggered_at`. Daarbij wordt ook vastgelegd bij welk postvak de cursor hoort; wordt de node naar een ander postvak gericht, dan begint een nieuwe basislijn.
+
+### Gmail
+
+De Gmail-triggerbeheerder draait in de leader-worker en controleert actieve `gmailTrigger`-nodes op hun geconfigureerde `pollIntervalMinutes`. Elke node slaat een cursor op in de database: de Gmail-history-id tot waar hij heeft gelezen, en bij welk account die hoort. Elke e-mail wordt overgenomen door de cursor te verplaatsen voordat de uitvoering begint, zodat hij slechts één keer loopt over alle workers en instances. De input bevat `email` (met de Gmail-`id`, `threadId` en `labelIds`), `triggered_by: "gmail"`, `trigger_node_id` en `triggered_at`. Nadat de uitvoering is gestart, wordt de actie na de uitvoering van de node toegepast (als gelezen markeren, archiveren, naar de prullenbak verplaatsen). Met **Download attachments to Drive** ingeschakeld haalt de triggernode de e-mail tijdens de uitvoering opnieuw op via de Gmail-id, zodat die uitvoeringen op de [hoofdinstance](./cluster.md) blijven.
+
+### Outlook
+
+De Outlook-triggerbeheerder draait in de leader-worker en controleert actieve `outlookTrigger`-nodes op hun geconfigureerde `pollIntervalMinutes`. Microsoft Graph heeft geen history-id voor het hele postvak, dus elke node houdt een kleine momentopname bij in de database: standaard de ontvangsttijd tot waar hij heeft gelezen plus de e-mails die in de laatste 10 minuten zijn gezien, en met **Flagged email only** de gemarkeerde e-mails van het postvak. Elke e-mail wordt overgenomen door de momentopname bij te werken voordat de uitvoering begint, zodat hij slechts één keer loopt over alle workers en instances; kan de uitvoering niet starten, dan wordt de momentopname teruggezet en probeert de volgende poll het opnieuw. De input bevat `email` (met de Outlook-`id`, `conversationId`, `folderId` en `flagged`), `triggered_by: "outlook"`, `trigger_node_id` en `triggered_at`. Nadat de uitvoering is gestart, wordt de actie na de uitvoering van de node toegepast (als gelezen markeren, naar Archief verplaatsen, naar Verwijderde items verplaatsen). Met **Download attachments to Drive** ingeschakeld haalt de triggernode de e-mail tijdens de uitvoering opnieuw op via de Outlook-id, zodat die uitvoeringen op de [hoofdinstance](./cluster.md) blijven.
 
 ### Heym Platform Events
 
@@ -100,7 +112,7 @@ Een workflow met een [gelijktijdigheidslimiet](./webhooks.md#concurrency-limit-a
 | SSE streaming, Quick Drawer, Portal chat | De stream blijft open en verzendt `queued`-gebeurtenissen |
 | Portal without streaming | Het verzoek wacht op het resultaat |
 | MCP | Een `queued`-resultaat om te pollen met `heym_execution_status` |
-| Cron, IMAP, Google Drive / Sheets, WebSocket, RabbitMQ, Slack, Discord, Telegram, Heym events, error workflows, Dashboard run widgets | De trigger wacht op het resultaat, zolang een run op een andere [instantie](./cluster.md) zou wachten. De run wordt in elk geval uitgevoerd en naar de geschiedenis geschreven |
+| Cron, IMAP, Gmail, Outlook, Google Drive / Sheets, WebSocket, RabbitMQ, Slack, Discord, Telegram, Heym events, error workflows, Dashboard run widgets | De trigger wacht op het resultaat, zolang een run op een andere [instantie](./cluster.md) zou wachten. De run wordt in elk geval uitgevoerd en naar de geschiedenis geschreven |
 
 Wanneer de wachtrij vol is, start de run niet en wordt deze in de geschiedenis geregistreerd als `queue_full`. Editor-testruns, sub-workflow-aanroepen ([Execute](../nodes/execute-node.md)-node en agent-workflowtools), [Evals](../tabs/evals-tab.md), chat build-modus testruns en hervattingen van reviews worden nooit in de wachtrij geplaatst. [Board](../tabs/board-tab.md)-kaartruns, [File Upload](../nodes/file-upload-trigger-node.md)-runs, runs gestart door de run-workflow-tool van de AI-assistent en waarschuwings-meldingsworkflows starten eveneens zonder op een slot te wachten.
 
@@ -115,6 +127,8 @@ De uitvoeringsgeschiedenis registreert `trigger_source` voor elk toegangspunt:
 | `"Quick Drawer"` | Uitvoering vanuit het quick-drawer-paneel van de editor, inclusief bestandsuitvoeringen geüpload vanuit de dropzone |
 | `"cron"` | Cron-scheduler |
 | `"imap"` | IMAP-triggerbeheer |
+| `"gmail"` | Gmail-triggerbeheerder |
+| `"outlook"` | Outlook-triggerbeheerder |
 | `"websocket"` | Uitgaand WebSocket-triggerbeheer |
 | `"file_upload"` | Upload-endpoint van de Bestandsupload-trigger (links aangemaakt via HTTP, MCP of het canvas) |
 | `"dashboard"` | Uitvoeringen van dashboardwidgets en uploads vanuit een bestandsdrop-widget |
@@ -135,6 +149,8 @@ De uitvoeringsgeschiedenis registreert `trigger_source` voor elk toegangspunt:
 - **Telegram**: `update` + `message` + optionele `callback_query` + gesanitiseerde `headers` + `triggered_by: "telegram"` + `trigger_node_id` + `triggered_at`
 - **Discord**: `interaction` + `type` + `data` + gesanitiseerde `headers` + `triggered_by: "Discord"` + `trigger_node_id` + `triggered_at`
 - **IMAP**: `email` + `triggered_by: "imap"` + `trigger_node_id` + `triggered_at`
+- **Gmail**: `email` (met `id`, `threadId` en `labelIds`) + `triggered_by: "gmail"` + `trigger_node_id` + `triggered_at`
+- **Outlook**: `email` (met `id`, `conversationId`, `folderId` en `flagged`) + `triggered_by: "outlook"` + `trigger_node_id` + `triggered_at`
 - **WebSocket**: `eventName` + `url` + `triggered_by: "websocket"` + `message` / `connection` / `close`
 - **Bestandsupload**: `file` + `uploaded_at` + `triggered_by: "file_upload"`
 - **RabbitMQ**: `message_data` + `triggered_by: "rabbitmq"`
@@ -145,7 +161,7 @@ De uitvoeringsgeschiedenis registreert `trigger_source` voor elk toegangspunt:
 
 - [Webhooks](./webhooks.md) – Webhook TTL, cache, rate limit, auth
 - [Workflow-structuur](./workflow-structure.md) – Knooppunten en edges
-- [Knooppunttypen](./node-types.md) – [Input](../nodes/input-node.md), [Cron](../nodes/cron-node.md), [Telegram-trigger](../nodes/telegram-trigger-node.md), [IMAP-trigger](../nodes/imap-trigger-node.md), [Heym-trigger](../nodes/heym-trigger-node.md), [WebSocket-trigger](../nodes/websocket-trigger-node.md), [Bestandsupload-trigger](../nodes/file-upload-trigger-node.md), [RabbitMQ](../nodes/rabbitmq-node.md)
+- [Knooppunttypen](./node-types.md) – [Input](../nodes/input-node.md), [Cron](../nodes/cron-node.md), [Telegram-trigger](../nodes/telegram-trigger-node.md), [IMAP-trigger](../nodes/imap-trigger-node.md), [Gmail Trigger](../nodes/gmail-trigger-node.md), [Outlook Trigger](../nodes/outlook-trigger-node.md), [Heym-trigger](../nodes/heym-trigger-node.md), [WebSocket-trigger](../nodes/websocket-trigger-node.md), [Bestandsupload-trigger](../nodes/file-upload-trigger-node.md), [RabbitMQ](../nodes/rabbitmq-node.md)
 - [Discord-trigger](../nodes/discord-trigger-node.md) – Discord-interacties webhook-trigger
 - [Snelstart](../getting-started/quick-start.md) – Bouw een workflow met Input
 - [Portal](./portal.md) – Portal-trigger en chat-UI

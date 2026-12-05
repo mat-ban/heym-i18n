@@ -55,7 +55,7 @@ Teamdelinger pr. ressource:
 - `GET/POST/DELETE /api/workflows/{id}/team-shares` – POST-body accepterer `permission` (`read` eller `write`, standard `write`); ved at poste til et eksisterende team opdateres dets tilladelse
 - `GET/POST/DELETE /api/credentials/{id}/team-shares`
 - `GET/POST/DELETE /api/global-variables/{id}/team-shares`
-- `GET/POST/DELETE /api/vector-stores/{id}/team-shares`
+- `GET/POST/DELETE /api/vector-stores/{id}/team-shares` – POST-body'en accepterer `permission` (`read` eller `write`, standard `read`); hvis et eksisterende team sendes igen, opdateres dets tilladelse
 - `PATCH /api/files/{id}/team-sharing`
 
 ## Relateret

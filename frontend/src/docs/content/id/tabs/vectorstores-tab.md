@@ -18,7 +18,7 @@ Tab **Vectorstores** mengelola vector store yang digunakan oleh Node [RAG](../no
 ## Mengunggah Dokumen
 
 - **Upload files** – Drag and drop or pick several files. A store takes:
-  - **Documents** – PDF, Markdown, text, CSV and JSON
+  - **Documents** – PDF, Word (DOCX), Excel (XLSX), Markdown, text, CSV and JSON
   - **Images** – PNG, JPEG, TIFF, WebP and BMP, read with the same Tesseract OCR as the
     [Converter](../nodes/converter-node.md) node, language detected automatically
   - **Audio** – mp3, wav, ogg, opus (WhatsApp voice notes) and flac, transcribed with the Converter's Whisper model on your
@@ -26,6 +26,8 @@ Tab **Vectorstores** mengelola vector store yang digunakan oleh Node [RAG](../no
     (`start_seconds`, `end_seconds`)
   - **Any other plain-text file** – a file such as `notes` or `README` is read as text when
     it is valid UTF-8
+- **Dokumen Word** – isi dibaca secara berurutan: paragraf, baris tabel, kontrol konten, dan kotak teks. Perubahan yang dilacak dihitung sebagai diterima. Header, footer, catatan kaki, dan komentar dikecualikan
+- **Buku kerja Excel** – setiap lembar kerja dibaca. Baris pertama yang tidak kosong menamai kolom, dan setiap baris setelahnya menjadi satu chunk, `Column: value | Column: value`, seperti baris CSV. Setiap chunk menyimpan `sheet` dan nomor `row`-nya sebagaimana ditampilkan Excel. Kolom tanpa nama disebut dengan hurufnya, dan rumus dibaca sebagai nilai terakhir yang disimpan Excel
 - **Scanned PDFs** – pages without a text layer are read with OCR, up to 200 such pages per file
 - **Background uploads** – audio and PDFs with scanned pages take minutes, so Heym reads them in
   the background. They show at the top of the store's items as *Transcribing* or *Reading scanned
@@ -34,6 +36,8 @@ Tab **Vectorstores** mengelola vector store yang digunakan oleh Node [RAG](../no
   one is ready
 - **Duplicate handling** – Pilih untuk menimpa atau melewati nama file duplikat
 - **Progress** – Progres unggahan ditampilkan selama proses ingestion
+
+Gambar tanpa teks yang dapat dibaca, dokumen Word atau buku kerja Excel tanpa teks, berkas audio tanpa ucapan, dan berkas biner jenis lain ditolak dengan pesan.
 
 ## Mengelola Konten
 
@@ -50,9 +54,28 @@ Tab **Vectorstores** mengelola vector store yang digunakan oleh Node [RAG](../no
 
 ## Berbagi
 
-- Bagikan vector store kepada pengguna lain melalui email
-- Store yang dibagikan muncul dengan indikator
-- Cabut berbagi dari menu kartu store
+Pemilik membagikan store kepada pengguna melalui email atau dengan tim, dan memilih izin untuk setiap pembagian:
+
+| Izin | Apa yang dapat dilakukan pengguna |
+|------------|----------------------|
+| **Read** | Melihat store dan dokumennya, menelusurinya, dan menggunakannya dalam operasi RAG `search` |
+| **Write** | Semua yang diizinkan Read, ditambah mengunggah dokumen, menghapus dokumen dan chunk, mengabaikan unggahan latar belakang yang gagal, dan menjalankan operasi RAG `insert`, `upsert`, dan `delete` |
+
+Ubah izin pembagian dari menu dropdown di dialog, atau hapus pembagian
+Mengganti nama, menghapus, dan membagikan store tetap pada pemilik
+Pembagian yang dibuat sebelum izin ada bersifat **Read**
+Pengguna yang mencapai store melalui beberapa pembagian mendapatkan yang terkuat
+Store yang dibagikan menampilkan izinnya pada kartu (**Shared · Read** atau **Shared · Write**)
+`POST /api/vector-stores/{id}/shares` dan `/team-shares` menerima `permission` (`read` atau `write`, default `read`); memposting ulang pengguna atau tim yang sudah ada akan memperbarui izinnya
+
+## Dari Chat dan MCP
+
+[Chat](./chat-tab.md), Chat Heym Work, [alat MCP](./mcp-tab.md) `heym_chat`, dan [A2A](../reference/a2a.md) memperlakukan vector store Anda sebagai basis pengetahuan:
+
+- **Mengajukan pertanyaan** – Ketika nama atau deskripsi store cocok dengan pertanyaan, seperti "apa yang dikatakan kebijakan pengembalian kami tentang barang digital?", Chat menelusuri store itu sebelum menjalankan workflow dan menjawab dari chunk yang cocok, dengan menyebutkan dokumen yang digunakan. Ia dapat menelusuri hingga lima store dalam satu langkah dan menyebutkannya bila tidak ada yang mencakup pertanyaan
+- **Mendaftar store dan dokumen** – Tanyakan basis pengetahuan apa yang Anda miliki, atau dokumen apa yang ada di salah satunya; Chat mendaftar setiap dokumen dengan jumlah chunk-nya
+- **Akses** – Chat menjangkau store yang Anda miliki dan yang dibagikan kepada Anda secara langsung atau melalui tim, serta menelusurinya melalui endpoint penelusuran yang sama dengan Heym Work
+- **Deskripsi penting** – Setiap giliran menunjukkan kepada Chat nama dan 200 karakter pertama deskripsi hingga 50 store (sisanya didaftar atas permintaan), jadi deskripsi singkat tentang isi store membantunya memilih yang tepat
 
 ## Menggunakan dalam Workflow
 

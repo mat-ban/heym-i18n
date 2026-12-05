@@ -13,6 +13,13 @@ Ogni esecuzione memorizza:
 | **Node results** | Output per nodo, stato e tempo di esecuzione |
 | **Status** | `success`, `error`, `pending`, `skipped` o `failed` (vedere [Crash Recovery](#crash-recovery)) |
 | **trigger_source** | Modalità di attivazione dell'esecuzione (vedere [Triggers](./triggers.md)) |
+| **Avviato da** | L'utente connesso che ha avviato l'esecuzione, mostrato come avatar e nome nell'elenco delle esecuzioni (vedi [Chi ha avviato un'esecuzione](#who-started-a-run)) |
+
+## Chi ha avviato un'esecuzione
+
+Entrambe le finestre di dialogo della cronologia mostrano l'**avatar e il nome** dell'utente (il suo Gravatar o la sua iniziale) accanto al tag di attivazione di un'esecuzione avviata da un utente connesso: dall'editor, tramite l'API con una sessione, una chiave API o un [token di esecuzione](./execution-tokens.md), dagli strumenti [MCP](../tabs/mcp-tab.md), da una scheda [Board](../tabs/board-tab.md) o dalla Chat. Le esecuzioni avviate da un trigger senza utente (una pianificazione, un webhook senza sessione, Slack, Telegram e altri trigger di messaggistica) mostrano solo il loro tag. Le esecuzioni di chat e assistente nella cronologia complessiva mostrano il tuo nome.
+
+Nulla viene compilato retroattivamente: le esecuzioni registrate prima dell'aggiunta di questa funzione non mostrano alcun nome. L'eliminazione di un utente rimuove il nome dalle sue esecuzioni e conserva le esecuzioni.
 
 ## Accesso alla cronologia
 
@@ -48,6 +55,14 @@ Fare clic sul pulsante **History** (icona orologio) per aprire la finestra di di
 ### Deep link di esecuzione
 
 Aprendo un workflow all'indirizzo `/workflows/{workflowId}/{executionId}` si porta automaticamente quell'esecuzione sul canvas, esattamente come selezionare l'esecuzione e scegliere **Bring to Canvas**. In questo modo una specifica esecuzione passata diventa condivisibile come URL. Se l'esecuzione non viene trovata (id errato o eliminato), l'editor torna a caricare il workflow semplice.
+
+### Barra di riesecuzione del Canvas
+
+Dopo **Bring to Canvas** (o l'apertura di un link diretto all'esecuzione), nella **parte inferiore centrale** del canvas appare una barra delle azioni chiudibile con due azioni rapide:
+
+- **Riesegui** (arancione) – Riesegue il workflow usando gli input dell'esecuzione della cronologia caricata.
+- **Riesegui con i dati** – Esegue il workflow con gli output dei nodi registrati dell'esecuzione caricata **fissati in modo effimero solo per quell'esecuzione** (senza modificare i pin salvati sul workflow né aggiungere voci alla Cronologia modifiche). I nodi che hai modificato dopo il caricamento dell'esecuzione vengono eseguiti da zero, così le tue modifiche vengono testate sui dati upstream fissati.
+  - Quando l'esecuzione caricata include nodi non riusciti (`error`), facendo clic su **Riesegui con i dati** si apre un menu in cui puoi scegliere **Riesegui i nodi non riusciti** (fissa gli output riusciti e riesegue i nodi non riusciti) o **Non rieseguire i nodi non riusciti** (fissa tutti gli output registrati).
 
 ### Casi d'uso
 
@@ -154,6 +169,20 @@ Questo è particolarmente utile per le esecuzioni da portale e per i workflow di
 
 Usare **Copy** accanto a Inputs o Outputs per copiare il JSON negli appunti.
 
+## Esecuzioni crittografate
+
+Quando un workflow ha **Encrypt run history** attivo, le sue esecuzioni mostrano un'icona a forma di lucchetto e si aprono come **Esecuzione crittografata** senza input, output o risultati dei nodi. Fai clic su **Sblocca** e conferma per decrittografare l'esecuzione sul server; lo sblocco viene scritto nel registro di audit. Un'esecuzione bloccata non può essere caricata nel canvas, e **Open live** su un'esecuzione in corso richiede la stessa conferma. Vedi [Crittografia della cronologia delle esecuzioni](./run-history-encryption.md).
+
+## Eliminare un'esecuzione
+
+Passa il mouse su un'esecuzione in una delle liste e fai clic sull'icona del cestino che appare per eliminare solo quell'esecuzione. Viene prima richiesta una conferma e l'eliminazione non può essere annullata.
+
+- Solo il proprietario del workflow può eliminare un'esecuzione del workflow, come per **Clear history**. Le esecuzioni di un workflow condiviso con te non mostrano l'icona del cestino.
+- Nella cronologia complessiva puoi eliminare anche le tue esecuzioni di chat e assistente.
+- Un'[esecuzione crittografata](./run-history-encryption.md) può essere eliminata senza sbloccarla.
+- Le esecuzioni dei sotto-workflow di quell'esecuzione sono voci nelle cronologie dei rispettivi workflow e rimangono.
+- Ogni eliminazione viene scritta nel [registro di audit](./audit.md) come `workflow.history_delete`, e un tentativo rifiutato come `outcome=denied`.
+
 ## Cancellazione della cronologia
 
 - **Per workflow**: nella finestra di dialogo della cronologia dell'Editor, fare clic su **Clear history** per rimuovere le esecuzioni del workflow corrente.
@@ -173,6 +202,7 @@ Il canvas e le finestre di dialogo della cronologia della dashboard mantengono i
 
 - [Trigger](./triggers.md) – Come vengono avviati i workflow; la cronologia registra `trigger_source` (incluso `board` per le esecuzioni avviate dagli spostamenti delle card di [Board](../tabs/board-tab.md) e dai follow-up)
 - [Human-in-the-Loop](./human-in-the-loop.md) – URL di revisione in sospeso e comportamento di ripresa
+- [Crittografia della cronologia delle esecuzioni](./run-history-encryption.md): crittografa le esecuzioni di un workflow e sbloccale con una traccia di audit
 - [Cronologia modifiche](./edit-history.md) – Controllo di versione per i salvataggi dei workflow (ripristino, diff)
 - [Avvio rapido](../getting-started/quick-start.md) – Creare ed eseguire il primo workflow
 - [Scheda Workflows](../tabs/workflows-tab.md) – Creare e gestire i workflow

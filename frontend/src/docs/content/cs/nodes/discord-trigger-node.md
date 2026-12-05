@@ -8,7 +8,7 @@ Uzel **Discord Trigger** je vstupní bod s nulovým počtem vstupů, který při
 |----------|-------|
 | Vstupy | 0 |
 | Výstupy | 1 |
-| Výstup | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Výstup | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Parametry
 
@@ -54,8 +54,6 @@ Po spuštění uzlu mohou navazující uzly přistupovat k:
 | `$nodeLabel.data.name` | Název slash příkazu, pokud je k dispozici |
 | `$nodeLabel.data.options` | Pole voleb slash příkazu |
 | `$nodeLabel.headers` | Sanitizované hlavičky webhooku |
-| `$nodeLabel.triggered_by` | Označení zdroje triggeru (`"Discord"`) |
-| `$nodeLabel.trigger_node_id` | ID uzlu na canvasu, který přijal interakci Discord |
 | `$nodeLabel.triggered_at` | Časové razítko ISO pro toto spuštění workflow |
 
 ## Příklad workflow

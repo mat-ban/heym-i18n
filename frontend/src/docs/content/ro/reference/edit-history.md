@@ -44,7 +44,7 @@ Pentru a restaura o versiune anterioară:
 3. Confirmați acțiunea
 4. Workflow-ul curent este înlocuit cu versiunea selectată; pagina se reîncarcă
 
-Revenirea creează o nouă stare „curentă” — puteți reveni din nou dacă este necesar.
+Revenirea este o salvare: starea pe care o înlocuiește este păstrată ca cea mai nouă versiune, așa că puteți reveni la ea pentru a anula revenirea. Trigger-ele sunt resincronizate ca la orice salvare.
 
 ## Ștergerea istoricului
 

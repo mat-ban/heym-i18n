@@ -13,6 +13,8 @@ Nodi di avvio (senza archi entranti) che danno inizio all'esecuzione:
 | [Telegram Trigger](../nodes/telegram-trigger-node.md) | Si avvia quando Telegram invia un aggiornamento webhook del bot all'URL webhook specifico del nodo. |
 | [Discord Trigger](../nodes/discord-trigger-node.md) | Si avvia quando Discord invia un webhook dell'Interactions API all'endpoint specifico del nodo. |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | Esegue il polling di una casella IMAP e si avvia una volta per ogni nuova email rilevata. With **Download attachments to Drive** on, it downloads each attachment to Heym Drive and outputs `attachments` and `file_ids`. |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md) | Esegue il polling di una casella, scheda o etichetta Gmail tramite la Gmail API e si avvia una volta per ogni nuova email. |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md) | Esegue il polling di una casella, Focused Inbox o cartella Outlook o Microsoft 365 tramite Microsoft Graph e si avvia una volta per ogni nuova email o email contrassegnata. |
 | [Heym Trigger](../nodes/heym-trigger-node.md) | Si avvia quando Heym pubblica un evento di piattaforma. Gli eventi all'interno di una stessa finestra di dispatch arrivano insieme come array. |
 | [WebSocket Trigger](../nodes/websocket-trigger-node.md) | Apre una connessione client in uscita verso un socket esterno e si avvia sugli eventi socket selezionati. |
 | [File Upload Trigger](../nodes/file-upload-trigger-node.md) | Genera un URL di upload monouso e si avvia quando un chiamante invia un file multipart di grandi dimensioni. |
@@ -26,9 +28,11 @@ Nodi di avvio (senza archi entranti) che danno inizio all'esecuzione:
 | **Webhook/API** | `POST /api/workflows/{id}/execute` | `anonymous` / `jwt` / `header_auth` |
 | **MCP** | `POST /api/mcp/tools/call`, `/message`, `/sse` | Header `X-MCP-Key` oppure `Authorization: Bearer` (solo header) |
 | **Portal** | `POST /api/portal/{slug}/execute` | Token di sessione del Portal |
-| **Board** | [Board](../tabs/board-tab.md) spostamento di una card / esecuzione di follow-up in una colonna con una catena di workflow (`trigger_source="board"`) | JWT (proprietario della board) |
+| **Board** | [Board](../tabs/board-tab.md) spostamento di una card / esecuzione di follow-up in una colonna con una catena di workflow (`trigger_source="board"`) | JWT (eseguito come l'utente che ha spostato, eseguito o risposto alla card) |
 | **Cron** | Scheduler cron (viene eseguito ogni 60s, valuta le espressioni cron) | N/A |
 | **IMAP** | Gestore dei trigger IMAP (worker leader, intervallo di polling per nodo) | Username/password IMAP |
+| **Gmail** | Gestore dei trigger Gmail (worker leader, intervallo di polling per nodo) | Credenziale Gmail OAuth2 |
+| **Outlook** | Gestore dei trigger Outlook (worker leader, intervallo di polling per nodo) | Credenziale Outlook Mail OAuth2 |
 | **WebSocket** | Gestore dei trigger WebSocket in uscita (worker leader, connessioni client persistenti) | Header opzionali per nodo |
 | **File Upload** | `POST /api/file-intake/u/{token}` dopo la generazione di uno slot | Token di capability monouso |
 | **RabbitMQ** | Consumer RabbitMQ (worker leader) | N/A |
@@ -60,7 +64,15 @@ Lo scheduler cron viene eseguito ogni 60 secondi, individua i workflow con nodi 
 
 ### IMAP
 
-Il gestore dei trigger IMAP viene eseguito nel worker leader e verifica i nodi `imapTrigger` attivi in base al `pollIntervalMinutes` configurato. Ogni nodo memorizza un cursore IMAP (`UIDVALIDITY` + ultimo UID rilevato). L'input include `email`, `triggered_by: "imap"`, `trigger_node_id` e `triggered_at`.
+Il gestore dei trigger IMAP viene eseguito nel worker leader e verifica i nodi `imapTrigger` attivi in base al `pollIntervalMinutes` configurato. Ogni nodo memorizza un cursore IMAP (`UIDVALIDITY` + ultimo UID rilevato, e a quale casella di posta appartiene; puntare il nodo a un'altra casella richiede una nuova baseline). L'input include `email`, `triggered_by: "imap"`, `trigger_node_id` e `triggered_at`.
+
+### Gmail
+
+Il gestore dei trigger Gmail viene eseguito nel worker leader e verifica i nodi `gmailTrigger` attivi in base al loro `pollIntervalMinutes`. Ogni nodo memorizza un cursore nel database: l'history id di Gmail fino al quale ha letto e a quale account appartiene. Ogni email viene prelevata spostando il cursore prima dell'avvio della relativa esecuzione, così viene eseguita una sola volta su ogni worker e istanza. L'input include `email` (con `id`, `threadId` e `labelIds` di Gmail), `triggered_by: "gmail"`, `trigger_node_id` e `triggered_at`. Dopo l'avvio dell'esecuzione, viene applicata l'azione successiva all'esecuzione del nodo (segna come letta, archivia, sposta in Trash). Con **Download attachments to Drive** attivo, il nodo trigger recupera di nuovo l'email tramite il suo id Gmail durante l'esecuzione, così tali esecuzioni rimangono sull'[istanza principale](./cluster.md).
+
+### Outlook
+
+Il gestore dei trigger Outlook viene eseguito nel worker leader e verifica i nodi `outlookTrigger` attivi in base al loro `pollIntervalMinutes`. Microsoft Graph non dispone di un history id a livello di casella, pertanto ogni nodo mantiene un piccolo snapshot nel database: per impostazione predefinita l'ora di ricezione fino alla quale ha letto più le email viste negli ultimi 10 minuti e, con **Flagged email only**, le email contrassegnate della casella. Ogni email viene prelevata aggiornando lo snapshot prima dell'avvio della relativa esecuzione, così viene eseguita una sola volta su ogni worker e istanza; se l'esecuzione non può avviarsi, lo snapshot viene ripristinato e il polling successivo riprova. L'input include `email` (con `id`, `conversationId`, `folderId` e `flagged` di Outlook), `triggered_by: "outlook"`, `trigger_node_id` e `triggered_at`. Dopo l'avvio dell'esecuzione, viene applicata l'azione successiva all'esecuzione del nodo (segna come letta, sposta in Archive, sposta in Deleted Items). Con **Download attachments to Drive** attivo, il nodo trigger recupera di nuovo l'email tramite il suo id Outlook durante l'esecuzione, così tali esecuzioni rimangono sull'[istanza principale](./cluster.md).
 
 ### Eventi della Piattaforma Heym
 
@@ -96,7 +108,7 @@ Un workflow con un [limite di concorrenza](./webhooks.md#concurrency-limit-and-q
 | SSE streaming, Quick Drawer, Portal chat | Lo stream rimane aperto e invia eventi `queued` |
 | Portal without streaming | La richiesta attende il risultato |
 | MCP | Un risultato `queued` da interrogare con `heym_execution_status` |
-| Cron, IMAP, Google Drive / Sheets, WebSocket, RabbitMQ, Slack, Discord, Telegram, Heym events, error workflows, Dashboard run widgets | Il trigger attende il risultato, per il tempo che richiederebbe un'esecuzione su un'altra [istanza](./cluster.md). L'esecuzione viene comunque avviata e registrata nella cronologia |
+| Cron, IMAP, Gmail, Outlook, Google Drive / Sheets, WebSocket, RabbitMQ, Slack, Discord, Telegram, Heym events, error workflows, Dashboard run widgets | Il trigger attende il risultato, per il tempo che richiederebbe un'esecuzione su un'altra [istanza](./cluster.md). L'esecuzione viene comunque avviata e registrata nella cronologia |
 
 Quando la coda è piena, l'esecuzione non si avvia e la cronologia la registra come `queue_full`. Le esecuzioni di test dell'editor, le chiamate a sotto-workflow (nodo [Execute](../nodes/execute-node.md) e strumenti workflow dell'agente), le [Evals](../tabs/evals-tab.md), i test in modalità chat build e le riprese di revisione non vengono mai messi in coda. Le esecuzioni di schede del [Board](../tabs/board-tab.md), le esecuzioni di [File Upload](../nodes/file-upload-trigger-node.md), le esecuzioni avviate dallo strumento run-workflow dell'assistente IA e i workflow di notifica avvisi si avviano senza attendere uno slot.
 
@@ -111,6 +123,8 @@ La cronologia delle esecuzioni registra `trigger_source` per ogni punto di ingre
 | `"Quick Drawer"` | Esecuzione dal pannello quick-drawer dell'editor, incluse le esecuzioni di file caricati dalla relativa area di rilascio |
 | `"cron"` | Pianificatore Cron |
 | `"imap"` | Gestore del Trigger IMAP |
+| `"gmail"` | Gestore dei trigger Gmail |
+| `"outlook"` | Gestore dei trigger Outlook |
 | `"websocket"` | Gestore del Trigger WebSocket in uscita |
 | `"file_upload"` | Endpoint di caricamento del Trigger Caricamento file (link generati tramite HTTP, MCP o il canvas) |
 | `"dashboard"` | Esecuzioni di widget della dashboard e caricamenti da un widget di rilascio file |
@@ -131,6 +145,8 @@ La cronologia delle esecuzioni registra `trigger_source` per ogni punto di ingre
 - **Telegram**: `update` + `message` + `callback_query` opzionale + `headers` sanitizzati + `triggered_by: "telegram"` + `trigger_node_id` + `triggered_at`
 - **Discord**: `interaction` + `type` + `data` + `headers` sanitizzati + `triggered_by: "Discord"` + `trigger_node_id` + `triggered_at`
 - **IMAP**: `email` + `triggered_by: "imap"` + `trigger_node_id` + `triggered_at`
+- **Gmail**: `email` (inclusi `id`, `threadId` e `labelIds`) + `triggered_by: "gmail"` + `trigger_node_id` + `triggered_at`
+- **Outlook**: `email` (inclusi `id`, `conversationId`, `folderId` e `flagged`) + `triggered_by: "outlook"` + `trigger_node_id` + `triggered_at`
 - **WebSocket**: `eventName` + `url` + `triggered_by: "websocket"` + `message` / `connection` / `close`
 - **Caricamento file**: `file` + `uploaded_at` + `triggered_by: "file_upload"`
 - **RabbitMQ**: `message_data` + `triggered_by: "rabbitmq"`
@@ -141,7 +157,7 @@ La cronologia delle esecuzioni registra `trigger_source` per ogni punto di ingre
 
 - [Webhook](./webhooks.md) – TTL, cache, rate limit e autenticazione dei Webhook
 - [Struttura del workflow](./workflow-structure.md) – Nodi e archi
-- [Tipi di nodo](./node-types.md) – [Input](../nodes/input-node.md), [Cron](../nodes/cron-node.md), [Trigger Telegram](../nodes/telegram-trigger-node.md), [Trigger IMAP](../nodes/imap-trigger-node.md), [Trigger Heym](../nodes/heym-trigger-node.md), [Trigger WebSocket](../nodes/websocket-trigger-node.md), [Trigger Caricamento file](../nodes/file-upload-trigger-node.md), [RabbitMQ](../nodes/rabbitmq-node.md)
+- [Tipi di nodo](./node-types.md) – [Input](../nodes/input-node.md), [Cron](../nodes/cron-node.md), [Trigger Telegram](../nodes/telegram-trigger-node.md), [Trigger IMAP](../nodes/imap-trigger-node.md), [Trigger Gmail](../nodes/gmail-trigger-node.md), [Trigger Outlook](../nodes/outlook-trigger-node.md), [Trigger Heym](../nodes/heym-trigger-node.md), [Trigger WebSocket](../nodes/websocket-trigger-node.md), [Trigger Caricamento file](../nodes/file-upload-trigger-node.md), [RabbitMQ](../nodes/rabbitmq-node.md)
 - [Trigger Discord](../nodes/discord-trigger-node.md) – Trigger webhook delle interazioni Discord
 - [Guida rapida](../getting-started/quick-start.md) – Creare un workflow con Input
 - [Portale](./portal.md) – Trigger del Portale e interfaccia chat

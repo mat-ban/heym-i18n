@@ -24,7 +24,7 @@ Der **Heym Trigger**-Knoten startet einen Workflow, wenn Heym selbst ein Plattfo
 | `heym.started` | Die Heym-Plattform startet | Instanzweit: jeder Abonnent empfängt es |
 | `workflow.created` | Ein Workflow wird erstellt | Nur die Abonnenten des Workflow-Eigentümers |
 | `workflow.updated` | Ein Workflow wird gespeichert | Nur die Abonnenten des Workflow-Eigentümers |
-| `workflow.deleted` | Ein Workflow wird gelöscht | Nur die Abonnenten des Workflow-Eigentümers |
+| `workflow.deleted` | Ein Workflow wird gelöscht, sofort oder wenn seine geplante Löschung ausgeführt wird | Nur die Abonnenten des Workflow-Eigentümers |
 
 Dashboard-Widgets werden intern als Workflows gespeichert, erzeugen aber niemals `workflow.*`-Ereignisse.
 
@@ -82,7 +82,7 @@ Ereignisse werden **7 Tage** lang aufbewahrt und dann gelöscht.
 { "version": "1.4.2", "started_at": "2026-08-11T09:30:00+00:00" }
 ```
 
-`workflow.deleted` trägt den Namen, der unmittelbar vor der Löschung erfasst wurde, da die Workflow-Zeile nicht mehr existiert, wenn du das Ereignis liest.
+`workflow.deleted` trägt den Namen, der unmittelbar vor der Löschung erfasst wurde, da die Workflow-Zeile nicht mehr existiert, wenn du das Ereignis liest. Handelt es sich um eine geplante Löschung, die vom nächtlichen Cleanup statt von einer Person ausgeführt wird, ist `actor_user_id` `null`; mit `owner_id` siehst du, wem der Workflow gehörte.
 
 ## Beispiel-Workflow
 

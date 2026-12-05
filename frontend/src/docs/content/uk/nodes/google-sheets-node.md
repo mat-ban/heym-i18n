@@ -9,7 +9,7 @@
 | Входи | 1 |
 | Виходи | 1 |
 | Облікові дані | Google Sheets (OAuth2) |
-| Вивід | `$nodeLabel.values`, `$nodeLabel.updatedRange`, `$nodeLabel.sheets`, `$nodeLabel.success` |
+| Вивід | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.updatedRange`, `$nodeLabel.updatedRows`, `$nodeLabel.sheets`, `$nodeLabel.success` |
 
 ## Параметри
 
@@ -23,12 +23,11 @@
 | `gsMaxRows` | expression | Для `readRange`: максимальна кількість рядків даних (0 = усі). |
 | `gsHasHeader` | boolean | Для `readRange`: якщо true, рядок 1 вважається назвами стовпців. |
 | `gsUpdateRow` | expression | Лише для `updateRange`: номер рядка аркуша з відліком від 1 для оновлення (стовпці A–Z); якщо не вказано, використовується `gsStartRow`. Це не batchUpdate — один PUT-запит до values API. |
-| `gsRange` | expression | Діапазон у нотації A1 (наприклад, `A1:D100`). Застарілі приклади; редактор використовує поля рядків для читання/оновлення. |
 | `gsKeepHeader` | boolean | Лише для `clearRange`: якщо true, рядок 1 зберігається, а рядки даних нижче очищуються (стовпці A–Z). |
 | `gsAppendPlacement` | `append` \| `prepend` | Лише для `appendRows`: **Bottom** додає після останнього рядка з даними; **Top** вставляє нові рядки безпосередньо під рядком 1 (зсуваючи дані вниз). |
 | `gsValuesInputMode` | `raw` \| `selective` | Для `appendRows` / `updateRange`: **Raw** = повний масив JSON; **Selective** = один рядок аркуша, лише поля стовпців (без міток A1). |
 | `gsValuesSelectiveCols` | string | Режим Selective: кількість стовпців (A–Z). |
-| `gsValues` | expression | Двовимірний масив значень у JSON (наприклад, `[["Name","Age"],["Alice",30]]`). Обов'язково для `appendRows`, `updateRange`. |
+| `gsValues` | expression | Двовимірний масив значень у JSON (наприклад, `[["Name","Age"],["Alice",30]]`). Обов'язково для `appendRows`, `updateRange`. Кожна комірка обробляється окремо, тож значення з лапками або переносами рядків, як-от текст електронного листа, записується як є. |
 
 ## ID таблиці
 
@@ -53,27 +52,28 @@ Token-и оновлюються автоматично у фоновому ре�
 
 | Операція | Обов'язкові поля | Опис |
 |-----------|-----------------|-------------|
-| `readRange` | gsSpreadsheetId, gsSheetName, gsStartRow, gsMaxRows, gsHasHeader | Читання значень комірок (A–Z); необов'язковий `gsRange` у застарілих процесах |
+| `readRange` | gsSpreadsheetId, gsSheetName, gsStartRow, gsMaxRows, gsHasHeader | Читання значень комірок (A–Z) |
 | `appendRows` | gsSpreadsheetId, gsSheetName, gsValues | Додавання рядків унизу (`gsAppendPlacement` append) або під рядком 1 (`prepend`) |
 | `updateRange` | gsSpreadsheetId, gsSheetName, gsUpdateRow, gsValues | Перезапис рядка(ів), починаючи з `gsUpdateRow` (A–Z); багаторядковий JSON записує послідовні рядки |
 | `clearRange` | gsSpreadsheetId, gsSheetName | Очищення всіх значень у стовпцях A–Z для вкладки; необов'язковий `gsKeepHeader` зберігає перший рядок |
-| `getSheetInfo` | gsSpreadsheetId | Отримання назви таблиці та списку вкладок аркушів |
+| `getSheetInfo` | gsSpreadsheetId | Отримання списку вкладок аркушів |
 
 ## Довідник виводу
 
 | Операція | Поле виводу | Тип | Опис |
 |-----------|-------------|------|-------------|
-| `readRange` | `.rows` | array | Об'єкти рядків: ключі стовпців (назви заголовків або A, B, …) плюс **`rowIndex`** (рядок аркуша з відліком від 1) |
+| `readRange` | `.rows` | array | Об'єкти рядків: ключі стовпців (назви заголовків або A, B, …) плюс **`rowIndex`** (рядок аркуша з відліком від 1). За наявності рядка заголовків кожна назва містить комірку свого стовпця (повторювана назва — останній такий стовпець, порожні назви — ключ `""`), а після `rowIndex` — комірки, які не охоплює жодна назва (кожен стовпець із порожньою назвою, що також зберігає `""`; попередній стовпець із повторюваною назвою; стовпець за кінцем рядка заголовків), з ключем за літерою стовпця або `C_2`, якщо цей ключ уже зайнятий |
 | `readRange` | `.total` | number | Кількість повернутих рядків даних |
 | `appendRows` | `.updatedRange` | string | Записаний діапазон |
-| `appendRows` | `.updates` | number | Кількість доданих рядків |
+| `appendRows` | `.updatedRows` | number | Кількість доданих рядків |
+| `appendRows` | `.updatedCells` | number | Кількість оновлених комірок (коли `gsAppendPlacement` — `prepend`) |
 | `updateRange` | `.updatedRange` | string | Записаний діапазон |
 | `updateRange` | `.updatedCells` | number | Кількість оновлених комірок |
 | `clearRange` | `.clearedRange` | string | Діапазон, який було очищено |
-| `getSheetInfo` | `.title` | string | Назва таблиці |
-| `getSheetInfo` | `.sheets` | array | Список об'єктів `{sheetId, title}` |
+| `getSheetInfo` | `.sheets` | array | Список об'єктів вкладок аркушів: `{title, sheetId, index}` (назву вкладки отримайте через `.sheets[i].title`) |
 
-Усі операції включають `success: true` та `operation: "<name>"` у виводі.
+Усі операції включають `success: true` у виводі.
+
 ## Приклад – Читання діапазону
 
 ```json
@@ -85,7 +85,9 @@ Token-и оновлюються автоматично у фоновому ре�
     "gsOperation": "readRange",
     "gsSpreadsheetId": "1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms",
     "gsSheetName": "Sheet1",
-    "gsRange": "A1:D100"
+    "gsStartRow": "1",
+    "gsMaxRows": "100",
+    "gsHasHeader": true
   }
 }
 ```
@@ -108,8 +110,11 @@ Token-и оновлюються автоматично у фоновому ре�
 }
 ```
 
+Доступ до вихідних даних: `$logEntry.updatedRange` (записаний діапазон), `$logEntry.updatedRows` (кількість доданих рядків).
+
 ## Пов'язані розділи
 
 - [Node Types](../reference/node-types.md) – Огляд усіх типів вузлів
 - [Credentials Tab](../tabs/credentials-tab.md) – Додавання облікових даних Google Sheets OAuth2
 - [Third-Party Integrations](../reference/integrations.md#google-sheets-oauth2) – Налаштування облікових даних Google Sheets
+- [Google Sheets Trigger](./google-sheets-trigger-node.md): запустити workflow, коли змінюється рядок

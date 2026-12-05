@@ -215,6 +215,7 @@ Ustvarite objekte/slovarje z uporabo sintakse zavitih oklepajev z vsemi ključni
 - `join(separator, list)` - Združi seznam
 - `replace(text, old, new)` - Zamenjaj besedilo
 - `regexReplace(text, pattern, replacement)` - Zamenjaj z regex vzorcem
+- `hash(text)` - MD5 hash besedila
 - `base64Encode(text)` - Kodiraj UTF-8 niz kot standardni Base64
 - `base64Decode(text)` - Dekodiraj standardni Base64 v UTF-8 niz
 - `toJson(text)` - Razčleni JSON niz v objekt, tabelo ali vrednost
@@ -230,7 +231,7 @@ Ustvarite objekte/slovarje z uporabo sintakse zavitih oklepajev z vsemi ključni
 - `.contains(text)` - Preveri, ali vsebuje podniz
 - `.startswith(prefix)` / `.endswith(suffix)` - Preveri predpono/končnico
 - `.indexOf(text)` - Najdi položaj (vrne -1, če ni najdeno)
-- `.replace(old, new)` - Zamenjaj prvo pojavljanje
+- `.replace(old, new)` - Zamenjaj vsa pojavljanja (enako kot `.replaceAll`)
 - `.replaceAll(old, new)` - Zamenjaj vsa pojavljanja
 - `.regexReplace(pattern, replacement)` - Zamenjaj z regex vzorcem
 - `.hash()` - MD5 hash niza

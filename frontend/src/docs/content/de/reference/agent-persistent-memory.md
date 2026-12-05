@@ -17,6 +17,29 @@ Aktiviere es in den Eigenschaften des Agent-Knotens (**Persistent memory (graph)
 
 Der Dialog stellt Entitäten als animierten, kräftebasierten Graphen dar – farbige Kreise, deren Größe sich nach der Anzahl der Verbindungen richtet und die nach Entitätstyp gruppiert sind – sowie Bearbeitungs- und Navigationsfunktionen (Ansicht einpassen, Layout aufräumen, Tastaturkürzel). Du kannst Knoten und Kanten manuell **hinzufügen, bearbeiten oder löschen**; die Source/Target-Beziehungsauswahl ist für Graphen mit vielen Entitäten durchsuchbar. Die Auswahl eines Knotens zeigt seine ausgehenden und eingehenden Verbindungen, von denen jede angeklickt werden kann, um zu diesem Knoten zu springen. Änderungen gelten nur für den Graphen **dieses** Agents (der Graph für den Canvas-Knoten, dessen Gehirn du geöffnet hast).
 
+### KI-Einfügen und Alles löschen
+
+Zwei Schaltflächen befinden sich oben rechts im Dialog neben **Neu laden**:
+
+| Schaltfläche | Funktion |
+|--------|--------------|
+| **KI-Einfügen** (Funken) | Öffnet ein Textfeld. Füge Notizen, eine E-Mail oder ein Dokument ein und drücke **Einfügen** (Cmd/Ctrl+Enter). Die Anmeldedaten und das Modell des Agenten lesen den Text und extrahieren Entitäten und Beziehungen, die auf dieselbe Weise in diesen Graphen zusammengeführt werden wie bei der Extraktion nach einem Lauf: Eine bereits vorhandene Entität (gleicher Name, Groß-/Kleinschreibung unabhängig) erhält die neuen Eigenschaften, und ein neuer Arbeitgeber oder Ort ersetzt die alte Verknüpfung. KI-Einfügen löscht niemals eine Entität. Der Text kann bis zu 24.000 Zeichen lang sein. |
+| **Alles löschen** (Papierkorb) | Löscht nach einer Bestätigung jede Entität und Beziehung im Graphen dieses Agenten. Die Graphen der Peers werden nicht berührt. Dies kann nicht rückgängig gemacht werden. |
+
+KI-Einfügen ist deaktiviert, bis für den Agenten-Knoten sowohl eine **Anmeldedaten** als auch ein **Modell** ausgewählt ist; fahre über die Schaltfläche, um den Grund zu sehen. Alles löschen ist deaktiviert, solange der Graph leer ist. Keine der beiden Aktionen landet in der Strg+Z-Historie des Dialogs, und beide leeren sie, da frühere Schritte möglicherweise nicht mehr gelten. Beide erfordern Schreibzugriff auf den Workflow.
+
+### Aus Chat und MCP
+
+[Chat](../tabs/chat-tab.md) und das MCP-Tool `heym_chat` können dasselbe KI-Einfügen ausführen. Frage zum Beispiel: „Füge diese Produktfakten zum Speicher des Support-Agenten hinzu: …“. Der Assistent findet den Agenten (er fragt nach, welcher gemeint ist, wenn der Workflow mehrere hat) und fügt den Text aus deiner Nachricht ein. Wenn du ohne Text fragst, zum Beispiel „Aktiviere den Speicher des Support-Agenten, damit ich ihn füllen kann“, fragt er, was eingefügt werden soll:
+
+| Ort | Wie du den Text angibst |
+|-------|-----------------------|
+| Chat-Reiter, Heym Work Chat | Eine Freitext-Fragekarte in der Unterhaltung |
+| MCP-Client mit Formular-Elicitation | Das eigene Freitextfeld des Clients; der Aufruf wartet bis zu fünf Minuten |
+| Andere MCP-Clients | Eine Frage im Ergebnis; antworte mit dem Text und derselben `conversation_id` |
+
+Die Anmeldedaten und das Modell des Agenten extrahieren den Text (bis zu 24.000 Zeichen pro Einfügen) in diesen Graphen. Wenn `persistentMemoryEnabled` aus ist, aktiviert derselbe Schritt es, gespeichert wie eine Editor-Speicherung, wobei die vorherige Version im Bearbeitungsverlauf erhalten bleibt. Ein fehlgeschlagenes Einfügen ändert nichts. Einfügen erfordert Schreibzugriff auf den Workflow.
+
 ## Freigabe für andere Agents
 
 Im Gedächtnisgraph-Dialog kannst du über **Share memory with other agents** **Peers** anhängen, die diesen Graphen zur Laufzeit konsumieren dürfen:

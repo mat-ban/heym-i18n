@@ -8,7 +8,7 @@
 |----------|-------|
 | 输入 | 0 |
 | 输出 | 1 |
-| 输出 | `$nodeLabel.interaction`、`$nodeLabel.type`、`$nodeLabel.data`、`$nodeLabel.headers`、`$nodeLabel.triggered_by`、`$nodeLabel.trigger_node_id`、`$nodeLabel.triggered_at` |
+| 输出 | `$nodeLabel.interaction`、`$nodeLabel.type`、`$nodeLabel.data`、`$nodeLabel.headers`、`$nodeLabel.triggered_at` |
 
 ## 参数
 
@@ -54,8 +54,6 @@
 | `$nodeLabel.data.name` | 斜杠命令名称（如适用） |
 | `$nodeLabel.data.options` | 斜杠命令选项数组 |
 | `$nodeLabel.headers` | 经过清理的 webhook headers |
-| `$nodeLabel.triggered_by` | Trigger 来源标签（`"Discord"`） |
-| `$nodeLabel.trigger_node_id` | 接收 Discord interaction 的画布节点 ID |
 | `$nodeLabel.triggered_at` | 此工作流执行的 ISO 时间戳 |
 
 ## 示例工作流

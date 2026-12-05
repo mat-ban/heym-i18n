@@ -65,10 +65,14 @@ L'autenticazione è il motivo per cui il blocco è riservato al proprietario: `A
 
 **On error, run workflow** (`error_workflow_id`) nel pannello **Properties** a livello di workflow è riservato al proprietario per lo stesso motivo: il [error workflow](./features.md#error-workflow) viene eseguito con le credenziali e le variabili globali dell'esecuzione non riuscita, che appartengono al proprietario per le esecuzioni attivate e anonime. I collaboratori vedono l'impostazione in sola lettura, e l'aggiunta, la sostituzione o la cancellazione della stessa da parte di un non proprietario viene rifiutata con `403`.
 
+Anche le altre impostazioni di esecuzione in quel pannello sono riservate al proprietario, perché determinano ogni esecuzione di produzione e le analisi del proprietario: **Time saved per run** (`minutes_saved_per_run`), **Workflow timeout** (`workflow_timeout_seconds`), **Concurrency limit** (`concurrency_limit`, `concurrency_max_queue`, `concurrency_max_wait_seconds`), **Encrypt run history** e **Auto-recover runs** (`auto_recover_runs`). I collaboratori le vedono in sola lettura, e l'API rifiuta la modifica di un non proprietario con `403`, qualunque client la invii. Una richiesta che ripete i valori memorizzati viene comunque salvata.
+
 La modifica del canvas, del nome e della descrizione non è interessata.
 ### Token di esecuzione
 
 Un collaboratore può generare un token di esecuzione per un workflow condiviso con lui. L'esecuzione viene attribuita a **chi ha generato il token**, pertanto utilizza le credenziali e le variabili globali di tale utente, non quelle del proprietario. Solo una chiamata realmente anonima — `auth_type: anonymous` senza alcun chiamante — viene eseguita nel contesto del proprietario.
+
+Il [nodo Heym](../nodes/heym-node.md#access-scope) segue la stessa regola. Quando un collaboratore esegue il workflow, legge i workflow e la cronologia di esecuzione che quel collaboratore può raggiungere. Un'esecuzione Cron o un'altra esecuzione attivata non ha chiamante, quindi legge con la portata del proprietario, e un collaboratore con **Write** può aggiungere un tale trigger. Condividi **Read** con le persone che non dovrebbero raggiungere ciò che puoi raggiungere tu.
 
 ## Pianificati per l'eliminazione
 

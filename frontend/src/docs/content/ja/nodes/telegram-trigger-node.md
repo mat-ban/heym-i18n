@@ -8,7 +8,7 @@
 |----------|-------|
 | 入力 | 0 |
 | 出力 | 1 |
-| Output | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Output | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## パラメータ
 
@@ -63,8 +63,6 @@ curl -X POST "https://api.telegram.org/bot<YOUR_BOT_TOKEN>/setWebhook" \
 | `$nodeLabel.message.from.id` | Telegram ユーザー ID |
 | `$nodeLabel.callback_query` | 更新がインラインキーボードから送信された場合のコールバック Payload |
 | `$nodeLabel.headers` | サニタイズ済みの Webhook ヘッダー |
-| `$nodeLabel.triggered_by` | Trigger ソースのラベル（`"telegram"`） |
-| `$nodeLabel.trigger_node_id` | Telegram 更新を受信したキャンバスノード ID |
 | `$nodeLabel.triggered_at` | この Workflow 実行の ISO タイムスタンプ |
 
 ## Workflow の例

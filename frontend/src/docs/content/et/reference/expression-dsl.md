@@ -215,6 +215,7 @@ Looge objekte/sõnastikke loogeliste sulgude süntaksiga, kasutades suvalisi str
 - `join(separator, list)` - Ühenda loend
 - `replace(text, old, new)` - Asenda tekst
 - `regexReplace(text, pattern, replacement)` - Asenda regex-mustriga
+- `hash(text)` - Teksti MD5 räsi
 - `base64Encode(text)` - Kodeeri UTF-8 tekst standardseks Base64-ks
 - `base64Decode(text)` - Dekodeeri standardne Base64 UTF-8 tekstiks
 - `toJson(text)` - Parsige JSON-string objektiks, massiiviks või väärtuseks
@@ -230,7 +231,7 @@ Looge objekte/sõnastikke loogeliste sulgude süntaksiga, kasutades suvalisi str
 - `.contains(text)` - Kontrolli, kas sisaldab alamsõne
 - `.startswith(prefix)` / `.endswith(suffix)` - Kontrolli prefiksit/sufiksit
 - `.indexOf(text)` - Leia asukoht (tagastab -1, kui ei leita)
-- `.replace(old, new)` - Asenda esimene esinemine
+- `.replace(old, new)` - Asenda kõik esinemised (sama mis `.replaceAll`)
 - `.replaceAll(old, new)` - Asenda kõik esinemised
 - `.regexReplace(pattern, replacement)` - Asenda regex-mustriga
 - `.hash()` - Stringi MD5 räsi

@@ -12,6 +12,8 @@ Heym предоставя разнообразие от типове възли 
 | [Slack Trigger](../nodes/slack-trigger-node.md) | Trigger, когато Slack изпрати webhook от Events API | 1 |
 | [Discord Trigger](../nodes/discord-trigger-node.md) | Trigger, когато Discord изпрати webhook за взаимодействие с приложение | 1 |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | Trigger при получаване на нов имейл в IMAP пощенска кутия | 1 |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md) | Стартира, когато нов имейл пристигне в пощенска кутия, раздел или етикет на Gmail; може да го маркира като прочетен, да го архивира или да го премести в Кошчето | 1 |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md) | Стартира, когато нов или маркиран имейл пристигне в пощенска кутия на Outlook или Microsoft 365, Фокусирана входяща поща или папка; може да го маркира като прочетен, да го архивира или да го премести в Изтрити елементи | 1 |
 | [Heym Trigger](../nodes/heym-trigger-node.md) | Trigger, когато Heym публикува платформено събитие (пакетиран масив) | 1 |
 | [WebSocket Trigger](../nodes/websocket-trigger-node.md) | Trigger от изходяща връзка към външен WebSocket сървър | 1 |
 | [File Upload Trigger](../nodes/file-upload-trigger-node.md) | Генерира връзка за еднократно качване и стартира при качване на голям файл | 1 |
@@ -50,7 +52,7 @@ Heym предоставя разнообразие от типове възли 
 | [Code](../nodes/code-node.md) | Стартира Python в еднократна, изолирана от мрежата sandbox среда със собствен requirements.txt | 1 | 1 |
 | [Variable](../nodes/variable-node.md) | Задава или получава променлива (локална за workflow или [глобална](./global-variables.md)) | 1 | 1 |
 | [Execute](../nodes/execute-node.md) | Извиква друг workflow | 1 | 1 |
-| [Heym](../nodes/heym-node.md) | Чете Heym workflows и история на изпълненията | 1 | 1 |
+| [Heym](../nodes/heym-node.md) | Чете Heym workflow-и, история на изпълненията и канбан дъски или изпраща съобщение до Heym Chat | 1 | 1 (2 със Send Chat Message) |
 ## Интеграционни възли
 
 | Възел | Описание | Входове | Изходи |
@@ -61,6 +63,8 @@ Heym предоставя разнообразие от типове възли 
 | [Slack](../nodes/slack-node.md) | Изпращане на съобщения в Slack | 1 | 1 |
 | [Discord](../nodes/discord-node.md) | Изпращане на съобщения чрез Discord webhook | 1 | 1 |
 | [Send Email](../nodes/send-email-node.md) | Изпращане на имейли чрез SMTP | 1 | 1 |
+| [Gmail Send](../nodes/gmail-send-node.md) | Изпраща имейли от Gmail акаунт, по избор като един от неговите адреси Send mail as | 1 | 1 |
+| [Outlook Send](../nodes/outlook-send-node.md) | Изпраща имейли от пощенска кутия на Outlook или Microsoft 365, по избор като псевдоним или споделена пощенска кутия | 1 | 1 |
 | [Redis](../nodes/redis-node.md) | Redis операции (set, get, hasKey, deleteKey) | 1 | 1 |
 | [Grist](../nodes/grist-node.md) | Четене/запис в Grist електронни таблици | 1 | 1 |
 | [GitHub](../nodes/github-node.md) | Управление на repositories, users, issues, pull requests, reviews, releases, Actions workflows и files чрез GitHub REST API | 1 | 1 |
@@ -69,6 +73,7 @@ Heym предоставя разнообразие от типове възли 
 | [Google Sheets](../nodes/google-sheets-node.md) | Четене/запис в Google Sheets чрез OAuth2 | 1 | 1 |
 | [Google Drive](../nodes/google-drive-node.md) | Изброяване, изтегляне, обновяване и изтриване на файлове в Google Drive чрез OAuth2 | 1 | 1 |
 | [Google Meet](../nodes/google-meet-node.md) | Четене на наличност и създаване, актуализиране или изтриване на покани за Meet | 1 | 1 |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Чете наличността в Outlook или Microsoft 365 и създава, актуализира или изтрива покани с Teams връзки | 1 | 1 |
 | [BigQuery](../nodes/bigquery-node.md) | Изпълнение на SQL заявки и вмъкване на редове в BigQuery | 1 | 1 |
 | [Supabase](../nodes/supabase-node.md) | Заявки и промени в Supabase таблици чрез PostgREST | 1 | 1 |
 | [ClickHouse](../nodes/clickhouse-node.md) | Изпълнение на SQL, CRUD и count операции върху ClickHouse | 1 | 1 |

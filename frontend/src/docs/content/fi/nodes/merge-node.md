@@ -35,7 +35,7 @@
 }
 ```
 
-Yhdistä useita haaroja Yhdistä-solmuun. Solmu odottaa kaikkia syötteitä ennen tuloksen tuottamista.
+Yhdistä useita haaroja Yhdistä-solmuun. Solmu odottaa kaikkia syötteitä ennen tuloksen tuottamista. Kun Condition tai Switch ohittaa joidenkin syötteiden takana olevan haaran, Merge-solmu suoritetaan saapuvilla syötteillä, ja ohitetut puuttuvat `merged`-arvosta. Kun kaikki syötteet ohitetaan, myös Merge ja sen jälkeiset solmut ohitetaan.
 
 ## Liittyvät
 

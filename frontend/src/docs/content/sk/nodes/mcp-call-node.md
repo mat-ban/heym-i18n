@@ -32,6 +32,7 @@ Uzol sa pripája k jednému MCP serveru. Zvoľte transport a vyplňte príslušn
 | `transport` | `sse` alebo `streamable_http` |
 | `url` | Úplná URL adresa MCP servera (napr. `https://mcp.example.com/sse`). Podporuje DSL výrazy. |
 | `headers` | JSON objekt s HTTP hlavičkami (napr. `{"Authorization": "Bearer ..."}`) |
+| OAuth Login | **OAuth Login** vedľa **Fetch tools** vás prihlási, keď je URL konkrétna adresa `http` alebo `https`. Prihlasovací údaj sa volá `{MCP name} - login`. URL s výrazom je potrebné pred prihlásením preložiť na skutočnú adresu. |
 | `timeoutSeconds` | Časový limit na jedno pripojenie v sekundách (predvolené: 30) |
 
 ### stdio

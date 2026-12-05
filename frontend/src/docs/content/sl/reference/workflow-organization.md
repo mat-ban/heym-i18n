@@ -65,11 +65,15 @@ Avtentikacija je razlog, da je blok rezerviran za lastnika: `Anonymous` omogoča
 
 **Ob napaki, zaženi workflow** (`error_workflow_id`) v **Lastnostih** na ravni workflow-a je rezerviran za lastnika iz istega razloga: [workflow ob napaki](./features.md#error-workflow) se izvaja s poverilnicami in globalnimi spremenljivkami neuspelega izvajanja, ki so lastnikove za sprožene in anonimne izvajanja. Sodelavci vidijo nastavitev samo za branje, in dodajanje, zamenjava ali brisanje te nastavitve kot ne-lastnik je zavrnjeno z `403`.
 
+Tudi druge nastavitve izvajanja na tej plošči so samo za lastnika, ker oblikujejo vsako produkcijsko izvajanje in lastnikovo analitiko: **Time saved per run** (`minutes_saved_per_run`), **Workflow timeout** (`workflow_timeout_seconds`), **Concurrency limit** (`concurrency_limit`, `concurrency_max_queue`, `concurrency_max_wait_seconds`), **Encrypt run history** in **Auto-recover runs** (`auto_recover_runs`). Sodelavci jih vidijo samo za branje, API pa zavrne spremembo osebe, ki ni lastnik, s `403`, ne glede na to, kateri odjemalec jo pošlje. Zahteva, ki ponovi shranjene vrednosti, se vseeno shrani.
+
 Urejanje platna, imena in opisa ni prizadeto.
 
 ### Izvršilni žetoni
 
 Sodelavec lahko ustvari izvršilni žeton za workflow, ki je deljen z njim. Izvajanje se pripisuje **tistemu, ki je ustvaril žeton**, tako da uporablja poverilnice in globalne spremenljivke tega uporabnika, ne lastnika. Le resnično anonimni klic — `auth_type: anonymous` brez klicatelja — se izvaja v lastnikovem kontekstu.
+
+[Vozlišče Heym](../nodes/heym-node.md#access-scope) sledi istemu pravilu. Ko sodelavec izvede workflow, bere workflowe in zgodovino izvajanj, do katerih lahko doseže ta sodelavec. Izvajanje Crona ali drugo sproženo izvajanje nima klicatelja, zato bere z dosegom lastnika, sodelavec s **Write** pa lahko doda tak trigger. Delite **Read** z ljudmi, ki ne bi smeli doseči tega, kar lahko dosežete vi.
 
 ## Načrtovano za Izbris
 

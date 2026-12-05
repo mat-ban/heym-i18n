@@ -9,7 +9,7 @@ El nodo **BigQuery** ejecuta consultas SQL e inserta filas en conjuntos de datos
 | Entradas | 1 |
 | Salidas | 1 |
 | Credencial | BigQuery (OAuth2) |
-| Salida | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.errors` |
+| Salida | `$nodeLabel.rows`, `$nodeLabel.totalRows`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.success` |
 
 ## Parámetros
 
@@ -53,10 +53,15 @@ Los tokens se renuevan automáticamente en segundo plano — no se requiere gest
 | Operación | Campo de salida | Tipo | Descripción |
 |-----------|-------------|------|-------------|
 | `query` | `.rows` | array | Array de objetos de fila (nombre de columna → valor) |
-| `query` | `.total` | number | Número de filas devueltas |
-| `query` | `.schema` | array | Campos del esquema de la tabla |
+| `query` | `.totalRows` | number | Número de filas de todo el resultado de la consulta. Puede ser mayor que `.rows` cuando `bqMaxResults` limita las filas devueltas. Use `.rows.length()` para el número de filas devueltas. |
+| `query` | `.schema` | array | Campos del esquema de la tabla (`name`, `type`) |
 | `insertRows` | `.insertedCount` | number | Número de filas insertadas correctamente |
-| `insertRows` | `.errors` | array | Errores de inserción por fila (vacío si todo fue exitoso) |
+
+Todas las operaciones devuelven `success: true` cuando tienen éxito.
+
+### Gestión de errores
+
+Los errores de inserción de BigQuery (como los `insertErrors` que devuelve la API de streaming) hacen que la ejecución del nodo falle en lugar de devolver un array de errores en la salida. Cuando un nodo falla, los nodos posteriores conectados mediante el handle de error del nodo reciben el mensaje de fallo en `$nodeLabel.error`.
 
 ## Ejemplo – Ejecutar una consulta
 
@@ -74,7 +79,7 @@ Los tokens se renuevan automáticamente en segundo plano — no se requiere gest
 }
 ```
 
-Acceso a la salida: `$getUsers.rows` (array de objetos de fila), `$getUsers.rows[0].email`, `$getUsers.total`.
+Acceso a la salida: `$getUsers.rows` (array de objetos de fila), `$getUsers.rows[0].email`, `$getUsers.totalRows` (número total de filas de la consulta), `$getUsers.rows.length()` (número de filas devueltas).
 
 ## Ejemplo – Insertar una fila
 
@@ -97,6 +102,8 @@ Acceso a la salida: `$getUsers.rows` (array de objetos de fila), `$getUsers.rows
   }
 }
 ```
+
+Acceso a la salida: `$logEvent.insertedCount` (número de filas insertadas), `$logEvent.success`.
 
 ## Relacionado
 

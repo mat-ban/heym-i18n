@@ -58,7 +58,7 @@ Het aanmaken van een waarschuwing doorloopt vijf stappen.
 
 De stap Beoordeling beantwoordt de vraag die er vóór het opslaan werkelijk toe doet: *hoe vaak zou dit de afgelopen 24 uur zijn afgegaan?*
 
-Het rapporteert het aantal activeringen en de hoogst waargenomen waarde ten opzichte van uw drempel. Als er staat dat de voorwaarde 400 keer zou zijn afgegaan, past u de drempel aan vóór het opslaan in plaats van nadat u bent gealarmeerd. U kunt de terugkijkperiode uitbreiden naar 3 of 7 dagen.
+Het rapporteert het aantal activeringen en de hoogst waargenomen waarde ten opzichte van uw drempel. Met de standaardinstelling voor opnieuw melden telt een incident dat meerdere vensters omvat één keer, omdat de waarschuwing afgaat wanneer de metriek de drempel overschrijdt en wacht tot deze herstelt voordat ze opnieuw afgaat. Met een cooldown telt het opnieuw bij elke cooldownperiode zolang de overschrijding aanhoudt. Als er staat dat de voorwaarde 400 keer zou zijn afgegaan, past u de drempel aan vóór het opslaan in plaats van nadat u bent gealarmeerd. U kunt de terugkijkperiode uitbreiden naar 3 of 7 dagen.
 
 ## AI-concept
 

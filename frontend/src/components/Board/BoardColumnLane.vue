@@ -265,6 +265,7 @@ async function emptyColumn(): Promise<void> {
       <input
         v-model="newCardTitle"
         type="text"
+        maxlength="500"
         :disabled="!canAct"
         :placeholder="canAct ? $t('board.addCard') : $t('board.setAgenticModelFirst')"
         :title="canAct ? '' : $t('board.pickCredentialModelTooltip')"

@@ -8,7 +8,7 @@ Noden **Crawler** skrapar webbsidor med hjälp av FlareSolverr, med valfri HTML-
 |----------|-------|
 | Inmatningar | 1 |
 | Utmatningar | 1 |
-| Utdata | `$nodeLabel.body` (HTML eller extraherat innehåll) |
+| Utdata | `$nodeLabel.html`, `$nodeLabel.url`, `$nodeLabel.status` och `$nodeLabel.extracted` i läget `extract` |
 
 ## Parametrar
 
@@ -18,8 +18,8 @@ Noden **Crawler** skrapar webbsidor med hjälp av FlareSolverr, med valfri HTML-
 | `crawlerUrl` | expression | URL som ska skrapas (stöder uttryck) |
 | `crawlerWaitSeconds` | number | Antal sekunder att vänta innan skrapning (standard: 0) |
 | `crawlerMaxTimeout` | number | Maximal timeout i ms (standard: 60000) |
-| `crawlerMode` | string | `"basic"` eller andra lägen |
-| `crawlerSelectors` | array | CSS-selektorer för extrahering. Var och en: `{ selector, attribute? }` |
+| `crawlerMode` | string | `"basic"` returnerar sidans HTML; `"extract"` kör även `crawlerSelectors` (standard: `"basic"`) |
+| `crawlerSelectors` | array | Endast i läget `extract`. Varje: `{ name, selector, attributes? }`; en selector utan `name` hoppas över |
 
 ## Exempel
 
@@ -31,13 +31,16 @@ Noden **Crawler** skrapar webbsidor med hjälp av FlareSolverr, med valfri HTML-
     "credentialId": "flaresolverr-credential-uuid",
     "crawlerUrl": "$userInput.body.url",
     "crawlerWaitSeconds": 2,
+    "crawlerMode": "extract",
     "crawlerSelectors": [
-      { "selector": "h1" },
-      { "selector": ".content", "attribute": "innerHTML" }
+      { "name": "title", "selector": "h1" },
+      { "name": "links", "selector": "a.post-link", "attributes": ["href"] }
     ]
   }
 }
 ```
+
+`$scrapePage.extracted.title` är en lista med ett `{"text": ...}`-objekt per matchande element, och varje `$scrapePage.extracted.links`-objekt bär också sin `href`. `$scrapePage.html` innehåller sidans HTML i båda lägena.
 
 ## Säkerhet vid utgående trafik
 

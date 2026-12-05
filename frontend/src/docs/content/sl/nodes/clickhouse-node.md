@@ -18,13 +18,13 @@ Vozlišče **ClickHouse** izvaja CRUD, štetje in surove SQL operacije proti zun
 | `credentialId` | UUID | ClickHouse poverilnica iz [Poverilnic](../tabs/credentials-tab.md) |
 | `clickhouseOperation` | niz | Operacija: `query`, `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove` ali `upsert` |
 | `clickhouseTable` | izraz | Preprosto ime tabele. Obvezno za vsako operacijo razen `query`. |
-| `clickhouseQuery` | izraz | Surov SQL za `query`. `SELECT`/`SHOW`/`DESCRIBE` vrne vrstice; druge izjave se izvajajo kot ukazi. |
+| `clickhouseQuery` | expression | Surov SQL za `query`. `SELECT`/`WITH`/`SHOW`/`DESCRIBE`/`EXPLAIN` vrnejo vrstice, tudi po vodilnih komentarjih; druge izjave se izvedejo kot ukazi. |
 | `clickhouseFilter` | izraz | JSON objekt enakostnih filtrov, npr. `{"status":"active"}`. Uporablja se pri `find`, `count`, `update` in `remove`. Vrednosti so parametizirane. |
 | `clickhouseLimit` | niz | Maksimalno število vrstic za `find` / `getAll` (`0` = neomejeno, brez LIMIT klavzule). Privzeto `100`. |
 | `clickhouseSort` | izraz | Neobvezno `column` ali `column ASC|DESC` za `find` |
 | `clickhouseRowId` | izraz | Vrednost, ki se ujema s stolpcem `id` tabele za `getById` |
 | `clickhouseInputMode` | niz | Za `insert`/`upsert`: `raw` JSON array način ali `selective` način ključ/vrednost |
-| `clickhouseData` | izraz | JSON array objektov vrstic za `insert`/`upsert`, ali JSON objekt vrednosti stolpcev za `update` |
+| `clickhouseData` | expression | Tabela JSON objektov vrstic za `insert`/`upsert` (stolpec, ki ga nobena vrstica ne navede, se izpusti iz vstavljanja in dobi privzeto vrednost; ključ, ki ga navede druga vrstica, ta vrstica pa ga izpusti, ali `null`, je NULL, in stolpec non-Nullable ga zavrne ter izvajanje ne uspe), ali objekt JSON vrednosti stolpcev za `update` (`null` nastavi stolpec na NULL; stolpec non-Nullable ga zavrne in izvajanje ne uspe) |
 | `clickhouseMappings` | array | `{key, value}` pari, ki se uporabljajo, ko je `clickhouseInputMode` `selective` |
 
 ## Nastavitev poverilnice
@@ -55,7 +55,7 @@ Vozlišče se povezuje preko uradnega `clickhouse-connect` HTTP odjemalca. Upora
 
 ## Sintaksa filtra
 
-`clickhouseFilter` je raven JSON objekt enakostnih preverjanj stolpcev. Vrednosti se pošljejo kot vezane poizvedbene parametre, zato so varne pred injekcijami.
+`clickhouseFilter` je ploščen objekt JSON s preverjanji enakosti stolpcev. Vrednosti se pošljejo kot vezani parametri poizvedbe, zato so varne pred injection. Vrednost `null` se ujema z vrsticami, kjer je stolpec NULL (`{"note": null}` se prevede v `note IS NULL`). Graditelj filtrov podpira samo enakost — za razpone, spoje ali agregacije uporabite operacijo `query` s surovim SQL.
 
 ```json
 { "status": "active", "tenant_id": 42 }
@@ -65,8 +65,8 @@ To se prevede v `WHERE status = {…:String} AND tenant_id = {…:Int64}`. V fil
 
 ## Načini vnosa (insert / upsert)
 
-- **JSON array** (`raw`): zagotovite JSON array objektov vrstic v `clickhouseData`. Ključi, ki manjkajo v dani vrstici, se vstavijo kot `NULL`. Nabor stolpcev je unija ključev vseh vrstic.
-- **Ključ-vrednost** (`selective`): po izbiri poverilnice in tabele, urejevalnik odkrije stolpce tabele in ustvari eno polje vrednosti za vsak stolpec. Ena vrstica se vstavi na izvedbo; vsaka vrednost podpira izraze.
+- **Tabela JSON** (`raw`): v `clickhouseData` navedite tabelo JSON objektov vrstic. Nabor stolpcev je unija ključev vseh vrstic. Stolpec, ki ga nobena vrstica ne navede, se izpusti iz vstavljanja in dobi privzeto vrednost. Ključ, ki ga navede druga vrstica, določena vrstica pa ga izpusti, se v tej vrstici vstavi kot `NULL`, enako kot vrednost `null`; stolpec non-Nullable ga zavrne in izvajanje ne uspe, ne da bi bila vstavljena katera koli vrstica serije, kot pri `update`.
+- **Ključ-vrednost** (`selective`): ko izberete poverilnico in tabelo, urejevalnik odkrije stolpce tabele in za vsak stolpec ustvari eno polje vrednosti. Na izvajanje se vstavi ena vrstica; vsaka vrednost podpira izraze. Vsaka vrednost se prebere kot tip svojega stolpca: `true`/`false` za Bool, števila, Decimal, Date in DateTime iz besedila ISO, prazna vrednost pa je NULL v stolpcu Nullable. DateTime brez zamika se prebere v časovnem pasu stolpca (`DateTime('Asia/Tokyo')`), ali v UTC, ko stolpec ne navede nobenega.
 
 ## Mutacije in ClickHouse semantika
 

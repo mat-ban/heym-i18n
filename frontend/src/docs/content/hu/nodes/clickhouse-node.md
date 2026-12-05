@@ -18,13 +18,13 @@ A **ClickHouse** csomópont CRUD-, count- és nyers SQL-műveleteket futtat egy 
 | `credentialId` | UUID | ClickHouse hitelesítési adat a [Hitelesítési adatok](../tabs/credentials-tab.md) közül |
 | `clickhouseOperation` | string | Művelet: `query`, `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove` vagy `upsert` |
 | `clickhouseTable` | expression | Egyszerű táblanév. Minden művelethez kötelező a `query` kivételével. |
-| `clickhouseQuery` | expression | Nyers SQL a `query` művelethez. A `SELECT`/`SHOW`/`DESCRIBE` sorokat ad vissza; más utasítások parancsként futnak. |
+| `clickhouseQuery` | expression | Nyers SQL a `query` művelethez. A `SELECT`/`WITH`/`SHOW`/`DESCRIBE`/`EXPLAIN` sorokat ad vissza, vezető megjegyzések után is; a többi utasítás parancsként fut. |
 | `clickhouseFilter` | expression | Egyenlőségi szűrők JSON-objektuma, pl. `{"status":"active"}`. A `find`, `count`, `update` és `remove` műveletek használják. Az értékek paraméterezettek. |
 | `clickhouseLimit` | string | A `find` / `getAll` műveletek maximális sorszáma (`0` = korlátlan, nincs LIMIT záradék). Alapértelmezés: `100`. |
 | `clickhouseSort` | expression | Opcionális `column` vagy `column ASC\|DESC` a `find` művelethez |
 | `clickhouseRowId` | expression | A tábla `id` oszlopával egyeztetett érték a `getById` művelethez |
 | `clickhouseInputMode` | string | Az `insert`/`upsert` műveletekhez: `raw` JSON-tömb mód vagy `selective` kulcs/érték mezőmód |
-| `clickhouseData` | expression | Sorobjektumok JSON-tömbje az `insert`/`upsert` művelethez, vagy oszlopértékek JSON-objektuma az `update` művelethez |
+| `clickhouseData` | expression | JSON-tömb sorobjektumokkal az `insert`/`upsert` művelethez (az az oszlop, amelyet egyetlen sor sem nevez meg, kimarad a beszúrásból és az alapértelmezett értékét kapja; az a kulcs, amelyet egy másik sor megnevez, de ez a sor kihagy, vagy egy `null`, NULL lesz, és a non-Nullable oszlop ezt elutasítja, és a futás sikertelen lesz), vagy JSON-objektum oszlopértékekkel az `update` művelethez (`null` esetén az oszlop NULL lesz; a non-Nullable oszlop ezt elutasítja, és a futás sikertelen lesz) |
 | `clickhouseMappings` | array | `{key, value}` párok, amelyeket a `clickhouseInputMode` `selective` értéke esetén használ a rendszer |
 
 ## Hitelesítési adat beállítása
@@ -55,7 +55,7 @@ A csomópont a hivatalos `clickhouse-connect` HTTP kliensen keresztül csatlakoz
 
 ## Szűrő szintaxis
 
-A `clickhouseFilter` egy lapos JSON-objektum, amely oszlopok egyenlőség-ellenőrzéseit tartalmazza. Az értékek kötött lekérdezési paraméterekként kerülnek elküldésre, így biztonságosak az injekció ellen.
+A `clickhouseFilter` egy lapos JSON-objektum, amely oszlopok egyenlőség-ellenőrzéseit tartalmazza. Az értékek kötött lekérdezési paraméterekként kerülnek elküldésre, így biztonságosak az injekció ellen. Egy `null` érték azokra a sorokra illeszkedik, ahol az oszlop NULL (`{"note": null}` esetén `note IS NULL` lesz). A szűrőépítő csak az egyenlőséget támogatja — tartományokhoz, összekapcsolásokhoz vagy aggregációkhoz használja a `query` műveletet nyers SQL-lel.
 
 ```json
 { "status": "active", "tenant_id": 42 }
@@ -65,8 +65,8 @@ Ez a következővé fordul: `WHERE status = {…:String} AND tenant_id = {…:In
 
 ## Bemeneti módok (insert / upsert)
 
-- **JSON-tömb** (`raw`): adjon meg egy JSON-tömböt sorobjektumokkal a `clickhouseData` mezőben. Az adott sorból hiányzó kulcsok `NULL` értékkel kerülnek beszúrásra. Az oszlopkészlet az összes sor kulcsainak uniója.
-- **Kulcs-érték** (`selective`): miután kiválaszt egy hitelesítési adatot és táblát, a szerkesztő felderíti a tábla oszlopait, és minden oszlophoz létrehoz egy értékmezőt. Futtatásonként egy sor kerül beszúrásra; minden érték támogatja a kifejezéseket.
+- **JSON-tömb** (`raw`): adjon meg egy JSON-tömböt sorobjektumokkal a `clickhouseData` mezőben. Az oszlopkészlet az összes sor kulcsainak uniója. Az az oszlop, amelyet egyetlen sor sem nevez meg, kimarad a beszúrásból és az alapértelmezett értékét kapja. Az a kulcs, amelyet egy másik sor megnevez, de egy adott sor kihagy, `NULL` értékkel kerül beszúrásra abban a sorban, akárcsak egy `null` érték; a non-Nullable oszlop ezt elutasítja, és a futás sikertelen lesz anélkül, hogy a köteg bármely sora beszúrásra kerülne, mint az `update` esetében.
+- **Kulcs-érték** (`selective`): miután kiválaszt egy hitelesítési adatot és táblát, a szerkesztő felderíti a tábla oszlopait, és minden oszlophoz létrehoz egy értékmezőt. Futtatásonként egy sor kerül beszúrásra; minden érték támogatja a kifejezéseket. Minden érték az oszlopa típusaként kerül beolvasásra: `true`/`false` a Bool, számok, Decimal, Date és DateTime esetén ISO-szövegből, és az üres érték NULL egy Nullable oszlopban. Az eltolás nélküli DateTime az oszlop időzónájában kerül beolvasásra (`DateTime('Asia/Tokyo')`), vagy UTC-ben, ha az oszlop nem nevez meg időzónát.
 
 ## Mutációk és ClickHouse szemantika
 

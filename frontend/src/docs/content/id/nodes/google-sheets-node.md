@@ -9,7 +9,7 @@ Node **Google Sheets** membaca, menulis, dan mengelola data dalam spreadsheet Go
 | Input | 1 |
 | Output | 1 |
 | Credential | Google Sheets (OAuth2) |
-| Output | `$nodeLabel.values`, `$nodeLabel.updatedRange`, `$nodeLabel.sheets`, `$nodeLabel.success` |
+| Output | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.updatedRange`, `$nodeLabel.updatedRows`, `$nodeLabel.sheets`, `$nodeLabel.success` |
 
 ## Parameter
 
@@ -23,12 +23,11 @@ Node **Google Sheets** membaca, menulis, dan mengelola data dalam spreadsheet Go
 | `gsMaxRows` | expression | Untuk `readRange`: jumlah maksimum baris data (0 = semua). |
 | `gsHasHeader` | boolean | Untuk `readRange`: perlakukan baris 1 sebagai nama kolom jika true. |
 | `gsUpdateRow` | expression | Hanya untuk `updateRange`: nomor baris sheet berbasis 1 yang akan diperbarui (kolom A–Z); jika tidak diatur, `gsStartRow` akan digunakan. Bukan batchUpdate — satu values API PUT. |
-| `gsRange` | expression | Rentang notasi A1 (mis. `A1:D100`). Contoh legacy; editor menggunakan field baris untuk read/update. |
 | `gsKeepHeader` | boolean | Hanya untuk `clearRange`: jika true, baris 1 dipertahankan dan baris data di bawahnya dihapus (kolom A–Z). |
 | `gsAppendPlacement` | `append` \| `prepend` | Hanya untuk `appendRows`: **Bottom** menambahkan setelah baris terakhir yang berisi data; **Top** menyisipkan baris baru tepat di bawah baris 1 (menggeser data ke bawah). |
 | `gsValuesInputMode` | `raw` \| `selective` | Untuk `appendRows` / `updateRange`: **Raw** = array JSON lengkap; **Selective** = satu baris sheet, hanya field kolom (tanpa label A1). |
-| `gsValuesSelectiveCols` | string | Mode selective: jumlah kolom (A–Z). |
-| `gsValues` | expression | Array JSON 2D berisi nilai (mis. `[["Name","Age"],["Alice",30]]`). Diperlukan untuk `appendRows`, `updateRange`. |
+| `gsValuesSelectiveCols` | string | Mode Selective: jumlah kolom (A–Z). |
+| `gsValues` | expression | Array JSON 2D berisi nilai (mis. `[["Name","Age"],["Alice",30]]`). Diperlukan untuk `appendRows`, `updateRange`. Setiap sel diselesaikan sendiri, sehingga nilai yang berisi tanda kutip atau baris baru, seperti isi email, ditulis apa adanya. |
 
 ## ID Spreadsheet
 
@@ -42,7 +41,7 @@ Google Sheets menggunakan model **OAuth2 "Bring Your Own App"**. Anda menyediaka
 
 1. Buka [Google Cloud Console](https://console.cloud.google.com) → **APIs & Services** → **Enable APIs** → aktifkan **Google Sheets API**.
 2. Buka **Credentials** → **Create Credentials** → **OAuth client ID** → pilih **Web application**.
-3. Di bagian **Authorized redirect URIs**, tambahkan dengan tepat: `{FRONTEND_URL Anda}/api/credentials/google-sheets/oauth/callback` (misalnya `https://your-heym-domain/api/credentials/google-sheets/oauth/callback`).
+3. Di bagian **Authorized redirect URIs**, tambahkan dengan tepat: `{your FRONTEND_URL}/api/credentials/google-sheets/oauth/callback` (misalnya `https://your-heym-domain/api/credentials/google-sheets/oauth/callback`).
 4. Salin **Client ID** dan **Client Secret**.
 5. Di Heym Dashboard → **Credentials** → **New** → pilih **Google Sheets (OAuth2)**.
 6. Masukkan Client ID, Client Secret, dan nama, lalu klik **Connect** untuk menyelesaikan persetujuan OAuth2 di popup browser.
@@ -53,27 +52,28 @@ Token diperbarui secara otomatis di latar belakang — tidak diperlukan pengelol
 
 | Operasi | Field yang Diperlukan | Deskripsi |
 |-----------|-----------------|-------------|
-| `readRange` | gsSpreadsheetId, gsSheetName, gsStartRow, gsMaxRows, gsHasHeader | Membaca nilai sel (A–Z); `gsRange` opsional pada alur legacy |
+| `readRange` | gsSpreadsheetId, gsSheetName, gsStartRow, gsMaxRows, gsHasHeader | Membaca nilai sel (A–Z) |
 | `appendRows` | gsSpreadsheetId, gsSheetName, gsValues | Menambahkan baris di bagian bawah (`gsAppendPlacement` append) atau di bawah baris 1 (`prepend`) |
 | `updateRange` | gsSpreadsheetId, gsSheetName, gsUpdateRow, gsValues | Menimpa baris dimulai dari `gsUpdateRow` (A–Z); JSON multi-baris menulis baris berurutan |
 | `clearRange` | gsSpreadsheetId, gsSheetName | Menghapus semua nilai di kolom A–Z untuk tab; `gsKeepHeader` opsional mempertahankan baris pertama |
-| `getSheetInfo` | gsSpreadsheetId | Mendapatkan judul spreadsheet dan daftar tab sheet |
+| `getSheetInfo` | gsSpreadsheetId | Mendapatkan daftar tab sheet |
 
 ## Referensi Output
 
 | Operasi | Field output | Tipe | Deskripsi |
 |-----------|-------------|------|-------------|
-| `readRange` | `.rows` | array | Objek baris: key kolom (nama header atau A, B, …) ditambah **`rowIndex`** (baris sheet berbasis 1) |
+| `readRange` | `.rows` | array | Objek baris: key kolom (nama header atau A, B, …) ditambah **`rowIndex`** (baris sheet berbasis 1). Dengan baris header, setiap judul memegang sel kolomnya (judul berulang memegang kolom terakhir dengan judul tersebut, judul kosong menjadi key `""`), lalu, setelah `rowIndex`, sel-sel yang tidak dipegang judul mana pun (setiap kolom berjudul kosong, yang juga mempertahankan `""`; kolom sebelumnya dengan judul berulang; kolom di luar akhir baris header) diberi key berupa huruf kolom, atau `C_2` ketika key itu sudah dipakai |
 | `readRange` | `.total` | number | Jumlah baris data yang dikembalikan |
 | `appendRows` | `.updatedRange` | string | Rentang yang ditulis |
-| `appendRows` | `.updates` | number | Jumlah baris yang ditambahkan |
+| `appendRows` | `.updatedRows` | number | Jumlah baris yang ditambahkan |
+| `appendRows` | `.updatedCells` | number | Jumlah sel yang diperbarui (ketika `gsAppendPlacement` bernilai `prepend`) |
 | `updateRange` | `.updatedRange` | string | Rentang yang ditulis |
 | `updateRange` | `.updatedCells` | number | Jumlah sel yang diperbarui |
 | `clearRange` | `.clearedRange` | string | Rentang yang dihapus |
-| `getSheetInfo` | `.title` | string | Judul spreadsheet |
-| `getSheetInfo` | `.sheets` | array | Daftar objek `{sheetId, title}` |
+| `getSheetInfo` | `.sheets` | array | Daftar objek tab sheet: `{title, sheetId, index}` (akses judul tab melalui `.sheets[i].title`) |
 
-Semua operasi menyertakan `success: true` dan `operation: "<name>"` pada output.
+Semua operasi menyertakan `success: true` pada output.
+
 ## Contoh – Membaca Range
 
 ```json
@@ -85,12 +85,14 @@ Semua operasi menyertakan `success: true` dan `operation: "<name>"` pada output.
     "gsOperation": "readRange",
     "gsSpreadsheetId": "1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms",
     "gsSheetName": "Sheet1",
-    "gsRange": "A1:D100"
+    "gsStartRow": "1",
+    "gsMaxRows": "100",
+    "gsHasHeader": true
   }
 }
 ```
 
-Akses output: `$readReport.rows[0]` (objek baris data pertama), `$readReport.rows[0].Name` (kolom berdasarkan header), `$readReport.rows[0].rowIndex` (indeks baris sheet berbasis 1).
+Akses output: `$readReport.rows[0]` (objek baris data pertama), `$readReport.rows[0].Name` (kolom berdasarkan header), `$readReport.rows[0].rowIndex` (baris sheet berbasis 1).
 
 ## Contoh – Menambahkan Baris dari Input
 
@@ -108,8 +110,11 @@ Akses output: `$readReport.rows[0]` (objek baris data pertama), `$readReport.row
 }
 ```
 
+Akses output: `$logEntry.updatedRange` (rentang yang ditulis), `$logEntry.updatedRows` (jumlah baris yang ditambahkan).
+
 ## Terkait
 
 - [Node Types](../reference/node-types.md) – Ikhtisar semua tipe node
 - [Credentials Tab](../tabs/credentials-tab.md) – Menambahkan kredensial Google Sheets OAuth2
 - [Third-Party Integrations](../reference/integrations.md#google-sheets-oauth2) – Penyiapan kredensial Google Sheets
+- [Google Sheets Trigger](./google-sheets-trigger-node.md): memulai workflow saat sebuah baris berubah

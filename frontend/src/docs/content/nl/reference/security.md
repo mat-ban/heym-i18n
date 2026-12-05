@@ -40,6 +40,10 @@ Wanneer `REDIS_URL` is geconfigureerd, worden rate limits gedeeld over alle back
 
 Alle API-sleutels, webhook-URL's en bearer tokens die in het paneel [Inloggegevens](../tabs/credentials-tab.md) worden opgeslagen, worden at rest versleuteld met AES-256 (Fernet) voordat ze naar de database worden geschreven. De sleutel wordt afgeleid van de omgevingsvariabele `ENCRYPTION_KEY`. De scripts `run.sh` en `deploy.sh` genereren automatisch een sterke waarde wanneer deze leeg is; de applicatie weigert te starten als `ENCRYPTION_KEY` leeg is of op een bekende placeholder staat.
 
+## Versleuteling van de uitvoeringsgeschiedenis
+
+De eigenaar van een workflow kan **Encrypt run history** inschakelen, zodat de invoer, uitvoer en node-resultaten van nieuwe uitvoeringen worden opgeslagen met AES-256-GCM onder een sleutel per eigenaar. Het geheim van de sleutel wordt verpakt met `ENCRYPTION_KEY`, verlaat nooit de server en wordt opnieuw versleuteld door [sleutelrotatie](#rotating-the-key). Het bekijken van een versleutelde uitvoering vereist een expliciete, geauditeerde ontgrendeling. Zie [Run History Encryption](./run-history-encryption.md).
+
 ## MCP API-sleutel
 
 De MCP API-sleutel wordt gebruikt om externe MCP-clients te authenticeren die verbinding maken met het endpoint `/api/mcp/sse`. Wanneer de SSE-verbinding tot stand is gebracht, wordt een kortlevend sessietoken (1 uur) uitgegeven en ingebed in de URL van het message-endpoint in plaats van de werkelijke API-sleutel, zodat de sleutel niet in server access logs verschijnt. Zie [MCP-tab](../tabs/mcp-tab.md) voor de configuratie.
@@ -118,6 +122,7 @@ Sandbox-limieten zijn constanten in plaats van omgevingsvariabelen — 512 MB ge
 - [Code-knooppunt](../nodes/code-node.md) – Sandboxed Python-uitvoering met eigen afhankelijkheden
 - [Agent-knooppunt](../nodes/agent-node.md) – Aangepaste Python-tools die in de sandbox worden uitgevoerd
 - [Uitvoeringstokens](./execution-tokens.md) – Afgebakende JWT's voor het aanroepen van workflows vanuit externe systemen
+- [Run History Encryption](./run-history-encryption.md): Versleutelde uitvoeringsgeschiedenis met geauditeerde ontgrendeling
 - [Guardrails](./guardrails.md) – Blokkeer onveilige inhoud in LLM- en Agent-knooppunten
 - [Instellingen](./user-settings.md) – Wijzig uw wachtwoord
 - [Tabblad Referenties](../tabs/credentials-tab.md) – Beheer API-sleutels

@@ -44,7 +44,7 @@ Per restaurar una versió anterior:
 3. Confirmeu l'acció
 4. El workflow actual se substitueix per la versió seleccionada; la pàgina es recarrega
 
-Revertir crea un estat "actual" nou—podeu tornar a revertir si cal.
+Revertir és un desament: l'estat que substitueix es conserva com la versió més recent, de manera que podeu revertir-hi per desfer la reversió. Els Trigger es ressincronitzen com en qualsevol desament.
 
 ## Esborrar l'historial
 

@@ -4,16 +4,29 @@ import axios from "axios";
 
 import { buildLegacyWebhookBody, getHistoryWebhookBody, parseWebhookJson, stringifyWebhookJson } from "@/lib/webhookBody";
 import { getLatestNodeResultForNode } from "@/lib/executionLog";
+import { hasFailedHistoryNodes } from "@/lib/historyRerunPins";
 import { googleTriggerProblems } from "@/lib/googleTriggerConfig";
+import { gmailTriggerProblems } from "@/lib/gmailTriggerConfig";
+import { outlookTriggerProblems } from "@/lib/outlookTriggerConfig";
+import { getHeymBoardOperation, isHeymChatOperation } from "@/lib/heymOperations";
+import { EMAIL_SEND_NODE_LABELS, isEmailSendNodeType } from "@/lib/emailSendNodes";
 import { getSentryOperationMetadata } from "@/lib/sentryExpressionFields";
 import { replaceNodeLabelRefs } from "@/lib/utils";
 import { workflowRunNodeIds } from "@/lib/workflowRunScope";
-import { normalizeWorkflowEdges } from "@/lib/workflowEdges";
-import { lastWrittenWorkflowRevision, workflowApi } from "@/services/api";
+import {
+  CHART_ACTION_HANDLE,
+  CHART_ACTION_RESULT_TYPE_ERROR,
+  chartActionValidationError,
+  getChartActionResultIds,
+  normalizeWorkflowEdges,
+} from "@/lib/workflowEdges";
+import { EncryptedRunLockedError, lastWrittenWorkflowRevision, workflowApi } from "@/services/api";
+import { isTerminalStreamHttpStatus, StreamHttpError } from "@/lib/streamErrors";
 import { isRevisionAfter, pickPreferredRevision } from "@/lib/workflowRevision";
 import { useToast } from "@/composables/useToast";
 import type {
   AgentProgressEntry,
+  AllExecutionHistoryEntry,
   AllExecutionHistoryEntryLight,
   ExecutionHistoryEntry,
   ExecutionResult,
@@ -62,6 +75,7 @@ export const useWorkflowStore = defineStore("workflow", () => {
   const currentWorkflow = ref<Workflow | null>(null);
   const nodes = ref<WorkflowNode[]>([]);
   const edges = ref<WorkflowEdge[]>([]);
+  const chartActionResultIds = computed(() => getChartActionResultIds(nodes.value, edges.value));
   const selectedNodeId = ref<string | null>(null);
   const selectedNodeIds = ref<Set<string>>(new Set());
   const executionResult = ref<ExecutionResult | null>(null);
@@ -97,7 +111,12 @@ export const useWorkflowStore = defineStore("workflow", () => {
   const staleSaveServerUpdatedAt = ref<string | null>(null);
   // A run that hit a stale-save conflict and is waiting on the dialog. Wrapped in an object so a
   // legitimately undefined body is still distinguishable from "no run pending".
-  const pendingStaleSaveRun = ref<{ body: unknown; targetNodeId?: string } | null>(null);
+  const pendingStaleSaveRun = ref<{
+    body: unknown;
+    targetNodeId?: string;
+    pinnedOutputs?: Record<string, unknown>;
+    triggerSource?: string;
+  } | null>(null);
   const staleSaveBlockedARun = computed(() => pendingStaleSaveRun.value !== null);
   // "overwrite": this tab has edits that would replace the newer server version.
   // "reload": this tab has no edits, so it is simply showing an outdated workflow.
@@ -149,6 +168,22 @@ export const useWorkflowStore = defineStore("workflow", () => {
   const pendingHistoryInputs = ref<Record<string, unknown> | null>(null);
   const pendingHistoryNodeResults = ref<NodeResult[] | null>(null);
   const pendingHistoryExecutionResult = ref<ExecutionResult | null>(null);
+
+  // Tracks a past run brought onto the canvas from Execution History for quick re-run actions.
+  const broughtHistoryExecutionId = ref<string | null>(null);
+  const broughtHistoryNodeResults = ref<NodeResult[]>([]);
+  const dirtyNodeIdsSinceHistoryBring = ref<Set<string>>(new Set());
+
+  const broughtHistoryHasFailedNodes = computed<boolean>(() =>
+    broughtHistoryExecutionId.value !== null &&
+    hasFailedHistoryNodes(nodes.value, broughtHistoryNodeResults.value),
+  );
+
+  function dismissBroughtHistoryBar(): void {
+    broughtHistoryExecutionId.value = null;
+    broughtHistoryNodeResults.value = [];
+    dirtyNodeIdsSinceHistoryBring.value = new Set();
+  }
   const pendingConnectionSource = ref<{
     nodeId: string;
     handleId: string | null;
@@ -357,6 +392,21 @@ export const useWorkflowStore = defineStore("workflow", () => {
       clearSelection();
     }
 
+    const broughtId = historicalExecutionResult?.execution_history_id ?? null;
+    const broughtStatus = historicalExecutionResult?.status;
+    if (broughtId && broughtStatus !== "pending") {
+      const snapshot =
+        historicalExecutionResult?.node_results &&
+        historicalExecutionResult.node_results.length > 0
+          ? [...historicalExecutionResult.node_results]
+          : historicalNodeResults
+            ? [...historicalNodeResults]
+            : [];
+      broughtHistoryExecutionId.value = broughtId;
+      broughtHistoryNodeResults.value = snapshot;
+      dirtyNodeIdsSinceHistoryBring.value = new Set();
+    }
+
     pendingHistoryInputs.value = null;
     pendingHistoryNodeResults.value = null;
     pendingHistoryExecutionResult.value = null;
@@ -448,6 +498,7 @@ export const useWorkflowStore = defineStore("workflow", () => {
       inputs: h.inputs,
       status: h.status as "running" | "success" | "error" | "pending" | "skipped" | "failed",
       recovered: h.recovered,
+      encrypted: h.encrypted ?? false,
       result: {
         workflow_id: h.workflow_id,
         status: h.status as "success" | "error" | "pending",
@@ -458,6 +509,15 @@ export const useWorkflowStore = defineStore("workflow", () => {
         highlight: h.highlight ?? null,
       },
     };
+  }
+
+  /** Shows an unlocked encrypted run in the history dialog for the rest of the session. */
+  function applyUnlockedHistoryEntry(entry: AllExecutionHistoryEntry): void {
+    const converted = convertServerHistoryToEntry({
+      ...entry,
+      workflow_id: entry.workflow_id ?? currentWorkflow.value?.id ?? "",
+    });
+    upsertExecutionHistoryEntry({ ...converted, trigger_source: entry.trigger_source, unlocked: true });
   }
 
   function upsertExecutionHistoryEntry(entry: ExecutionHistoryEntry): void {
@@ -531,7 +591,10 @@ export const useWorkflowStore = defineStore("workflow", () => {
       executionHistoryList.value = items;
       executionHistoryTotal.value = total;
       if (!keepDetails) {
-        executionHistoryDetails.value = new Map();
+        // Unlocked runs stay unlocked while the list reloads, so a search can still find them.
+        executionHistoryDetails.value = new Map(
+          [...executionHistoryDetails.value].filter(([, entry]) => entry.unlocked),
+        );
       }
     } catch {
       if (currentWorkflow.value?.id !== workflowId) return;
@@ -581,8 +644,17 @@ export const useWorkflowStore = defineStore("workflow", () => {
   ): Promise<ExecutionHistoryEntry | null> {
     const workflowId = currentWorkflow.value?.id;
     if (!workflowId) return null;
-    const cached = !force ? executionHistoryDetails.value.get(entryId) : undefined;
+    const known = executionHistoryDetails.value.get(entryId);
+    const cached = !force ? known : undefined;
     if (cached) return cached;
+    if (known?.unlocked) {
+      // An unlocked run stays unlocked on refresh; re-reading it is audited like the first time.
+      try {
+        return await refreshUnlockedEntry(entryId);
+      } catch {
+        return null;
+      }
+    }
     isHistoryDetailLoading.value = true;
     try {
       const serverHistory = await workflowApi.getWorkflowHistoryEntry(
@@ -713,6 +785,7 @@ export const useWorkflowStore = defineStore("workflow", () => {
     isHistoryLoadingMore.value = false;
     isHistoryDetailLoading.value = false;
     if (!preserveActiveExecution) {
+      dismissBroughtHistoryBar();
       clearRunInputs();
       executionResult.value = null;
       nodeResults.value = [];
@@ -756,7 +829,7 @@ export const useWorkflowStore = defineStore("workflow", () => {
     );
   }
 
-  /** Returns false when a concurrent edit blocked the save and the dialog was opened. */
+  /** Returns false when graph validation or a concurrent edit blocks the save. */
   async function saveWorkflow(): Promise<boolean> {
     const wf = currentWorkflow.value;
     if (!wf || isReadOnly.value) return false;
@@ -774,6 +847,12 @@ export const useWorkflowStore = defineStore("workflow", () => {
   ): Promise<boolean> {
     const wf = currentWorkflow.value;
     if (!wf) return false;
+
+    const actionError = chartActionValidationError(nodes.value, edges.value);
+    if (actionError) {
+      showToast(actionError, "error");
+      return false;
+    }
 
     isSaving.value = true;
     try {
@@ -823,7 +902,12 @@ export const useWorkflowStore = defineStore("workflow", () => {
     const pendingRun = pendingStaleSaveRun.value;
     pendingStaleSaveRun.value = null;
     const saved = await _executeSave();
-    if (saved && pendingRun) await executeWorkflow(pendingRun.body, pendingRun.targetNodeId);
+    if (saved && pendingRun) {
+      await executeWorkflow(pendingRun.body, pendingRun.targetNodeId, {
+        pinnedOutputs: pendingRun.pinnedOutputs,
+        triggerSource: pendingRun.triggerSource,
+      });
+    }
   }
 
   /** Dismiss the conflict, keeping the local edits — and abandon any run that was waiting. */
@@ -843,7 +927,12 @@ export const useWorkflowStore = defineStore("workflow", () => {
     if (!wf) return;
     collabHooks?.announceReload();
     await loadWorkflow(wf.id);
-    if (pendingRun) await executeWorkflow(pendingRun.body, pendingRun.targetNodeId);
+    if (pendingRun) {
+      await executeWorkflow(pendingRun.body, pendingRun.targetNodeId, {
+        pinnedOutputs: pendingRun.pinnedOutputs,
+        triggerSource: pendingRun.triggerSource,
+      });
+    }
   }
 
   /**
@@ -983,6 +1072,13 @@ export const useWorkflowStore = defineStore("workflow", () => {
     const targetNode = nodes.value.find((n) => n.id === edge.target);
     if (!sourceNode || !targetNode) return true;
 
+    if (edge.sourceHandle === CHART_ACTION_HANDLE) {
+      return sourceNode.type === "chartOutput" && sourceNode.data.chartType === "html" &&
+        edge.source !== edge.target && edge.targetHandle !== "tool-input" &&
+        !edges.value.some((existing) => existing.id !== edge.id &&
+          existing.source === edge.source && existing.sourceHandle === CHART_ACTION_HANDLE);
+    }
+
     const isAgentToAgent = sourceNode.type === "agent" && targetNode.type === "agent";
     if (isAgentToAgent && !isAgentOrchestrator(sourceNode.id)) {
       return false;
@@ -991,16 +1087,38 @@ export const useWorkflowStore = defineStore("workflow", () => {
     return true;
   }
 
+  const NON_CONFIG_NODE_DATA_KEYS = new Set([
+    "pinnedData",
+    "status",
+    "retryAttempt",
+    "batchRuntimeStatus",
+    "batchRuntimeRawStatus",
+    "batchRuntimeRequestCounts",
+  ]);
+
   function updateNode(id: string, data: Partial<WorkflowNode["data"]>): void {
     const node = nodes.value.find((n) => n.id === id);
     if (node) {
+      if (data.chartType !== undefined && data.chartType !== "html" && chartActionResultIds.value.has(id)) {
+        showToast(CHART_ACTION_RESULT_TYPE_ERROR, "error");
+        return;
+      }
       saveToHistory();
       node.data = { ...node.data, ...data };
       hasUnsavedChanges.value = true;
+      if (
+        broughtHistoryExecutionId.value !== null &&
+        Object.keys(data).some((key) => !NON_CONFIG_NODE_DATA_KEYS.has(key))
+      ) {
+        const nextDirty = new Set(dirtyNodeIdsSinceHistoryBring.value);
+        nextDirty.add(id);
+        dirtyNodeIdsSinceHistoryBring.value = nextDirty;
+      }
     }
   }
 
   function canTogglePin(nodeId: string): boolean {
+    if (isReadOnly.value) return false;
     const node = nodes.value.find((n) => n.id === nodeId);
     if (!node) return false;
     if (node.data.pinnedData) return true;
@@ -1009,6 +1127,7 @@ export const useWorkflowStore = defineStore("workflow", () => {
   }
 
   function togglePinnedData(nodeId: string): void {
+    if (isReadOnly.value) return;
     const node = nodes.value.find((n) => n.id === nodeId);
     if (!node) return;
 
@@ -1021,6 +1140,71 @@ export const useWorkflowStore = defineStore("workflow", () => {
     if (!result) return;
 
     updateNode(nodeId, { pinnedData: result.output });
+  }
+
+  function togglePinnedDataForNodes(
+    targetNodes: WorkflowNode[],
+  ): { changed: boolean; action: "pinned" | "unpinned" | "noop"; count: number } {
+    if (isReadOnly.value || targetNodes.length === 0) {
+      return { changed: false, action: "noop", count: 0 };
+    }
+
+    const currentlyPinned = targetNodes.filter((n) => n.data.pinnedData != null);
+    if (currentlyPinned.length > 0) {
+      saveToHistory();
+      for (const node of currentlyPinned) {
+        node.data = { ...node.data, pinnedData: null };
+      }
+      hasUnsavedChanges.value = true;
+      const count = currentlyPinned.length;
+      showToast(`Unpinned ${count} ${count === 1 ? "node" : "nodes"}`, "info", 2000);
+      return { changed: true, action: "unpinned", count };
+    }
+
+    const pinnable: Array<{ node: WorkflowNode; output: Record<string, unknown> }> = [];
+    for (const node of targetNodes) {
+      if (node.type === "sticky") continue;
+      const result = getLatestNodeResultForNode(nodeResults.value, node.id);
+      if (result && result.status === "success" && result.output !== undefined) {
+        pinnable.push({ node, output: result.output });
+      }
+    }
+
+    if (pinnable.length === 0) {
+      return { changed: false, action: "noop", count: 0 };
+    }
+
+    saveToHistory();
+    for (const { node, output } of pinnable) {
+      node.data = {
+        ...node.data,
+        pinnedData: JSON.parse(JSON.stringify(output)) as Record<string, unknown>,
+      };
+    }
+    hasUnsavedChanges.value = true;
+    const count = pinnable.length;
+    showToast(`Pinned ${count} ${count === 1 ? "node" : "nodes"}`, "info", 2000);
+    return { changed: true, action: "pinned", count };
+  }
+
+  function toggleAllPinnedData(): {
+    changed: boolean;
+    action: "pinned" | "unpinned" | "noop";
+    count: number;
+  } {
+    return togglePinnedDataForNodes(nodes.value);
+  }
+
+  function toggleSelectedNodesPinnedData(): {
+    changed: boolean;
+    action: "pinned" | "unpinned" | "noop";
+    count: number;
+  } {
+    if (selectedNodeIds.value.size === 0) {
+      return { changed: false, action: "noop", count: 0 };
+    }
+    const selectedNodes = nodes.value.filter((n) => selectedNodeIds.value.has(n.id));
+    return togglePinnedDataForNodes(selectedNodes);
   }
 
   function toggleNodeActive(id: string): void {
@@ -1118,6 +1302,11 @@ export const useWorkflowStore = defineStore("workflow", () => {
       (e) => e.source === edge.source && e.target === edge.target,
     );
     if (!exists) {
+      const actionError = chartActionValidationError(nodes.value, [...edges.value, edge]);
+      if (actionError) {
+        showToast(actionError, "error");
+        return;
+      }
       saveToHistory();
       edges.value.push(edge);
       hasUnsavedChanges.value = true;
@@ -1520,6 +1709,70 @@ export const useWorkflowStore = defineStore("workflow", () => {
     );
   }
 
+  function sleepWithWake(
+    ms: number,
+    signal: AbortSignal,
+    hiddenMs?: number,
+  ): Promise<void> {
+    return new Promise((resolve) => {
+      if (signal.aborted) {
+        resolve();
+        return;
+      }
+
+      let timer: ReturnType<typeof setTimeout> | null = null;
+
+      const cleanup = (): void => {
+        if (timer !== null) {
+          clearTimeout(timer);
+          timer = null;
+        }
+        signal.removeEventListener("abort", handleAbort);
+        if (typeof document !== "undefined" && typeof document.removeEventListener === "function") {
+          document.removeEventListener("visibilitychange", handleVisibilityChange);
+        }
+      };
+
+      const handleAbort = (): void => {
+        cleanup();
+        resolve();
+      };
+
+      const handleVisibilityChange = (): void => {
+        if (typeof document === "undefined") return;
+        if (document.visibilityState === "visible") {
+          cleanup();
+          resolve();
+        } else if (document.visibilityState === "hidden" && hiddenMs !== undefined) {
+          if (timer !== null) {
+            clearTimeout(timer);
+          }
+          timer = setTimeout(() => {
+            cleanup();
+            resolve();
+          }, hiddenMs);
+        }
+      };
+
+      signal.addEventListener("abort", handleAbort, { once: true });
+      if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+        document.addEventListener("visibilitychange", handleVisibilityChange);
+      }
+
+      const initialMs =
+        typeof document !== "undefined" &&
+        document.visibilityState === "hidden" &&
+        hiddenMs !== undefined
+          ? hiddenMs
+          : ms;
+
+      timer = setTimeout(() => {
+        cleanup();
+        resolve();
+      }, initialMs);
+    });
+  }
+
   /**
    * After a fileUploadTrigger workflow mints an upload link, the canvas run ends
    * with status "awaiting_file_upload". The actual file upload happens out of band
@@ -1530,20 +1783,128 @@ export const useWorkflowStore = defineStore("workflow", () => {
     slotId: string,
     signal: AbortSignal,
     workflowId: string,
+    expiresAtIso?: string,
   ): Promise<void> {
-    const deadlineMs = Date.now() + 30 * 60 * 1000;
-    while (!signal.aborted && Date.now() < deadlineMs) {
-      await new Promise((r) => setTimeout(r, 2500));
-      if (signal.aborted) return;
+    let expiresAtMs: number | null = null;
+    if (expiresAtIso) {
+      const parsed = Date.parse(expiresAtIso);
+      if (!Number.isNaN(parsed)) {
+        expiresAtMs = parsed;
+      }
+    }
+
+    const pollStartMs = Date.now();
+    let isAcceptedUpload = false;
+    let consumedAtMs: number | null = null;
+
+    while (!signal.aborted) {
       if (!isWorkflowOpen(workflowId)) return;
       // Stop if the user started another run or cleared the result.
+      if (executionResult.value?.status !== "awaiting_file_upload") return;
+
+      let delayMs: number;
+      let hiddenDelayMs: number;
+      const isHidden = typeof document !== "undefined" && document.visibilityState === "hidden";
+
+      if (isAcceptedUpload) {
+        const elapsedAcceptedMs = Date.now() - (consumedAtMs ?? pollStartMs);
+        if (elapsedAcceptedMs < 30_000) {
+          delayMs = 2500;
+        } else if (elapsedAcceptedMs < 120_000) {
+          delayMs = 5000;
+        } else if (elapsedAcceptedMs < 600_000) {
+          delayMs = 10000;
+        } else {
+          delayMs = 30000;
+        }
+        hiddenDelayMs = Math.max(delayMs, 15000);
+      } else if (isHidden) {
+        delayMs = 60000;
+        hiddenDelayMs = 60000;
+      } else {
+        const elapsedPendingMs = Date.now() - pollStartMs;
+        if (elapsedPendingMs < 30_000) {
+          delayMs = 2500;
+        } else if (elapsedPendingMs < 120_000) {
+          delayMs = 5000;
+        } else if (elapsedPendingMs < 600_000) {
+          delayMs = 10000;
+        } else {
+          delayMs = 30000;
+        }
+        hiddenDelayMs = 60000;
+      }
+
+      // The local expiry timestamp serves only as a scheduling hint to align the
+      // wake-up with the expected expiry, not as proof that the slot expired.
+      // Expiration is determined authoritatively by the backend status response.
+      if (!isAcceptedUpload && expiresAtMs !== null) {
+        const remainingToExpiry = expiresAtMs - Date.now();
+        if (remainingToExpiry > 0) {
+          if (remainingToExpiry < delayMs) {
+            delayMs = remainingToExpiry;
+          }
+          if (remainingToExpiry < hiddenDelayMs) {
+            hiddenDelayMs = remainingToExpiry;
+          }
+        }
+      }
+
+      await sleepWithWake(delayMs, signal, hiddenDelayMs);
+      if (signal.aborted) return;
+      if (!isWorkflowOpen(workflowId)) return;
       if (executionResult.value?.status !== "awaiting_file_upload") return;
 
       let slot: FileUploadSlotStatus;
       try {
         slot = await workflowApi.getFileUploadSlot(slotId);
-      } catch {
+      } catch (err) {
+        const is404 =
+          (axios.isAxiosError(err) && err.response?.status === 404) ||
+          ((err as { response?: { status?: number } })?.response?.status === 404);
+        if (is404) {
+          if (!isWorkflowOpen(workflowId)) return;
+          executionResult.value = {
+            workflow_id: workflowId,
+            status: "error",
+            outputs: {
+              error: "Upload slot not found",
+              slot_id: slotId,
+            },
+            node_results: [],
+            execution_time_ms: 0,
+          };
+          return;
+        }
         continue;
+      }
+
+      if (signal.aborted) return;
+      if (!isWorkflowOpen(workflowId)) return;
+      if (executionResult.value?.status !== "awaiting_file_upload") return;
+
+      if (expiresAtMs === null && slot.expires_at) {
+        const parsed = Date.parse(slot.expires_at);
+        if (!Number.isNaN(parsed)) {
+          expiresAtMs = parsed;
+        }
+      }
+
+      // Backend status is authoritative. If the backend reports expired, transition
+      // the canvas to the explicit error state and stop polling.
+      if (slot.status === "expired") {
+        if (!isWorkflowOpen(workflowId)) return;
+        executionResult.value = {
+          workflow_id: workflowId,
+          status: "error",
+          outputs: {
+            error: "Upload link expired before a file was uploaded",
+            slot_id: slotId,
+          },
+          node_results: [],
+          execution_time_ms: 0,
+        };
+        return;
       }
 
       if (slot.run) {
@@ -1566,15 +1927,48 @@ export const useWorkflowStore = defineStore("workflow", () => {
         }
         return;
       }
+
+      // If the upload was accepted, continue polling for the execution result even if
+      // the slot's original upload expiry timestamp has passed.
+      if (slot.status === "consumed") {
+        isAcceptedUpload = true;
+        if (consumedAtMs === null) {
+          consumedAtMs = Date.now();
+        }
+        const configuredTimeout = currentWorkflow.value?.workflow_timeout_seconds;
+        if (typeof configuredTimeout === "number" && configuredTimeout > 0) {
+          const executionBudgetMs = (configuredTimeout + 30) * 1000;
+          if (Date.now() - consumedAtMs > executionBudgetMs) {
+            if (!isWorkflowOpen(workflowId)) return;
+            executionResult.value = {
+              workflow_id: workflowId,
+              status: "error",
+              outputs: {
+                error: `Workflow execution timed out after ${configuredTimeout}s without reporting a result`,
+                slot_id: slotId,
+              },
+              node_results: [],
+              execution_time_ms: 0,
+            };
+            return;
+          }
+        }
+      }
     }
   }
 
   async function executeWorkflow(
     body: unknown,
     targetNodeId?: string,
+    options?: { pinnedOutputs?: Record<string, unknown>; triggerSource?: string },
   ): Promise<void> {
     const wf = currentWorkflow.value;
     if (!wf || isExecuting.value || collabHooks?.isSpectating()) return;
+    const pinnedOutputs =
+      options?.pinnedOutputs && Object.keys(options.pinnedOutputs).length > 0
+        ? options.pinnedOutputs
+        : undefined;
+    const triggerSource = options?.triggerSource || "Canvas";
     runUntilNodeId.value = targetNodeId ?? null;
     fileUploadPollAbortController.value?.abort();
     fileUploadPollAbortController.value = null;
@@ -1589,7 +1983,7 @@ export const useWorkflowStore = defineStore("workflow", () => {
     // workflow — so the run would silently execute a definition this tab is not showing.
     if (hasUnsavedChanges.value && !isReadOnly.value) {
       if (!(await saveWorkflow())) {
-        pendingStaleSaveRun.value = { body, targetNodeId };
+        pendingStaleSaveRun.value = { body, targetNodeId, pinnedOutputs, triggerSource };
         return;
       }
     } else {
@@ -1598,11 +1992,12 @@ export const useWorkflowStore = defineStore("workflow", () => {
         staleSaveMode.value = "reload";
         staleSaveServerUpdatedAt.value = serverUpdatedAt;
         staleSaveDialogOpen.value = true;
-        pendingStaleSaveRun.value = { body, targetNodeId };
+        pendingStaleSaveRun.value = { body, targetNodeId, pinnedOutputs, triggerSource };
         return;
       }
     }
 
+    dismissBroughtHistoryBar();
     isExecuting.value = true;
     currentExecutionWorkflowId.value = wf.id;
     executionResult.value = null;
@@ -1711,11 +2106,18 @@ export const useWorkflowStore = defineStore("workflow", () => {
               abortController.value = null;
               currentExecutionId.value = null;
               currentExecutionWorkflowId.value = null;
-              const slotId = (result.outputs as Record<string, unknown>)?.slot_id;
+              const outputs = result.outputs as Record<string, unknown> | undefined;
+              const slotId = outputs?.slot_id;
+              const expiresAt = outputs?.expires_at;
               if (typeof slotId === "string") {
                 const pollAbort = new AbortController();
                 fileUploadPollAbortController.value = pollAbort;
-                void pollFileUploadSlot(slotId, pollAbort.signal, wf.id).finally(() => {
+                void pollFileUploadSlot(
+                  slotId,
+                  pollAbort.signal,
+                  wf.id,
+                  typeof expiresAt === "string" ? expiresAt : undefined,
+                ).finally(() => {
                   if (fileUploadPollAbortController.value === pollAbort) {
                     fileUploadPollAbortController.value = null;
                   }
@@ -1879,8 +2281,9 @@ export const useWorkflowStore = defineStore("workflow", () => {
         },
         {
           bodyMode: wf.webhook_body_mode,
-          triggerSource: "Canvas",
+          triggerSource,
           runUntilNodeId: targetNodeId,
+          pinnedOutputs,
         },
       );
       });
@@ -1895,7 +2298,50 @@ export const useWorkflowStore = defineStore("workflow", () => {
     }
   }
 
-  async function observeExecution(executionId: string): Promise<void> {
+  /** An encrypted run that needs an audited unlock before this canvas may show it. */
+  const lockedLiveExecutionId = ref<string | null>(null);
+  /** "live": a running run to stream; "history": a recorded run, such as one paused for review. */
+  const lockedRunKind = ref<"live" | "history">("live");
+
+  function requestHistoryUnlock(entryId: string): void {
+    lockedRunKind.value = "history";
+    lockedLiveExecutionId.value = entryId;
+  }
+
+  /** Re-reads an encrypted run through the audited unlock and keeps it unlocked. */
+  async function refreshUnlockedEntry(entryId: string): Promise<ExecutionHistoryEntry | null> {
+    const unlocked = await workflowApi.unlockHistoryEntry(entryId);
+    applyUnlockedHistoryEntry(unlocked);
+    return executionHistoryDetails.value.get(entryId) ?? null;
+  }
+
+  async function unlockHistoryOnCanvas(entryId: string): Promise<void> {
+    const entry = await refreshUnlockedEntry(entryId);
+    if (entry) applyExecutionHistoryEntry(entry);
+  }
+
+  function unlockLiveExecution(): void {
+    const executionId = lockedLiveExecutionId.value;
+    const kind = lockedRunKind.value;
+    lockedLiveExecutionId.value = null;
+    lockedRunKind.value = "live";
+    if (!executionId) return;
+    if (kind === "history") {
+      void unlockHistoryOnCanvas(executionId);
+      return;
+    }
+    void observeExecution(executionId, { unlock: true });
+  }
+
+  function dismissLockedLiveExecution(): void {
+    lockedLiveExecutionId.value = null;
+    lockedRunKind.value = "live";
+  }
+
+  async function observeExecution(
+    executionId: string,
+    options: { unlock?: boolean } = {},
+  ): Promise<void> {
     const workflowId = currentWorkflow.value?.id;
     if (!workflowId || !executionId) return;
     if (isExecuting.value && currentExecutionId.value === executionId) return;
@@ -1922,6 +2368,8 @@ export const useWorkflowStore = defineStore("workflow", () => {
     while (!streamAbort.signal.aborted) {
       let completed = false;
       let executionGone = false;
+      let locked = false;
+      let terminalErrorStatus: number | null = null;
 
       await new Promise<void>((resolve) => {
         workflowApi.streamActiveExecution(
@@ -1965,9 +2413,11 @@ export const useWorkflowStore = defineStore("workflow", () => {
           async (result) => {
             completed = true;
             const historyId = result.execution_history_id;
-            const historyEntry = historyId
-              ? await fetchExecutionHistoryEntry(historyId, true)
-              : null;
+            // The stream already carries an unlocked run's real result.
+            const historyEntry =
+              historyId && !options.unlock
+                ? await fetchExecutionHistoryEntry(historyId, true)
+                : null;
             // A cancelled run is persisted without per-node results; keep what was
             // streamed so the log does not empty out on Stop.
             const streamedRows = nodeResults.value.filter(
@@ -1984,7 +2434,16 @@ export const useWorkflowStore = defineStore("workflow", () => {
             isObservingExecution.value = false;
             resolve();
           },
-          (_error) => resolve(),
+          (error) => {
+            locked = error instanceof EncryptedRunLockedError;
+            if (
+              error instanceof StreamHttpError &&
+              isTerminalStreamHttpStatus(error.status)
+            ) {
+              terminalErrorStatus = error.status;
+            }
+            resolve();
+          },
           () => resolve(),
           streamAbort.signal,
           (data) => {
@@ -2052,12 +2511,47 @@ export const useWorkflowStore = defineStore("workflow", () => {
             executionGone = true;
             resolve();
           },
+          options.unlock === true,
         );
       });
 
       if (completed || streamAbort.signal.aborted) return;
 
-      const historyEntry = await fetchExecutionHistoryEntry(executionId, true);
+      if (locked) {
+        // Encrypted run: nothing is shown until the viewer confirms the audited unlock.
+        lockedRunKind.value = "live";
+        lockedLiveExecutionId.value = executionId;
+        isObservingExecution.value = false;
+        isExecuting.value = false;
+        runningNodeIds.value.clear();
+        abortController.value = null;
+        currentExecutionId.value = null;
+        currentExecutionWorkflowId.value = null;
+        clearNodeStatuses();
+        return;
+      }
+
+      if (terminalErrorStatus !== null) {
+        // Non-retryable 4xx (e.g. 422 invalid UUID, 404 missing run, 401/403 access denied):
+        // stop observing immediately instead of looping forever in "Executing..." state.
+        isObservingExecution.value = false;
+        isExecuting.value = false;
+        runningNodeIds.value.clear();
+        abortController.value = null;
+        currentExecutionId.value = null;
+        currentExecutionWorkflowId.value = null;
+        dropUnresolvedNodeResults();
+        clearNodeStatuses();
+        if (terminalErrorStatus === 404 || terminalErrorStatus === 422) {
+          showToast("Execution not found", "error", 3000);
+        }
+        return;
+      }
+
+      // An unlocked view reconnects instead: History would only return placeholders.
+      const historyEntry = options.unlock
+        ? null
+        : await fetchExecutionHistoryEntry(executionId, true);
       if (historyEntry?.result) {
         applyExecutionHistoryEntry(historyEntry);
         isObservingExecution.value = false;
@@ -2071,6 +2565,7 @@ export const useWorkflowStore = defineStore("workflow", () => {
         isExecuting.value = false;
         runningNodeIds.value.clear();
         abortController.value = null;
+        currentExecutionId.value = null;
         currentExecutionWorkflowId.value = null;
         dropUnresolvedNodeResults();
         clearNodeStatuses();
@@ -2176,6 +2671,7 @@ export const useWorkflowStore = defineStore("workflow", () => {
     staleSaveDialogOpen.value = false;
     staleSaveServerUpdatedAt.value = null;
     pendingStaleSaveRun.value = null;
+    dismissBroughtHistoryBar();
   }
 
   function clearExecution(): void {
@@ -2207,6 +2703,7 @@ export const useWorkflowStore = defineStore("workflow", () => {
     edges.value = [];
     selectedNodeId.value = null;
     clearEvaluateLoopSelection();
+    dismissBroughtHistoryBar();
     hasUnsavedChanges.value = true;
   }
 
@@ -2221,6 +2718,21 @@ export const useWorkflowStore = defineStore("workflow", () => {
       showToast("Failed to clear execution history", "error", 3000);
       throw error;
     }
+  }
+
+  async function deleteExecutionHistoryEntry(entryId: string): Promise<void> {
+    if (!currentWorkflow.value) return;
+    try {
+      await workflowApi.deleteWorkflowHistoryEntry(currentWorkflow.value.id, entryId);
+    } catch (error) {
+      showToast("Failed to delete the run", "error", 3000);
+      throw error;
+    }
+    executionHistoryList.value = executionHistoryList.value.filter((item) => item.id !== entryId);
+    const nextDetails = new Map(executionHistoryDetails.value);
+    nextDetails.delete(entryId);
+    executionHistoryDetails.value = nextDetails;
+    executionHistoryTotal.value = Math.max(0, executionHistoryTotal.value - 1);
   }
 
   function openPropertiesPanel(
@@ -2563,12 +3075,13 @@ export const useWorkflowStore = defineStore("workflow", () => {
         }
       }
 
-      if (node.type === "sendEmail") {
+      if (isEmailSendNodeType(node.type)) {
+        const nodeType = EMAIL_SEND_NODE_LABELS[node.type];
         if (!node.data.credentialId || !isValidUUID(node.data.credentialId)) {
           errors.push({
             nodeId: node.id,
             nodeLabel: node.data.label,
-            nodeType: "Send Email",
+            nodeType,
             message: "Credential is not selected",
           });
         }
@@ -2576,7 +3089,7 @@ export const useWorkflowStore = defineStore("workflow", () => {
           errors.push({
             nodeId: node.id,
             nodeLabel: node.data.label,
-            nodeType: "Send Email",
+            nodeType,
             message: "Recipient (To) is not specified",
           });
         }
@@ -2616,6 +3129,44 @@ export const useWorkflowStore = defineStore("workflow", () => {
         }
       }
 
+      if (node.type === "gmailTrigger") {
+        if (!node.data.credentialId || !isValidUUID(node.data.credentialId)) {
+          errors.push({
+            nodeId: node.id,
+            nodeLabel: node.data.label,
+            nodeType: "Gmail Trigger",
+            message: "Credential is not selected",
+          });
+        }
+        for (const message of gmailTriggerProblems(node.data)) {
+          errors.push({
+            nodeId: node.id,
+            nodeLabel: node.data.label,
+            nodeType: "Gmail Trigger",
+            message,
+          });
+        }
+      }
+
+      if (node.type === "outlookTrigger") {
+        if (!node.data.credentialId || !isValidUUID(node.data.credentialId)) {
+          errors.push({
+            nodeId: node.id,
+            nodeLabel: node.data.label,
+            nodeType: "Outlook Trigger",
+            message: "Credential is not selected",
+          });
+        }
+        for (const message of outlookTriggerProblems(node.data)) {
+          errors.push({
+            nodeId: node.id,
+            nodeLabel: node.data.label,
+            nodeType: "Outlook Trigger",
+            message,
+          });
+        }
+      }
+
       if (node.type === "googleDriveTrigger" || node.type === "googleSheetsTrigger") {
         const nodeType =
           node.type === "googleDriveTrigger" ? "Google Drive Trigger" : "Google Sheets Trigger";
@@ -2632,14 +3183,42 @@ export const useWorkflowStore = defineStore("workflow", () => {
         }
       }
 
-      if (node.type === "heym") {
-        const operation = node.data.heymOperation || "listWorkflows";
-        if (operation !== "listWorkflows" && !node.data.heymWorkflowId) {
+      if (node.type === "heym" && isHeymChatOperation(node.data.heymOperation)) {
+        const isTool = edges.value.some(
+          (edge) => edge.source === node.id && edge.targetHandle === "tool-input",
+        );
+        const messageFromAgent = isTool && node.data.agentProvidedFields?.includes("heymChatMessage");
+        if (!node.data.heymChatMessage?.trim() && !messageFromAgent) {
           errors.push({
             nodeId: node.id,
             nodeLabel: node.data.label,
             nodeType: "Heym",
-            message: "Workflow is not selected",
+            message: "Message is required",
+          });
+        }
+        if (node.data.heymChatNoHistory === true && node.data.heymChatContinue === true) {
+          errors.push({
+            nodeId: node.id,
+            nodeLabel: node.data.label,
+            nodeType: "Heym",
+            message: "Turn off either Don't save chat history or Continue a conversation",
+          });
+        }
+      } else if (node.type === "heym") {
+        const operation = node.data.heymOperation || "listWorkflows";
+        const boardField = getHeymBoardOperation(operation)?.field;
+        const missingTarget = boardField
+          ? !node.data[boardField.key]?.trim() && !(
+            node.data.agentProvidedFields?.includes(boardField.key) &&
+            edges.value.some((edge) => edge.source === node.id && edge.targetHandle === "tool-input")
+          )
+          : operation !== "listWorkflows" && !node.data.heymWorkflowId;
+        if (missingTarget) {
+          errors.push({
+            nodeId: node.id,
+            nodeLabel: node.data.label,
+            nodeType: "Heym",
+            message: boardField ? `${boardField.label} is required` : "Workflow is not selected",
           });
         }
       }
@@ -3744,6 +4323,7 @@ export const useWorkflowStore = defineStore("workflow", () => {
     currentWorkflow,
     nodes,
     edges,
+    chartActionResultIds,
     graphLoadSeq,
     currentExecutionId,
     setCollabHooks,
@@ -3770,6 +4350,7 @@ export const useWorkflowStore = defineStore("workflow", () => {
     isHistoryDetailLoading,
     fetchExecutionHistoryEntry,
     upsertExecutionHistoryEntry,
+    applyUnlockedHistoryEntry,
     applyExecutionHistoryEntry,
     applyExecutionResultSnapshot,
     isExecuting,
@@ -3828,6 +4409,11 @@ export const useWorkflowStore = defineStore("workflow", () => {
     clearNodeStatuses,
     executeWorkflow,
     observeExecution,
+    lockedLiveExecutionId,
+    lockedRunKind,
+    requestHistoryUnlock,
+    unlockLiveExecution,
+    dismissLockedLiveExecution,
     disconnectExecutionObservation,
     stopExecution,
     stopExecutionIfCurrent,
@@ -3836,6 +4422,7 @@ export const useWorkflowStore = defineStore("workflow", () => {
     getLatestNodeResult,
     clearCanvas,
     clearExecutionHistory,
+    deleteExecutionHistoryEntry,
     fetchExecutionHistory,
     fetchMoreExecutionHistory,
     propertiesPanelOpen,
@@ -3880,6 +4467,13 @@ export const useWorkflowStore = defineStore("workflow", () => {
     redo,
     canTogglePin,
     togglePinnedData,
+    toggleAllPinnedData,
+    toggleSelectedNodesPinnedData,
+    broughtHistoryExecutionId,
+    broughtHistoryNodeResults,
+    dirtyNodeIdsSinceHistoryBring,
+    broughtHistoryHasFailedNodes,
+    dismissBroughtHistoryBar,
     runUntilNodeId,
     runUntilNode,
     runInputFocusRequest,

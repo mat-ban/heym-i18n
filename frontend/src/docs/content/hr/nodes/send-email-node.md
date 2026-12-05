@@ -1,6 +1,6 @@
 # Slanje e-pošte
 
-Čvor **Slanje e-pošte** šalje e-poštu putem SMTP-a. Koristite ga za obavijesti, upozorenja i transakcijske e-poruke.
+Čvor **Slanje e-pošte** šalje e-poštu putem SMTP-a. Koristite ga za obavijesti, upozorenja i transakcijske e-poruke. Za slanje s Gmail računa ili Outlook ili Microsoft 365 poštanskog sandučića bez SMTP lozinke upotrijebite [Gmail Send](./gmail-send-node.md) ili [Outlook Send](./outlook-send-node.md): imaju ista polja.
 
 ## Pregled
 
@@ -30,8 +30,8 @@ Priložite datoteke iz svog [Drive](./drive-node.md) prosljeđivanjem jednog ili
 
 Dodajte SMTP vjerodajnicu s poslužiteljem, portom, e-poštom i lozinkom. Vidljivi pošiljatelj je neobavezno polje **From** u vjerodajnici; ako je From prazno, šalje se kao korisničko ime. Uobičajeni SMTP poslužitelji:
 
-- Gmail: `smtp.gmail.com`, port 587 (potrebna App Password)
-- Outlook: `smtp.office365.com`, port 587
+- Gmail: `smtp.gmail.com`, port 587 (potrebna App Password). [Gmail Send](./gmail-send-node.md) ne treba nijedan.
+- Outlook: `smtp.office365.com`, port 587. [Outlook Send](./outlook-send-node.md) umjesto toga prijavljuje se putem OAutha.
 
 ## Primjer
 
@@ -56,6 +56,8 @@ Vrijednost `attachments` iznad referencira uzvodni [Drive](./drive-node.md) čvo
 ## Povezano
 
 - [Vrste čvorova](../reference/node-types.md) – Pregled svih vrsta čvorova
+- [Gmail Send](./gmail-send-node.md) – Slanje s Gmail računa
+- [Outlook Send](./outlook-send-node.md) – Slanje s Outlook ili Microsoft 365 poštanskog sandučića
 - [Rukovatelj pogreškama](./error-handler-node.md) – Slanje e-pošte pri neuspjehu
 - [Kartica Vjerodajnice](../tabs/credentials-tab.md) – Dodavanje SMTP vjerodajnica
 - [Integracije trećih strana](../reference/integrations.md#smtp-email) – Postavljanje SMTP pružatelja usluga (Gmail, Outlook, Mailgun, SendGrid)

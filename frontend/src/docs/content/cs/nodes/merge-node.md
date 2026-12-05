@@ -35,7 +35,7 @@ Uzel **Merge** čeká na více paralelních vstupů a kombinuje je do jediného 
 }
 ```
 
-Připojte více větví k uzlu merge. Uzel čeká na všechny vstupy, než vytvoří výstup.
+Připojte více větví k uzlu merge. Uzel čeká na všechny vstupy, než vytvoří výstup. Když Condition nebo Switch přeskočí větev za některými vstupy, uzel Merge proběhne se vstupy, které dorazí, a přeskočené v `merged` chybí. Když se přeskočí všechny vstupy, přeskočí se i Merge a uzly za ním.
 
 ## Související
 

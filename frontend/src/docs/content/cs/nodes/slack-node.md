@@ -15,7 +15,8 @@ Uzel **Slack** odesílá zprávu do kanálu Slack prostřednictvím Incoming Web
 | Parametr | Typ | Popis |
 |-----------|------|-------------|
 | `credentialId` | UUID | Přihlašovací údaj Slack (webhook URL) z [Přihlašovacích údajů](../tabs/credentials-tab.md) |
-| `message` | expression | Text zprávy. Podporuje [expressions](../reference/expression-dsl.md). |
+| `message` | expression | Text zprávy. Podporuje [expressions](../reference/expression-dsl.md). S přihlašovacími údaji Webhook prázdná zpráva způsobí selhání uzlu, stejně jako u operací Bota, které vyžadují zprávu. |
+| `slackAllowedUsers` | expression | Kdo může odpovědět na schválení, tlačítka nebo formulář: ID uživatelů nebo e-mailové adresy (oddělené čárkami, výraz nebo seznam). Prázdné pole umožní odpovědět komukoli v kanálu; výraz, který nikoho nepřiřadí, způsobí selhání kroku. |
 
 ## Nastavení
 
@@ -38,7 +39,7 @@ Uzel **Slack** odesílá zprávu do kanálu Slack prostřednictvím Incoming Web
 
 Použijte s [Error Handler](./error-handler-node.md) pro oznámení o selhání:
 ```json
-"message": "Error in $errorHandler.errorNode: $errorHandler.error"
+"message": "Error in $errorHandler.error.node_label: $errorHandler.error.message"
 ```
 
 ## Zabezpečení odchozího provozu

@@ -13,6 +13,13 @@
 | **Node results** | 每个节点的输出、状态和执行时间 |
 | **Status** | `success`、`error`、`pending`、`skipped` 或 `failed`（参见 [Crash Recovery](#crash-recovery)） |
 | **trigger_source** | 运行的触发方式（参见 [Triggers](./triggers.md)） |
+| **启动者** | 启动该次运行的已登录用户，在运行列表中显示为头像和姓名（见[谁启动了运行](#who-started-a-run)） |
+
+## 谁启动了运行
+
+两个历史记录对话框都会在已登录用户启动的运行的 Trigger 标签旁显示该用户的**头像和姓名**（其 Gravatar 或姓名首字母）：从编辑器、通过带会话、API 密钥或[执行 Token](./execution-tokens.md) 的 API、从 [MCP](../tabs/mcp-tab.md) 工具、从 [Board](../tabs/board-tab.md) 卡片或从 Chat 启动的运行。由没有用户的 Trigger 启动的运行（计划任务、无会话的 Webhook、Slack、Telegram 和其他消息类 Trigger）只显示其标签。全部历史记录中的 Chat 和助手运行会显示你自己的姓名。
+
+不会回溯填充：在此功能添加之前记录的运行不显示姓名。删除用户会从其运行中移除姓名，并保留这些运行。
 
 ## 访问历史记录
 
@@ -48,6 +55,14 @@
 ### 执行深链接
 
 通过 `/workflows/{workflowId}/{executionId}` 打开 Workflow 时，会自动将该次执行加载到画布上——效果等同于选中该运行并选择 **Bring to Canvas**。这使得特定的历史运行可以通过 URL 分享。如果找不到该执行记录（ID 错误或已删除），编辑器将回退为加载普通 Workflow。
+
+### Canvas 重新运行栏
+
+执行 **Bring to Canvas**（或打开执行深度链接）后，Canvas 的**底部中央**会出现一个可关闭的操作栏，包含两个快捷操作：
+
+- **重新运行**（橙色）– 使用所带入历史运行的输入重新执行 Workflow。
+- **带数据重新运行** – 使用所带入运行记录的节点输出运行 Workflow，这些输出**仅在该次运行中临时固定**（不会修改 Workflow 上已保存的固定项，也不会添加编辑历史记录条目）。你在带入运行后编辑过的节点会重新执行，以便你的更改针对已固定的上游数据进行测试。
+  - 当所带入的运行包含失败节点（`error`）时，点击**带数据重新运行**会打开菜单，可选择**重新运行失败节点**（固定成功的输出并重新执行失败节点）或**不重新运行失败节点**（固定所有已记录的输出）。
 
 ### 使用场景
 
@@ -150,6 +165,20 @@
 
 使用 Inputs 或 Outputs 旁边的 **Copy** 将 JSON 复制到剪贴板。
 
+## 加密运行
+
+当 Workflow 开启 **Encrypt run history** 后，其运行会显示锁图标，并以**加密运行**形式打开，不显示输入、输出或节点结果。点击**解锁**并确认以在服务器上解密该运行；解锁操作会写入审计日志。已锁定的运行无法带入 Canvas，且对正在运行的执行点击 **Open live** 时会要求相同的确认。见[运行历史加密](./run-history-encryption.md)。
+
+## 删除运行
+
+在任一列表中将鼠标悬停在运行上，点击出现的垃圾桶图标即可仅删除该运行。系统会先要求确认，且删除无法撤销。
+
+- 只有 Workflow 所有者才能删除 Workflow 运行，与 **Clear history** 相同。与你共享的 Workflow 的运行不会显示垃圾桶图标。
+- 在全部历史记录中，你也可以删除自己的 Chat 和助手运行。
+- [加密运行](./run-history-encryption.md)无需解锁即可删除。
+- 该运行的子 Workflow 运行是其各自 Workflow 历史记录中的条目，会保留下来。
+- 每次删除都会作为 `workflow.history_delete` 写入[审计日志](./audit.md)，被拒绝的尝试则记为 `outcome=denied`。
+
 ## 清除历史记录
 
 - **按 workflow**：在 Editor 历史记录对话框中，点击 **Clear history** 以移除当前 workflow 的运行。
@@ -169,6 +198,7 @@
 
 - [Triggers](./triggers.md) – Workflow 如何启动；历史记录会记录 `trigger_source`（包括由 [Board](../tabs/board-tab.md) 卡片移动和跟进所启动运行的 `board`）
 - [Human-in-the-Loop](./human-in-the-loop.md) – 待审核 URL 与恢复行为
+- [运行历史加密](./run-history-encryption.md)：加密 Workflow 的运行并通过审计跟踪解锁
 - [Edit History](./edit-history.md) – Workflow 保存的版本控制（回滚、差异对比）
 - [Quick Start](../getting-started/quick-start.md) – 构建并运行您的第一个 workflow
 - [Workflows Tab](../tabs/workflows-tab.md) – 创建和管理 workflow

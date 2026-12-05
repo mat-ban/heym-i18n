@@ -89,7 +89,7 @@ data: {"type":"execution_complete","status":"success","outputs":{"LLM":{"text":"
 - workflow-urile `anonymous`, `jwt` și `header_auth` se comportă la fel ca endpoint-ul obișnuit de webhook
 - cache-area răspunsurilor se aplică în continuare când `cache_ttl_seconds` este configurat
 - limitele de rată ale workflow-ului se aplică în continuare când `rate_limit_requests` și `rate_limit_window_seconds` sunt configurate
-- `test_run` ocolește atât cache-ul, cât și limitarea ratei, la fel cum face pentru `/execute`
+- rulările de test ale editorului ocolesc atât cache-ul, cât și limitarea ratei, la fel cum fac pentru `/execute`; un `test_run=true` de la orice alt apelant rulează ca un apel normal
 
 ## Resurse conexe
 

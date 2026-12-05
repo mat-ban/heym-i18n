@@ -1,6 +1,6 @@
 # Jira-nod
 
-**Jira**-noden ansluter workflows till Jira REST API för automatisering av projekt, ärenden, kommentarer, bilagor, användare, aviseringar och övergångar. Standardåtgärden är **Search Issues**.
+**Jira**-noden ansluter workflows till Jira REST API för automatisering av projekt, ärenden, kommentarer, bilagor, användare, aviseringar och övergångar. En ny Jira-nod börjar på **Search Issues**; en nod utan åtgärd misslyckas med "Jira node requires an operation".
 
 ## Översikt
 
@@ -86,7 +86,7 @@ Textfält som stöder uttryck har stöd för [uttryck](../reference/expression-d
 | Fält | Används av | Noteringar |
 | --- | --- | --- |
 | `credentialId` | Alla operationer | UUID för ägd Jira-autentiseringsuppgift |
-| `jiraOperation` | Alla operationer | Standardvärdet är `searchIssues` |
+| `jiraOperation` | Alla operationer | Krävs. Redigeraren anger `searchIssues` på en ny nod |
 | `jiraProjectKey` | Create Issue | Projektnyckel såsom `ENG` |
 | `jiraIssueKey` | Operationer för ärenden, kommentarer, bilagor, aviseringar och övergångar | Ärendenyckel såsom `ENG-123` eller numeriskt ärende-ID |
 | `jiraIssueType` | Create Issue | Standardvärdet är `Task` |

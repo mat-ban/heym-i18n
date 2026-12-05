@@ -108,7 +108,7 @@ def _editable(path: str) -> bool:
 def overlay(bundle: SkillBundle | None, edits: list[FileEdit], *, name: str) -> SkillBundle:
     """The skill to write: the bundle, then any file edits on top."""
     content = bundle.content if bundle is not None else ""
-    files = {item.path: item.content for item in bundle.files} if bundle is not None else {}
+    files = {item.path: item for item in bundle.files} if bundle is not None else {}
     for edit in edits:
         path = edit.path.replace("\\", "/").strip().lstrip("/")
         if not path or ".." in path.split("/"):
@@ -116,12 +116,13 @@ def overlay(bundle: SkillBundle | None, edits: list[FileEdit], *, name: str) -> 
         if _is_skill_markdown(path):
             content = edit.content
         elif _editable(path):
-            files[path] = edit.content
+            files[path] = ArchiveFile(path, edit.content)
     return SkillBundle(
         name=name,
         content=content,
-        files=tuple(ArchiveFile(path, text) for path, text in files.items()),
+        files=tuple(files.values()),
         directory="",
+        drive_files=bundle.drive_files if bundle is not None else False,
     )
 
 
@@ -129,7 +130,7 @@ def _record(existing: dict[str, Any] | None, bundle: SkillBundle) -> dict[str, A
     """A skill object. Files already stored and absent from the bundle stay."""
     current = existing if isinstance(existing, dict) else {}
     kept: list[dict[str, Any]] = []
-    incoming = {item.path: item.content for item in bundle.files}
+    incoming = {item.path for item in bundle.files}
     for item in current.get("files") or []:
         if not isinstance(item, dict):
             continue
@@ -138,7 +139,8 @@ def _record(existing: dict[str, Any] | None, bundle: SkillBundle) -> dict[str, A
             continue
         kept.append(item)
     files = kept + [
-        {"path": item.path, "content": item.content, "encoding": "text"} for item in bundle.files
+        {"path": item.path, "content": item.content, "encoding": item.encoding}
+        for item in bundle.files
     ]
     record = {
         "id": str(current.get("id") or uuid.uuid4()),
@@ -149,6 +151,8 @@ def _record(existing: dict[str, Any] | None, bundle: SkillBundle) -> dict[str, A
     for key in ("timeoutSeconds", "driveFilesEnabled"):
         if key in current:
             record[key] = current[key]
+    if bundle.drive_files:
+        record["driveFilesEnabled"] = True
     return record
 
 
@@ -168,6 +172,28 @@ def _matches(
             if isinstance(skill, dict) and _same(_skill_name(skill), name):
                 found.append((node, index))
     return found
+
+
+def unchanged_edits(
+    nodes: list[dict[str, Any]], skill_name: str, edits: list[FileEdit]
+) -> list[str]:
+    """The edited paths whose new text equals what the skill already holds."""
+    current: dict[str, str] | None = None
+    for node in nodes:
+        if not _is_agent(node):
+            continue
+        for skill in (node.get("data") or {}).get("skills") or []:
+            if isinstance(skill, dict) and _same(_skill_name(skill), skill_name):
+                current = {"SKILL.md": str(skill.get("content") or "")}
+                for item in skill.get("files") or []:
+                    if isinstance(item, dict) and isinstance(item.get("path"), str):
+                        current[item["path"]] = str(item.get("content") or "")
+                break
+        if current is not None:
+            break
+    if current is None:
+        return []
+    return [edit.path for edit in edits if current.get(edit.path) == edit.content]
 
 
 def place_skill(
@@ -227,12 +253,17 @@ def place_skill(
 
 def _bundle_from_skill(node: dict[str, Any], index: int) -> SkillBundle:
     skill = (node.get("data") or {})["skills"][index]
+    # A .md or .py file that was not UTF-8 in its zip is stored as base64. It travels with its
+    # encoding, since _record drops every stored .md and .py file the bundle does not carry.
     files = tuple(
-        ArchiveFile(item["path"], item.get("content") or "")
+        ArchiveFile(
+            item["path"],
+            item.get("content") or "",
+            "base64" if item.get("encoding") == "base64" else "text",
+        )
         for item in skill.get("files") or []
         if isinstance(item, dict)
         and isinstance(item.get("path"), str)
-        and (item.get("encoding") or "text") == "text"
         and str(item["path"]).lower().endswith((".md", ".py"))
     )
     return SkillBundle(

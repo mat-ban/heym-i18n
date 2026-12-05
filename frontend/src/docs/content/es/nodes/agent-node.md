@@ -21,7 +21,7 @@ El nodo **AI Agent** es un nodo LLM con llamada a herramientas. Puede ejecutar h
 | `fallbackCredentialId` | UUID (opcional) | Credencial de respaldo cuando la principal falla |
 | `fallbackModel` | string (opcional) | Modelo de respaldo cuando el principal falla |
 
-Añada credenciales en la pestaña [Credenciales](../tabs/credentials-tab.md). La lista de modelos se carga desde la credencial seleccionada. Si la credencial o el modelo principal devuelven un error, el nodo reintenta automáticamente con la credencial y el modelo de respaldo antes de fallar.
+Añada credenciales en la pestaña [Credenciales](../tabs/credentials-tab.md). La lista de modelos se carga desde la credencial seleccionada. Si la credencial o el modelo principal devuelven un error, el nodo reintenta automáticamente con la credencial y el modelo de respaldo antes de fallar. Cuando el error se produce después de que el agente ya haya llamado a herramientas, el modelo de reserva continúa desde ese punto con la misma conversación, por lo que esas herramientas no se ejecutan de nuevo. Un modelo de reserva que usa un formato de API diferente (por ejemplo, Chat Completions y la API Responses) comienza desde el prompt.
 
 ### Prompts
 
@@ -109,9 +109,6 @@ Seleccione workflows en la sección Sub-Workflows de la configuración del agent
 ## Herramientas de nodos del canvas
 
 Puede conectar un nodo de workflow compatible al handle de **tools** de un agente para que este pueda llamar a ese nodo en tiempo de ejecución. Esto convierte acciones y transformaciones existentes del canvas en herramientas invocables sin escribir Python.
-
-
-> **Sandbox.** Python tools run as untrusted code in a hardened, isolated sandbox by default (a Docker container, or a restricted pod on Kubernetes) (no network, no Docker socket, read-only filesystem, non-root). Imports are limited to an allowlist of safe standard-library modules. See [Security → Python Tool Sandbox](../reference/security.md#python-tool-sandbox) for configuration (`HEYM_PYTHON_TOOL_SANDBOX`).
 
 
 Utilice las herramientas de nodos del canvas cuando desee que el agente decida cuándo ejecutar un nodo configurado, manteniendo al mismo tiempo las credenciales, los campos estáticos y la configuración específica del workflow en la interfaz del nodo.
@@ -250,6 +247,7 @@ Ejemplo — Slack MCP:
 |-------|-------------|
 | `url` | URL del endpoint SSE. Admite expresiones (ej.: `$userInput.serverUrl`). |
 | `headers` | Objeto JSON para autenticación/encabezados personalizados. Los valores admiten expresiones. |
+| OAuth Login | Para una URL `http` o `https` concreta, **OAuth Login** junto a **Fetch tools** inicia tu sesión. Heym guarda el token como una credencial llamada `{agent name} - {MCP name}`. El workflow solo conserva el id de la credencial. |
 
 **Streamable HTTP** (servidor remoto):
 
@@ -257,6 +255,7 @@ Ejemplo — Slack MCP:
 |-------|-------------|
 | `url` | URL del endpoint MCP (ej.: `https://example.com/mcp`). Admite expresiones. |
 | `headers` | Objeto JSON para autenticación/encabezados personalizados. Los valores admiten expresiones. |
+| OAuth Login | El mismo botón **OAuth Login** que en SSE. La credencial guardada se puede compartir con otro usuario o un equipo. |
 
 ## Skills
 
@@ -273,6 +272,8 @@ Los Skills son instrucciones SKILL.md más archivos Python opcionales y recursos
 Los Skills se pueden añadir arrastrando un archivo `.zip` o `.md` al área de Skills.
 Después de expandir una tarjeta de Skill, arrastre cualquier archivo a ese Skill para adjuntar o reemplazar un archivo incluido, incluidos recursos binarios como PDFs e imágenes.
 Utilice el botón de descarga en una tarjeta de Skill para exportar ese Skill como un archivo `.zip` para respaldo o reutilización en otro workflow.
+
+Un Skill con archivos Python proporciona al agente una herramienta, `skill_<name>`. El agente la llama con `script` (cualquier archivo `.py` del Skill, por su ruta), `args` (argumentos de línea de comandos, como cadenas separadas) e `input` (la entrada estándar del script). Sin `script`, la herramienta ejecuta `main.py` o `run.py`, o, en su defecto, el primer archivo Python. El sandbox no tiene shell, Node.js, npm ni LibreOffice, por lo que un Skill escrito para un shell (`python scripts/fill.py form.pdf out/`) se ejecuta a través de la herramienta: el agente pasa ese script y esos argumentos. Los archivos que el script escribe en la carpeta indicada por la variable de entorno `_OUTPUT_DIR`, o en `{output_dir}` usado en `args`, se guardan en Drive, como en [File Generation](../reference/file-generation.md). Las llamadas de un Skill en una misma ejecución del agente comparten un espacio de trabajo: un archivo escrito por una llamada anterior permanece en `{output_dir}` para las llamadas posteriores, de modo que un Skill puede crear un documento y luego comprobarlo o convertirlo, y solo los archivos nuevos o modificados se guardan de nuevo. El espacio de trabajo se elimina cuando termina el nodo de agente. Un script que termina con un código distinto de cero se notifica al agente como un error, con el final de su stderr.
 
 Habilite **Drive files** en un Skill solo cuando su código Python necesite leer archivos desde Heym Drive. Los Skills habilitados reciben un helper `heym_drive.py` generado en tiempo de ejecución y pueden llamar a `list_drive_files`, `get_drive_file`, `get_drive_file_path`, `read_drive_file`, `read_drive_text` o `read_drive_base64` con un id de archivo de Drive o un nombre de archivo exacto. La búsqueda por nombre de archivo utiliza la coincidencia accesible más reciente. Los Skills deshabilitados no reciben el helper.
 
@@ -405,6 +406,8 @@ La compresión es automática y siempre está activa para los Nodos Agent. **No*
 - [Quick Start](../getting-started/quick-start.md) – Workflow básico con LLM y expresiones
 - [Credentials Tab](../tabs/credentials-tab.md) – Añadir claves de API para el agente
 - [MCP Tab](../tabs/mcp-tab.md) – Configurar MCP para herramientas de workflow
-## File analysis
+## Análisis de archivos
 
-File analysis turns on by itself. When the agent's input or its resolved message carries a file of the run (a PDF, spreadsheet, CSV, DOCX, JSON or text file uploaded through the workflow's File Upload trigger or written by one of its nodes), the agent opens it in an isolated Python sandbox with no network. It gets `list_files`, `inspect_file` and `run_python` tools to explore large files without loading entire documents into context. See [File Analysis](../reference/file-analysis.md).
+El análisis de archivos se activa por sí solo. Cuando la entrada del agente o su mensaje resuelto contiene un archivo de la ejecución (un PDF, una hoja de cálculo, un CSV, un DOCX, un JSON o un archivo de texto subido mediante el File upload trigger del workflow o escrito por uno de sus nodos), el agente lo abre en un sandbox de Python aislado y sin red. Recibe `list_files`, `inspect_file` y `run_python` para esos archivos en esa ejecución: primero inspecciona el archivo y luego solo lee lo que necesita la tarea, en lugar de recibir el archivo completo. Los archivos que escribe en `heym_files.out_dir()` se guardan en Drive y se enumeran en los `_generated_files` del agente.
+
+Pase el archivo en el mensaje, por ejemplo `Summarize the risks in $Upload.file.id`. El agente solo abre los archivos que llevaba su entrada; los demás archivos de Drive permanecen cerrados para él, sea cual sea el id que contenga un mensaje. Consulte [Análisis de archivos](../reference/file-analysis.md) para conocer las herramientas, los límites y el modelo de seguridad.

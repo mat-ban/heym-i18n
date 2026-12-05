@@ -46,6 +46,11 @@ NODE_PLACEMENT: dict[str, Placement] = {
     "github": _ANY,
     "googleDrive": _MAIN,
     "googleMeet": _ANY,
+    "gmailSend": _ANY,  # narrowed to MAIN_ONLY by _attachments_placement for Drive attachments
+    "gmailTrigger": _ANY,  # narrowed to MAIN_ONLY by _gmail_placement when it saves attachments
+    "outlookSend": _ANY,  # narrowed to MAIN_ONLY by _attachments_placement for Drive attachments
+    "outlookTrigger": _ANY,  # narrowed to MAIN_ONLY by _outlook_placement for attachments
+    "outlookCalendar": _ANY,
     "googleDriveTrigger": _ANY,  # polling runs on the leader; the run keeps no local state
     "googleSheets": _ANY,
     "googleSheetsTrigger": _ANY,  # polling runs on the leader; the run keeps no local state
@@ -100,7 +105,7 @@ def _agent_placement(data: dict) -> Placement:
     sub-workflow tools have no local file dependency. The file sandbox turns on
     only for a Drive file whose content is on this instance, and the nodes that
     put Drive files into a run (upload trigger, drive, googleDrive, converter,
-    code with codeFiles, slack downloadFile, imapTrigger saving attachments) already
+    code with codeFiles, slack downloadFile, imap/gmail/outlook triggers saving attachments) already
     pin it to the main instance.
     """
     if data.get("skills"):
@@ -134,10 +139,50 @@ def _imap_placement(data: dict) -> Placement:
     return _MAIN if data.get("imapDownloadAttachments") is True else _ANY
 
 
+def _gmail_placement(data: dict) -> Placement:
+    """A Gmail Trigger pins the run only when it saves the email's attachments to Drive."""
+    return _MAIN if data.get("gmailDownloadAttachments") is True else _ANY
+
+
+def _outlook_placement(data: dict) -> Placement:
+    """An Outlook Trigger pins the run only when it saves the email's attachments to Drive."""
+    return _MAIN if data.get("outlookDownloadAttachments") is True else _ANY
+
+
+def _heym_placement(data: dict) -> Placement:
+    """A Heym node pins the run only when it sends a Heym Chat message.
+
+    The chat turn runs in the main process's chat task map, so Chat tab Stop reaches it;
+    its tools read and write Heym Drive files; and its build tools call ``audit()``, which
+    must stay on the main instance. The read operations have none of that.
+    """
+    return _MAIN if data.get("heymOperation") == "sendChatMessage" else _ANY
+
+
+def _attachments_placement(data: dict) -> Placement:
+    """Gmail Send and Outlook Send pin the run only when they attach Drive files.
+
+    Unlike SMTP (sendEmail), they call an HTTPS API that needs no fixed source address, so
+    only reading the attachments from FILE_STORAGE_DIR ties them to the main instance. As an
+    agent tool the agent may fill Attachments itself, which counts as attaching files.
+    """
+    if str(data.get("attachments") or "").strip():
+        return _MAIN
+    agent_fields = data.get("agentProvidedFields")
+    if isinstance(agent_fields, list) and "attachments" in agent_fields:
+        return _MAIN
+    return _ANY
+
+
 _CONDITIONAL: dict[str, Callable[[dict], Placement]] = {
     "agent": _agent_placement,
     "code": _code_placement,
+    "gmailSend": _attachments_placement,
+    "gmailTrigger": _gmail_placement,
+    "heym": _heym_placement,
     "imapTrigger": _imap_placement,
+    "outlookSend": _attachments_placement,
+    "outlookTrigger": _outlook_placement,
     "slack": _slack_placement,
 }
 

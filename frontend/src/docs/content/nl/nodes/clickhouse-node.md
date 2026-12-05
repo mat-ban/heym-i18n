@@ -18,13 +18,13 @@ De **ClickHouse**-node voert CRUD-, count- en raw SQL-operaties uit op een exter
 | `credentialId` | UUID | ClickHouse-referentie uit [Referenties](../tabs/credentials-tab.md) |
 | `clickhouseOperation` | string | Operatie: `query`, `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove` of `upsert` |
 | `clickhouseTable` | expression | Eenvoudige tabelnaam. Vereist voor elke operatie behalve `query`. |
-| `clickhouseQuery` | expression | Raw SQL voor `query`. `SELECT`/`SHOW`/`DESCRIBE` retourneren rijen; andere statements worden als commando's uitgevoerd. |
+| `clickhouseQuery` | expression | Ruwe SQL voor `query`. `SELECT`/`WITH`/`SHOW`/`DESCRIBE`/`EXPLAIN` retourneren rijen, ook na leidende opmerkingen; andere statements worden als commando uitgevoerd. |
 | `clickhouseFilter` | expression | JSON-object met gelijkheidsfilters, bijvoorbeeld `{"status":"active"}`. Wordt gebruikt door `find`, `count`, `update` en `remove`. Waarden worden geparameteriseerd. |
 | `clickhouseLimit` | string | Maximaal aantal rijen voor `find` / `getAll` (`0` = onbeperkt, geen LIMIT-clausule). Standaard `100`. |
 | `clickhouseSort` | expression | Optionele `column` of `column ASC\|DESC` voor `find` |
 | `clickhouseRowId` | expression | Waarde die wordt gematcht tegen de `id`-kolom van de tabel voor `getById` |
 | `clickhouseInputMode` | string | Voor `insert`/`upsert`: `raw` JSON-array-modus of `selective` key/value-veldmodus |
-| `clickhouseData` | expression | JSON-array met rij-objecten voor `insert`/`upsert`, of JSON-object met kolomwaarden voor `update` |
+| `clickhouseData` | expression | JSON-array van rijobjecten voor `insert`/`upsert` (een kolom die geen enkele rij noemt, wordt weggelaten uit de insert en krijgt de standaardwaarde; een sleutel die een andere rij noemt maar deze rij weglaat, of een `null`, is NULL, en een non-Nullable-kolom weigert dit en de run mislukt), of JSON-object van kolomwaarden voor `update` (`null` zet de kolom op NULL; een non-Nullable-kolom weigert dit en de run mislukt) |
 | `clickhouseMappings` | array | `{key, value}`-paren die worden gebruikt wanneer `clickhouseInputMode` gelijk is aan `selective` |
 
 ## Referentie instellen
@@ -55,7 +55,7 @@ De node maakt verbinding via de officiële `clickhouse-connect` HTTP-client. Geb
 
 ## Filtersyntaxis
 
-`clickhouseFilter` is een vlak JSON-object met gelijkheidscontroles op kolommen. Waarden worden verzonden als gebonden queryparameters, zodat ze veilig zijn tegen injectie.
+`clickhouseFilter` is een plat JSON-object met gelijkheidscontroles per kolom. Waarden worden als gebonden queryparameters verzonden en zijn dus veilig tegen injection. Een `null`-waarde komt overeen met rijen waarin de kolom NULL is (`{"note": null}` compileert naar `note IS NULL`). In de filterbouwer wordt alleen gelijkheid ondersteund — gebruik voor bereiken, joins of aggregaties de bewerking `query` met ruwe SQL.
 
 ```json
 { "status": "active", "tenant_id": 42 }
@@ -65,8 +65,8 @@ Dit compileert naar `WHERE status = {…:String} AND tenant_id = {…:Int64}`. A
 
 ## Invoermodi (insert / upsert)
 
-- **JSON-array** (`raw`): geef een JSON-array met rij-objecten op in `clickhouseData`. Sleutels die ontbreken in een bepaalde rij worden ingevoegd als `NULL`. De kolomset is de vereniging van sleutels over alle rijen.
-- **Key-value** (`selective`): nadat u een referentie en tabel hebt geselecteerd, ontdekt de editor de tabelkolommen en maakt één waardevak per kolom aan. Per uitvoering wordt één rij ingevoegd; elke waarde ondersteunt expressies.
+- **JSON-array** (`raw`): geef in `clickhouseData` een JSON-array van rijobjecten op. De kolomset is de vereniging van de sleutels van alle rijen. Een kolom die geen enkele rij noemt, wordt weggelaten uit de insert en krijgt de standaardwaarde. Een sleutel die een andere rij noemt maar een bepaalde rij weglaat, wordt in die rij als `NULL` ingevoegd, net als een `null`-waarde; een non-Nullable-kolom weigert dit en de run mislukt, zonder dat een rij van de batch wordt ingevoegd, zoals bij `update`.
+- **Key-value** (`selective`): nadat u een credential en tabel hebt geselecteerd, ontdekt de editor de tabelkolommen en maakt per kolom een waardevveld aan. Per uitvoering wordt één rij ingevoegd; elke waarde ondersteunt expressies. Elke waarde wordt gelezen als het type van de kolom: `true`/`false` voor Bool, getallen, Decimal, Date en DateTime uit ISO-tekst, en een lege waarde is NULL in een Nullable-kolom. Een DateTime zonder offset wordt gelezen in de tijdzone van de kolom (`DateTime('Asia/Tokyo')`), of UTC wanneer de kolom er geen noemt.
 
 ## Mutaties en ClickHouse-semantiek
 

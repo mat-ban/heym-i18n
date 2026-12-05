@@ -40,8 +40,15 @@ electrónico) y con **equipos**, con permiso de `read` o `write`:
   puede cambiar la configuración del tablero, su Agentic Kanban Model o sus recursos
   compartidos.
 
-Las cadenas en un tablero compartido siempre se ejecutan con las credenciales y el Agentic
-Kanban Model del **propietario**, de modo que los colaboradores nunca necesitan los suyos.
+### Qué credenciales usa una ejecución
+
+Una cadena se ejecuta como el usuario que la **inició**: quien movió la tarjeta, pulsó **Run** o respondió a una tarjeta que esperaba en el paso de planificación. Sus workflows usan las credenciales y variables globales de ese usuario, igual que una ejecución que inicie desde el editor, sin importar quién sea el propietario del tablero ni quién añadiera el workflow a la columna. Las variables globales que escribe un workflow también se guardan para ese usuario.
+
+- El avance automático mantiene al mismo usuario: una tarjeta que movió una persona ejecuta la cadena de cada columna posterior como esa persona.
+- Cuando se responde a una [revisión o pregunta de Codex](#human-in-the-loop-and-codex-questions), el resto de la cadena sigue ejecutándose como el usuario que la inició, no como quien respondió.
+- Un workflow de la cadena debe estar **compartido con** el usuario que inició la ejecución (o ser de su propiedad). Si no lo está, ese paso no se ejecuta: la tarjeta muestra «*Workflow* did not run: it is not shared with the user who started the run», se vuelve roja y se omiten los pasos restantes.
+- Un workflow que lee `$credentials.<name>` o usa una credencial seleccionada en un nodo solo funciona para los colaboradores que pueden usar esa credencial: compártala con ellos, o cada colaborador añade su propia credencial con el mismo nombre.
+- El Agentic Kanban Model sigue siendo una configuración del tablero: el mapeo de tarjetas y los resúmenes de salida usan el modelo del propietario para todos.
 
 ## Adjuntos de tarjeta
 
@@ -167,6 +174,8 @@ Si la ejecución reanudada falla, la tarjeta se vuelve roja y los eslabones rest
 ## Card details
 
 Card details open in a wide dialog on desktop and fit the viewport on phones.
+
+Al abrir una tarjeta, la dirección se actualiza a `/b/<board-id>/cards/<card-id>`. Copie esa URL para volver a la tarjeta o compartirla con alguien que tenga acceso al tablero. El último segmento es el UUID que el [nodo Heym](../nodes/heym-node.md#board-reads) toma en **Get Board Card by ID**.
 Use **Preview** beside **Description** to view Markdown formatting, including unsaved
 edits. Choose **Edit** to return to the source text, then **Save description** to keep
 your changes. Label chips use brighter text in dark mode; hover over a shortened label

@@ -29,6 +29,11 @@ Paskirstymas nustatomas iš workflow mazgų prieš pradedant vykdymą. Vykdymas 
 | Failo įkėlimo triggeris | Įkėlimas patenka į pagrindinės disko |
 | Siųsti el. laišką | Įmonių SMTP relės dažnai leidžia vieną šaltinio adresą |
 | Papildinių mazgai | Papildinys įdiegtas vienos instancijos diske |
+| Slack failų operacijos | Atsisiųsti ir išsiųsti failai yra Heym Drive |
+| IMAP Trigger su įjungtu **Download attachments to Drive** | Priedai vykdymo metu išsaugomi Heym Drive |
+| Gmail Trigger su įjungtu **Download attachments to Drive** | Priedai vykdymo metu išsaugomi Heym Drive |
+| Outlook Trigger su įjungtu **Download attachments to Drive** | Priedai vykdymo metu išsaugomi Heym Drive |
+| Gmail Send arba Outlook Send su nustatytu **Attachments** (arba paliktu agentui) | Priedai nuskaitomi iš Heym Drive main diske |
 
 **Viskas kitas yra paskirstyta** — įskaitant Kodo mazgą, Playwright ir Agent Python įrankius. Kiekviena instancija vykdo tą pačią vaizdą su savo Docker lizdu, todėl smėlio dėžė nėra priežastis išlaikyti vykdymą pagrindinėje, o tai yra labiausiai CPU reikalaujantys mazgai produkte.
 

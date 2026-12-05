@@ -65,10 +65,14 @@ L'authentification est la raison pour laquelle ce bloc est réservé au proprié
 
 **On error, run workflow** (`error_workflow_id`) dans le panneau **Properties** au niveau du workflow est réservé au propriétaire pour la même raison : le [workflow d'erreur](./features.md#error-workflow) s'exécute avec les identifiants et les variables globales de l'exécution ayant échoué, qui appartiennent au propriétaire pour les exécutions déclenchées et anonymes. Les collaborateurs voient ce paramètre en lecture seule, et l'ajout, le remplacement ou la suppression de celui-ci par un non-propriétaire est rejeté avec un `403`.
 
+Les autres paramètres d'exécution de ce panneau sont également réservés au propriétaire, car ils façonnent chaque exécution de production et les analyses du propriétaire : **Time saved per run** (`minutes_saved_per_run`), **Workflow timeout** (`workflow_timeout_seconds`), **Concurrency limit** (`concurrency_limit`, `concurrency_max_queue`, `concurrency_max_wait_seconds`), **Encrypt run history** et **Auto-recover runs** (`auto_recover_runs`). Les collaborateurs les voient en lecture seule, et l'API rejette la modification d'un non-propriétaire avec `403`, quel que soit le client qui l'envoie. Une requête qui répète les valeurs enregistrées est tout de même enregistrée.
+
 La modification du canvas, du nom et de la description n'est pas affectée.
 ### Tokens d'exécution
 
 Un collaborateur peut générer un token d'exécution pour un workflow partagé avec lui. L'exécution est attribuée à **celui qui a généré le token**, elle utilise donc les identifiants et les variables globales de cet utilisateur, et non ceux du propriétaire. Seul un appel véritablement anonyme — `auth_type: anonymous` sans appelant — s'exécute dans le contexte du propriétaire.
+
+Le [nœud Heym](../nodes/heym-node.md#access-scope) suit la même règle. Lorsqu'un collaborateur exécute le workflow, il lit les workflows et l'historique d'exécution que ce collaborateur peut atteindre. Une exécution Cron ou déclenchée autrement n'a pas d'appelant et lit donc avec la portée du propriétaire ; un collaborateur **Write** peut ajouter un tel déclencheur. Partagez **Read** avec les personnes qui ne doivent pas atteindre ce que vous pouvez atteindre.
 
 ## Planifié pour suppression
 

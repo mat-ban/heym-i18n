@@ -44,7 +44,7 @@ Para restaurar uma versão anterior:
 3. Confirme a ação
 4. O workflow atual é substituído pela versão selecionada; a página é recarregada
 
-Reverter cria um novo estado "atual" — você pode reverter novamente se necessário.
+Reverter é um salvamento: o estado que substitui é mantido como a versão mais recente, pelo que pode reverter para ele para anular a reversão. Os Trigger são ressincronizados como em qualquer salvamento.
 
 ## Limpar Histórico
 

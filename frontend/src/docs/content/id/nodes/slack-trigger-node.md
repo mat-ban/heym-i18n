@@ -8,13 +8,24 @@ Node **Slack Trigger** adalah titik masuk tanpa input yang menerima webhook Slac
 |----------|-------|
 | Input | 0 |
 | Output | 1 |
-| Output | `$nodeLabel.event`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id` |
+| Output | `$nodeLabel.event`, `$nodeLabel.headers` |
 
 ## Parameter
 
 | Parameter | Tipe | Deskripsi |
 |-----------|------|-------------|
-| `credentialId` | UUID | Kredensial `slack_trigger` yang berisi signing secret |
+| `credentialId` | UUID | Kredensial `slack_trigger`, atau kredensial `slack_bot` dengan signing secret |
+| `slackEventScope` | string | Apa yang memulai eksekusi: `all` (default, setiap peristiwa), `messages` (pesan seseorang di kanal atau DM), `directMessages` (DM ke bot), `mentions` (bot disebut), `channel` (pesan di satu kanal) |
+| `slackEventChannel` | string | ID kanal untuk cakupan `channel`, mis. `C0123ABCD` |
+| `slackEventFilesOnly` | boolean | **Hanya pesan dengan file**: eksekusi hanya dimulai saat pesan membawa file. Tambahkan node [Slack](./slack-node.md) dengan **Download files** setelah trigger untuk menyimpannya ke Heym Drive. |
+
+## Satu aplikasi Slack, banyak workflow
+
+Aplikasi Slack memiliki satu Request URL di Event Subscriptions. Gunakan URL peristiwa kredensial, `<Heym URL>/api/slack/events/<credential id>`, yang ditampilkan di panel node dan di dialog kredensial Slack Bot. Setiap Slack Trigger yang menggunakan kredensial mendengar peristiwa aplikasi, dan masing-masing hanya dimulai untuk cakupannya sendiri: satu workflow dapat menjawab DM sementara yang lain memantau `#support`. URL webhook milik node sendiri tetap berfungsi ketika hanya workflow itu yang harus mendengar aplikasi.
+
+## Pesan langsung
+
+Untuk memulai pada DM, aplikasi memerlukan cakupan `im:history`, peristiwa bot `message.im`, dan **Messages Tab** yang diaktifkan dengan "Allow users to send Slash commands and messages from the messages tab". Manifest dari kredensial Slack Bot mengatur ketiganya. DM datang dengan `$nodeLabel.event.channel_type` diatur ke `im`, dan balasan ke `$nodeLabel.event.channel` menjawab di DM yang sama.
 
 ## Panduan Penyiapan
 
@@ -56,9 +67,8 @@ Setelah node terpicu, node hilir dapat mengakses:
 | `$nodeLabel.event.user` | ID pengguna Slack yang memicu event |
 | `$nodeLabel.event.channel` | ID channel |
 | `$nodeLabel.event.ts` | Timestamp event |
+| `$nodeLabel.event.files` | File yang dibagikan dengan pesan, jika ada |
 | `$nodeLabel.headers` | HTTP header yang telah disanitasi dari Slack |
-| `$nodeLabel.triggered_by` | Label sumber trigger (`"Slack"`) |
-| `$nodeLabel.trigger_node_id` | ID node kanvas yang menerima event Slack |
 
 ## Contoh Workflow
 
@@ -84,5 +94,3 @@ slackTrigger → llm → slack
 - Heym merespons dengan `200 OK` segera dan menjalankan workflow di latar belakang — ini memenuhi persyaratan respons 3 detik dari Slack
 - Webhook URL diturunkan dari ID node dan tidak pernah berubah, bahkan setelah workflow diganti namanya
 - Hanya diperlukan satu node `slackTrigger` per workflow; gunakan node **Switch** atau **Condition** di hilir untuk merutekan berbagai tipe event
-
-When messages contain file attachments, attachment metadata is provided in the trigger payload for downstream nodes to download or analyze.

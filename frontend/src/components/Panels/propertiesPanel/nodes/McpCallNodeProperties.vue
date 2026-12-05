@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Loader2, Plug, Server } from "lucide-vue-next";
+import McpOAuthLoginButton from "./McpOAuthLoginButton.vue";
 import Button from "@/components/ui/Button.vue";
 import ExpressionInput from "@/components/ui/ExpressionInput.vue";
 import Input from "@/components/ui/Input.vue";
@@ -7,6 +8,7 @@ import Label from "@/components/ui/Label.vue";
 import Select from "@/components/ui/Select.vue";
 import Textarea from "@/components/ui/Textarea.vue";
 import { usePropertiesPanelContext } from "../usePropertiesPanelController";
+import { useWholeNumberSetting } from "../wholeNumberSetting";
 
 const {
   workflowStore,
@@ -27,6 +29,26 @@ const {
   mcpCallSelectedTool,
   mcpCallToolOptions,
 } = usePropertiesPanelContext();
+
+const {
+  draft: timeoutDraft,
+  error: timeoutError,
+  handleInput: handleTimeoutInput,
+  handleBlur: handleTimeoutBlur,
+  handleFocus: handleTimeoutFocus,
+} = useWholeNumberSetting({
+  getter: () => selectedNode.value?.data?.connection?.timeoutSeconds,
+  setter: (val) => updateMCPCallConnectionField("timeoutSeconds", val),
+  nodeId: () => selectedNode.value?.id,
+  min: 1,
+  defaultValue: 30,
+  fieldName: "Timeout",
+});
+
+function onMcpCallSignedIn(credentialId: string): void {
+  updateMCPCallConnectionField("oauthCredentialId", credentialId);
+  updateMCPCallConnectionField("auth", "oauth");
+}
 </script>
 
 <template>
@@ -55,13 +77,24 @@ const {
             <div class="w-24">
               <Label class="text-xs">{{ $t("mcp.nodeProperties.timeoutSeconds") }}</Label>
               <Input
+                id="mcp-call-timeout"
+                data-testid="mcp-call-timeout"
                 type="number"
-                :model-value="String(selectedNode.data.connection?.timeoutSeconds ?? 30)"
+                :model-value="timeoutDraft"
                 min="1"
                 max="3600"
                 placeholder="30"
-                @update:model-value="updateMCPCallConnectionField('timeoutSeconds', parseInt($event, 10) || 30)"
+                :error="Boolean(timeoutError)"
+                @update:model-value="handleTimeoutInput"
+                @blur="handleTimeoutBlur"
+                @focus="handleTimeoutFocus"
               />
+              <p
+                v-if="timeoutError"
+                class="text-xs text-destructive"
+              >
+                {{ timeoutError }}
+              </p>
             </div>
           </div>
           <div>
@@ -133,11 +166,11 @@ const {
             </div>
           </template>
           <!-- Fetch tools button -->
-          <div class="pt-2 flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-1 pt-2">
             <Button
               variant="outline"
               size="sm"
-              class="gap-1"
+              class="shrink-0 gap-1"
               :disabled="
                 (selectedNode.data.connection?.transport === 'stdio' && !selectedNode.data.connection?.command) ||
                   ((selectedNode.data.connection?.transport === 'sse' || selectedNode.data.connection?.transport === 'streamable_http') && !selectedNode.data.connection?.url) ||
@@ -155,14 +188,24 @@ const {
               />
               {{ mcpCallFetchState.loading ? $t("mcp.nodeProperties.connecting") : $t("mcp.nodeProperties.fetchTools") }}
             </Button>
+            <McpOAuthLoginButton
+              v-if="selectedNode.data.connection?.transport === 'sse' || selectedNode.data.connection?.transport === 'streamable_http'"
+              :url="selectedNode.data.connection?.url ?? ''"
+              :agent-label="null"
+              :mcp-label="selectedNode.data.connection?.label || selectedNode.data.selectedTool || ''"
+              :credential-id="selectedNode.data.connection?.oauthCredentialId ?? ''"
+              :active="selectedNode.data.connection?.auth === 'oauth'"
+              @prepared="updateMCPCallConnectionField('oauthCredentialId', $event)"
+              @signed-in="onMcpCallSignedIn"
+            />
             <span
               v-if="mcpCallFetchState.error"
-              class="text-xs text-destructive truncate min-w-0 flex-1"
+              class="min-w-0 basis-full truncate text-xs text-destructive"
               :title="mcpCallFetchState.error"
             >{{ mcpCallFetchState.error }}</span>
             <span
               v-else-if="mcpCallFetchState.tools.length > 0"
-              class="text-xs text-muted-foreground"
+              class="shrink-0 whitespace-nowrap text-xs text-muted-foreground"
             >{{ $t("mcp.nodeProperties.toolsFound", { count: mcpCallFetchState.tools.length }) }}</span>
           </div>
         </div>

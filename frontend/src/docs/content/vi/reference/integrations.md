@@ -29,6 +29,9 @@ Một số node tích hợp **không** yêu cầu credentials. [WebSocket Trigge
 | **Google Sheets** | [Node Google Sheets](../nodes/google-sheets-node.md) | `client_id`, `client_secret` + OAuth2 consent |
 | **Google Drive** | [Node Google Drive](../nodes/google-drive-node.md) | `client_id`, `client_secret` + OAuth2 consent (phạm vi Drive đầy đủ) |
 | **Google Meet** | [Google Meet node](../nodes/google-meet-node.md) | `client_id`, `client_secret` + OAuth2 consent |
+| **Gmail** | [Gmail Trigger](../nodes/gmail-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md) | `client_id`, `client_secret` + sự đồng ý Google OAuth (`gmail.modify`) |
+| **Outlook Mail** | [Outlook Trigger](../nodes/outlook-trigger-node.md), [Outlook Send](../nodes/outlook-send-node.md) | `client_id`, `client_secret`, `tenant` + sự đồng ý Microsoft OAuth (`Mail.ReadWrite`, `Mail.Send`, `User.Read`, `offline_access`) |
+| **Outlook Calendar** | [Outlook Calendar node](../nodes/outlook-calendar-node.md) | `client_id`, `client_secret`, `tenant` + sự đồng ý Microsoft OAuth (`Calendars.ReadWrite`, `User.Read`, `offline_access`) |
 | **BigQuery** | [Node BigQuery](../nodes/bigquery-node.md) | `client_id`, `client_secret` + OAuth2 consent |
 | **Supabase** | [Node Supabase](../nodes/supabase-node.md) | `supabase_url`, `supabase_key`, tùy chọn `supabase_schema` |
 | **ClickHouse** | [Node ClickHouse](../nodes/clickhouse-node.md) | `host`, `port`, `username`, `password`, `database`, `secure` |
@@ -635,8 +638,8 @@ Credential SMTP lưu trữ thông tin kết nối máy chủ email để gửi t
 
 | Nhà cung cấp | Host | Cổng | Ghi chú |
 |----------|------|------|-------|
-| Gmail | `smtp.gmail.com` | `587` | Yêu cầu [App Password](https://support.google.com/accounts/answer/185833) (phải bật 2FA) |
-| Outlook / Office 365 | `smtp.office365.com` | `587` | Sử dụng thông tin xác thực tài khoản Microsoft của bạn |
+| Gmail | `smtp.gmail.com` | `587` | Yêu cầu [App Password](https://support.google.com/accounts/answer/185833) (phải bật 2FA). [Gmail Send](../nodes/gmail-send-node.md) không cần |
+| Outlook / Office 365 | `smtp.office365.com` | `587` | Sử dụng thông tin xác thực tài khoản Microsoft của bạn. [Outlook Send](../nodes/outlook-send-node.md) đăng nhập bằng OAuth thay thế |
 | Mailgun | `smtp.mailgun.org` | `587` | Sử dụng thông tin xác thực SMTP Mailgun từ cài đặt domain của bạn |
 | SendGrid | `smtp.sendgrid.net` | `587` | Sử dụng `apikey` làm username và API key làm password |
 | Tùy chỉnh / Tự host | domain của bạn | `587` / `465` | Postfix, Exim, v.v. |
@@ -924,6 +927,103 @@ lựa chọn. Nó chỉ lưu trữ các tham chiếu, không bao giờ lưu key 
 
 Tên tùy chọn là những gì decision model lựa chọn, vì vậy chúng phải khác nhau. Một
 tùy chọn không thể trỏ đến một Model Router khác.
+
+## Gmail (OAuth2)
+
+Credential Gmail kết nối [Gmail Trigger](../nodes/gmail-trigger-node.md) và [Gmail Send](../nodes/gmail-send-node.md) với Gmail API bằng mô hình "Bring Your Own App" giống như các credential Google khác.
+
+### Thiết lập
+
+1. Trong [Google Cloud Console](https://console.cloud.google.com), bật **Gmail API**.
+2. Tạo một OAuth client **Web application** và đăng ký `https://your-heym-domain/api/credentials/gmail/oauth/callback` làm redirect URI được ủy quyền.
+3. Trong Heym Dashboard, **Credentials → New → Gmail (OAuth2)**, nhập tên, Client ID và Client Secret, sau đó nhấp **Connect** và đăng nhập bằng tài khoản Gmail cần theo dõi.
+
+### Ghi chú
+
+- Phạm vi là `https://www.googleapis.com/auth/gmail.modify`: đọc và gửi thư, thay đổi nhãn, chuyển vào Trash. Nó không thể xóa thư vĩnh viễn.
+- Sau khi kết nối, credential hiển thị địa chỉ đã kết nối. Token được mã hóa và làm mới tự động.
+- Kết nối thất bại với thông báo "enable the Gmail API" khi project của OAuth client đã tắt Gmail API.
+- Với tài khoản Gmail, hãy ưu tiên credential này hơn IMAP hoặc SMTP với app password: nó không cần app password, cung cấp cho trigger các tab, nhãn, alias và hành động sau lượt chạy, và gửi thư qua Gmail Send.
+
+### Được sử dụng bởi
+
+- [Node Gmail Trigger](../nodes/gmail-trigger-node.md)
+- [Node Gmail Send](../nodes/gmail-send-node.md)
+- [Node HTTP](../nodes/http-node.md) thông qua `$credentials.<name>`, giá trị này phân giải thành một access token mới cho các lệnh gọi Gmail API mà các node không thực hiện
+
+## Outlook Mail (OAuth2)
+
+Credential Outlook Mail kết nối [Outlook Trigger](../nodes/outlook-trigger-node.md) và [Outlook Send](../nodes/outlook-send-node.md) với Microsoft Graph (hoặc, với Exchange Server riêng của tổ chức, với Exchange Web Services) bằng đăng ký ứng dụng của riêng bạn, cùng mô hình "Bring Your Own App" như các credential Google. Nó hoạt động với tài khoản Outlook.com, Hotmail và Live cũng như hộp thư công việc hoặc trường học của Microsoft 365.
+
+### Thiết lập
+
+1. Trong [Microsoft Entra admin center](https://entra.microsoft.com), **App registrations → New registration**. Chọn các loại tài khoản được hỗ trợ phù hợp với người sẽ kết nối.
+2. Thêm redirect URI **Web** `https://your-heym-domain/api/credentials/outlook/oauth/callback`.
+3. Trong **API permissions**, thêm các quyền được ủy quyền của Microsoft Graph `Mail.ReadWrite`, `Mail.Send`, `User.Read` và `offline_access`. Cấp sự đồng ý của quản trị viên khi tổ chức của bạn yêu cầu.
+4. Trong **Certificates & secrets**, tạo client secret và sao chép **Value** của nó.
+5. Trong Heym Dashboard, **Credentials → New → Outlook Mail (OAuth2)**, nhập tên, Application (client) ID, client secret và tenant, sau đó nhấp **Connect** và đăng nhập bằng hộp thư cần theo dõi.
+
+### Ghi chú
+
+- **Tenant** mặc định là `common` (tài khoản công việc, trường học và cá nhân). Dùng `organizations`, `consumers`, hoặc tenant id hay domain của tổ chức bạn để thu hẹp người có thể kết nối.
+- `Mail.ReadWrite` cho phép Heym đọc thư, đánh dấu đã đọc và di chuyển thư giữa các thư mục. `Mail.Send` cho phép Outlook Send gửi dưới tài khoản. Heym không bao giờ xóa thư vĩnh viễn.
+- Credential được kết nối trước Outlook Send chỉ có `Mail.ReadWrite`. Các trigger của nó vẫn hoạt động; để gửi, hãy thêm `Mail.Send` vào ứng dụng và nhấp **Connect** lại trên credential.
+- Sau khi kết nối, credential hiển thị địa chỉ đã kết nối. Token được mã hóa và làm mới tự động; Microsoft xoay vòng refresh token và Heym giữ token mới nhất.
+- Kết nối thất bại với thông báo "Allow Heym to read and organize your Outlook mail" khi `Mail.ReadWrite` chưa được cấp. Các tổ chức chặn người dùng tự đồng ý cần quản trị viên cấp sự đồng ý cho ứng dụng trước.
+- Với Microsoft 365, hãy ưu tiên credential này hơn IMAP và SMTP: Exchange Online không còn chấp nhận mật khẩu qua IMAP và đang ngừng chấp nhận qua SMTP.
+
+### Exchange Server (on-premises)
+
+Các tổ chức chạy Exchange Server riêng (2013 trở lên) thay vì Microsoft 365 có thể đăng nhập mà không cần đăng ký ứng dụng. Trong credential, chọn **Sign in with → Exchange Server (on-premises)** và nhập:
+
+- **Email Address**: hộp thư mà Heym đọc và gửi.
+- **User Name** (tùy chọn): để trống, Heym đăng nhập bằng địa chỉ email, như Outlook trên web. Chỉ nhập `CONTOSO\jane` nếu tổ chức đăng nhập bằng tên người dùng domain.
+- **Password**: mật khẩu Windows của người dùng, cùng mật khẩu dùng cho Outlook.
+- **Server** (tùy chọn): host Outlook trên web không có `/owa`, ví dụ `mail.contoso.com`. Để trống, Heym đọc bản ghi SRV `_autodiscover._tcp` của domain.
+
+Nhấp **Test Connection** để đăng nhập và mở hộp thư đến trước khi lưu. Heym kết nối tới `https://<server>/EWS/Exchange.asmx` (Exchange Web Services) bằng NTLM, hoặc Basic khi máy chủ chỉ hỗ trợ cách đó, qua HTTPS với chứng chỉ đã xác minh. Địa chỉ máy chủ phải vượt qua cùng kiểm tra mạng riêng như node HTTP.
+
+- Mật khẩu được lưu mã hóa và không bao giờ hiển thị lại. Khi chỉnh sửa credential, mật khẩu được giữ nếu tên người dùng và server không đổi; thay đổi một trong hai sẽ yêu cầu nhập lại.
+- Khi Exchange từ chối mật khẩu, Outlook Trigger ngừng polling cho đến khi credential được cập nhật, nhờ đó mật khẩu thay đổi không bao giờ khóa tài khoản domain.
+- Exchange Server không có Focused Inbox, nên hộp thư **Focused** và **Other** của trigger không được cung cấp. **Move to Archive** dùng thư mục Archive của hộp thư, được tìm theo tên.
+- `$credentials.<name>` không có giá trị cho đăng nhập Exchange Server; không có token để cấp.
+- Hộp thư Microsoft 365 dùng tùy chọn tài khoản Microsoft: Microsoft đang tắt Exchange Web Services trong Exchange Online.
+
+### Được sử dụng bởi
+
+- [Node Outlook Trigger](../nodes/outlook-trigger-node.md)
+- [Node Outlook Send](../nodes/outlook-send-node.md)
+- [Node HTTP](../nodes/http-node.md) thông qua `$credentials.<name>`, giá trị này phân giải thành một access token mới cho các lệnh gọi thư Microsoft Graph mà các node không thực hiện
+
+## Outlook Calendar (OAuth2)
+
+Credential Outlook Calendar kết nối [Node Outlook Calendar](../nodes/outlook-calendar-node.md) với Microsoft Graph bằng đăng ký ứng dụng của riêng bạn, hoặc với Exchange Server on-premises. Nó hoạt động với tài khoản Outlook.com, Hotmail và Live cũng như lịch công việc hoặc trường học của Microsoft 365. Đây là credential tách biệt với Outlook Mail, nhưng cùng một đăng ký ứng dụng có thể phục vụ cả hai.
+
+### Thiết lập
+
+1. Trong [Microsoft Entra admin center](https://entra.microsoft.com), mở **App registrations** và chọn ứng dụng Outlook Mail của bạn hoặc tạo một đăng ký mới.
+2. Thêm redirect URI **Web** `https://your-heym-domain/api/credentials/outlook-calendar/oauth/callback`.
+3. Trong **API permissions**, thêm các quyền được ủy quyền của Microsoft Graph `Calendars.ReadWrite`, `User.Read` và `offline_access`. Cấp sự đồng ý của quản trị viên khi tổ chức của bạn yêu cầu.
+4. Trong **Certificates & secrets**, tạo client secret và sao chép **Value** của nó.
+5. Trong Heym Dashboard, **Credentials → New → Outlook Calendar (OAuth2)**, nhập tên, Application (client) ID, client secret và tenant, sau đó nhấp **Connect** và đăng nhập bằng tài khoản của lịch.
+
+### Ghi chú
+
+- **Tenant** mặc định là `common` (tài khoản công việc, trường học và cá nhân). Dùng `organizations`, `consumers`, hoặc tenant id hay domain của tổ chức bạn để thu hẹp người có thể kết nối.
+- `Calendars.ReadWrite` cho phép Heym đọc lịch của bạn, đọc free/busy của những người có lịch được chia sẻ với tổ chức của bạn, và tạo, cập nhật hoặc xóa sự kiện trong lịch của chính bạn. Nó không truy cập hộp thư hoặc lịch của người khác để ghi.
+- Liên kết Teams cần tài khoản công việc hoặc trường học; tài khoản cá nhân tạo sự kiện không có liên kết này.
+- Kết nối thất bại với thông báo "Allow Heym to read and edit your Outlook calendar" khi `Calendars.ReadWrite` chưa được cấp.
+- Sau khi kết nối, credential hiển thị địa chỉ đã kết nối. Token được mã hóa và làm mới tự động; Microsoft xoay vòng refresh token và Heym giữ token mới nhất.
+
+### Exchange Server (on-premises)
+
+Chọn **Sign in with → Exchange Server (on-premises)** và nhập địa chỉ email của hộp thư, mật khẩu Windows và, tùy chọn, tên người dùng và server, như với [Outlook Mail](#exchange-server-on-premises). **Test Connection** mở lịch. Mọi thao tác đều hoạt động: thời gian trống lấy từ lịch, free/busy của đồng nghiệp từ tính khả dụng của Exchange, và lời mời cùng thông báo hủy do Exchange gửi. Exchange Server không có cuộc họp Teams, nên sự kiện được tạo không có liên kết và `teams_status` là `unavailable` khi bật **Add Teams meeting**.
+
+### Được sử dụng bởi
+
+- [Node Outlook Calendar](../nodes/outlook-calendar-node.md)
+- [Node HTTP](../nodes/http-node.md) thông qua `$credentials.<name>`, giá trị này phân giải thành một access token mới cho các lệnh gọi lịch Microsoft Graph mà node không thực hiện
+
 ## Google Meet
 
 Read availability and create, update or delete calendar meetings with Google Meet conferences through OAuth2. Tokens refresh automatically. See the [Google Meet node](../nodes/google-meet-node.md) for full configuration and calendar permission requirements.

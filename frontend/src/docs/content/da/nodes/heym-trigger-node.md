@@ -24,7 +24,7 @@
 | `heym.started` | Heym-platformen starter | Instansomfattende: alle abonnenter modtager den |
 | `workflow.created` | Et workflow oprettes | Kun abonnenter, der ejer workflowet |
 | `workflow.updated` | Et workflow gemmes | Kun abonnenter, der ejer workflowet |
-| `workflow.deleted` | Et workflow slettes | Kun abonnenter, der ejer workflowet |
+| `workflow.deleted` | Et workflow slettes med det samme eller når dets planlagte sletning kører | Kun abonnenter, der ejer workflowet |
 
 Dashboard-widgets gemmes internt som workflows, men de udløser aldrig `workflow.*`-begivenheder.
 
@@ -82,7 +82,7 @@ Begivenheder beholdes i **7 dage** og slettes derefter.
 { "version": "1.4.2", "started_at": "2026-08-11T09:30:00+00:00" }
 ```
 
-`workflow.deleted` indeholder navnet lige før sletning, da workflow-rækken er væk, når begivenheden læses.
+`workflow.deleted` indeholder navnet lige før sletning, da workflow-rækken er væk, når begivenheden læses. Når sletningen er planlagt og udføres af den natlige oprydning i stedet for af en person, er `actor_user_id` `null`; brug `owner_id` til at se, hvem workflowet tilhørte.
 
 ## Eksempel-workflow
 
@@ -94,7 +94,7 @@ heymTrigger → heym (getWorkflow) → slack
 
 - **Heym Trigger** med label `platformEvents`, abonnerer på `workflow.created`, `workflow.updated`, `workflow.deleted`
 - **Heym**-node med `getWorkflow` og `heymWorkflowId` sat til `$platformEvents.events[0].workflow_id`
-- **Slack**-besked: `"$platformEvents.count workflow-ændring(er), seneste: $platformEvents.events[0].name"`
+- **Slack**-besked: `"$platformEvents.count workflow change(s), latest: $platformEvents.events[0].name"`
 
 ## Bemærkninger
 

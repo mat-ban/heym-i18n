@@ -1,6 +1,6 @@
 # Send Email
 
-**Send Email**-noden sender e-mails via SMTP. Den kan anvendes til notifikationer, advarsler og transaktions-e-mails.
+**Send Email**-noden sender e-mails via SMTP. Den kan anvendes til notifikationer, advarsler og transaktions-e-mails. For at sende fra en Gmail-konto eller en Outlook- eller Microsoft 365-postkasse uden en SMTP-adgangskode skal du bruge [Gmail Send](./gmail-send-node.md) eller [Outlook Send](./outlook-send-node.md): de har de samme felter.
 
 ## Oversigt
 
@@ -33,8 +33,8 @@ utilgængeligt ID medfører fejl i noden i stedet for at sende en delvis e-mail.
 
 Tilføj SMTP-legitimationsoplysninger med server, port, e-mail og adgangskode. Den synlige afsender er legitimationsoplysningens valgfrie felt **From**; et tomt From-felt sender som brugernavnet. Almindelige SMTP-servere:
 
-- Gmail: `smtp.gmail.com`, port 587 (App-adgangskode påkrævet)
-- Outlook: `smtp.office365.com`, port 587
+- Gmail: `smtp.gmail.com`, port 587 (App-adgangskode påkrævet). [Gmail Send](./gmail-send-node.md) kræver ingen.
+- Outlook: `smtp.office365.com`, port 587. [Outlook Send](./outlook-send-node.md) logger ind med OAuth i stedet.
 
 ## Eksempel
 
@@ -60,6 +60,8 @@ hvorved den producerede fil vedhæftes.
 ## Relateret
 
 - [Nodetyper](../reference/node-types.md) – Oversigt over alle nodetyper
+- [Gmail Send](./gmail-send-node.md) – Send fra en Gmail-konto
+- [Outlook Send](./outlook-send-node.md) – Send fra en Outlook- eller Microsoft 365-postkasse
 - [Fejlhåndtering](./error-handler-node.md) – Send e-mail ved fejl
 - [Legitimationsoplysninger-fanen](../tabs/credentials-tab.md) – Tilføj SMTP-legitimationsoplysninger
 - [Tredjepartsintegrationer](../reference/integrations.md#smtp-email) – Opsætning af SMTP-udbydere (Gmail, Outlook, Mailgun, SendGrid)

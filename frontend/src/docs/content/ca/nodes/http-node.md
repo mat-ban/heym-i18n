@@ -47,11 +47,27 @@ El node **HTTP** fa peticions HTTP mitjançant la sintaxi cURL. Pot ser un punt 
 }
 ```
 
-Utilitzeu la sintaxi cURL amb `-H` per a les capçaleres, `-d` per al cos de la petició POST, etc. Les expressions es poden utilitzar a qualsevol lloc de la cadena curl, incloent-hi la URL, una capçalera o una línia de capçalera sencera. Una [credencial de tipus Header](../reference/credentials.md) es resol com a `key: value`, de manera que `-H "$credentials.MyApiKey"` envia la capçalera completa:
+Utilitzeu la sintaxi cURL amb `-H` per a les capçaleres, `-d` per al cos de la petició POST, etc. Com a curl, `-XDELETE` es llegeix com `-X DELETE`, i les opcions curtes es combinen: `-fsSL` segueix redireccions i `-sXPOST` és `-s -X POST`. Una redirecció seguida amb `-L` cap a un altre esquema, amfitrió o port només porta les capçaleres `Accept`, `Content-Type` i `User-Agent` de l'ordre; les capçaleres de `-H`, `-b`, `-u` o d'una credencial es queden amb el primer origen. Una redirecció al primer origen les conserva totes, inclosa una actualització d'http a https al mateix amfitrió i una redirecció que torna després de visitar un altre origen, i envia les galetes que el servidor va establir durant l'execució juntament amb la galeta de `-b`. `--location-trusted` segueix redireccions i envia les capçaleres de l'ordre a cada amfitrió, com fa curl; feu-lo servir només amb amfitrions en què confieu amb aquestes credencials. Una redirecció 307 o 308 envia el mateix mètode i cos a la ubicació nova, inclòs un altre origen; 301, 302 i 303 canvien un POST a GET sense el cos. Les expressions es poden utilitzar a qualsevol lloc de la cadena curl, incloent-hi la URL, una capçalera o una línia de capçalera sencera. Una [credencial de tipus Header](../reference/credentials.md) es resol com a `key: value`, de manera que `-H "$credentials.MyApiKey"` envia la capçalera completa:
 
 ```
 curl -X GET "https://api.example.com/search?q=$query.body.text.urlEncode()" -H "$credentials.MyApiKey"
 ```
+
+`-u user:password` (com Stripe, Twilio i Mailgun ho documenten per a les seves API) envia autenticació HTTP Basic; un `-H "Authorization: ..."` explícit té prioritat, i la sortida mostra una capçalera Basic com `Basic **`. `--json '{...}'` envia un cos JSON i estableix `Content-Type` i `Accept` a `application/json`, tret que l'ordre els estableixi. Un cos JSON (`application/json` o qualsevol tipus `application/*+json`) processa les expressions de manera segura per a JSON, de manera que un valor amb cometes o salts de línia continua sent JSON vàlid. Per als tipus `+json`, un valor de text fora de cometes que ja és JSON s'insereix tal com és, de manera que `-d '$json'` encara pot passar un document JSON ja preparat:
+
+```
+curl https://api.stripe.com/v1/customers -u "$credentials.Stripe:"
+curl https://api.example.com/users --json '{"name": "$input.body.name"}'
+```
+
+Les opcions `-d` repetides s'uneixen amb `&`, com fa curl, de manera que `-d name=$input.body.name -d email=$input.body.email` envia tots dos camps. `--data-urlencode "name=value"` codifica en percentatge la part després del primer `=` un cop omplertes les seves expressions, perquè un `+`, `&` o `#` en un valor es quedi en aquell valor. `-G` envia les dades com a cadena de consulta de l'URL d'un GET en lloc d'un cos, tal com Stripe documenta els seus endpoints de llista; un `-X` explícit continua establint el mètode. `-A`, `-b 'name=value'` i `-e` estableixen `User-Agent`, `Cookie` i `Referer`, i la mateixa capçalera indicada amb `-H` té prioritat:
+
+```
+curl -G https://api.stripe.com/v1/customers -u "$credentials.Stripe:" -d limit=3
+curl -G "https://quickbooks.api.intuit.com/v3/company/$input.body.realm/query" --data-urlencode "query=SELECT * FROM Customer WHERE PrimaryEmailAddr = '$input.body.email'"
+```
+
+`-I` (`--head`) envia una sol·licitud `HEAD` tret que `-X` estableixi el mètode; com curl, rebutja `-d`, `--data` o `--json` (amb `-G` les dades van a la cadena de consulta). `-x` (`--proxy`, `--proxy1.0`) no s'utilitza: el node es connecta directament a l'URL.
 
 Les cometes i els espais dins d'una expressió pertanyen a l'expressió, no a la comanda cURL, de manera que els mètodes que accepten arguments de tipus string funcionen en línia:
 

@@ -22,17 +22,17 @@ Heym Work berjalan sebagai kontainer mandiri berdampingan dengan Heym, dengan li
 
 | Bagian | Pilihan |
 |---|---|
-| **Apa yang memulainya** | Sesuai permintaan, berdasarkan jadwal, pada pesan Slack, saat tab Google Sheets berubah (baris ditambahkan, diubah, atau dihapus), atau saat email mencapai kotak masuk. Trigger spreadsheet dan email memeriksa setiap 1, 5, 15, atau 60 menit. |
+| **Apa yang memulainya** | Sesuai permintaan, berdasarkan jadwal, pada pesan Slack, saat tab Google Sheets berubah (baris ditambahkan, diubah, atau dihapus), atau saat email mencapai akun Gmail, kotak masuk Outlook atau Microsoft 365, atau kotak masuk IMAP. Trigger Gmail dapat memantau kotak masuk, satu tab seperti Primary, Important, Starred, Sent, all mail, atau label, hanya bereaksi terhadap alamat yang dipilih, dan menandai email sebagai sudah dibaca, mengarsipkannya, atau memindahkannya ke Sampah saat eksekusi dimulai. Trigger Outlook dapat memantau kotak masuk, Focused atau Other, high importance, Sent Items, all mail, atau folder, hanya bereaksi terhadap email yang ditandai atau alamat yang dipilih, dan menandai email sebagai sudah dibaca, memindahkannya ke Archive, atau memindahkannya ke Deleted Items saat eksekusi dimulai. Koneksi **Email inbox** mencantumkan akun Gmail, kotak masuk Outlook, dan kotak masuk IMAP bersama-sama, dan koneksi yang dipilih menentukan trigger mana yang digunakan flow. Flow yang disimpan sebelum Gmail mempertahankan kotak masuk IMAP-nya. Trigger spreadsheet dan email memeriksa setiap 1, 5, 15, atau 60 menit. |
 | **Draf AI** (opsional) | Model dan instruksi mengubah apa yang memulai flow menjadi teks untuk langkah-langkah setelahnya. Flow yang tidak dimulai dari spreadsheet atau email dapat membaca pesan Slack terbaru dari saluran atau utas terlebih dahulu. |
-| **Apa yang terjadi selanjutnya** | Tindakan secara berurutan, di salah satu dari tiga alat, apa pun yang memulai flow. **Slack:** pesan saluran, pesan langsung, formulir, pesan dengan tombol, persetujuan, balasan utas, pembaruan pesan, dan hasil akhir. **Google Sheets:** tambahkan baris, atau perbarui baris yang berubah. **Email:** kirim email. |
+| **Apa yang terjadi selanjutnya** | Tindakan secara berurutan, di salah satu dari tiga alat, apa pun yang memulai flow. **Slack:** pesan saluran, pesan langsung, formulir, pesan dengan tombol, persetujuan, balasan utas, pembaruan pesan, dan hasil akhir. **Google Sheets:** tambahkan baris, atau perbarui baris yang berubah. **Email:** kirim email dari akun Gmail, kotak masuk Outlook atau Microsoft 365, atau server SMTP. Koneksi **Email sending** mencantumkan ketiganya bersama-sama, dan koneksi yang dipilih menentukan node mana yang mengirim. |
 
 - **Jawaban melanjutkan eksekusi.** Persetujuan, tombol, atau formulir menjeda eksekusi hingga seseorang menjawab di Slack. Persetujuan juga menunggu di Aktivitas, dan keputusan di salah satu tempat menghapus tombol dari pesan Slack. Langkah Slack selanjutnya tetap berada di utas pesan pertama.
-- **Satu kartu Koneksi.** Setiap flow menunjukkan ruang kerja Slack, akun Google Sheets, dan kotak masuk tempat ia membaca dan mengirim. Itu adalah kredensial Heym: **Slack Bot** (token bot, `xoxb-…`), **Google Sheets**, **IMAP**, dan **SMTP**; kredensial yang hilang dapat ditambahkan langsung dari flow itu sendiri.
+- **Satu kartu Koneksi.** Setiap flow menunjukkan ruang kerja Slack, akun Google Sheets, dan kotak masuk tempat ia membaca dan mengirim. Itu adalah kredensial Heym: **Slack Bot** (token bot, `xoxb-…`), **Google Sheets**, **Gmail**, **Outlook**, **IMAP**, dan **SMTP**; kredensial yang hilang dapat ditambahkan langsung dari flow itu sendiri.
 - **Satu aplikasi Slack untuk setiap flow.** Di aplikasi Slack, setel URL Permintaan Interaktivitas ke `https://<Heym Anda>/api/slack/interactions/<id kredensial>` dan URL Permintaan Langganan Peristiwa ke `https://<Heym Anda>/api/slack/events/<id kredensial>`. Heym Work menampilkan keduanya untuk koneksi yang dipilih. Semua flow pada kredensial tersebut membagikannya.
 - **Trigger Slack memilih apa yang mereka dengar:** pesan di saluran dan DM, pesan langsung ke bot, sebutan bot, atau pesan di satu saluran. Postingan bot itu sendiri tidak pernah memulai flow.
 - **Persyaratan.** Flows memerlukan Heym 0.0.131 atau yang lebih baru.
 
-Langkah-langkah yang dibangun flow adalah node yang sama yang dapat Anda gunakan di canvas: [Slack](../nodes/slack-node.md), [Slack Trigger](../nodes/slack-trigger-node.md), [Google Sheets](../nodes/google-sheets-node.md), [Google Sheets Trigger](../nodes/google-sheets-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Send Email](../nodes/send-email-node.md), dan [Cron](../nodes/cron-node.md).
+Langkah-langkah yang dibangun flow adalah node yang sama yang dapat Anda gunakan di canvas: [Slack](../nodes/slack-node.md), [Slack Trigger](../nodes/slack-trigger-node.md), [Google Sheets](../nodes/google-sheets-node.md), [Google Sheets Trigger](../nodes/google-sheets-trigger-node.md), [Gmail Trigger](../nodes/gmail-trigger-node.md), [Outlook Trigger](../nodes/outlook-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md), [Outlook Send](../nodes/outlook-send-node.md), [Send Email](../nodes/send-email-node.md), dan [Cron](../nodes/cron-node.md).
 
 ## Menghubungkan Heym Work
 
@@ -62,6 +62,16 @@ Pilihan **Putar kunci** menggantikan kunci integrasi. Heym Work berhenti berfung
 ### Menonaktifkan Koneksi
 
 Matikan sakelar **Aktifkan Heym Work** untuk memutus koneksi. Heym Work kemudian akan meminta kunci Heym kembali. Heym akan tetap menjalankan seluruh workflow, jadwal, dan webhook dalam situasi apa pun.
+
+## Chat dan MCP
+
+[Tab Chat](../tabs/chat-tab.md#asking-about-heym-work) Heym, [`heym_chat` melalui MCP](../tabs/mcp-tab.md#heym-agent), dan [agen A2A](./a2a.md) dapat menjawab pertanyaan tentang Heym Work: dunia, flow, skills, Discover, dan dokumentasi Heym Work. Chat milik Heym Work menjalankan gilirannya di Heym dan menerima jawaban yang sama.
+
+- **Heym bertanya kepada Heym Work.** Pada setiap giliran chat, Heym menanyakan kepada Heym Work alat apa yang boleh digunakan orang yang masuk, lalu meneruskan setiap panggilan. Heym Work memutuskan apa yang boleh dilihat setiap peran, seperti pada layarnya.
+- **Heym harus menjangkau alamat Heym Work.** Heym memanggil **Alamat Heym Work** dari Pengaturan → Heym Work. Saat Heym tidak dapat menjangkaunya, chat memberi tahu bahwa Heym Work tidak merespons dan melanjutkan tanpanya.
+- **Setiap panggilan membawa token berumur pendek.** Heym menandatangani token untuk orang tersebut, terikat pada kunci integrasi, berlaku lima menit (35 menit untuk memulai pencarian Discover), dan mengirimkannya di header. Heym tidak menyimpannya, dan token itu tidak berfungsi tanpa kunci integrasi. Heym tidak mengikuti pengalihan dengannya.
+- **Skills Heym Work dapat membaca Drive.** Skill yang dikirim Heym Work dengan pesan Chat, atau dipasang pada agen dengan **Use in Workflow**, mendapat **Drive files** aktif, sehingga Python-nya dapat membaca file Drive orang tersebut, seperti yang dilampirkan di Chat Heym Work. Ini hanya membaca apa yang dapat dibuka orang tersebut.
+- **Setiap panggilan diaudit.** Heym menulis baris `work.assistant_call` ke [log auditnya](./audit.md) untuk setiap panggilan, dan Heym Work mencatat panggilan itu di lognya sendiri.
 
 ## Model Keamanan
 

@@ -30,8 +30,7 @@ Un widget este un singur grafic pe grilă. Tipuri de grafice acceptate:
 - **Entity relationships (DB)** (tabele, câmpuri, chei PK/FK și conexiuni)
 - **Bar gauge** (un gauge orizontal pe rând cu un gradient roșu→verde și o valoare, de ex. spațiu liber pe disc)
 - **Text** (un mesaj markdown, de ex. o notă de stare precum „Ultima execuție la 19:47"; acceptă [casete de selectare interactive](../nodes/chart-output-node.md#interactive-task-lists) când markdownul este static și [liste numerotate explicite](../nodes/chart-output-node.md#numbered-lists) pentru numerotare personalizată sau descendentă)
-- **HTML** (your own HTML, CSS and JavaScript, filled in like the [HTML output mapper](../nodes/html-output-mapper-node.md) node. It runs in a sandboxed frame without network access or your Heym session; see [HTML widgets](#html-widgets))
-
+- **HTML** (propriul HTML, CSS și JavaScript într-un cadru sandbox. Folosiți [ieșirea Action](../nodes/chart-output-node.md#action-output) pentru a trimite un clic de buton și date JSON către workflow și a actualiza cardul cu rezultatul.)
 - **HITL** (recenziile dumneavoastră umane în așteptare. Antetul afișează `1/n pending`. Numele workflowului deschide acea execuție pe canvas. **Approve**, **Request changes** și **Reject** o rezolvă. Pictograma de istoric de lângă titlul widgetului deschide acea execuție în dialogul de istoric de pe această pagină. Widgetul nu utilizează rânduri din amonte, iar fiecare persoană își vede propria coadă. În schimb, poate afișa verificările unui singur Workflow, pentru toți cei care pot deschide acel Workflow; vedeți [Widget-uri HITL](#widget-uri-hitl))
 
 Pe lângă grafice, un widget **Run a workflow** rulează unul dintre workflowurile dvs. direct din dashboard: pe un fișier plasat, cu câmpurile sale de intrare sau cu un buton Run; consultați [Widgeturi de rulare](#run-widgets).
@@ -77,6 +76,7 @@ Pe dashboardul de detalii, fiecare workflow al unui widget citește valoarea ca 
 - **Formatul înregistrării.** Înregistrarea provine din URL, astfel încât dashboardul de detalii decide ce acceptă. În setările sale, **Detail page records** este una dintre opțiunile: ID-uri (litere, cifre, `-`, `_` și `.`, până la 128 de caractere; valoarea implicită), numere, UUID-uri sau adrese de e-mail. Orice altă valoare este refuzată înainte ca un widget să ruleze, iar widgeturile afișează „This page does not accept that record".
 - **Tot rularea proprietarului.** Widgeturile rulează ca proprietar al dashboardului și pe o pagină de detalii. Creatorii ar trebui să transmită `$page.record` doar acolo unde un nod face escape valorii, niciodată direct în textul unei interogări.
 - **Memorarea în cache.** Fiecare widget își memorează în cache graficul per înregistrare, pentru aceeași durată de viață (TTL) ca și widgetul, și păstrează cele mai recente 50 de înregistrări utilizate.
+- **Liste de verificare.** Bifarea unei casete dintr-un widget text pe o pagină de detalii se salvează doar pentru acea înregistrare; celelalte înregistrări și dashboardul fără înregistrare își păstrează propria listă (consultați [Liste de activități interactive](../nodes/chart-output-node.md#interactive-task-lists)).
 
 ## Widgeturi de rulare
 

@@ -30,18 +30,20 @@ apunte. Consulte [Custom Embeddings](../reference/integrations.md#custom-embeddi
 | `vectorStoreId` | UUID | Almacén vectorial de la pestaña [Vectorstores](../tabs/vectorstores-tab.md) |
 | `ragOperation` | `"insert"` \| `"upsert"` \| `"delete"` \| `"search"` | Tipo de operación (también `operation`) |
 | `documentContent` | expression | Texto del documento a almacenar (insert, upsert) |
-| `documentMetadata` | JSON string | Metadatos de los documentos almacenados (insert, upsert); los valores admiten expresiones |
+| `documentMetadata` | JSON string | Metadatos de los documentos almacenados (insert, upsert); los valores admiten expresiones, o el campo completo puede ser una sola expresión como `$start.meta`. El texto que no es JSON válido, o un valor que no es un objeto, hace fallar el nodo en lugar de almacenar el documento sin metadatos |
 | `documentIdField` | string | Campo del payload que contiene el id único (upsert, delete; predeterminado `doc_id`) |
 | `documentId` | expression | Valor del id único (upsert, delete) |
 | `queryText` | expression | Consulta de búsqueda (solo search) |
 | `searchLimit` | number | Número máximo de resultados (predeterminado: 5) |
-| `metadataFilters` | JSON string | Filtros de metadatos para la búsqueda (los valores admiten expresiones) |
+| `metadataFilters` | JSON string | Filtros de metadatos para la búsqueda (los valores admiten expresiones, o el campo completo puede ser una sola expresión como `$start.filter`). El texto que no es JSON válido, o un valor que no es un objeto, hace fallar el nodo en lugar de buscar sin filtro |
 | `hybridSearch` | boolean | Combinar búsqueda vectorial con búsqueda por palabras clave BM25 (solo search; predeterminado: desactivado) |
 | `enableReranker` | boolean | Usar Cohere para rerankear los resultados de búsqueda |
 | `rerankerCredentialId` | UUID | Credencial de Cohere para el reranking |
 | `rerankerTopN` | number | Número de resultados principales que se conservan tras el reranking |
 
 ## Operaciones
+
+En un almacén compartido con usted, **Search** necesita un recurso compartido de lectura. **Insert**, **Upsert** y **Delete** necesitan un recurso compartido de escritura; con uno de lectura, el nodo falla con «Write access required for this operation». Consulte [Vectorstores › Sharing](../tabs/vectorstores-tab.md#sharing).
 
 ### Insert
 
@@ -52,7 +54,7 @@ Añade documentos al almacén vectorial.
 | `documentContent` | sí | Texto que se va a embeber y almacenar |
 | `documentMetadata` | no | Objeto JSON, por ejemplo `{"source": "user", "category": "general"}` |
 
-**Salida:** `$nodeLabel.status`, `$nodeLabel.inserted_ids`
+**Salida:** `$nodeLabel.success`, `$nodeLabel.point_id` (el id del punto almacenado)
 
 ### Expresiones en metadatos
 
@@ -71,6 +73,10 @@ expresión completa conserva su tipo resuelto — `{"count": "$start.count"}` al
 Lo mismo se aplica a `upsert` y a los `metadataFilters` de la búsqueda: se analizan primero y sus
 valores se resuelven después, según las mismas reglas. Así, un filtro escrito como `{"count": "$start.count"}`
 coincide con el número que almacenó un insert, en lugar de con la cadena `"7"`.
+
+El campo completo también puede ser una sola expresión, como `$start.meta`, para tomar el objeto de la ejecución. Se resuelve una vez: un objeto, o texto que contiene un objeto JSON, se usa tal cual. Sus valores ya provienen de la ejecución, por lo que un `$` dentro de ellos se conserva como texto, y los números siguen siendo números.
+
+Vacío, `{}` y `null` no almacenan metadatos propios (y buscan sin filtro). Cualquier otra cosa que no sea un objeto JSON hace fallar el nodo: texto que no es JSON válido, un array o un valor, y una expresión que no se resuelve a un objeto. Almacenar el documento sin sus metadatos lo dejaría fuera de toda búsqueda filtrada por esos metadatos.
 
 ### Qué workflow almacenó un documento
 

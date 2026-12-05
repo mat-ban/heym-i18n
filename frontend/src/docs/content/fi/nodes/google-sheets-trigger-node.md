@@ -61,7 +61,7 @@ A workflow that writes to the sheet it watches causes its own `updated` events. 
 | `$nodeLabel.sheet_name` | Watched tab |
 | `$nodeLabel.triggered_at` | When the change was seen |
 
-For `deleted`, `row` holds only `rowIndex`, the row number it last had.
+`row` avainnetaan samalla tavalla kuin Google Sheets -solmun `readRange` avaintaa rivin: jokainen otsikko sisältää sarakkeensa solun (toistuva otsikko viimeisen sellaisen sarakkeen, tyhjät otsikot avaimen `""`), sitten `rowIndex`-kentän jälkeen solut, joita mikään otsikko ei kata (jokainen tyhjän otsikon sarake, joka säilyttää myös `""`-avaimen; aiempi sarake, jossa on toistuva otsikko; sarake otsikkorivin lopun jälkeen) avaimenaan sarakkeen kirjain tai `C_2`, kun kyseinen avain on jo käytössä. `deleted`-tapauksessa `row` sisältää vain `rowIndex`-kentän, rivin numeron, joka sillä viimeksi oli.
 
 ## What Heym Stores
 

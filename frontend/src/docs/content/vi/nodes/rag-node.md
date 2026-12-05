@@ -27,18 +27,20 @@ Mỗi backend cũng có thể được truy cập thông qua credential *RAG: Cu
 | `vectorStoreId` | UUID | Vector store từ tab [Vectorstores](../tabs/vectorstores-tab.md) |
 | `ragOperation` | `"insert"` \| `"upsert"` \| `"delete"` \| `"search"` | Loại thao tác (còn có `operation`) |
 | `documentContent` | expression | Văn bản tài liệu cần lưu trữ (insert, upsert) |
-| `documentMetadata` | JSON string | Metadata cho tài liệu được lưu (insert, upsert); các giá trị hỗ trợ expression |
+| `documentMetadata` | JSON string | Siêu dữ liệu cho tài liệu được lưu trữ (insert, upsert); các giá trị hỗ trợ biểu thức, hoặc toàn bộ trường có thể là một biểu thức như `$start.meta`. Văn bản không phải JSON hợp lệ, hoặc một giá trị không phải đối tượng, khiến node thất bại thay vì lưu tài liệu mà không có siêu dữ liệu |
 | `documentIdField` | string | Trường payload chứa id duy nhất (upsert, delete; mặc định `doc_id`) |
 | `documentId` | expression | Giá trị của id duy nhất (upsert, delete) |
 | `queryText` | expression | Truy vấn tìm kiếm (chỉ search) |
 | `searchLimit` | number | Số kết quả tối đa (mặc định: 5) |
-| `metadataFilters` | JSON string | Bộ lọc metadata cho tìm kiếm (các giá trị hỗ trợ expression) |
+| `metadataFilters` | JSON string | Bộ lọc siêu dữ liệu cho tìm kiếm (các giá trị hỗ trợ biểu thức, hoặc toàn bộ trường có thể là một biểu thức như `$start.filter`). Văn bản không phải JSON hợp lệ, hoặc một giá trị không phải đối tượng, khiến node thất bại thay vì tìm kiếm mà không có bộ lọc |
 | `hybridSearch` | boolean | Kết hợp tìm kiếm vector với tìm kiếm từ khóa BM25 (chỉ search; mặc định: tắt) |
 | `enableReranker` | boolean | Sử dụng Cohere để xếp hạng lại kết quả tìm kiếm |
 | `rerankerCredentialId` | UUID | Credential Cohere cho việc xếp hạng lại |
 | `rerankerTopN` | number | Số kết quả hàng đầu giữ lại sau khi xếp hạng lại |
 
 ## Các thao tác
+
+Trên kho lưu trữ được chia sẻ với bạn, **Search** cần quyền chia sẻ đọc. **Insert**, **Upsert** và **Delete** cần quyền chia sẻ ghi; với quyền chia sẻ đọc, node thất bại với «Write access required for this operation». Xem [Vectorstores › Sharing](../tabs/vectorstores-tab.md#sharing).
 
 ### Insert
 
@@ -49,7 +51,7 @@ Thêm tài liệu vào vector store.
 | `documentContent` | có | Văn bản cần embed và lưu trữ |
 | `documentMetadata` | không | Đối tượng JSON, ví dụ: `{"source": "user", "category": "general"}` |
 
-**Output:** `$nodeLabel.status`, `$nodeLabel.inserted_ids`
+**Output:** `$nodeLabel.success`, `$nodeLabel.point_id` (id của điểm đã lưu)
 
 ### Expression trong metadata
 
@@ -62,6 +64,10 @@ Các giá trị metadata chấp nhận expression, vì vậy một tài liệu c
 Các expression được resolve sau khi JSON được parse, không phải bằng cách thay thế văn bản vào đó, nên một giá trị chứa dấu ngoặc kép hoặc ký tự xuống dòng không thể làm hỏng cấu trúc đối tượng. Một giá trị là toàn bộ một expression sẽ giữ nguyên kiểu đã resolve — `{"count": "$start.count"}` lưu trữ một số, không phải `"7"` — điều này quan trọng vì `metadataFilters` trong tìm kiếm khớp theo đúng kiểu. Văn bản hỗn hợp như `"page $start.count"` sẽ resolve thành chuỗi, và các đối tượng lồng nhau cùng mảng cũng được duyệt qua.
 
 Điều tương tự cũng áp dụng cho `upsert`, và cho `metadataFilters` của tìm kiếm: nó được parse trước và các giá trị của nó được resolve sau, theo cùng các quy tắc. Vì vậy một bộ lọc viết là `{"count": "$start.count"}` sẽ khớp với số mà một insert đã lưu, thay vì chuỗi `"7"`.
+
+Toàn bộ trường cũng có thể là một biểu thức, như `$start.meta`, để lấy đối tượng từ lần chạy. Biểu thức được phân giải một lần: một đối tượng, hoặc văn bản chứa đối tượng JSON, được dùng nguyên trạng. Các giá trị của nó đã đến từ lần chạy, vì vậy `$` bên trong chúng được giữ là văn bản, và số vẫn là số.
+
+Để trống, `{}` và `null` không lưu siêu dữ liệu của riêng bạn (và tìm kiếm không có bộ lọc). Bất kỳ thứ gì khác không phải đối tượng JSON đều khiến node thất bại: văn bản không phải JSON hợp lệ, một mảng hoặc giá trị, và một biểu thức không phân giải thành đối tượng. Lưu tài liệu mà không có siêu dữ liệu của nó sẽ khiến tài liệu không xuất hiện trong mọi tìm kiếm được lọc theo siêu dữ liệu đó.
 
 ### Workflow nào đã lưu trữ một tài liệu
 

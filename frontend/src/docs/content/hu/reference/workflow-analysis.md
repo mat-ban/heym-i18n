@@ -43,7 +43,7 @@ Mindkét művelet először **futtatja a workflow-t** (amikor az érvényes és 
 
 A generált jelentés három szakaszt fed le, sorrendben: **Improvement areas** (konkrét javaslatok, beleértve egy **security** szempontot is, valahányszor a workflow credential-eket, felhasználói bemenetet, külső kéréseket vagy adatkitettséget érint), a workflow **Purpose** (célja), valamint **What it does** (lépésről lépésre végigvezet a csomópontokon).
 
-Az **Improvement areas** szakasz mindig négy explicit ellenőrzést futtat:
+Az **Improvement areas** szakasz mindig hat explicit ellenőrzést futtat:
 
 1. **Error coverage** — ha a vásznon nincs [Error Handler](../nodes/error-handler-node.md) csomópont, és nincs beállítva error workflow, a jelentés ezt kiemeli, és hibakezelés hozzáadását javasolja.
 2. **Time saved** — ha nincs beállítva futtatásonkénti becsült megtakarított idő, a jelentés egy ilyen beállítását javasolja, hogy az [Analytics](../tabs/analytics-tab.md) **Time Saved** metrikája fel tudjon töltődni.
@@ -51,6 +51,7 @@ Az **Improvement areas** szakasz mindig négy explicit ellenőrzést futtat:
 4. **Alerts** — amikor nincs [alerts](../tabs/alerts-tab.md) beállítva a workflow-hoz, a jelentés azt javasolja, hogy a prod-ba kerülés előtt állítson be riasztásokat.
 
 5. **Evals**: ha a workflow rendelkezik egy ügynökcsomag nélküli [Agent](../nodes/agent-node.md) csomóponttal, a jelentés egy **Agent Suite** (vagy **Prompt Suite**) használatát javasolja az [Evals](../tabs/evals-tab.md#agent-suites) felületen; ha [LLM](../nodes/llm-node.md) csomóponttal rendelkezik, egy **Prompt Suite** használatát javasolja a prompt modellek közötti teszteléséhez.
+6. **Run history encryption**: ha a workflow személyes adatokat látszik feldolgozni, vagy másokkal van megosztva, és a [futtatási előzmények titkosítása](./run-history-encryption.md) ki van kapcsolva, a jelentés javasolja a bekapcsolását, hogy a produkciós futtatások titkosítva legyenek tárolva, és csak auditált feloldással nyíljanak meg.
 
 ### Az Analyzer futtatása a Properties panelről
 

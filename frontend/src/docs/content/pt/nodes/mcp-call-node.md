@@ -32,6 +32,7 @@ O nó se conecta a um único servidor MCP. Escolha um transporte e preencha os c
 | `transport` | `sse` ou `streamable_http` |
 | `url` | URL completa do servidor MCP (ex.: `https://mcp.example.com/sse`). Suporta expressões DSL. |
 | `headers` | Objeto JSON de cabeçalhos HTTP (ex.: `{"Authorization": "Bearer ..."}`) |
+| OAuth Login | **OAuth Login** junto a **Fetch tools** inicia a sessão quando o URL é um endereço `http` ou `https` concreto. A credencial chama-se `{MCP name} - login`. Um URL de expressão tem de ser resolvido para um endereço real antes do início de sessão. |
 | `timeoutSeconds` | Tempo limite por conexão em segundos (padrão: 30) |
 
 ### stdio

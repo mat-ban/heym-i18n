@@ -24,7 +24,7 @@ Node **Heym Trigger** khởi động một workflow khi chính Heym phát một 
 | `heym.started` | Nền tảng Heym khởi động | Toàn instance: mọi subscriber đều nhận được |
 | `workflow.created` | Một workflow được tạo | Chỉ subscriber của chủ sở hữu workflow |
 | `workflow.updated` | Một workflow được lưu | Chỉ subscriber của chủ sở hữu workflow |
-| `workflow.deleted` | Một workflow bị xóa | Chỉ subscriber của chủ sở hữu workflow |
+| `workflow.deleted` | Một workflow bị xóa ngay lập tức hoặc khi quá trình xóa theo lịch của nó chạy | Chỉ subscriber của chủ sở hữu workflow |
 
 Các widget dashboard được lưu trữ nội bộ dưới dạng workflow, nhưng chúng không bao giờ tạo ra sự kiện `workflow.*`.
 
@@ -82,7 +82,7 @@ Sự kiện được lưu trong **7 ngày** rồi bị xóa.
 { "version": "1.4.2", "started_at": "2026-08-11T09:30:00+00:00" }
 ```
 
-`workflow.deleted` mang theo tên được ghi lại ngay trước khi xóa, vì hàng workflow đã biến mất vào lúc bạn đọc sự kiện.
+`workflow.deleted` mang theo tên được ghi lại ngay trước khi xóa, vì hàng workflow đã biến mất vào lúc bạn đọc sự kiện. Khi việc xóa theo lịch và được thực hiện bởi tiến trình dọn dẹp ban đêm thay vì một người, `actor_user_id` là `null`; dùng `owner_id` để xem workflow thuộc về ai.
 
 ## Workflow ví dụ
 

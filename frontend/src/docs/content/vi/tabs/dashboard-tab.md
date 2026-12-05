@@ -30,8 +30,7 @@ Một widget là một biểu đồ đơn lẻ trên lưới. Các loại biểu
 - **Entity relationships (DB)** (bảng, trường, khóa PK/FK và các kết nối)
 - **Bar gauge** (một gauge ngang cho mỗi hàng với gradient đỏ→xanh và một giá trị, ví dụ: dung lượng đĩa trống)
 - **Text** (một thông điệp markdown, ví dụ: ghi chú trạng thái như "Lần thực thi cuối lúc 19:47"; hỗ trợ [hộp kiểm tương tác](../nodes/chart-output-node.md#interactive-task-lists) khi markdown là tĩnh, và [danh sách đánh số rõ ràng](../nodes/chart-output-node.md#numbered-lists) cho đánh số tùy chỉnh hoặc giảm dần)
-- **HTML** (your own HTML, CSS and JavaScript, filled in like the [HTML output mapper](../nodes/html-output-mapper-node.md) node. It runs in a sandboxed frame without network access or your Heym session; see [HTML widgets](#html-widgets))
-
+- **HTML** (HTML, CSS và JavaScript của riêng bạn trong khung sandbox. Dùng [đầu ra Action](../nodes/chart-output-node.md#action-output) để gửi thao tác nhấp nút và dữ liệu JSON tới workflow rồi cập nhật thẻ với kết quả.)
 - **HITL** (các đánh giá thủ công đang chờ của bạn. Tiêu đề hiển thị `1/n pending`. Tên workflow mở lần chạy đó trên canvas. **Approve**, **Request changes**, và **Reject** giải quyết nó. Biểu tượng lịch sử bên cạnh tiêu đề widget mở lần chạy đó trong hộp thoại lịch sử trên trang này. Widget không sử dụng các hàng upstream, và mỗi người thấy hàng đợi của riêng họ. Nó có thể hiển thị các đánh giá của một Workflow duy nhất cho bất kỳ ai có thể mở Workflow đó; xem [Widget HITL](#widget-hitl))
 
 Bên cạnh biểu đồ, widget **Run a workflow** chạy một trong các workflow của bạn ngay từ dashboard: trên tệp được thả vào, với các trường đầu vào của nó hoặc bằng nút Run; xem [Widget chạy workflow](#run-widgets).
@@ -77,6 +76,7 @@ Trên dashboard chi tiết, mọi workflow của widget đều đọc giá trị
 - **Định dạng bản ghi.** Bản ghi đến từ URL, vì vậy dashboard chi tiết sẽ quyết định những gì nó chấp nhận. Trong phần cài đặt, **Detail page records** là một trong các loại: ID (chữ cái, chữ số, `-`, `_` và `.`, tối đa 128 ký tự; mặc định), số, UUID hoặc địa chỉ email. Bất kỳ giá trị nào khác đều bị từ chối trước khi widget chạy, và các widget sẽ hiển thị "This page does not accept that record".
 - **Vẫn chạy với tư cách chủ sở hữu.** Trên trang chi tiết, các widget vẫn chạy với tư cách chủ sở hữu dashboard. Người xây dựng chỉ nên truyền `$page.record` ở những nơi nút thực hiện escape giá trị đó, không bao giờ đưa trực tiếp vào văn bản truy vấn.
 - **Bộ nhớ đệm.** Mỗi widget lưu biểu đồ vào bộ nhớ đệm theo từng bản ghi, với cùng thời gian sống (TTL) như widget, và giữ lại 50 bản ghi được sử dụng gần nhất.
+- **Danh sách kiểm tra.** Đánh dấu ô chọn trong widget văn bản trên trang chi tiết chỉ được lưu cho bản ghi đó; các bản ghi khác và dashboard không có bản ghi giữ nguyên trạng thái của chúng (xem [Danh sách tác vụ tương tác](../nodes/chart-output-node.md#interactive-task-lists)).
 
 ## Widget chạy workflow
 

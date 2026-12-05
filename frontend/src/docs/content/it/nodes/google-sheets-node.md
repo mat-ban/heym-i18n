@@ -9,7 +9,7 @@ Il nodo **Google Sheets** legge, scrive e gestisce dati nei fogli di calcolo Goo
 | Input | 1 |
 | Output | 1 |
 | Credenziale | Google Sheets (OAuth2) |
-| Output | `$nodeLabel.values`, `$nodeLabel.updatedRange`, `$nodeLabel.sheets`, `$nodeLabel.success` |
+| Output | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.updatedRange`, `$nodeLabel.updatedRows`, `$nodeLabel.sheets`, `$nodeLabel.success` |
 
 ## Parametri
 
@@ -23,12 +23,11 @@ Il nodo **Google Sheets** legge, scrive e gestisce dati nei fogli di calcolo Goo
 | `gsMaxRows` | expression | Per `readRange`: numero massimo di righe di dati (0 = tutte). |
 | `gsHasHeader` | boolean | Per `readRange`: trattare la riga 1 come nomi delle colonne quando true. |
 | `gsUpdateRow` | expression | Solo per `updateRange`: numero di riga del foglio con numerazione a partire da 1 da aggiornare (colonne A–Z); se non impostato, viene utilizzato `gsStartRow`. Non è batchUpdate — una singola PUT dell'API values. |
-| `gsRange` | expression | Intervallo in notazione A1 (es. `A1:D100`). Esempi legacy; l'editor utilizza i campi riga per lettura/aggiornamento. |
 | `gsKeepHeader` | boolean | Solo per `clearRange`: quando true, la riga 1 viene mantenuta e le righe di dati sottostanti vengono cancellate (colonne A–Z). |
 | `gsAppendPlacement` | `append` \| `prepend` | Solo per `appendRows`: **Bottom** aggiunge dopo l'ultima riga con dati; **Top** inserisce nuove righe direttamente sotto la riga 1 (spostando i dati verso il basso). |
 | `gsValuesInputMode` | `raw` \| `selective` | Per `appendRows` / `updateRange`: **Raw** = array JSON completo; **Selective** = una riga del foglio, solo campi colonna (senza etichette A1). |
 | `gsValuesSelectiveCols` | string | Modalità Selective: numero di colonne (A–Z). |
-| `gsValues` | expression | Array JSON bidimensionale di valori (es. `[["Name","Age"],["Alice",30]]`). Richiesto per `appendRows`, `updateRange`. |
+| `gsValues` | expression | Array JSON bidimensionale di valori (es. `[["Name","Age"],["Alice",30]]`). Richiesto per `appendRows`, `updateRange`. Ogni cella viene risolta singolarmente, quindi un valore con virgolette o interruzioni di riga, come il corpo di un'email, viene scritto così com'è. |
 
 ## ID del foglio di calcolo
 
@@ -53,26 +52,27 @@ I Token si aggiornano automaticamente in background — non è richiesta alcuna 
 
 | Operazione | Campi richiesti | Descrizione |
 |-----------|-----------------|-------------|
-| `readRange` | gsSpreadsheetId, gsSheetName, gsStartRow, gsMaxRows, gsHasHeader | Legge i valori delle celle (A–Z); `gsRange` opzionale nei flussi legacy |
+| `readRange` | gsSpreadsheetId, gsSheetName, gsStartRow, gsMaxRows, gsHasHeader | Legge i valori delle celle (A–Z) |
 | `appendRows` | gsSpreadsheetId, gsSheetName, gsValues | Aggiunge righe in fondo (`gsAppendPlacement` append) o sotto la riga 1 (`prepend`) |
 | `updateRange` | gsSpreadsheetId, gsSheetName, gsUpdateRow, gsValues | Sovrascrive la/le riga/e a partire da `gsUpdateRow` (A–Z); un JSON multi-riga scrive righe consecutive |
 | `clearRange` | gsSpreadsheetId, gsSheetName | Cancella tutti i valori nelle colonne A–Z per la scheda; `gsKeepHeader` opzionale mantiene la prima riga |
-| `getSheetInfo` | gsSpreadsheetId | Ottiene il titolo del foglio di calcolo e l'elenco delle schede |
+| `getSheetInfo` | gsSpreadsheetId | Ottiene l'elenco delle schede del foglio |
+
 ## Riferimento Output
 
 | Operazione | Campo di output | Tipo | Descrizione |
 |-----------|-------------|------|-------------|
-| `readRange` | `.rows` | array | Oggetti riga: chiavi di colonna (nomi di intestazione o A, B, …) più **`rowIndex`** (riga del foglio con indice 1-based) |
+| `readRange` | `.rows` | array | Oggetti riga: chiavi di colonna (nomi di intestazione o A, B, …) più **`rowIndex`** (riga del foglio con indice 1-based). Con una riga di intestazione, ogni titolo contiene la cella della propria colonna (un titolo ripetuto, l'ultima di tali colonne; i titoli vuoti, la chiave `""`), poi, dopo `rowIndex`, le celle che nessun titolo contiene (ogni colonna con titolo vuoto, che conserva anch'essa `""`; una colonna precedente con un titolo ripetuto; una colonna oltre la fine della riga di intestazione) vengono indicizzate con la lettera della colonna, oppure `C_2` quando quella chiave è già occupata |
 | `readRange` | `.total` | number | Numero di righe di dati restituite |
 | `appendRows` | `.updatedRange` | string | Intervallo scritto |
-| `appendRows` | `.updates` | number | Numero di righe aggiunte |
+| `appendRows` | `.updatedRows` | number | Numero di righe aggiunte |
+| `appendRows` | `.updatedCells` | number | Numero di celle aggiornate (quando `gsAppendPlacement` è `prepend`) |
 | `updateRange` | `.updatedRange` | string | Intervallo scritto |
 | `updateRange` | `.updatedCells` | number | Numero di celle aggiornate |
 | `clearRange` | `.clearedRange` | string | Intervallo che è stato cancellato |
-| `getSheetInfo` | `.title` | string | Titolo del foglio di calcolo |
-| `getSheetInfo` | `.sheets` | array | Elenco di oggetti `{sheetId, title}` |
+| `getSheetInfo` | `.sheets` | array | Elenco di oggetti scheda: `{title, sheetId, index}` (accedere al titolo di una scheda tramite `.sheets[i].title`) |
 
-Tutte le operazioni includono `success: true` e `operation: "<name>"` nell'output.
+Tutte le operazioni includono `success: true` nell'output.
 
 ## Esempio – Lettura di un intervallo
 
@@ -85,7 +85,9 @@ Tutte le operazioni includono `success: true` e `operation: "<name>"` nell'outpu
     "gsOperation": "readRange",
     "gsSpreadsheetId": "1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms",
     "gsSheetName": "Sheet1",
-    "gsRange": "A1:D100"
+    "gsStartRow": "1",
+    "gsMaxRows": "100",
+    "gsHasHeader": true
   }
 }
 ```
@@ -108,8 +110,11 @@ Accesso all'output: `$readReport.rows[0]` (oggetto della prima riga di dati), `$
 }
 ```
 
+Accesso all'output: `$logEntry.updatedRange` (intervallo scritto), `$logEntry.updatedRows` (numero di righe aggiunte).
+
 ## Correlati
 
 - [Tipi di nodo](../reference/node-types.md) – Panoramica di tutti i tipi di nodo
 - [Scheda Credenziali](../tabs/credentials-tab.md) – Aggiunta della credenziale Google Sheets OAuth2
 - [Integrazioni di terze parti](../reference/integrations.md#google-sheets-oauth2) – Configurazione della credenziale Google Sheets
+- [Google Sheets Trigger](./google-sheets-trigger-node.md): avviare un workflow quando cambia una riga

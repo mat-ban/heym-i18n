@@ -13,6 +13,13 @@ Setiap eksekusi menyimpan:
 | **Node results** | Output per Node, status, dan waktu eksekusi |
 | **Status** | `success`, `error`, `pending`, `skipped`, atau `failed` (lihat [Crash Recovery](#crash-recovery)) |
 | **trigger_source** | Bagaimana eksekusi dipicu (lihat [Triggers](./triggers.md)) |
+| **Dimulai oleh** | Pengguna yang masuk yang memulai eksekusi, ditampilkan sebagai avatar dan nama di daftar eksekusi (lihat [Siapa yang memulai eksekusi](#who-started-a-run)) |
+
+## Siapa yang memulai eksekusi
+
+Kedua dialog riwayat menampilkan **avatar dan nama** pengguna (Gravatar atau inisialnya) di samping tag trigger eksekusi yang dimulai oleh pengguna yang masuk: dari editor, melalui API dengan sesi, kunci API, atau [token eksekusi](./execution-tokens.md), dari alat [MCP](../tabs/mcp-tab.md), dari kartu [Board](../tabs/board-tab.md), atau dari Chat. Eksekusi yang dimulai oleh trigger tanpa pengguna (jadwal, webhook tanpa sesi, Slack, Telegram, dan trigger perpesanan lainnya) hanya menampilkan tag-nya. Eksekusi chat dan asisten di Semua Riwayat menampilkan nama Anda sendiri.
+
+Tidak ada yang diisi secara retroaktif: eksekusi yang dicatat sebelum ini ditambahkan tidak menampilkan nama. Menghapus pengguna akan menghapus nama dari eksekusi mereka dan tetap menyimpan eksekusinya.
 
 ## Mengakses Riwayat
 
@@ -48,6 +55,14 @@ Klik tombol **History** (ikon jam) untuk membuka dialog.
 ### Deep link eksekusi
 
 Membuka Workflow pada `/workflows/{workflowId}/{executionId}` secara otomatis memuat eksekusi tersebut ke canvas — sama seperti memilih eksekusi dan memilih **Bring to Canvas**. Ini memungkinkan eksekusi tertentu di masa lalu dibagikan sebagai URL. Jika eksekusi tidak ditemukan (id salah atau telah dihapus), editor akan kembali memuat Workflow biasa.
+
+### Bilah jalankan ulang Canvas
+
+Setelah **Bring to Canvas** (atau membuka tautan langsung eksekusi), bilah tindakan yang dapat ditutup muncul di **bawah tengah** canvas dengan dua tindakan cepat:
+
+- **Jalankan ulang** (oranye) – Menjalankan ulang workflow menggunakan input dari eksekusi riwayat yang dibawa.
+- **Jalankan ulang dengan Data** – Menjalankan workflow dengan output simpul tercatat dari eksekusi yang dibawa **dipin sementara hanya untuk eksekusi itu** (tanpa mengubah pin tersimpan pada workflow atau menambahkan entri Riwayat Edit). Simpul yang Anda edit setelah membawa eksekusi dijalankan ulang, sehingga perubahan Anda diuji terhadap data upstream yang dipin.
+  - Jika eksekusi yang dibawa menyertakan simpul gagal (`error`), mengklik **Jalankan ulang dengan Data** membuka menu untuk memilih **Jalankan ulang simpul gagal** (pin output yang berhasil dan jalankan ulang simpul gagal) atau **Jangan jalankan ulang simpul gagal** (pin semua output tercatat).
 
 ### Kasus penggunaan
 
@@ -153,6 +168,20 @@ Ini sangat berguna untuk run portal dan Workflow berumur panjang yang mungkin me
 
 Gunakan **Copy** di samping Inputs atau Outputs untuk menyalin JSON ke clipboard.
 
+## Eksekusi terenkripsi
+
+Saat workflow mengaktifkan **Encrypt run history**, eksekusinya menampilkan ikon gembok dan terbuka sebagai **Eksekusi terenkripsi** tanpa input, output, atau hasil simpul. Klik **Buka kunci** dan konfirmasi untuk mendekripsi eksekusi di server; pembukaan kunci ditulis ke log audit. Eksekusi yang terkunci tidak dapat dibawa ke canvas, dan **Open live** pada eksekusi yang sedang berjalan meminta konfirmasi yang sama. Lihat [Enkripsi Riwayat Eksekusi](./run-history-encryption.md).
+
+## Menghapus eksekusi
+
+Arahkan kursor ke eksekusi di salah satu daftar dan klik ikon tempat sampah yang muncul untuk menghapus hanya eksekusi itu. Konfirmasi diminta terlebih dahulu, dan penghapusan tidak dapat dibatalkan.
+
+- Hanya pemilik workflow yang dapat menghapus eksekusi workflow, seperti pada **Clear history**. Eksekusi dari workflow yang dibagikan kepada Anda tidak menampilkan ikon tempat sampah.
+- Di Semua Riwayat Anda juga dapat menghapus eksekusi chat dan asisten Anda sendiri.
+- [Eksekusi terenkripsi](./run-history-encryption.md) dapat dihapus tanpa membuka kuncinya.
+- Eksekusi sub-workflow dari eksekusi tersebut adalah entri dalam riwayat workflow masing-masing dan tetap ada.
+- Setiap penghapusan ditulis ke [log audit](./audit.md) sebagai `workflow.history_delete`, dan percobaan yang ditolak sebagai `outcome=denied`.
+
 ## Clear History
 
 - **Per-workflow**: Di dialog riwayat Editor, klik **Clear history** untuk menghapus run untuk Workflow saat ini.
@@ -171,6 +200,7 @@ Dialog riwayat kanvas dan dasbor tetap menempatkan kontrol eksekusinya dalam sat
 
 - [Trigger](./triggers.md) – Bagaimana Workflow dimulai; riwayat mencatat `trigger_source` (termasuk `board` untuk eksekusi yang dimulai oleh perpindahan kartu [Board](../tabs/board-tab.md) dan tindak lanjutnya)
 - [Human-in-the-Loop](./human-in-the-loop.md) – URL peninjauan yang tertunda dan perilaku resume
+- [Enkripsi Riwayat Eksekusi](./run-history-encryption.md): enkripsi eksekusi workflow dan buka kuncinya dengan jejak audit
 - [Edit History](./edit-history.md) – Kontrol versi untuk penyimpanan Workflow (revert, diff)
 - [Quick Start](../getting-started/quick-start.md) – Bangun dan jalankan Workflow pertama Anda
 - [Workflows Tab](../tabs/workflows-tab.md) – Buat dan kelola Workflow

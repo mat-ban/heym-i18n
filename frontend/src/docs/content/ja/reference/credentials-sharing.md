@@ -107,6 +107,20 @@ executor は ID によってデータベースから credential を直接ロー�
 - [ノードタイプ](./node-types.md) – credential を使用するノード（[LLM](../nodes/llm-node.md)、[Agent](../nodes/agent-node.md)、[Codex](../nodes/codex-node.md)、[Jira](../nodes/jira-node.md)、[Linear](../nodes/linear-node.md)、[RAG](../nodes/rag-node.md)、[Playwright](../nodes/playwright-node.md)、[HTTP](../nodes/http-node.md)、[Notion](../nodes/notion-node.md)、[Sentry](../nodes/sentry-node.md)、[Supabase](../nodes/supabase-node.md)、[ClickHouse](../nodes/clickhouse-node.md)、[Telegram](../nodes/telegram-node.md)、[Telegram Trigger](../nodes/telegram-trigger-node.md)、[Discord](../nodes/discord-node.md)、[Discord Trigger](../nodes/discord-trigger-node.md)、[Slack](../nodes/slack-node.md)）
 - [Agent ノード](../nodes/agent-node.md) – LLM に `credentialId` を使用
 
+## Gmail メールボックスへのアクセス
+
+[Gmail 認証情報](../nodes/gmail-trigger-node.md) を共有すると、共有相手のワークフローが接続済みメールボックスのすべてのメールを読み取り、Gmail Trigger の実行後アクションでメールを既読にする、アーカイブする、またはゴミ箱に移動できるようになります。また、相手のワークフローがそのアカウントとして、およびその Send mail as アドレスとして、[Gmail Send](../nodes/gmail-send-node.md) からメールを送信できるようになります。完全削除は許可されません。そのメールボックスを読ませ、その名義で書き込ませてもよい相手だけに共有してください。Google 承認を再接続できるのは、認証情報の所有者のみです。
+
+## Outlook メールボックスへのアクセス
+
+[Outlook 認証情報](../nodes/outlook-trigger-node.md) を共有すると、共有相手のワークフローが接続済みメールボックスのすべてのメールを読み取り、Outlook Trigger の実行後アクションでメールを既読にする、または Archive か Deleted Items に移動できるようになります。`Mail.Send` で接続すると、相手のワークフローがそのアカウントとして [Outlook Send](../nodes/outlook-send-node.md) からメールを送信できるようにもなります。完全削除は許可されません。そのメールボックスを読ませ、その名義で書き込ませてもよい相手だけに共有してください。Microsoft 承認を再接続できるのは、認証情報の所有者のみです。
+
+Exchange Server にサインインする Outlook Mail または Outlook Calendar の認証情報には、そのユーザーの Windows パスワードが保存されます。これを共有すると、ワークフローがメールボックスやカレンダー上でそのユーザーとして操作できるようになります。パスワード自体が所有者を含む誰かに表示されることはなく、パスワードの変更や認証情報の別サーバーへの切り替えは所有者だけが行えます。
+
+## Outlook Calendar の権限
+
+[Outlook Calendar 認証情報](../nodes/outlook-calendar-node.md) を共有すると、それを使用するワークフローが接続済みアカウントのカレンダーと、組織が参照を許可している相手の空き時間/予定ありを読み取り、招待やキャンセルの送信を含め、接続済みの Microsoft アカウントとして予定を作成、変更、削除できるようになります。メールボックスへのアクセスは付与されません。Microsoft 承認を再接続できるのは、認証情報の所有者のみです。
+
 ## Google Meet カレンダーの権限
 
 [Google Meet Credential](../nodes/google-meet-node.md) を共有すると、それを使用するワークフローがアクセス可能なカレンダーの空き時間/予定ありの間隔を読み取り、招待やキャンセルの送信を含め、接続された Google アカウントとして予定を作成、変更、削除できるようになります。訪問者の出席者メールによって、どの予定がどのアカウントによって所有または承認されているかが変わることはありません。Google 承認を再接続できるのは、Credential の所有者のみです。

@@ -1,6 +1,6 @@
 # Enviar correu electrònic
 
-El node **Enviar correu electrònic** envia correus electrònics via SMTP. Utilitzeu-lo per a notificacions, alertes i correus electrònics transaccionals.
+El node **Enviar correu electrònic** envia correus electrònics via SMTP. Utilitzeu-lo per a notificacions, alertes i correus electrònics transaccionals. Per enviar des d'un compte Gmail o d'una bústia d'Outlook o Microsoft 365 sense contrasenya SMTP, feu servir [Gmail Send](./gmail-send-node.md) o [Outlook Send](./outlook-send-node.md): tenen els mateixos camps.
 
 ## Visió general
 
@@ -30,8 +30,8 @@ Adjunteu fitxers del vostre [Drive](./drive-node.md) passant un o més IDs de fi
 
 Afegiu una credencial SMTP amb servidor, port, correu electrònic i contrasenya. El remitent visible és el camp opcional **From** de la credencial; si From està en blanc, s'envia amb el nom d'usuari. Servidors SMTP comuns:
 
-- Gmail: `smtp.gmail.com`, port 587 (cal contrasenya d'aplicació)
-- Outlook: `smtp.office365.com`, port 587
+- Gmail: `smtp.gmail.com`, port 587 (cal contrasenya d'aplicació). [Gmail Send](./gmail-send-node.md) no en necessita cap.
+- Outlook: `smtp.office365.com`, port 587. [Outlook Send](./outlook-send-node.md) inicia la sessió amb OAuth.
 
 ## Exemple
 
@@ -56,6 +56,8 @@ El valor `attachments` anterior referencia un node [Drive](./drive-node.md) ante
 ## Relacionat
 
 - [Tipus de nodes](../reference/node-types.md) – Visió general de tots els tipus de nodes
+- [Gmail Send](./gmail-send-node.md) – Enviar des d'un compte Gmail
+- [Outlook Send](./outlook-send-node.md) – Enviar des d'una bústia d'Outlook o Microsoft 365
 - [Gestor d'errors](./error-handler-node.md) – Enviar correu electrònic en cas de fallada
 - [Pestanya Credencials](../tabs/credentials-tab.md) – Afegir credencials SMTP
 - [Integracions de tercers](../reference/integrations.md#smtp-email) – Configuració de proveïdors SMTP (Gmail, Outlook, Mailgun, SendGrid)

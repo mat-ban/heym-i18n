@@ -107,6 +107,20 @@ Efter körning maskerar `mask_sensitive_output()` autentiseringsuppgiftsvärden 
 - [Nodtyper](./node-types.md) – Noder som använder autentiseringsuppgifter ([LLM](../nodes/llm-node.md), [Agent](../nodes/agent-node.md), [Codex](../nodes/codex-node.md), [Jira](../nodes/jira-node.md), [Linear](../nodes/linear-node.md), [RAG](../nodes/rag-node.md), [Playwright](../nodes/playwright-node.md), [HTTP](../nodes/http-node.md), [Notion](../nodes/notion-node.md), [Sentry](../nodes/sentry-node.md), [Supabase](../nodes/supabase-node.md), [ClickHouse](../nodes/clickhouse-node.md), [Telegram](../nodes/telegram-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [Discord](../nodes/discord-node.md), [Discord Trigger](../nodes/discord-trigger-node.md), [Slack](../nodes/slack-node.md))
 - [Agent-nod](../nodes/agent-node.md) – Använder `credentialId` för LLM
 
+## Åtkomst till Gmail-postlådan
+
+Att dela en [Gmail-autentiseringsuppgift](../nodes/gmail-trigger-node.md) gör att arbetsflödena hos personerna du delar den med kan läsa all e-post i den anslutna postlådan och markera e-post som läst, arkivera den eller flytta den till Papperskorgen genom en Gmail Triggers åtgärd efter körningen. Det gör också att deras arbetsflöden kan skicka e-post som det kontot, och som dess Send mail as-adresser, via [Gmail Send](../nodes/gmail-send-node.md). Det tillåter inte permanent borttagning. Dela den bara med personer som du skulle låta läsa den postlådan och skriva i dess namn. Endast ägaren av autentiseringsuppgiften kan återansluta sin Google-auktorisering.
+
+## Åtkomst till Outlook-postlådan
+
+Att dela en [Outlook-autentiseringsuppgift](../nodes/outlook-trigger-node.md) gör att arbetsflödena hos personerna du delar den med kan läsa all e-post i den anslutna postlådan och markera e-post som läst eller flytta den till Archive eller Deleted Items genom en Outlook Triggers åtgärd efter körningen. När den har anslutits med `Mail.Send` gör den också att deras arbetsflöden kan skicka e-post som det kontot via [Outlook Send](../nodes/outlook-send-node.md). Det tillåter inte permanent borttagning. Dela den bara med personer som du skulle låta läsa den postlådan och skriva i dess namn. Endast ägaren av autentiseringsuppgiften kan återansluta sin Microsoft-auktorisering.
+
+En Outlook Mail- eller Outlook Calendar-autentiseringsuppgift som loggar in på en Exchange Server innehåller användarens Windows-lösenord. Att dela den gör att arbetsflöden kan agera som den användaren på postlådan eller kalendern; själva lösenordet visas aldrig för någon, inte heller för ägaren, och endast ägaren kan ändra det eller peka autentiseringsuppgiften mot en annan server.
+
+## Behörigheter för Outlook Calendar
+
+Att dela en [Outlook Calendar-autentiseringsuppgift](../nodes/outlook-calendar-node.md) gör att arbetsflöden som använder den kan läsa det anslutna kontots kalendrar och ledig/upptagen-status för personer som dess organisation låter den se, och skapa, ändra eller ta bort händelser som det anslutna Microsoft-kontot, inklusive att skicka inbjudningar och avbokningar. Den ger ingen åtkomst till postlådan. Endast ägaren av autentiseringsuppgiften kan återansluta sin Microsoft-auktorisering.
+
 ## Behörigheter för Google Meet-kalender
 
 Att dela en [Google Meet-autentiseringsuppgift](../nodes/google-meet-node.md) gör det möjligt för arbetsflöden att läsa lediga/upptagna intervall i tillgängliga kalendrar och skapa, ändra eller ta bort händelser som det anslutna Google-kontot, inklusive att skicka inbjudningar och avbokningar. Besökarens deltagare-e-post ändrar inte vilket konto som äger eller auktoriserar händelsen. Endast ägaren av autentiseringsuppgiften kan återansluta sin Google-auktorisering.

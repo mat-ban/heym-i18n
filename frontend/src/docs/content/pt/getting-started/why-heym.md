@@ -99,7 +99,7 @@ O Heym inclui um [Nó RAG / Vector Store](../nodes/rag-node.md) e um separador g
 - Escolher o seu backend vetorial: **Qdrant** (servidor externo) ou **Postgres (pgvector)**, que armazena vetores na própria base de dados do Heym sem necessidade de executar um serviço adicional
 - Inserir documentos num armazenamento vetorial diretamente a partir de um nó de workflow
 - Realizar pesquisa semântica e alimentar os resultados num nó LLM ou de Agente
-- Referenciar resultados com expressões como `$ragNode.results.map("item.payload.content").join("\n\n")`
+- Referenciar resultados com expressões como `$ragNode.results.map("item.text").join("\n\n")`
 
 No Heym, o RAG são dois nós com controlo total sobre embeddings e recuperação.
 
@@ -158,7 +158,7 @@ O [separador Board](../tabs/board-tab.md) é um quadro Kanban integrado onde as 
 - **Cadeias de workflow por coluna** – Mover um cartão para uma coluna desencadeia a cadeia de workflow dessa coluna; um **Modelo Kanban Agêntico** (a sua credencial + modelo) mapeia o conteúdo do cartão para as entradas do workflow e converte as saídas de volta em texto legível
 - **Anexos de cartão** – Largue ficheiros sobre um cartão; os documentos são extraídos para texto e as imagens são passadas a modelos com capacidade de visão antes de cada execução
 - **Canvas de execução em direto** – Abra a execução ativa dentro de um cartão e veja-a executar no canvas real do workflow, nó a nó
-- **Partilha em equipa** – Partilhe quadros com utilizadores ou equipas com permissões de leitura/escrita; as cadeias em quadros partilhados são executadas com as credenciais do proprietário, pelo que os colaboradores nunca precisam das suas próprias
+- **Partilha em equipa** – Partilhe quadros com utilizadores ou equipas com permissões de leitura/escrita; uma cadeia é executada como o utilizador que a iniciou, com as suas próprias credenciais e variáveis globais, como no editor
 - **Visibilidade de falhas** – Os cartões falhados apresentam um indicador de histórico de erros, e as execuções de seguimento podem pausar para aguardar comentários
 
 O quadro é uma superfície nativa da plataforma: cartões, workflows, credenciais e execuções em direto residem todos num único local.

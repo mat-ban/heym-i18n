@@ -8,7 +8,7 @@
 |----------|-------|
 | Girişler | 1 |
 | Çıkışlar | 1 |
-| Çıktı | `$nodeLabel.status`, `$nodeLabel.message_id`, `$nodeLabel.body` (alma) |
+| Çıktı | `$nodeLabel.status`, `$nodeLabel.message_id` (gönderme); `$nodeLabel.body`, `$nodeLabel.headers`, `$nodeLabel.message_id`, `$nodeLabel.routing_key`, `$nodeLabel.exchange`, `$nodeLabel.timestamp` (alma) |
 
 ## Parametreler
 
@@ -40,9 +40,31 @@ Bir kuyruğa veya exchange'e mesaj yayınlar.
 
 ### Alma
 
-Trigger modu: bir mesaj geldiğinde iş akışı başlar. Trigger olarak kullanıldığında gelen bağlantı gerekmez.
+Tetikleme modu: workflow, yapılandırılan kuyruktan bir ileti geldiğinde başlar. Tetikleyici olarak kullanıldığında gelen kenar gerekmez.
 
-**Çıktı:** `$nodeLabel.body` (mesaj payload'ı), `$nodeLabel.message_id`, `$nodeLabel.queue`
+**Çıktı alanları:**
+- `$nodeLabel.body`: İleti payload'ı (ayrıştırılmış JSON değeri veya JSON geçersizse özgün metin)
+- `$nodeLabel.headers`: İleti başlıkları sözlüğü (JSON uyumluluğu için normalleştirilmiş değerler)
+- `$nodeLabel.message_id`: İleti kimliği dize olarak veya `null`
+- `$nodeLabel.routing_key`: Routing key dize olarak
+- `$nodeLabel.exchange`: Exchange adı dize olarak
+- `$nodeLabel.timestamp`: İletinin ISO 8601 dizesi olarak biçimlendirilmiş zaman damgası veya `null`
+
+#### Header Normalizasyonu
+
+RabbitMQ header'ları, tam JSON uyumluluğu sağlamak için ileti teslimi sırasında normalleştirilir:
+- **datetime / date**: ISO 8601 dizelerine dönüştürülür
+- **bytes / bytearray**: Geçersiz bayt dizileri değiştirilerek UTF-8 metni olarak çözülür
+- **Decimal**: Kayan nokta yuvarlaması olmadan tam sayısal kesinliği korumak için dizelere dönüştürülür
+- **İç içe kapsayıcılar**: Sözlükler, diziler ve listeler özyinelemeli olarak dönüştürülür
+
+#### Yeniden Deneme ve Dead-Letter İşleme
+
+İletiler bir RabbitMQ dead-letter exchange'inden (DLX) yönlendirildiğinde, RabbitMQ header'lara bir `x-death` dizisi ekler. Alt düğümler (örneğin bir Condition düğümü), ifadeler kullanarak yeniden deneme sayılarını veya yönlendirme meta verilerini inceleyebilir (burada `trigger`, alma düğümünün etiketidir):
+
+```javascript
+$trigger.headers["x-death"][0].count > 3
+```
 
 ## Örnek – Gönderme
 
@@ -55,6 +77,20 @@ Trigger modu: bir mesaj geldiğinde iş akışı başlar. Trigger olarak kullan�
     "rabbitmqOperation": "send",
     "rabbitmqQueueName": "tasks",
     "rabbitmqMessageBody": "$userInput.body"
+  }
+}
+```
+
+## Örnek – Alma
+
+```json
+{
+  "type": "rabbitmq",
+  "data": {
+    "label": "incomingTask",
+    "credentialId": "rabbitmq-credential-uuid",
+    "rabbitmqOperation": "receive",
+    "rabbitmqQueueName": "tasks"
   }
 }
 ```

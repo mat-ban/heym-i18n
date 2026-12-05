@@ -101,7 +101,7 @@ Zručnosti rozširujú systémový kontext agenta a môžu pridávať Python ná
 - **Tvar**: `AgentSkill` = `{ id, name, content, files?, timeoutSeconds? }`
 - **Obsah**: Pridaný na začiatok systémovej inštrukcie (spojený s `---`)
 - **Python nástroje**: Pre každú zručnosť so súbormi `.py` sa pridá nástroj `skill_{skill_name}`
-- **Vykonávanie**: `skill_python_executor.py` spúšťa skripty pomocou `uv run python` v dočasnom adresári; argumenty ako JSON na stdin, výsledok ako JSON na stdout
+- **Vykonávanie**: `skill_python_executor.py` spúšťa skill v sandboxe. Nástroj prijíma `script` (jeden z vlastných súborov `.py` skillu; predvolene `main.py`, `run.py` alebo prvý z nich), `args` (argv, nikdy cez shell; `{output_dir}` je priečinok, ktorého súbory sa dostanú do Drive) a `input` (stdin). Volanie iba s `input` zachováva starý tvar: vstup, alebo argumenty ako JSON, na stdin. Výsledkom je stdout skriptu, čítaný ako JSON, keď je JSON
 
 Zručnosti je možné pridať presunutím súboru `.zip` alebo `.md` do oblasti Zručnosti v konfigurácii [uzla Agent](../nodes/agent-node.md).
 

@@ -61,7 +61,7 @@ A workflow that writes to the sheet it watches causes its own `updated` events. 
 | `$nodeLabel.sheet_name` | Watched tab |
 | `$nodeLabel.triggered_at` | When the change was seen |
 
-For `deleted`, `row` holds only `rowIndex`, the row number it last had.
+`row` nycklas som Google Sheets-nodens `readRange` nycklar en rad: varje rubrik innehåller cellen i sin kolumn (en upprepad rubrik den sista sådana kolumnen, tomma rubriker nyckeln `""`), sedan, efter `rowIndex`, de celler som ingen rubrik täcker (varje kolumn med tom rubrik, som också behåller `""`; en tidigare kolumn med en upprepad rubrik; en kolumn bortom rubrikradens slut) nycklade med kolumnbokstaven, eller `C_2` när den nyckeln är upptagen. För `deleted` innehåller `row` endast `rowIndex`, det radnummer den senast hade.
 
 ## What Heym Stores
 

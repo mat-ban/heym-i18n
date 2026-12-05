@@ -15,7 +15,7 @@ El node **Discord** envia un missatge a un canal de Discord mitjançant un Incom
 | Paràmetre | Tipus | Descripció |
 |-----------|------|-------------|
 | `credentialId` | UUID | Credencial `discord` que conté la URL del webhook entrant |
-| `message` | expressió | Text del missatge de sortida. Admet [expressions](../reference/expression-dsl.md). |
+| `message` | expressió | Text del missatge de sortida. Admet [expressions](../reference/expression-dsl.md). Obligatori: un missatge buit fa fallar el node. |
 | `username` | expressió | Nom visible opcional que substitueix el predeterminat per a aquest missatge |
 | `avatarUrl` | expressió | URL d'avatar opcional que substitueix la predeterminada per a aquest missatge |
 

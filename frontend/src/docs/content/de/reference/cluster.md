@@ -29,6 +29,11 @@ Die Platzierung wird anhand der Knoten des Workflows entschieden, bevor die Ausf
 | File Upload-Trigger | Der Upload landet auf der Festplatte von main |
 | Send Email | Unternehmens-SMTP-Relays erlauben üblicherweise nur eine Quelladresse |
 | Plugin-Knoten | Ein Plugin ist auf der Festplatte einer Instanz installiert |
+| Slack-Dateioperationen | Heruntergeladene und gesendete Dateien liegen in Heym Drive |
+| IMAP-Trigger mit aktiviertem **Download attachments to Drive** | Die Anhänge werden während des Laufs in Heym Drive gespeichert |
+| Gmail-Trigger mit aktiviertem **Download attachments to Drive** | Die Anhänge werden während des Laufs in Heym Drive gespeichert |
+| Outlook-Trigger mit aktiviertem **Download attachments to Drive** | Die Anhänge werden während des Laufs in Heym Drive gespeichert |
+| Gmail Send oder Outlook Send mit gesetztem **Attachments** (oder an einen Agenten übergeben) | Die Anhänge werden von der Festplatte von main aus Heym Drive gelesen |
 
 **Alles andere wird verteilt** — einschließlich des Code-Knotens, Playwright und Agent Python-Tools. Jede Instanz führt dasselbe Image mit ihrem eigenen Docker-Socket aus, daher ist eine Sandbox kein Grund, eine Ausführung auf main zu behalten, und dies sind die CPU-hungrigsten Knoten im Produkt.
 

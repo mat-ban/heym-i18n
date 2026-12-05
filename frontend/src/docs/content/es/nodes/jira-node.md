@@ -1,6 +1,6 @@
 # Nodo Jira
 
-El nodo **Jira** conecta workflows con la API REST de Jira para la automatización de proyectos, incidencias, comentarios, adjuntos, usuarios, notificaciones y transiciones. La operación predeterminada es **Search Issues**.
+El nodo **Jira** conecta workflows con la API REST de Jira para la automatización de proyectos, incidencias, comentarios, adjuntos, usuarios, notificaciones y transiciones. Un nodo Jira nuevo comienza en **Search Issues**; un nodo sin operación falla con «Jira node requires an operation».
 
 ## Descripción general
 
@@ -83,7 +83,7 @@ Los campos de texto compatibles con expresiones admiten [expresiones](../referen
 | Campo | Utilizado por | Notas |
 | --- | --- | --- |
 | `credentialId` | Todas las operaciones | UUID de la credencial de Jira propia |
-| `jiraOperation` | Todas las operaciones | Valor predeterminado: `searchIssues` |
+| `jiraOperation` | Todas las operaciones | Obligatorio. El editor establece `searchIssues` en un nodo nuevo |
 | `jiraProjectKey` | Create Issue | Clave de proyecto, por ejemplo `ENG` |
 | `jiraIssueKey` | Operaciones de issue, comentario, adjunto, notificación y transición | Clave de issue, por ejemplo `ENG-123`, o ID numérico del issue |
 | `jiraIssueType` | Create Issue | Valor predeterminado: `Task` |

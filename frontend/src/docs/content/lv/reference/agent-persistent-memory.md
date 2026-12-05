@@ -17,6 +17,29 @@ Iespējojiet to aģenta mezgla rekvizītos (**Persistent memory (graph)**). Roz�
 
 Dialogs attēlo entītijas kā animētu, spēku virzītu grafiku — krāsainus apļus, kuru izmērs atbilst savienojumu skaitam un kas sagrupēti pēc entītijas tipa — kā arī rediģēšanu un navigāciju (skata pielāgošana, sakārtošana, tastatūras saīsnes). Jūs varat **pievienot, rediģēt vai dzēst** mezglus un šķautnes manuāli; Source/Target attiecību atlasītāji ir meklējami grafikiem ar daudzām entītijām. Atlasot mezglu, tiek parādīti tā izejošie un ienākošie savienojumi, un uz katra no tiem var noklikšķināt, lai pārietu uz attiecīgo mezglu. Izmaiņas attiecas tikai uz **šī** aģenta grafiku (grafiku kanvas mezglam, kura smadzenes Jūs atvērāt).
 
+### AI ievietošana un Notīrīt visu
+
+Dialoga augšējā labajā stūrī blakus **Pārlādēt** atrodas divas pogas:
+
+| Poga | Ko tā dara |
+|--------|--------------|
+| **AI ievietošana** (dzirksteles) | Atver teksta lauku. Ielīmējiet piezīmes, e-pastu vai dokumentu un nospiediet **Ievietot** (Cmd/Ctrl+Enter). Agenta credential un modelis nolasa tekstu un izvelk entītijas un saites, kas tiek sapludinātas šajā grafā tāpat kā izvilkšana pēc izpildes: esoša entītija (tas pats nosaukums, neatkarīgi no lielo un mazo burtu reģistra) iegūst jaunās īpašības, un jauns darba devējs vai vieta aizstāj veco saiti. AI ievietošana nekad neizdzēš entītiju. Teksts var būt līdz 24 000 rakstzīmēm. |
+| **Notīrīt visu** (atkritumu tvertne) | Pēc apstiprināšanas izdzēš visas entītijas un saites šī agenta grafā. Peeru grafi netiek skarti. To nevar atsaukt. |
+
+AI ievietošana ir atspējota, līdz agenta mezglā ir atlasīts gan **credential**, gan **modelis**; novietojiet kursoru uz pogas, lai redzētu iemeslu. Notīrīt visu ir atspējota, kamēr grafs ir tukšs. Neviena darbība neiekļūst dialoga Ctrl+Z vēsturē, un abas to notīra, jo iepriekšējie soļi var vairs nepiemēroties. Abām nepieciešama rakstīšanas piekļuve workflow.
+
+### No Chat un MCP
+
+[Chat](../tabs/chat-tab.md) un MCP rīks `heym_chat` var veikt to pašu AI ievietošanu. Piemēram: „Pievieno šos produkta faktus atbalsta agenta atmiņai: …”. Asistents atrod agentu (ja workflow ir vairāki, tas jautā, kuru) un ievieto jūsu ziņojuma tekstu. Kad jautājat, nenorādot tekstu, piemēram, „Ieslēdz atbalsta agenta atmiņu, lai es to varētu aizpildīt”, tas jautā, ko ievietot:
+
+| Kur | Kā jūs norādāt tekstu |
+|-------|-----------------------|
+| Chat cilne, Heym Work Chat | Brīva teksta jautājuma kartīte sarunā |
+| MCP klients ar veidlapas elicitation | Klienta paša brīvā teksta lauks; izsaukums gaida līdz piecām minūtēm |
+| Citi MCP klienti | Jautājums rezultātā; atbildiet ar tekstu un to pašu `conversation_id` |
+
+Agenta credential un modelis izvelk tekstu (līdz 24 000 rakstzīmēm vienā ievietošanā) šajā grafā. Kad `persistentMemoryEnabled` ir izslēgts, tas pats solis to ieslēdz, saglabāts kā redaktora saglabāšana, un iepriekšējā versija paliek rediģēšanas vēsturē. Neveiksmīga ievietošana neko nemaina. Ievietošanai nepieciešama rakstīšanas piekļuve workflow.
+
 ## Kopīgošana ar citiem aģentiem
 
 Atmiņas grafika dialogā **Share memory with other agents** ļauj pievienot **līdziniekus**, kas izpildes laikā var izmantot šo grafiku:

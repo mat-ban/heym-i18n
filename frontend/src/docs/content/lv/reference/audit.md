@@ -80,7 +80,7 @@ Pārlūkprogramma ziņo ceļu, tāpēc rinda `page.view` parāda, kur lietotājs
 
 ### Workflows
 
-`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_clear` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
+`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_unlock` · `workflow.live_run_unlock` · `workflow.history_clear` · `workflow.history_delete` · `workflow.run_history_encryption` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
 
 `workflow.run` tiek ierakstīts, kad izpilde tiek sākta caur API: redaktora poga Palaist, execute galapunkts ar sesiju, API atslēgu vai tīmekļa aizāķi (webhook), tērzēšanas portāls un MCP rīki. Tas reģistrē, kurš to palaida, kā un kā tā beidzās:
 
@@ -92,10 +92,16 @@ Pārlūkprogramma ziņo ceļu, tāpēc rinda `page.view` parāda, kur lietotājs
 
 Izpildes, ko sācis grafiks, trigera mezgls, rinda vai notikums, nav audita rindas. Tās tiek izpildītas instancē, kas tās pieprasīja, un tiek reģistrētas Izpildes vēsturē ar to trigera avotu un instanci, kas tās palaida.
 
+`workflow.history_delete` tiek ierakstīts, kad kāds izdzēš vienu izpildi no vēstures. Tas satur `execution_id` un `encrypted` workflow izpildei; līdzstrādnieks, kurš mēģina, saņem `outcome=denied` ar `reason=not_owner`. Savas čata izpildes dzēšana tiek ierakstīta ar `run_type=chat`.
+
 `workflow.history_view` tiek ierakstīts, kad kāds atver darbplūsmas izpildes vēsturi. Nelielā meklēšana, kas parāda darbplūsmas jaunāko izpildi uz audekla vai sarakstā, netiek auditēta.
 
 
 `workflow.history_view` reģistrē `owned=false`, kad līdzautors lasa kāda cita izpildes vēsturi. `workflow.delete` reģistrē `outcome=denied` ar `reason=not_owner`, kad līdzautors mēģina dzēst.
+
+`workflow.history_unlock` tiek ierakstīts katru reizi, kad kāds atslēdz [šifrētu izpildi](./run-history-encryption.md), lai kas viņš būtu: īpašnieks, līdzstrādnieks vai instances administrators. Tas satur `execution_id`, `owned`, `permission` (`write` vai `read`) un `admin`. Lietotājs bez piekļuves workflow saņem `outcome=denied`, un izpilde, kuru vairs nevar atšifrēt, saņem `outcome=failure` ar `reason=undecryptable`. `workflow.live_run_unlock` tiek ierakstīts, kad kāds apstiprina vēl notiekošas šifrētas izpildes skatīšanos canvas, ar tiem pašiem laukiem. `workflow.run_history_encryption` tiek ierakstīts, kad īpašnieks ieslēdz vai izslēdz šifrēšanu, ar `enabled` un `previous`; līdzstrādnieks, kurš mēģina, saņem `outcome=denied` ar `reason=not_owner`.
+
+[winston.audit] audit action=workflow.history_unlock outcome=success actor_id=8f2c1b04-3d5a-4f21-9c7e-1a2b3c4d5e6f actor_email=alex@example.com target=workflow:3a91d7e2-55c8-4b19-b0a1-9e8d7c6b5a43 target_name="Payroll intake" execution_id=c1d2e3f4-0a1b-4c2d-8e3f-5a6b7c8d9e0f owned=false permission=read admin=false
 
 ### Akreditācijas dati
 
@@ -107,7 +113,7 @@ Izpildes, ko sācis grafiks, trigera mezgls, rinda vai notikums, nav audita rind
 | Resurss | Darbības |
 |----------|---------|
 | Mainīgie | `variable.create` · `update` · `delete` · `bulk_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
-| Vektoru krātuves | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
+| Vektoru krātuves | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_update` · `share_remove` · `team_share_add` · `team_share_update` · `team_share_remove` |
 | Brīdinājumi | `alert.create` · `update` · `delete` · `event_acknowledge` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` · `disable_on_access_revoke` |
 | Datu tabulas | `data_table.create` · `update` · `delete` · `clone` · `row_create` · `row_update` · `row_delete` · `rows_clear` · `rows_bulk_create` · `import_csv` · `export_csv` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
 | Informācijas paneļi | `dashboard.create` · `update` · `delete` · `widget_create` · `widget_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |

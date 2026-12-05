@@ -36,6 +36,7 @@ Heym 支援兩種模式：**預設伺服器**，在單一 Endpoint 下公開所�
 
 Workflow 卡片會顯示描述與輸入欄位名稱預覽，讓您在啟用前先了解每個工具預期的內容。
 
+工作流的工具名稱是其名稱的小寫形式，其中空格和連字號會轉換為底線，其他標點會被移除：「Invoice sync」會變成 `invoice_sync`。當兩個已公開的工作流最終同名時，每個工作流仍會各自取得一個工具：一個保留一般名稱，其他依序取得 `_2`、`_3` 等。你自己的 Workflow 排在與你共用的 Workflow 之前（在具名伺服器上，則是伺服器擁有者的 Workflow），每組內最舊的排在前面。排名較前的 Workflow 仍可能接管一般名稱：例如你名下較舊的 Workflow 重新命名為該名稱，或一般名稱原本屬於另一個共用 Workflow 時較舊的共用 Workflow。如果 Workflow 的名稱會變成 Heym 自有的工具之一，即 `heym_chat` 或 `heym_execution_status`，則從 `_2` 開始。當用戶端按名稱呼叫已公開的 Workflow 時，請為它們指定不同的名稱。
 
 ### 排隊執行與 heym_execution_status
 
@@ -50,7 +51,7 @@ Workflow 卡片會顯示描述與輸入欄位名稱預覽，讓您在啟用前�
 }
 ```
 
-客戶端使用該 `execution_id` 輪詢 `heym_execution_status` 工具。它會回傳與[狀態 URL](../reference/webhooks.md#status-url)相同的回應主體：帶有目前排隊順位的 `queued`、`running`，隨後是帶有輸出的 `success` 或 `error`。它只能找到由同一個伺服器公開的 workflow 執行紀錄。該工具僅在預設伺服器與各具名伺服器上至少有一個 workflow 設定並行限制時才會列出。當排隊佇列已滿時，呼叫將回傳錯誤 "Concurrency queue is full"。
+客戶端使用該 `execution_id` 輪詢 `heym_execution_status` 工具。它會回傳與[狀態 URL](../reference/webhooks.md#status-url)相同的回應主體：帶有目前排隊順位的 `queued`、`running`，隨後是帶有輸出的 `success` 或 `error`。對於啟用了[加密執行歷史](../reference/run-history-encryption.md)的 Workflow，排隊結果還會包含一個 `run_token`；將其作為 `run_token` 傳給 `heym_execution_status` 即可取得輸出，否則輸出會以 `encrypted: true` 傳回 `null`。它只能找到由同一個伺服器公開的 workflow 執行紀錄。該工具僅在預設伺服器與各具名伺服器上至少有一個 workflow 設定並行限制時才會列出。當排隊佇列已滿時，呼叫將回傳錯誤 "Concurrency queue is full"。
 ## Heym Agent
 
 **Heym Capabilities** 區段會將 Chat 頁籤引擎轉換為單一 MCP 工具，名為 `heym_chat`。您可以在預設伺服器、任何具名伺服器，或兩者上啟用它——每個介面各自保有獨立的開關與模型選擇。
@@ -63,12 +64,14 @@ Workflow 卡片會顯示描述與輸入欄位名稱預覽，讓您在啟用前�
 - 說明 Workflow 在何處失敗以及為何緩慢：執行次數最多、失敗次數最多且最慢的 Workflow，以及在過去 1、3 或 6 小時、24 小時、7 或 30 天或所有時間內耗時最多、錯誤最多和呼叫次數最多的節點類型
 - 回報單一 Workflow 的執行歷史：執行次數、狀態計數、執行時間，並可依要求提供單次執行的輸入、輸出與各節點錯誤
 - 回報目前正在執行的內容：進行中的執行數量、其 Workflow 名稱、各自已執行多久、目前所在的節點，以及即時執行的連結
-- 在 [Board 頁籤](./board-tab.md)上列出看板、建立卡片，以及讀取卡片詳細資料
+- 使用 board 工具直接讀取 Board、欄和卡片詳情，並按需建立卡片。參見 [Board 分頁](./board-tab.md)。
 - 列出儀表板（Heym Work 頁面）及其元件，查詢 Workflow 所在的儀表板，新增元件並建構其 Workflow，將現有 Workflow 置於儀表板作為元件，重新命名或刪除元件，或整理版面配置（參閱 [Dashboard › 從 Chat 和 MCP](./dashboard-tab.md#from-chat-and-mcp)）
 - 檢查資料表與資料列，建立資料表，新增或移除資料欄，插入、更新或刪除資料列，並將資料表接入 Workflow
+- 列出你的知識庫（[vector stores](./vectorstores-tab.md)）及其中文件，並根據其內容結合來源文件回答問題：當知識庫的名稱或描述與問題相符時，`heym_chat` 會先搜尋該知識庫，再執行 Workflow
 - 建立、編輯和執行提示詞與 Agent 評估套件（[Eval suites](./evals-tab.md#from-chat-and-mcp)），包括 Agent 的基準線：回報的、從執行中建構的或以數值指定的。結果列出呼叫中儲存的每個套件的 Evals 連結。
 - 在 Heym 專屬頁面上建立或更新您的 credential（請參閱 [Credentials](#credentials)）
 - 讀取團隊與全域變數，並搜尋文件
+- 連接 [Heym Work](../reference/heym-work.md) 後，以你的身分從中回答：你的世界各角落及其資料表、你擁有的 flow 數量及其最近執行情況、你的 skill 及數量和詳情、Discover 搜尋及其結果、發起新的 Discover 搜尋，以及搜尋 Heym Work 的文件（參見 [Chat › 詢問 Heym Work](./chat-tab.md#詢問-heym-work)）
 - 核准、編輯或拒絕待處理的人為介入審查
 
 日後新增至 Chat 頁籤的能力會自動透過 `heym_chat` 提供——無需逐一同步各能力的開關。
@@ -106,6 +109,19 @@ Workflow 卡片會顯示描述與輸入欄位名稱預覽，讓您在啟用前�
 
 該頁面僅針對發起請求的 Heym 帳號開啟，因此轉傳的連結對其他人無效。表單會保持開啟 24 小時，您也可以在頁面上予以拒絕。儲存或拒絕後，Chat 標籤頁對話中的步驟便會顯示結果。
 
+
+### Agent 記憶
+
+讓 `heym_chat` 向某個 Agent 新增知識，例如：「把這些產品資訊加入支援 Agent 的記憶：……」。它會使用該 Agent 自己的憑證和模型，將文字插入該 Agent 的[持續記憶圖](../reference/agent-persistent-memory.md)，方式與圖編輯器中的 **AI insert** 相同，每次插入最多 24,000 個字元。如果該 Agent 的持續記憶處於關閉狀態，同一步驟會將其作為一次正常儲存開啟，並保留在 Workflow 的 Edit History 中。
+
+如果你的訊息已包含知識，它會立即被插入。如果不包含，例如「開啟支援 Agent 的記憶，我想加入一些資訊」，Heym 會詢問要插入什麼：
+
+| 用戶端 | 會發生什麼 |
+|--------|--------------|
+| 支援 MCP 表單 elicitation | 用戶端會顯示一個自由文字欄位，註明 Workflow、Agent 以及是否開啟記憶。呼叫最多等待五分鐘；你輸入的內容會被插入。拒絕或留空不會改變任何內容。 |
+| 其他所有情況 | 結果中會帶有該問題。以文字和相同的 `conversation_id` 回覆，助理就會插入。 |
+
+插入需要對 Workflow 的寫入權限，且該 Agent 需要憑證和模型。
 
 ### Credential 與模型
 

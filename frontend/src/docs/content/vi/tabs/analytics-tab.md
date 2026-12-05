@@ -15,11 +15,13 @@ Tab **Analytics** hiển thị các chỉ số thực thi và xu hướng cho c�
 
 ## Khoảng thời gian
 
-- **1h**, **3h**, **6h** – 1 giờ, 3 giờ hoặc 6 giờ qua. Dữ liệu phân tích được lưu theo giờ, do đó các khoảng này tính trọn vẹn giờ bắt đầu cửa sổ: Giờ qua lúc 15:20 bao gồm từ 14:00 đến hiện tại
+- **1h**, **3h**, **6h** – 1 giờ, 3 giờ hoặc 6 giờ qua
 - **24h** – 24 giờ qua
 - **7d** – 7 ngày qua
 - **30d** – 30 ngày qua
 - **All** – Toàn bộ lịch sử hiện có
+
+Dữ liệu phân tích được lưu theo giờ, do đó mỗi khoảng thời gian tính trọn vẹn giờ bắt đầu: Giờ qua lúc 15:20 bao gồm từ 14:00 đến hiện tại, và 24h lúc 15:20 bao gồm từ 15:00 ngày hôm trước đến hiện tại.
 
 ## Bộ lọc Workflow
 

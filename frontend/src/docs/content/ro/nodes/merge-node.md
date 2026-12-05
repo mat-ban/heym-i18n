@@ -35,7 +35,7 @@ Nodul **Merge** așteaptă multiple intrări paralele și le combină într-o si
 }
 ```
 
-Conectați multiple ramuri la nodul merge. Nodul așteaptă toate intrările înainte de a produce ieșirea.
+Conectați multiple ramuri la nodul merge. Nodul așteaptă toate intrările înainte de a produce ieșirea. Când un Condition sau un Switch omite ramura din spatele unor intrări, nodul Merge rulează cu intrările care sosesc, iar cele omise lipsesc din `merged`. Când sunt omise toate intrările, Merge-ul și nodurile de după el sunt omise și ele.
 
 ## Resurse conexe
 

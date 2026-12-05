@@ -21,7 +21,7 @@ El node **WebSocket Send** obre una connexió de client sortint cap a un servido
 
 ## Regles de serialització de missatges
 
-- Si `websocketMessage` es resol com a **string**, Heym envia un text frame.
+- Si `websocketMessage` es resol com a **string**, Heym envia un text frame. Obligatori: un missatge buit fa fallar el node.
 - Si es resol com a **object**, **array**, **number**, **boolean** o `null`, Heym el serialitza com a text JSON.
 - Si es resol com a **bytes**, Heym envia un binary frame.
 - Les expressions completes com ara `$input` preserven els tipus natius abans de la serialització.

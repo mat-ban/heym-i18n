@@ -22,7 +22,7 @@ O nó também requer uma credencial **GitHub** para clonar repositórios privado
 O isolamento de execução é escolhido por `HEYM_OPENCODE_CLI_COMMAND`, exatamente como no nó Codex:
 
 - **Desenvolvimento local (`run.sh`)** mantém o valor padrão `opencode`, de modo que o OpenCode é executado como um subprocesso do host contra o workspace clonado — sem necessidade de Docker, sem flags adicionais.
-- **Implantações Docker (`deploy.sh` e a imagem única do GHCR)** definem o valor como `/usr/local/bin/heym-opencode-docker`, um wrapper que executa `opencode run` dentro de um **contêiner irmão descartável e reforçado**, compartilhando o volume nomeado do workspace do OpenCode. On [Kubernetes](../getting-started/kubernetes.md) the same wrapper runs it as a restricted pod.
+- **Implantações Docker (`deploy.sh` e a imagem única do GHCR)** definem o valor como `/usr/local/bin/heym-opencode-docker`, um wrapper que executa `opencode run` dentro de um **contêiner irmão descartável e reforçado**, compartilhando o volume nomeado do workspace do OpenCode. No [Kubernetes](../getting-started/kubernetes.md), o mesmo wrapper executa-o como um pod restrito. Apenas o workspace desta execução e a respetiva pasta `.oc-home` são montados a partir do volume de workspace do OpenCode.
 
 O contêiner runner reforçado remove todas as capacidades do Linux, define `no-new-privileges`, utiliza um root somente leitura com um tmpfs `/tmp` e aplica limites de pid/memória/CPU. A saída de rede é permitida (o OpenCode precisa alcançar o gateway de modelos). O **token do GitHub nunca é colocado dentro do contêiner** — todas as operações de git e GitHub são executadas no host, de modo que apenas a chave de API do OpenCode e os arquivos do repositório ficam dentro dele.
 
@@ -41,7 +41,7 @@ O catálogo de modelos do OpenCode Go muda com frequência, portanto o campo **M
 | Repository URL | URL HTTPS do repositório GitHub; suporta expressões |
 | Base Branch | Branch a ser clonada antes da execução do OpenCode; padrão `main` |
 | Model | Modelo do OpenCode Go (lista suspensa pesquisável dinâmica, `opencode-go/<model>`); vazio usa o padrão do runner |
-| Reasoning Variant | Opcional; mapeia para `opencode run --variant` em modelos que suportam esforço de raciocínio |
+| Reasoning Variant | Opcional; enviado como `--model provider/model#variant`. Um modelo sem essa variante é executado com seu padrão |
 | Task Prompt | Tarefa de codificação para o OpenCode; suporta expressões como `$input.text` |
 | Publish Mode | Como as alterações são entregues (consulte a tabela abaixo) |
 | Branch Name | Branch de trabalho para os modos de PR/commit; padrão `opencode/$executionId` |

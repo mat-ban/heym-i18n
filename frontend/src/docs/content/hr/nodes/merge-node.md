@@ -35,7 +35,7 @@
 }
 ```
 
-Povežite više grana s merge čvorom. Čvor čeka na sve ulaze prije nego što proizvede izlaz.
+Povežite više grana s merge čvorom. Čvor čeka na sve ulaze prije nego što proizvede izlaz. Kada Condition ili Switch preskoči granu iza nekih ulaza, čvor Merge se izvršava s ulazima koji stignu, a preskočeni nedostaju u `merged`. Kada se preskoče svi ulazi, preskaču se i Merge i čvorovi nakon njega.
 
 ## Povezano
 

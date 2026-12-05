@@ -99,7 +99,7 @@ Heym sisaldab [RAG / vektorpoe sõlme](../nodes/rag-node.md) ja hallatavat [Vekt
 - Valida oma vektori taustsüsteemi: **Qdrant** (väline server) või **Postgres (pgvector)**, mis salvestab vektorid Heymi enda andmebaasi ilma täiendava teenuse käitamiseta
 - Sisestada dokumente vektorpoodi otse workflow sõlmest
 - Teostada semantilist otsingut ja suunata tulemused LLM- või agendisõlme
-- Viidata tulemustele avaldistega nagu `$ragNode.results.map("item.payload.content").join("\n\n")`
+- Viidata tulemustele avaldistega nagu `$ragNode.results.map("item.text").join("\n\n")`
 
 Heymis on RAG kaks sõlme, millel on täielik kontroll embeddingute ja päringute üle.
 
@@ -158,7 +158,7 @@ Suunake teine Heymi instants samale PostgreSQL-andmebaasile ja see liitub worker
 - **Veeru workflow-ahelad** – Kaardi viimine veergu käivitab selle veeru workflow-ahela; **Agentic Kanban Model** (teie credential + mudel) vastendab kaardi sisu workflow' sisenditeks ja muudab väljundid tagasi loetavaks tekstiks
 - **Kaardi manused** – Kukutage failid kaardile; dokumendid ekstraktitakse tekstiks ja pildid edastatakse visioonivõimelistele mudelitele enne iga käivitust
 - **Reaalajas käivituse lõuend** – Avage kaardi sees aktiivne käivitus ja jälgige selle täitmist päris workflow-lõuendil, node node haaval
-- **Meeskonna jagamine** – Jagage tahvleid kasutajate või meeskondadega lugemis-/kirjutamisõigustega; jagatud tahvlite ahelad töötavad omaniku credential'itega, nii et kaastöötajad ei vaja kunagi enda omi
+- **Meeskonna jagamine** – Jagage tahvleid kasutajate või meeskondadega lugemis-/kirjutamisõigustega; ahel töötab seda käivitanud kasutajana, oma credential'ite ja globaalsete muutujatega, nagu redaktoris
 - **Tõrgete nähtavus** – Ebaõnnestunud kaardid toovad esile veaajaloo indikaatori ning järelkäivitused võivad peatuda kommentaaride ootamiseks
 
 Tahvel on platvormi natiivne pind: kaardid, workflow'd, credential'id ja reaalajas käivitused asuvad kõik ühes kohas.

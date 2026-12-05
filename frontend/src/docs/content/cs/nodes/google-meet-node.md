@@ -113,6 +113,7 @@ Použijte proměnné `$Availability.available_slots` nebo `$Booking.meet_url` v 
 
 ## Související
 
+- [Outlook Calendar](outlook-calendar-node.md) pro Outlook a Microsoft 365
 - [Přihlašovací údaje](../reference/credentials.md)
 - [Integrace třetích stran](../reference/integrations.md)
 - [Sdílení přihlašovacích údajů](../reference/credentials-sharing.md)

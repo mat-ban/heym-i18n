@@ -13,6 +13,8 @@ Yürütmeyi başlatan başlangıç node'ları (gelen kenarı olmayan):
 | [Telegram Trigger](../nodes/telegram-trigger-node.md) | Telegram, node'a özel webhook URL'sine bir bot webhook güncellemesi gönderdiğinde başlar. |
 | [Discord Trigger](../nodes/discord-trigger-node.md) | Discord, node'a özel endpoint'e bir Interactions API webhook'u gönderdiğinde başlar. |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | Bir IMAP posta kutusunu yoklar ve yeni algılanan her e-posta için bir kez başlar. With **Download attachments to Drive** on, it downloads each attachment to Heym Drive and outputs `attachments` and `file_ids`. |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md) | Gmail API üzerinden bir Gmail posta kutusunu, sekmesini veya etiketini sorgular ve her yeni e-posta için bir kez başlatır. |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md) | Microsoft Graph üzerinden bir Outlook veya Microsoft 365 posta kutusunu, Odaklanmış Gelen Kutusu'nu veya bir klasörü sorgular ve her yeni veya işaretlenmiş e-posta için bir kez başlatır. |
 | [Heym Trigger](../nodes/heym-trigger-node.md) | Heym bir platform olayı yayımladığında başlar. Bir dispatch penceresindeki olaylar bir dizi olarak birlikte gelir. |
 | [WebSocket Trigger](../nodes/websocket-trigger-node.md) | Harici bir socket'e giden bir istemci bağlantısı açar ve seçilen socket olaylarında başlar. |
 | [File Upload Trigger](../nodes/file-upload-trigger-node.md) | Tek kullanımlık bir yükleme URL'si üretir ve bir çağıran büyük bir multipart dosya gönderdiğinde başlar. |
@@ -26,9 +28,11 @@ Yürütmeyi başlatan başlangıç node'ları (gelen kenarı olmayan):
 | **Webhook/API** | `POST /api/workflows/{id}/execute` | `anonymous` / `jwt` / `header_auth` |
 | **MCP** | `POST /api/mcp/tools/call`, `/message`, `/sse` | `X-MCP-Key` header'ı veya `Authorization: Bearer` (yalnızca header'lar) |
 | **Portal** | `POST /api/portal/{slug}/execute` | Portal oturum token'ı |
-| **Board** | [Board](../tabs/board-tab.md) kart taşıma / bir workflow zinciri içeren bir sütuna takip çalıştırması (`trigger_source="board"`) | JWT (board sahibi) |
+| **Board** | [Board](../tabs/board-tab.md) kart taşıma / bir workflow zinciri içeren bir sütuna takip çalıştırması (`trigger_source="board"`) | JWT (kartı taşıyan, çalıştıran veya yanıtlayan kullanıcı olarak çalışır) |
 | **Cron** | Cron zamanlayıcısı (her 60 saniyede çalışır, cron ifadelerini değerlendirir) | Yok |
 | **IMAP** | IMAP trigger yöneticisi (lider worker, node başına yoklama aralığı) | IMAP kullanıcı adı/parola |
+| **Gmail** | Gmail trigger yöneticisi (leader worker, düğüm başına yoklama aralığı) | Gmail OAuth2 kimlik bilgisi |
+| **Outlook** | Outlook trigger yöneticisi (leader worker, düğüm başına yoklama aralığı) | Outlook Mail OAuth2 kimlik bilgisi |
 | **WebSocket** | Giden WebSocket trigger yöneticisi (lider worker, kalıcı istemci bağlantıları) | Node başına isteğe bağlı header'lar |
 | **File Upload** | Bir slot üretildikten sonra `POST /api/file-intake/u/{token}` | Tek kullanımlık yetenek token'ı |
 | **RabbitMQ** | RabbitMQ tüketicisi (lider worker) | Yok |
@@ -60,7 +64,15 @@ Cron zamanlayıcısı her 60 saniyede çalışır, etkin `cron` node'larına sah
 
 ### IMAP
 
-IMAP trigger yöneticisi lider worker'da çalışır ve etkin `imapTrigger` node'larını yapılandırılmış `pollIntervalMinutes` değerlerinde kontrol eder. Her node bir IMAP imleci (`UIDVALIDITY` + son görülen UID) saklar. Giriş `email`, `triggered_by: "imap"`, `trigger_node_id` ve `triggered_at` içerir.
+IMAP trigger yöneticisi lider worker'da çalışır ve etkin `imapTrigger` node'larını yapılandırılmış `pollIntervalMinutes` değerlerinde kontrol eder. Her node bir IMAP imleci (`UIDVALIDITY` + son görülen UID) saklar. Giriş `email`, `triggered_by: "imap"`, `trigger_node_id` ve `triggered_at` içerir. İmleç ayrıca hangi posta kutusuna ait olduğunu da kaydeder; düğüm başka bir posta kutusuna yönlendirilirse yeni bir başlangıç noktası alınır.
+
+### Gmail
+
+Gmail trigger yöneticisi leader worker içinde çalışır ve etkin `gmailTrigger` düğümlerini yapılandırılmış `pollIntervalMinutes` değerlerine göre denetler. Her düğüm veritabanında bir imleç saklar: okuduğu Gmail geçmiş kimliği ve bunun hangi hesaba ait olduğu. Her e-posta, çalıştırması başlamadan önce imleç ilerletilerek alınır; böylece tüm worker'lar ve örnekler arasında yalnızca bir kez çalışır. Girdi `email` (Gmail `id`, `threadId` ve `labelIds` ile birlikte), `triggered_by: "gmail"`, `trigger_node_id` ve `triggered_at` içerir. Çalıştırma başladıktan sonra düğümün çalıştırma sonrası eylemi uygulanır (okundu olarak işaretle, arşivle, Çöp Kutusu'na taşı). **Download attachments to Drive** açıkken trigger düğümü çalıştırma sırasında e-postayı Gmail kimliğiyle yeniden alır, böylece bu çalıştırmalar [ana örnekte](./cluster.md) kalır.
+
+### Outlook
+
+Outlook trigger yöneticisi leader worker içinde çalışır ve etkin `outlookTrigger` düğümlerini yapılandırılmış `pollIntervalMinutes` değerlerine göre denetler. Microsoft Graph'ta posta kutusunun tamamı için bir geçmiş kimliği yoktur; bu yüzden her düğüm veritabanında küçük bir anlık görüntü tutar: varsayılan olarak okuduğu alma zamanı, son 10 dakikada görülen e-postalar ve **Flagged email only** ile posta kutusunun işaretlenmiş e-postaları. Her e-posta, çalıştırması başlamadan önce anlık görüntü güncellenerek alınır; böylece tüm worker'lar ve örnekler arasında yalnızca bir kez çalışır; çalıştırma başlatılamazsa anlık görüntü geri yüklenir ve bir sonraki yoklama yeniden dener. Girdi `email` (Outlook `id`, `conversationId`, `folderId` ve `flagged` ile birlikte), `triggered_by: "outlook"`, `trigger_node_id` ve `triggered_at` içerir. Çalıştırma başladıktan sonra düğümün çalıştırma sonrası eylemi uygulanır (okundu olarak işaretle, Arşiv'e taşı, Silinmiş Öğeler'e taşı). **Download attachments to Drive** açıkken trigger düğümü çalıştırma sırasında e-postayı Outlook kimliğiyle yeniden alır, böylece bu çalıştırmalar [ana örnekte](./cluster.md) kalır.
 
 ### Heym Platform Olayları
 
@@ -96,7 +108,7 @@ RabbitMQ consumer, leader worker başlatıldığında çalışmaya başlar. `rab
 | SSE streaming, Quick Drawer, Portal chat | Akış açık kalır ve `queued` olaylarını gönderir |
 | Portal without streaming | İstek sonucu bekler |
 | MCP | `heym_execution_status` ile sorgulanacak `queued` bir sonuç |
-| Cron, IMAP, Google Drive / Sheets, WebSocket, RabbitMQ, Slack, Discord, Telegram, Heym events, error workflows, Dashboard run widgets | Trigger, başka bir [örnekteki](./cluster.md) bir çalıştırmanın bekleyeceği kadar sonucu bekler. Çalıştırma her durumda gerçekleşir ve geçmişe yazılır |
+| Cron, IMAP, Gmail, Outlook, Google Drive / Sheets, WebSocket, RabbitMQ, Slack, Discord, Telegram, Heym events, error workflows, Dashboard run widgets | Trigger, başka bir [örnekteki](./cluster.md) bir çalıştırmanın bekleyeceği kadar sonucu bekler. Çalıştırma her durumda gerçekleşir ve geçmişe yazılır |
 
 Kuyruk dolduğunda çalıştırma başlamaz ve geçmiş bunu `queue_full` olarak kaydeder. Editör test çalıştırmaları, alt workflow çağrıları ([Execute](../nodes/execute-node.md) node'u ve ajan workflow araçları), [Evals](../tabs/evals-tab.md), sohbet oluşturma modu test çalıştırmaları ve inceleme devamları asla kuyruğa alınmaz. [Board](../tabs/board-tab.md) kart çalıştırmaları, [File Upload](../nodes/file-upload-trigger-node.md) çalıştırmaları, yapay zeka asistanının run-workflow aracı tarafından başlatılan çalıştırmalar ve uyarı bildirim workflow'ları da bir slot beklemeden başlar.
 
@@ -111,6 +123,8 @@ Execution history, her giriş noktası için `trigger_source` kaydeder:
 | `"Quick Drawer"` | Editör quick-drawer panelinden çalıştırma (bırakma alanından yüklenen dosya çalıştırmaları dahil) |
 | `"cron"` | Cron scheduler |
 | `"imap"` | IMAP trigger manager |
+| `"gmail"` | Gmail trigger yöneticisi |
+| `"outlook"` | Outlook trigger yöneticisi |
 | `"websocket"` | Giden WebSocket trigger manager |
 | `"file_upload"` | File Upload Trigger yükleme endpoint'i (HTTP, MCP veya tuval üzerinden oluşturulan bağlantılar) |
 | `"dashboard"` | Pano widget çalıştırmaları ve dosya bırakma widget'ından yapılan yüklemeler |
@@ -131,6 +145,8 @@ Execution history, her giriş noktası için `trigger_source` kaydeder:
 - **Telegram**: `update` + `message` + isteğe bağlı `callback_query` + temizlenmiş `headers` + `triggered_by: "telegram"` + `trigger_node_id` + `triggered_at`
 - **Discord**: `interaction` + `type` + `data` + temizlenmiş `headers` + `triggered_by: "Discord"` + `trigger_node_id` + `triggered_at`
 - **IMAP**: `email` + `triggered_by: "imap"` + `trigger_node_id` + `triggered_at`
+- **Gmail**: `email` (`id`, `threadId` ve `labelIds` ile) + `triggered_by: "gmail"` + `trigger_node_id` + `triggered_at`
+- **Outlook**: `email` (`id`, `conversationId`, `folderId` ve `flagged` ile) + `triggered_by: "outlook"` + `trigger_node_id` + `triggered_at`
 - **WebSocket**: `eventName` + `url` + `triggered_by: "websocket"` + `message` / `connection` / `close`
 - **File Upload**: `file` + `uploaded_at` + `triggered_by: "file_upload"`
 - **RabbitMQ**: `message_data` + `triggered_by: "rabbitmq"`
@@ -141,7 +157,7 @@ Execution history, her giriş noktası için `trigger_source` kaydeder:
 
 - [Webhooks](./webhooks.md) – Webhook TTL, cache, rate limit, auth
 - [Workflow Structure](./workflow-structure.md) – Node'lar ve edge'ler
-- [Node Types](./node-types.md) – [Input](../nodes/input-node.md), [Cron](../nodes/cron-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Heym Trigger](../nodes/heym-trigger-node.md), [WebSocket Trigger](../nodes/websocket-trigger-node.md), [File Upload Trigger](../nodes/file-upload-trigger-node.md), [RabbitMQ](../nodes/rabbitmq-node.md)
+- [Node Types](./node-types.md) – [Input](../nodes/input-node.md), [Cron](../nodes/cron-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Gmail Trigger](../nodes/gmail-trigger-node.md), [Outlook Trigger](../nodes/outlook-trigger-node.md), [Heym Trigger](../nodes/heym-trigger-node.md), [WebSocket Trigger](../nodes/websocket-trigger-node.md), [File Upload Trigger](../nodes/file-upload-trigger-node.md), [RabbitMQ](../nodes/rabbitmq-node.md)
 - [Discord Trigger](../nodes/discord-trigger-node.md) – Discord interactions webhook trigger
 - [Quick Start](../getting-started/quick-start.md) – Input ile bir workflow oluşturun
 - [Portal](./portal.md) – Portal trigger ve chat UI

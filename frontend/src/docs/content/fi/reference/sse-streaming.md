@@ -89,7 +89,7 @@ data: {"type":"execution_complete","status":"success","outputs":{"LLM":{"text":"
 - `anonymous`, `jwt` ja `header_auth` -workflowt käyttäytyvät samoin kuin tavallisessa webhook-endpointissa
 - vastauksen välimuistisäännöt (`cache_ttl_seconds`) ovat edelleen voimassa
 - workflown suoritusrajoitukset (`rate_limit_requests` ja `rate_limit_window_seconds`) ovat edelleen voimassa
-- `test_run` ohittaa sekä välimuistin että suoritusrajoitukset samoin kuin `/execute`-endpointissa
+- editorin omat testiajot ohittavat sekä välimuistin että suoritusrajoitukset samoin kuin `/execute`-endpointissa; minkä tahansa muun kutsujan `test_run=true` suoritetaan tavallisena kutsuna
 
 ## Aiheeseen liittyvät
 

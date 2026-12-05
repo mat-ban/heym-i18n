@@ -1,6 +1,6 @@
 # メール送信
 
-**Send Email** ノードは、SMTP 経由でメールを送信します。通知、アラート、トランザクションメールなどにご利用ください。
+**Send Email** ノードは、SMTP 経由でメールを送信します。通知、アラート、トランザクションメールなどにご利用ください。 SMTP パスワードなしで Gmail アカウントまたは Outlook または Microsoft 365 メールボックスから送信するには、[Gmail Send](./gmail-send-node.md) または [Outlook Send](./outlook-send-node.md) を使用してください。同じフィールドを備えています。
 
 ## 概要
 
@@ -30,8 +30,8 @@
 
 サーバー、ポート、メールアドレス、パスワードを指定して SMTP クレデンシャルを追加します。表示される送信者はクレデンシャルの任意項目 **From** です。From が空欄の場合はユーザー名として送信されます。一般的な SMTP サーバーは以下のとおりです：
 
-- Gmail：`smtp.gmail.com`、ポート 587（App Password が必要）
-- Outlook：`smtp.office365.com`、ポート 587
+- Gmail：`smtp.gmail.com`、ポート 587（App Password が必要）。[Gmail Send](./gmail-send-node.md) は不要です。
+- Outlook：`smtp.office365.com`、ポート 587。[Outlook Send](./outlook-send-node.md) は代わりに OAuth でサインインします。
 
 ## 例
 
@@ -56,6 +56,8 @@
 ## 関連項目
 
 - [Node Types](../reference/node-types.md) – すべてのノードタイプの概要
+- [Gmail Send](./gmail-send-node.md) – Gmail アカウントから送信
+- [Outlook Send](./outlook-send-node.md) – Outlook または Microsoft 365 メールボックスから送信
 - [Error Handler](./error-handler-node.md) – 失敗時にメールを送信する
 - [Credentials Tab](../tabs/credentials-tab.md) – SMTP クレデンシャルの追加
 - [Third-Party Integrations](../reference/integrations.md#smtp-email) – SMTP プロバイダーのセットアップ（Gmail、Outlook、Mailgun、SendGrid）

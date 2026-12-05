@@ -29,6 +29,11 @@ Az elhelyezést a workflow csomópontjai alapján dönti el a rendszer a futtat�
 | File Upload trigger | A feltöltés a main lemezére kerül |
 | Send Email | A vállalati SMTP relay-ek jellemzően egy forráscímet engedélyeznek |
 | Plugin csomópontok | A plugin egy példány lemezére van telepítve |
+| Slack fájlműveletek | A letöltött és elküldött fájlok a Heym Drive-ban találhatók |
+| IMAP Trigger bekapcsolt **Download attachments to Drive** beállítással | A mellékletek a futtatás során a Heym Drive-ba kerülnek |
+| Gmail Trigger bekapcsolt **Download attachments to Drive** beállítással | A mellékletek a futtatás során a Heym Drive-ba kerülnek |
+| Outlook Trigger bekapcsolt **Download attachments to Drive** beállítással | A mellékletek a futtatás során a Heym Drive-ba kerülnek |
+| Gmail Send vagy Outlook Send beállított **Attachments** értékkel (vagy agentre bízva) | A mellékletek a main lemezén lévő Heym Drive-ból olvasódnak |
 
 **Minden más elosztásra kerül** — beleértve a Code csomópontot, a Playwrightot és az Agent Python eszközöket. Minden példány ugyanazt az image-et futtatja a saját Docker socketjével, így a sandbox nem indok arra, hogy egy futtatás a mainen maradjon, márpedig ezek a termék leginkább CPU-igényes csomópontjai.
 

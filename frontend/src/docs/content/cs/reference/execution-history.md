@@ -15,6 +15,13 @@ Každé spuštění ukládá:
 | **Node results** | Výstupy jednotlivých uzlů, stav a doba provádění |
 | **Status** | `success`, `error`, `pending`, `skipped` nebo `failed` (viz [Obnova po pádu](#obnova-po-pádu)) |
 | **trigger_source** | Způsob spuštění běhu (viz [Triggers](./triggers.md)) |
+| **Spustil** | Přihlášený uživatel, který spuštění zahájil, zobrazený jako avatar a jméno v seznamu spuštění (viz [Kdo spustil spuštění](#who-started-a-run)) |
+
+## Kdo spustil spuštění
+
+Oba dialogy historie zobrazují **avatar a jméno** uživatele (jeho Gravatar nebo iniciálu) vedle značky triggeru u spuštění, které zahájil přihlášený uživatel: z editoru, přes API se session, API klíčem nebo [tokenem spuštění](./execution-tokens.md), z nástrojů [MCP](../tabs/mcp-tab.md), z karty [Board](../tabs/board-tab.md) nebo z Chatu. Spuštění zahájená triggerem bez uživatele (plán, webhook bez session, Slack, Telegram a další messagingové triggery) zobrazují pouze svou značku. Chatová a asistentová spuštění v Celé historii zobrazují vaše vlastní jméno.
+
+Nic se nedoplňuje zpětně: spuštění zaznamenaná před přidáním této funkce nezobrazují žádné jméno. Smazání uživatele odstraní jméno z jeho spuštění a spuštění zachová.
 
 ## Přístup k historii
 
@@ -50,6 +57,14 @@ Kliknutím na tlačítko **History** (ikona hodin) otevřete dialog.
 ### Přímý odkaz na spuštění
 
 Otevření workflow na adrese `/workflows/{workflowId}/{executionId}` automaticky načte dané spuštění na plátno – stejně jako výběr běhu a volba **Bring to Canvas**. Díky tomu lze konkrétní minulý běh sdílet jako URL. Pokud spuštění nelze nalézt (chybné nebo smazané id), editor se vrátí k načtení samotného workflow.
+
+### Panel opětovného spuštění na plátně
+
+Po **Bring to Canvas** (nebo otevření přímého odkazu na spuštění) se v **dolní části uprostřed** plátna zobrazí zavíratelný panel akcí se dvěma rychlými akcemi:
+
+- **Spustit znovu** (oranžová) – Znovu spustí workflow s použitím vstupů přeneseného spuštění z historie.
+- **Spustit znovu s daty** – Spustí workflow se zaznamenanými výstupy uzlů přeneseného spuštění **efemérně připnutými pouze pro toto spuštění** (bez úpravy uložených pinů ve workflow nebo přidání položek do Historie úprav). Uzly, které jste po přenesení spuštění upravili, se spustí znovu, aby se vaše změny otestovaly proti připnutým upstream datům.
+  - Pokud přenesené spuštění obsahuje neúspěšné uzly (`error`), kliknutím na **Spustit znovu s daty** se otevře nabídka, kde lze zvolit **Spustit znovu neúspěšné uzly** (připnout úspěšné výstupy a znovu spustit neúspěšné uzly) nebo **Nespouštět znovu neúspěšné uzly** (připnout všechny zaznamenané výstupy).
 
 ### Případy použití
 
@@ -155,6 +170,20 @@ To je obzvláště užitečné pro běhy portálu a dlouho běžící workflow, 
 
 Pomocí **Copy** vedle Inputs nebo Outputs zkopírujete JSON do schránky.
 
+## Šifrovaná spuštění
+
+Když má workflow zapnuté **Encrypt run history**, jeho spuštění zobrazují ikonu zámku a otevírají se jako **Šifrované spuštění** bez vstupů, výstupů nebo výsledků uzlů. Klikněte na **Odemknout** a potvrďte, aby se spuštění na serveru dešifrovalo; odemknutí se zapíše do auditního logu. Uzamčené spuštění nelze přenést na plátno a **Open live** u běžícího spuštění vyžaduje stejné potvrzení. Viz [Šifrování historie spuštění](./run-history-encryption.md).
+
+## Smazání spuštění
+
+Přesuňte ukazatel na spuštění v kterémkoli seznamu a klikněte na ikonu koše, která se objeví, abyste smazali pouze toto spuštění. Nejprve se zobrazí žádost o potvrzení a smazání nelze vrátit zpět.
+
+- Workflow spuštění může smazat pouze vlastník workflow, stejně jako u **Clear history**. Spuštění workflow, který je s vámi sdílen, nezobrazují ikonu koše.
+- V Celé historii můžete mazat také svá vlastní chatová a asistentová spuštění.
+- [Šifrované spuštění](./run-history-encryption.md) lze smazat bez odemknutí.
+- Spuštění podworkflow tohoto spuštění jsou položky v historiích jejich vlastních workflow a zůstávají.
+- Každé smazání se zapíše do [auditního logu](./audit.md) jako `workflow.history_delete` a odmítnutý pokus jako `outcome=denied`.
+
 ## Vymazání historie
 
 - **Pro jednotlivý workflow**: V dialogu historie editoru klikněte na **Clear history** pro odstranění běhů aktuálního workflow.
@@ -173,6 +202,7 @@ Dialogy historie plátna a dashboardu udržují ovládací prvky spuštění v j
 
 - [Triggers](./triggers.md) – Jak se workflows spouštějí; historie zaznamenává `trigger_source` (včetně `board` pro spuštění zahájená přesuny karet na [Board](../tabs/board-tab.md) a navazujícími akcemi)
 - [Human-in-the-Loop](./human-in-the-loop.md) – Adresy URL čekající na kontrolu a chování při obnovení
+- [Šifrování historie spuštění](./run-history-encryption.md): šifrujte spuštění workflow a odemykejte je s auditní stopou
 - [Edit History](./edit-history.md) – Správa verzí uložení workflow (vrácení, diff)
 - [Quick Start](../getting-started/quick-start.md) – Vytvořte a spusťte své první workflow
 - [Workflows Tab](../tabs/workflows-tab.md) – Vytvářejte a spravujte workflows

@@ -13,6 +13,13 @@ Cada execució emmagatzema:
 | **Node results** | Sortides per Node, estat i temps d'execució |
 | **Status** | `success`, `error`, `pending`, `skipped` o `failed` (vegeu [Crash Recovery](#crash-recovery)) |
 | **trigger_source** | Com s'ha activat l'execució (vegeu [Triggers](./triggers.md)) |
+| **Iniciat per** | L'usuari que ha iniciat sessió i que ha iniciat l'execució, mostrat amb l'avatar i el nom a la llista d'execucions (vegeu [Qui ha iniciat una execució](#who-started-a-run)) |
+
+## Qui ha iniciat una execució
+
+Tots dos diàlegs d'historial mostren l'**avatar i el nom** de l'usuari (el seu Gravatar o la seva inicial) al costat de l'etiqueta de disparador d'una execució iniciada per un usuari amb sessió: des de l'editor, mitjançant l'API amb una sessió, una clau API o un [token d'execució](./execution-tokens.md), des d'eines [MCP](../tabs/mcp-tab.md), des d'una targeta del [Board](../tabs/board-tab.md) o des del Xat. Les execucions iniciades per un disparador sense usuari (una programació, un webhook sense sessió, Slack, Telegram i altres disparadors de missatgeria) mostren només la seva etiqueta. Les execucions de xat i assistent a Tot l'historial mostren el teu propi nom.
+
+No es farceix res retroactivament: les execucions registrades abans d'afegir això no mostren cap nom. Eliminar un usuari treu el nom de les seves execucions i conserva les execucions.
 
 ## Accés a l'historial
 
@@ -48,6 +55,14 @@ Feu clic al botó **History** (icona de rellotge) per obrir el diàleg.
 ### Enllaç directe a l'execució
 
 Obrir un Workflow a `/workflows/{workflowId}/{executionId}` porta automàticament aquesta execució al Canvas, igual que seleccionar l'execució i triar **Bring to Canvas**. Això permet compartir una execució anterior concreta com a URL. Si no es troba l'execució (identificador incorrecte o eliminat), l'editor torna a carregar el Workflow sense més.
+
+### Barra de reexecució del Canvas
+
+Després de **Bring to Canvas** (o d'obrir un enllaç profund d'execució), apareix una barra d'accions descartable a la **part inferior central** del canvas amb dues accions ràpides:
+
+- **Torna a executar** (taronja) – Torna a executar el workflow usant les entrades de l'execució de l'historial portada.
+- **Torna a executar amb dades** – Executa el workflow amb les sortides de nodes registrades de l'execució portada **fixades de manera efímera només per a aquesta execució** (sense modificar els pins desats al workflow ni afegir entrades a l'Historial d'edició). Els nodes que has editat després de portar l'execució s'executen de nou, perquè els teus canvis es provin amb les dades anteriors fixades.
+  - Quan l'execució portada inclou nodes fallits (`error`), en fer clic a **Torna a executar amb dades** s'obre un menú per triar **Torna a executar els nodes fallits** (fixar les sortides correctes i tornar a executar els nodes fallits) o **No tornis a executar els nodes fallits** (fixar totes les sortides registrades).
 
 ### Casos d'ús
 
@@ -153,6 +168,20 @@ Això és especialment útil per a execucions de portal i Workflows de llarga du
 
 Utilitzeu **Copy** al costat d'Inputs o Outputs per copiar el JSON al porta-retalls.
 
+## Execucions xifrades
+
+Quan un workflow té **Encrypt run history** activat, les seves execucions mostren una icona de cadenat i s'obren com a **Execució xifrada** sense entrades, sortides ni resultats de nodes. Fes clic a **Desbloqueja** i confirma per desxifrar l'execució al servidor; el desbloqueig s'escriu al registre d'auditoria. Una execució bloquejada no es pot portar al canvas, i **Open live** en una execució en curs demana la mateixa confirmació. Vegeu [Xifrat de l'historial d'execucions](./run-history-encryption.md).
+
+## Eliminar una execució
+
+Passa el cursor sobre una execució en qualsevol de les llistes i fes clic a la icona de paperera que apareix per eliminar només aquesta execució. Primer es demana confirmació i l'eliminació no es pot desfer.
+
+- Només el propietari del workflow pot eliminar una execució de workflow, igual que amb **Clear history**. Les execucions d'un workflow compartit amb tu no mostren icona de paperera.
+- A Tot l'historial també pots eliminar les teves pròpies execucions de xat i assistent.
+- Una [execució xifrada](./run-history-encryption.md) es pot eliminar sense desbloquejar-la.
+- Les execucions de subworkflow d'aquesta execució són entrades als historials dels seus propis workflows i es mantenen.
+- Cada eliminació s'escriu al [registre d'auditoria](./audit.md) com a `workflow.history_delete`, i un intent denegat com a `outcome=denied`.
+
 ## Esborrar historial
 
 - **Per Workflow**: Al diàleg d'historial de l'Editor, feu clic a **Clear history** per eliminar les execucions del Workflow actual.
@@ -171,6 +200,7 @@ Els diàlegs d'historial del llenç i del tauler de control mantenen els control
 
 - [Triggers](./triggers.md) – Com s'inicien els Workflows; l'historial enregistra `trigger_source` (incloent-hi `board` per a execucions iniciades per moviments de targetes i seguiments del [Tauler](../tabs/board-tab.md))
 - [Human-in-the-Loop](./human-in-the-loop.md) – URL de revisió pendents i comportament de represa
+- [Xifrat de l'historial d'execucions](./run-history-encryption.md): xifra les execucions d'un workflow i desbloqueja-les amb una pista d'auditoria
 - [Historial d'edicions](./edit-history.md) – Control de versions per als desaments de Workflow (revertir, diferències)
 - [Inici ràpid](../getting-started/quick-start.md) – Creeu i executeu el vostre primer Workflow
 - [Pestanya de Workflows](../tabs/workflows-tab.md) – Creeu i gestioneu Workflows

@@ -89,7 +89,7 @@ data: {"type":"execution_complete","status":"success","outputs":{"LLM":{"text":"
 - `anonymous`, `jwt`, `header_auth` workflow는 일반 webhook Endpoint와 동일하게 동작합니다
 - `cache_ttl_seconds`가 구성된 경우 응답 캐싱이 여전히 적용됩니다
 - `rate_limit_requests`와 `rate_limit_window_seconds`가 구성된 경우 workflow 속도 제한이 여전히 적용됩니다
-- `test_run`은 `/execute`에서와 마찬가지로 캐시와 속도 제한을 모두 우회합니다
+- 편집기 자체의 테스트 실행은 `/execute`에서와 마찬가지로 캐시와 속도 제한을 모두 우회합니다. 다른 호출자의 `test_run=true`는 일반 호출로 실행됩니다
 
 ## 관련 문서
 

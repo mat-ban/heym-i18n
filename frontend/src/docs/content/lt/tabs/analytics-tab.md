@@ -15,11 +15,13 @@
 
 ## Laiko intervalas
 
-- **1h**, **3h**, **6h** – Paskutinė 1 valanda, 3 valandos arba 6 valandos. Analitika saugoma kas valandą, todėl skaičiuojama visa lango pradžios valanda: Paskutinė valanda 15:20 apima laikotarpį nuo 14:00 iki dabar
+- **1h**, **3h**, **6h** – Paskutinė 1 valanda, 3 valandos arba 6 valandos
 - **24h** – Paskutinės 24 valandos
 - **7d** – Paskutinės 7 dienos
 - **30d** – Paskutinės 30 dienų
 - **Visi** – Visa turima istorija
+
+Analitika saugoma kas valandą, todėl kiekvienas langas visiškai skaičiuoja valandą, kurioje prasideda: Paskutinė valanda 15:20 apima nuo 14:00 iki dabar, o 24h 15:20 apima nuo 15:00 praėjusią dieną iki dabar.
 
 ## Workflow filtras
 

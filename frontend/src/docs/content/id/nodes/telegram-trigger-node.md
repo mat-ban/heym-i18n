@@ -8,7 +8,7 @@ Node **Telegram Trigger** adalah titik masuk tanpa input yang memulai workflow s
 |----------|-------|
 | Input | 0 |
 | Output | 1 |
-| Output | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Output | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Parameter
 
@@ -63,8 +63,6 @@ Setelah node terpicu, node hilir dapat mengakses:
 | `$nodeLabel.message.from.id` | ID pengguna Telegram |
 | `$nodeLabel.callback_query` | Payload callback saat pembaruan berasal dari keyboard inline |
 | `$nodeLabel.headers` | Header webhook yang telah disanitasi |
-| `$nodeLabel.triggered_by` | Label sumber Trigger (`"telegram"`) |
-| `$nodeLabel.trigger_node_id` | ID node di kanvas yang menerima pembaruan Telegram |
 | `$nodeLabel.triggered_at` | Timestamp ISO untuk eksekusi workflow ini |
 
 ## Contoh Workflow

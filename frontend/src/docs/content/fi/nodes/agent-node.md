@@ -21,7 +21,7 @@
 | `fallbackCredentialId` | UUID (valinnainen) | Varatunnistetiedot, kun ensisijainen epäonnistuu |
 | `fallbackModel` | merkkijono (valinnainen) | Varamalli, kun ensisijainen epäonnistuu |
 
-Lisää tunnistetiedot [Tunnistetiedot](../tabs/credentials-tab.md) -välilehdessä. Malliluettelo ladataan valitusta tunnistetiedoista. Jos ensisijainen tunnistetieto tai malli palauttaa virheen, solmu yrittää automaattisesti varatunnistetiedoilla ja -mallilla ennen virhettä.
+Lisää tunnistetiedot [Tunnistetiedot](../tabs/credentials-tab.md) -välilehdessä. Malliluettelo ladataan valitusta tunnistetiedoista. Jos ensisijainen tunnistetieto tai malli palauttaa virheen, solmu yrittää automaattisesti varatunnistetiedoilla ja -mallilla ennen virhettä. Kun virhe ilmenee sen jälkeen, kun agentti on jo kutsunut työkaluja, varamalli jatkaa siitä kohdasta samalla keskustelulla, joten näitä työkaluja ei suoriteta uudelleen. Varavaihtoehto, joka käyttää eri API-muotoa (esimerkiksi Chat Completions ja Responses API), aloittaa alusta promptista.
 
 ### Promptit
 
@@ -163,9 +163,6 @@ def count_characters(text: str) -> int:
 > **Hiekkalaatikko.** Python-työkalut suoritetaan oletusarvoisesti luottamattomana koodina eristetyssä, turvallistetussa Docker-säiliössä (ei verkkoyhteyttä, ei Docker-socketia, vain luku -tiedostojärjestelmä, ei pääkäyttäjän oikeuksia). Tuontirajoitukset koskevat vain turvallisten standardikirjastojen moduuleja. Katso lisätietoja kohdasta [Turvallisuus → Python-työkalujen hiekkalaatikko](../reference/security.md#python-tool-sandbox) (`HEYM_PYTHON_TOOL_SANDBOX`).
 
 
-> **Sandbox.** Python tools run as untrusted code in a hardened, isolated sandbox by default (a Docker container, or a restricted pod on Kubernetes) (no network, no Docker socket, read-only filesystem, non-root). Imports are limited to an allowlist of safe standard-library modules. See [Security → Python Tool Sandbox](../reference/security.md#python-tool-sandbox) for configuration (`HEYM_PYTHON_TOOL_SANDBOX`).
-
-
 | Parametri | Tyyppi | Kuvaus |
 |-----------|------|-------------|
 | `toolTimeoutSeconds` | number | Enimmäisaika työkalun suoritukselle sekunteina (oletus: 30) |
@@ -250,6 +247,7 @@ Esimerkki — Slack MCP:
 |-------|-------------|
 | `url` | SSE-endpointin URL. Tukee lausekkeita (esim. `$userInput.serverUrl`). |
 | `headers` | JSON-objekti todennus-/mukautettuja otsikoita varten. Arvot tukevat lausekkeita. |
+| OAuth Login | Konkreettiselle `http`- tai `https`-URL-osoitteelle **OAuth Login** **Fetch tools** -painikkeen vieressä kirjaa sinut sisään. Heym tallentaa tokenin tunnistetietona, jonka nimi on `{agent name} - {MCP name}`. Workflow säilyttää vain tunnistetiedon id:n. |
 
 **Streamable HTTP** (etäpalvelin):
 
@@ -257,6 +255,7 @@ Esimerkki — Slack MCP:
 |-------|-------------|
 | `url` | MCP-endpointin URL (esim. `https://example.com/mcp`). Tukee lausekkeita. |
 | `headers` | JSON-objekti todennus-/mukautettuja otsikoita varten. Arvot tukevat lausekkeita. |
+| OAuth Login | Sama **OAuth Login** -painike kuin SSE:ssä. Tallennettu tunnistetieto voidaan jakaa toiselle käyttäjälle tai tiimille. |
 
 ## Taidot
 
@@ -273,6 +272,8 @@ Taidot ovat SKILL.md-ohjeita sekä valinnaisia Python-tiedostoja ja liitettyjä 
 Taitoja voidaan lisätä pudottamalla `.zip`- tai `.md`-tiedosto Taidot-alueelle.
 Taitokortin avaamisen jälkeen voit liittää tai korvata tiedoston pudottamalla sen kyseisen taidon päälle, mukaan lukien binaariresurssit kuten PDF-tiedostot ja kuvat.
 Käytä taitokortin latauspainiketta viedäksesi taidon `.zip`-arkistona varmuuskopiointia tai uudelleenkäyttöä varten toisessa workflowssa.
+
+Python-tiedostoja sisältävä taito antaa agentille yhden työkalun, `skill_<name>`. Agentti kutsuu sitä parametreilla `script` (mikä tahansa taidon `.py`-tiedosto polun mukaan), `args` (komentorivargumentit erillisinä merkkijonoina) ja `input` (skriptin vakiosyöte). Ilman `script`-parametria työkalu suorittaa `main.py`- tai `run.py`-tiedoston, muuten ensimmäisen Python-tiedoston. Sandboxissa ei ole shelliä, Node.js:ää, npm:ää eikä LibreOfficea, joten shellille kirjoitettu taito (`python scripts/fill.py form.pdf out/`) suoritetaan työkalun kautta: agentti välittää kyseisen skriptin ja kyseiset argumentit. Tiedostot, jotka skripti kirjoittaa `_OUTPUT_DIR`-ympäristömuuttujan nimeämään kansioon tai `args`-parametrissa käytettyyn `{output_dir}`-kansioon, tallennetaan Driveen, kuten kohdassa [File Generation](../reference/file-generation.md). Yhden agenttiajon taitokutsut jakavat työtilan: aiemman kutsun kirjoittama tiedosto pysyy `{output_dir}`-kansiossa myöhempiä kutsuja varten, joten taito voi luoda asiakirjan ja sitten tarkistaa tai muuntaa sen, ja vain uudet tai muuttuneet tiedostot tallennetaan uudelleen. Työtila poistetaan, kun agenttisolmu päättyy. Skripti, joka päättyy nollasta poikkeavaan koodiin, raportoidaan agentille virheenä sen stderrin lopun kanssa.
 
 Ota **Drive-tiedostot** käyttöön taidossa vain, jos sen Python-koodi tarvitsee lukea tiedostoja Heym Drivesta. Käytössä olevat taidot saavat runtime-ajassa luodun `heym_drive.py`-apuvälineen ja voivat kutsua `list_drive_files`, `get_drive_file`, `get_drive_file_path`, `read_drive_file`, `read_drive_text` tai `read_drive_base64` -funktioita Drive-tiedoston tunnisteen tai tarkan tiedostonimen kanssa. Tiedostonimihakuja käytetään uusimman saatavilla olevan tiedoston kanssa. Poissa käytöstä olevat taidot eivät saa apuvälinettä.
 
@@ -374,9 +375,11 @@ Pakkausilmoitukset näkyvät muodossa `Konteksti pakattu (N viestiä → yhteenv
 
 Pakkaus on automaattinen ja aina käytössä Agent-solmuissa. Se **ei** koske LLM-solmuja, Keskustelu-välilehteä tai tekoälyavustajan istuntoja.
 
-## File analysis
+## Tiedostoanalyysi
 
-File analysis turns on by itself. When the agent's input or its resolved message carries a file of the run (a PDF, spreadsheet, CSV, DOCX, JSON or text file uploaded through the workflow's File Upload trigger or written by one of its nodes), the agent opens it in an isolated Python sandbox with no network. It gets `list_files`, `inspect_file` and `run_python` tools to explore large files without loading entire documents into context. See [File Analysis](../reference/file-analysis.md).
+Tiedostoanalyysi kytkeytyy itsestään päälle. Kun agentin syöte tai sen ratkaistu viesti sisältää ajon tiedoston (PDF, laskentataulukko, CSV, DOCX, JSON tai tekstitiedosto, joka on ladattu workflow'n File upload triggerin kautta tai jonkin sen solmun kirjoittama), agentti avaa sen eristetyssä Python-sandboxissa ilman verkkoa. Se saa näille tiedostoille kyseisessä ajossa `list_files`, `inspect_file` ja `run_python`: se tutkii tiedoston ensin ja lukee sitten vain sen, mitä tehtävä tarvitsee, sen sijaan että saisi koko tiedoston. Tiedostot, jotka se kirjoittaa `heym_files.out_dir()`-hakemistoon, tallennetaan Driveen ja luetellaan agentin `_generated_files`-kentässä.
+
+Välitä tiedosto viestissä, esimerkiksi `Summarize the risks in $Upload.file.id`. Agentti avaa vain ne tiedostot, jotka sen syöte toi mukanaan; muut Drive-tiedostot pysyvät siltä suljettuina riippumatta siitä, minkä id:n viesti sisältää. Katso työkalut, rajat ja turvamalli kohdasta [Tiedostoanalyysi](../reference/file-analysis.md).
 
 ## Aiheeseen Liittyvää
 

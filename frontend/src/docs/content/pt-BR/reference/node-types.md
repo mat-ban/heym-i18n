@@ -12,6 +12,8 @@ O Heym oferece uma variedade de tipos de Nó para a construção de Workflows. U
 | [Slack Trigger](../nodes/slack-trigger-node.md) | Dispara quando o Slack envia um webhook da Events API | 1 |
 | [Discord Trigger](../nodes/discord-trigger-node.md) | Dispara quando o Discord envia um webhook de interação de aplicação | 1 |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | Dispara quando um novo e-mail chega em uma caixa de correio IMAP | 1 |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md) | Inicia quando um novo e-mail chega a uma caixa de correio, aba ou rótulo do Gmail; pode marcá-lo como lido, arquivá-lo ou movê-lo para a Lixeira | 1 |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md) | Inicia quando um e-mail novo ou sinalizado chega a uma caixa de correio Outlook ou Microsoft 365, à Caixa de entrada focada ou a uma pasta; pode marcá-lo como lido, arquivá-lo ou movê-lo para Itens Excluídos | 1 |
 | [Heym Trigger](../nodes/heym-trigger-node.md) | Dispara quando o Heym publica um evento de plataforma (array em lote) | 1 |
 | [WebSocket Trigger](../nodes/websocket-trigger-node.md) | Dispara a partir de uma conexão de saída para um servidor WebSocket externo | 1 |
 | [File Upload Trigger](../nodes/file-upload-trigger-node.md) | Gera um link de upload de uso único e inicia quando um arquivo grande é enviado | 1 |
@@ -50,7 +52,7 @@ Consulte [Triggers](./triggers.md) para todos os pontos de entrada.
 | [Code](../nodes/code-node.md) | Executa Python em um sandbox descartável e isolado de rede com seu próprio requirements.txt | 1 | 1 |
 | [Variable](../nodes/variable-node.md) | Define ou obtém uma variável (local ao Workflow ou [global](./global-variables.md)) | 1 | 1 |
 | [Execute](../nodes/execute-node.md) | Chama outro Workflow | 1 | 1 |
-| [Heym](../nodes/heym-node.md) | Lê Workflows do Heym e histórico de execução | 1 | 1 |
+| [Heym](../nodes/heym-node.md) | Lê workflows, histórico de execuções e quadros kanban do Heym, ou envia uma mensagem para o Heym Chat | 1 | 1 (2 com Send Chat Message) |
 ## Nós de Integração
 
 | Nó | Descrição | Entradas | Saídas |
@@ -61,6 +63,8 @@ Consulte [Triggers](./triggers.md) para todos os pontos de entrada.
 | [Slack](../nodes/slack-node.md) | Envia mensagens do Slack | 1 | 1 |
 | [Discord](../nodes/discord-node.md) | Envia mensagens de webhook do Discord | 1 | 1 |
 | [Send Email](../nodes/send-email-node.md) | Envia e-mails via SMTP | 1 | 1 |
+| [Gmail Send](../nodes/gmail-send-node.md) | Envia e-mails de uma conta Gmail, opcionalmente como um dos seus endereços Send mail as | 1 | 1 |
+| [Outlook Send](../nodes/outlook-send-node.md) | Envia e-mails de uma caixa de correio Outlook ou Microsoft 365, opcionalmente como alias ou caixa de correio compartilhada | 1 | 1 |
 | [Redis](../nodes/redis-node.md) | Operações no Redis (set, get, hasKey, deleteKey) | 1 | 1 |
 | [Grist](../nodes/grist-node.md) | Lê/grava planilhas do Grist | 1 | 1 |
 | [GitHub](../nodes/github-node.md) | Gerencia repositórios, usuários, issues, pull requests, reviews, releases, Workflows do Actions e arquivos por meio da API REST do GitHub | 1 | 1 |
@@ -69,6 +73,7 @@ Consulte [Triggers](./triggers.md) para todos os pontos de entrada.
 | [Google Sheets](../nodes/google-sheets-node.md) | Lê/grava Google Sheets via OAuth2 | 1 | 1 |
 | [Google Drive](../nodes/google-drive-node.md) | Lista, baixa, atualiza e exclui arquivos do Google Drive via OAuth2 | 1 | 1 |
 | [Google Meet](../nodes/google-meet-node.md) | Ler disponibilidade e criar, atualizar ou excluir convites do Meet | 1 | 1 |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Lê a disponibilidade do Outlook ou Microsoft 365 e cria, atualiza ou exclui convites com links do Teams | 1 | 1 |
 | [BigQuery](../nodes/bigquery-node.md) | Executa consultas SQL e insere linhas no BigQuery | 1 | 1 |
 | [Supabase](../nodes/supabase-node.md) | Consulta e modifica tabelas do Supabase por meio do PostgREST | 1 | 1 |
 | [ClickHouse](../nodes/clickhouse-node.md) | Executa operações de SQL, CRUD e contagem no ClickHouse | 1 | 1 |

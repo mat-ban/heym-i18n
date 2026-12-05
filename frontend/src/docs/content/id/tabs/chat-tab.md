@@ -28,10 +28,13 @@ Anda juga dapat memulai percakapan dari kotak chat pada [tab Workflows](./workfl
 - **Credentials** – Ketika Workflow yang dibuat atau diedit oleh Chat memerlukan credential, Chat menanyakan credential mana yang akan digunakan, menawarkan untuk membuat yang baru dalam percakapan, atau memungkinkan Anda melanjutkan tanpa credential. Anda juga dapat meminta Chat membuat credential atau memperbarui credential yang Anda miliki; Chat membuka formulir credential dalam percakapan. Model hanya melihat nama dan tipe credential, tidak pernah nilainya, baik untuk credential yang Anda miliki maupun yang dibagikan kepada Anda. Node LLM dan Agent yang ditambahkan Chat berjalan dengan credential dan model yang dipilih untuk chat, termasuk credential bersama; saat Chat mengedit workflow, node LLM dan Agent yang ada tetap mempertahankan credential dan modelnya. Lihat [AI Assistant › Credentials](../reference/ai-assistant.md#credentials)
 - **Dashboards** – Tanyakan [dashboards](./dashboard-tab.md) apa saja yang Anda miliki, apa yang ada di dalamnya, atau di dasbor mana sebuah workflow berada. Minta Chat untuk menambahkan widget baru ke dasbor (menempatkan widget kosong di sana, lalu membangun dan menguji workflow-nya), menempatkan workflow yang ada ke dasbor sebagai widget, mengganti nama atau menghapus widget, atau merapikan tata letak dasbor. Heym Work menampilkan dasbor ini sebagai halamannya. Lihat [Dashboard › Dari Chat dan MCP](./dashboard-tab.md#dari-chat-dan-mcp)
 - **Tabel data** – Ketika workflow yang dibuat atau diedit oleh Chat menyimpan catatan, Chat menanyakan [tabel data](./datatable-tab.md) mana yang akan digunakan atau menawarkan untuk membuat yang baru dengan kolom yang diperlukan. Ini juga dapat memeriksa baris, menambah atau menghapus kolom, dan menyisipkan, memperbarui, atau menghapus baris secara langsung pada tabel yang Anda miliki atau dapat diedit. Berikan nama tabel atau tautan DataTable. Penghapusan kolom dan pengosongan semua baris meminta konfirmasi; penambahan kolom mempertahankan data yang ada. Lihat [Asisten AI › Tabel data](../reference/ai-assistant.md#data-tables)
+- **Memori agent** – Minta Chat menambahkan catatan, fakta, atau dokumen ke memori agent, seperti "tambahkan fakta produk ini ke memori agent dukungan". Model agent itu sendiri mengekstrak entitas dan relasi ke [grafik memori persistennya](../reference/agent-persistent-memory.md#dari-chat-dan-mcp), paling banyak 24.000 karakter per penyisipan. Jika Anda meminta tanpa memberikan teksnya, Chat memintanya dalam pertanyaan teks bebas. Jika memori persisten agent nonaktif, penyisipan mengaktifkannya seperti penyimpanan normal
+- **Basis pengetahuan** – Ajukan pertanyaan yang dijawab dokumen Anda, seperti "apa yang dikatakan kebijakan pengembalian kami tentang barang digital?", dan Chat sebelum menjalankan workflow menelusuri [vector store](./vectorstores-tab.md#dari-chat-dan-mcp) yang nama atau deskripsinya cocok, lalu menjawab dari bagian yang cocok dengan menyebutkan dokumen yang digunakan. Ia menelusuri store yang Anda miliki dan yang dibagikan kepada Anda secara langsung atau melalui tim, dengan cara yang sama seperti penelusuran di tab Vector Stores. Anda juga dapat bertanya basis pengetahuan apa yang Anda miliki atau dokumen apa yang ada di salah satunya. Deskripsi yang baik pada setiap store membantu Chat memilih yang tepat. Lihat [Vector Stores › Dari Chat dan MCP](./vectorstores-tab.md#dari-chat-dan-mcp)
 - **Respons streaming** – Lihat output model saat di-streaming
 - **Hentikan respons** – Hentikan jawaban yang sedang streaming kapan saja; menghentikan juga menghapus pesan dalam antrean untuk percakapan tersebut
 - **Rendering Markdown** – Respons mendukung pemformatan markdown, termasuk gambar inline
 - **Tampilan gambar** – Gambar yang disematkan dalam respons (misalnya dari pembuatan gambar LLM) muncul secara inline; klik gambar mana pun untuk melihatnya layar penuh. Tekan **Esc** atau tombol kembali (seluler) untuk menutup tampilan layar penuh
+- **Waktu pesan** – Di bawah setiap pesan terdapat waktu Anda mengirimnya atau jawaban tiba, dalam zona waktu dan bahasa browser Anda, seperti `14:32`, `Kemarin 14:32`, atau `27 Nov 14:32`. Jawaban juga menunjukkan berapa lama setelah pesan Anda, seperti `14:33 · 48s`. Arahkan kursor ke waktu untuk melihat tanggal lengkap dengan detik dan zona waktu. Chat Heym Work menampilkan waktu yang sama
 - **Salin pesan** – Salin pesan apa pun ke clipboard
 - **Bersihkan chat** – Mulai percakapan baru
 - **Input suara** – Gunakan tombol mikrofon untuk speech-to-text (didukung browser). Ketika perekaman berhenti, Heym dapat sedikit merapikan transkrip sebelum Anda mengirimnya
@@ -41,13 +44,17 @@ Anda juga dapat memulai percakapan dari kotak chat pada [tab Workflows](./workfl
 - **Status eksekusi langsung** – Tanyakan apa yang sedang berjalan saat ini dan Chat menjawab dengan jumlah, nama Workflow, berapa lama setiap eksekusi berjalan, Node mana yang sedang diproses, dan tautan langsung ke eksekusi langsung
 ## Menggunakan Chat dari MCP Client
 
-Engine Chat juga dapat diakses dari luar browser. Aktifkan **Heym Agent** di [tab MCP / A2A](./mcp-tab.md) dan klien MCP (Claude, Cursor, dan alat lain apa pun yang mendukung MCP) mendapatkan satu alat `heym_chat` yang menjalankan engine yang sama ini beserta seluruh kemampuannya. Centang juga **Aktifkan A2A** agar agen lain dapat mengiriminya tugas melalui [A2A](../reference/a2a.md); percakapan tersebut menampilkan ikon jaringan dalam daftar.
+Engine Chat juga dapat diakses dari luar browser. Aktifkan **Heym Agent** di [tab MCP / A2A](./mcp-tab.md) dan klien MCP (Claude, Cursor, dan alat lain apa pun yang mendukung MCP) mendapatkan satu alat `heym_chat` yang menjalankan engine yang sama ini beserta seluruh kemampuannya. Centang juga **Aktifkan A2A** agar agen lain dapat mengiriminya tugas melalui [A2A](../reference/a2a.md); percakapan tersebut menampilkan ikon jaringan dalam daftar. Sebuah workflow juga dapat mengirim pesan ke mesin ini, melalui operasi **Send Chat Message** [node Heym](../nodes/heym-node.md); percakapan tersebut menampilkan ikon workflow.
 
 Percakapan tersebut tersimpan dalam riwayat tab ini, ditandai dengan ikon plug pada daftar percakapan. Buka salah satunya untuk membaca apa yang diminta oleh client, melihat tool card yang dipicu, dan melanjutkan thread tersebut sendiri. Menjawab pertanyaan klarifikasi bekerja dengan cara yang sama, baik giliran dimulai dari sini maupun dari MCP client.
 
 Melalui MCP, Chat tidak menampilkan, memilih, atau membuat credential. Workflow yang dibangunnya akan membiarkan kolom credential kosong, dan balasannya akan menyebutkan Node yang memerlukan credential agar Anda dapat mengaturnya di editor.
 
 Data table juga berfungsi melalui MCP: Chat menampilkan daftar table Anda, membuat yang baru, dan menghubungkannya ke dalam workflow yang dibangunnya. Pertanyaan tentang table muncul sebagai teks dalam hasil, jadi jawablah dengan `conversation_id` yang sama.
+
+Basis pengetahuan juga berfungsi melalui MCP: ajukan pertanyaan kepada `heym_chat` yang dijawab dokumen Anda, dan ia menelusuri basis pengetahuan yang cocok serta membalas dengan jawaban dan dokumen sumbernya.
+
+Memori agent juga berfungsi melalui MCP. Saat teks yang akan disisipkan tidak ada, klien yang mendukung elicitation formulir MCP memintanya di kolom teks bebas; klien lain menerima pertanyaan itu dalam hasil. Lihat [Tab MCP › Memori agent](./mcp-tab.md#memori-agent).
 
 ## Batas Konteks
 
@@ -71,6 +78,20 @@ board yang dipilih.
 Jika workspace Anda memiliki beberapa board dan Anda tidak menyebutkan salah satunya, Chat akan berhenti dengan
 pemilih board pilihan tunggal. Pilih sebuah board untuk menyelesaikan pembuatan card. Tidak diperlukan slash command
 atau format pesan khusus.
+
+## Bertanya tentang Heym Work
+
+Saat [Heym Work](../reference/heym-work.md) terhubung, Chat dapat menjawab darinya atas nama Anda. Bertanyalah dengan bahasa biasa, misalnya "berapa flow yang saya miliki, dan bagaimana mereka terakhir berjalan?", "apa yang ada di sudut Orders dunia saya?", "berapa skill yang saya miliki, dan mana yang dibagikan kepada saya?", "apa yang ditemukan penelusuran Discover terakhir saya?" atau "mulai penelusuran Discover untuk skill yang membaca faktur".
+
+| Anda bertanya tentang | Chat menjawab dengan |
+|---------------|-------------------|
+| **World** | Sudut-sudut dunia industri Anda, dengan tabel data atau workflow di balik masing-masing. Untuk baris di tabel sebuah sudut, Chat membaca [tabel data](./datatable-tab.md) itu di Heym, sehingga Heym memeriksa ulang akses Anda. |
+| **Flows** | Berapa flow yang Anda miliki (semuanya dihitung aktif, karena trigger masing-masing aktif), trigger, langkah, dan eksekusi terakhir setiap flow. Untuk flow yang sedang berjalan, Chat menanyakan [apa yang sedang berjalan](#menanyakan-apa-yang-sedang-berjalan). |
+| **Skills** | Berapa skill yang Anda miliki, berapa milik Anda dan berapa yang dibagikan kepada Anda, jumlah per folder, dan detail satu skill: `SKILL.md`-nya, file-nya, dan apa yang dikatakan Discover tentangnya. |
+| **Discover** | Penelusuran terbaru Anda dan apa yang ditemukan masing-masing, serta penelusuran baru dari tautan atau deskripsi. Penelusuran berjalan di latar belakang di Heym Work; tanyakan lagi untuk membaca hasilnya, dan impor hasil di layar Discover Heym Work. |
+| **Documentation** | Artikel Heym Work sendiri, dengan tautan ke Heym Work. |
+
+Heym Work menerapkan peran Heym Work Anda, sama seperti di layarnya: Viewer dapat bertanya tentang dunia dan dokumentasi, sedangkan Flows, Skills, dan Discover memerlukan Editor atau Owner. Seseorang yang bukan anggota Heym Work, atau instalasi yang lisensinya tidak aktif, hanya dapat menelusuri dokumentasi Heym Work. Akun Heym yang dinonaktifkan tidak mendapatkan apa pun. Jika Heym Work tidak menjawab, Chat mengatakannya alih-alih menebak.
 
 ## Menanyakan Apa yang Sedang Berjalan
 

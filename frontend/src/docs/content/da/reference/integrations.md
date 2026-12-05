@@ -29,6 +29,9 @@ Nogle integrationsnoder kræver **ikke** legitimationsoplysninger. [WebSocket Tr
 | **Google Sheets** | [Google Sheets node](../nodes/google-sheets-node.md) | `client_id`, `client_secret` + OAuth2 samtykke |
 | **Google Drive** | [Google Drive node](../nodes/google-drive-node.md) | `client_id`, `client_secret` + OAuth2 samtykke (fuld Drive-scope) |
 | **Google Meet** | [Google Meet node](../nodes/google-meet-node.md) | `client_id`, `client_secret` + OAuth2 consent |
+| **Gmail** | [Gmail Trigger](../nodes/gmail-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md) | `client_id`, `client_secret` + Google OAuth-samtykke (`gmail.modify`) |
+| **Outlook Mail** | [Outlook Trigger](../nodes/outlook-trigger-node.md), [Outlook Send](../nodes/outlook-send-node.md) | `client_id`, `client_secret`, `tenant` + Microsoft OAuth-samtykke (`Mail.ReadWrite`, `Mail.Send`, `User.Read`, `offline_access`) |
+| **Outlook Calendar** | [Outlook Calendar node](../nodes/outlook-calendar-node.md) | `client_id`, `client_secret`, `tenant` + Microsoft OAuth-samtykke (`Calendars.ReadWrite`, `User.Read`, `offline_access`) |
 | **BigQuery** | [BigQuery node](../nodes/bigquery-node.md) | `client_id`, `client_secret` + OAuth2 samtykke |
 | **Supabase** | [Supabase node](../nodes/supabase-node.md) | `supabase_url`, `supabase_key`, valgfri `supabase_schema` |
 | **ClickHouse** | [ClickHouse node](../nodes/clickhouse-node.md) | `host`, `port`, `username`, `password`, `database`, `secure` |
@@ -594,8 +597,8 @@ SMTP-legitimationsoplysningerne gemmer forbindelsesdetaljer til e-mailserveren f
 
 | Ubyder | Host | Port | Noter |
 |----------|------|------|-------|
-| Gmail | `smtp.gmail.com` | `587` | Kræver en [App Password](https://support.google.com/accounts/answer/185833) (2FA skal være aktiveret) |
-| Outlook / Office 365 | `smtp.office365.com` | `587` | Brug Microsoft-kontooplysningerne |
+| Gmail | `smtp.gmail.com` | `587` | Kræver en [App Password](https://support.google.com/accounts/answer/185833) (2FA skal være aktiveret). [Gmail Send](../nodes/gmail-send-node.md) kræver ingen |
+| Outlook / Office 365 | `smtp.office365.com` | `587` | Brug Microsoft-kontooplysningerne. [Outlook Send](../nodes/outlook-send-node.md) logger i stedet ind med OAuth |
 | Mailgun | `smtp.mailgun.org` | `587` | Brug Mailgun SMTP-legitimationsoplysninger fra domæneindstillingerne |
 | SendGrid | `smtp.sendgrid.net` | `587` | Brug `apikey` som brugernavn og en API-nøgle som adgangskode |
 | Brugerdefineret / Selv-hostet | det relevante domæne | `587` / `465` | Postfix, Exim, osv. |
@@ -878,6 +881,103 @@ Dirigerer hver anmodning til en af de eksisterende model-legitimationsoplysninge
 ### Bemærkninger
 
 Option-navne er, hvad beslutningsmodellen vælger imellem, så de skal være unikke. En option kan ikke pege på en anden Model Router.
+
+## Gmail (OAuth2)
+
+Gmail-legitimationsoplysningen forbinder [Gmail Trigger](../nodes/gmail-trigger-node.md) og [Gmail Send](../nodes/gmail-send-node.md) til Gmail API med samme "Bring Your Own App"-model som de øvrige Google-legitimationsoplysninger.
+
+### Opsætning
+
+1. I [Google Cloud Console](https://console.cloud.google.com) aktiveres **Gmail API**.
+2. Opret en OAuth-klient af typen **Web application**, og registrer `https://your-heym-domain/api/credentials/gmail/oauth/callback` som autoriseret omdirigerings-URI.
+3. I Heym Dashboard, **Credentials → New → Gmail (OAuth2)**, indtast et navn, Client ID og Client Secret, klik derefter på **Connect**, og log ind med den Gmail-konto, der skal overvåges.
+
+### Bemærkninger
+
+- Scopet er `https://www.googleapis.com/auth/gmail.modify`: læs og send mail, ændr labels, flyt til Trash. Det kan ikke slette mail permanent.
+- Efter forbindelsen viser legitimationsoplysningen den forbundne adresse. Tokens krypteres og fornyes automatisk.
+- Forbindelsen mislykkes med "enable the Gmail API", når Gmail API er slået fra i OAuth-klientens projekt.
+- For en Gmail-konto bør denne legitimationsoplysning foretrækkes frem for IMAP eller SMTP med en App Password: den kræver ingen App Password, giver triggeren faner, labels, aliaser og handlinger efter kørsel og sender via Gmail Send.
+
+### Anvendt af
+
+- [Gmail Trigger-node](../nodes/gmail-trigger-node.md)
+- [Gmail Send-node](../nodes/gmail-send-node.md)
+- [HTTP-node](../nodes/http-node.md) via `$credentials.<name>`, som giver et frisk access-token til Gmail API-kald, som noderne ikke selv foretager
+
+## Outlook Mail (OAuth2)
+
+Outlook Mail-legitimationsoplysningen forbinder [Outlook Trigger](../nodes/outlook-trigger-node.md) og [Outlook Send](../nodes/outlook-send-node.md) til Microsoft Graph (eller, for en organisations egen Exchange Server, til Exchange Web Services) med din egen appregistrering, samme "Bring Your Own App"-model som Google-legitimationsoplysningerne. Den fungerer til Outlook.com-, Hotmail- og Live-konti samt til Microsoft 365-postkasser til arbejde eller skole.
+
+### Opsætning
+
+1. I [Microsoft Entra admin center](https://entra.microsoft.com), **App registrations → New registration**. Vælg de understøttede kontotyper, der matcher dem, som skal oprette forbindelse.
+2. Tilføj en **Web**-omdirigerings-URI `https://your-heym-domain/api/credentials/outlook/oauth/callback`.
+3. Under **API permissions**, tilføj de delegerede Microsoft Graph-tilladelser `Mail.ReadWrite`, `Mail.Send`, `User.Read` og `offline_access`. Giv administratorsamtykke, når organisationen kræver det.
+4. Under **Certificates & secrets**, opret en client secret, og kopier dens **Value**.
+5. I Heym Dashboard, **Credentials → New → Outlook Mail (OAuth2)**, indtast et navn, Application (client) ID, client secret og tenant, klik derefter på **Connect**, og log ind med den postkasse, der skal overvåges.
+
+### Bemærkninger
+
+- **Tenant** er `common` som standard (arbejds-, skole- og personlige konti). Brug `organizations`, `consumers` eller organisationens tenant-id eller domæne til at begrænse, hvem der kan oprette forbindelse.
+- `Mail.ReadWrite` giver Heym mulighed for at læse mail, markere den som læst og flytte den mellem mapper. `Mail.Send` lader Outlook Send sende som kontoen. Heym sletter aldrig mail permanent.
+- En legitimationsoplysning, der blev forbundet, før Outlook Send fandtes, har kun `Mail.ReadWrite`. Dens triggere fungerer fortsat; for at sende skal du tilføje `Mail.Send` til appen og klikke på **Connect** igen på legitimationsoplysningen.
+- Efter forbindelsen viser legitimationsoplysningen den forbundne adresse. Tokens krypteres og fornyes automatisk; Microsoft roterer refresh-tokens, og Heym beholder den nyeste.
+- Forbindelsen mislykkes med "Allow Heym to read and organize your Outlook mail", når `Mail.ReadWrite` ikke er givet. Organisationer, der blokerer brugersamtykke, skal først have en administrator til at give samtykke til appen.
+- For Microsoft 365 bør denne legitimationsoplysning foretrækkes frem for IMAP og SMTP: Exchange Online accepterer ikke længere adgangskoder over IMAP og udfaser dem til SMTP.
+
+### Exchange Server (on-premises)
+
+Organisationer, der kører deres egen Exchange Server (2013 eller nyere) i stedet for Microsoft 365, logger ind uden en appregistrering. I legitimationsoplysningen vælges **Sign in with → Exchange Server (on-premises)**, og der indtastes:
+
+- **Email Address**: den postkasse, som Heym læser og sender fra.
+- **User Name** (valgfrit): Hvis feltet står tomt, logger Heym ind med e-mailadressen, som Outlook på nettet gør. Indtast kun `CONTOSO\jane`, hvis organisationen logger ind med et domænebrugernavn.
+- **Password**: brugerens Windows-adgangskode, den samme som bruges til Outlook.
+- **Server** (valgfrit): værten for Outlook på nettet uden `/owa`, f.eks. `mail.contoso.com`. Hvis feltet står tomt, læser Heym domænets `_autodiscover._tcp` SRV-post.
+
+Klik på **Test Connection** for at logge ind og åbne indbakken, før der gemmes. Heym forbinder til `https://<server>/EWS/Exchange.asmx` (Exchange Web Services) med NTLM eller Basic, når det er det eneste, serveren tilbyder, over HTTPS med et verificeret certifikat. Serveradressen gennemgår samme kontrol af private netværk som HTTP-noden.
+
+- Adgangskoden gemmes krypteret og vises aldrig igen. Når legitimationsoplysningen redigeres, bevares den, hvis brugernavnet og serveren er uændrede; ændres en af dem, spørges der efter den igen.
+- Når Exchange afviser adgangskoden, stopper en Outlook Trigger med at polle, indtil legitimationsoplysningen opdateres, så en ændret adgangskode aldrig låser domænekontoen.
+- Exchange Server har ingen Focused Inbox, så triggerens **Focused**- og **Other**-postkasser tilbydes ikke. **Move to Archive** bruger postkassens Archive-mappe, som findes via navn.
+- `$credentials.<name>` har ingen værdi ved Exchange Server-login; der er ingen token at udlevere.
+- Microsoft 365-postkasser bruger Microsoft-kontoindstillingen: Microsoft deaktiverer Exchange Web Services i Exchange Online.
+
+### Anvendt af
+
+- [Outlook Trigger-node](../nodes/outlook-trigger-node.md)
+- [Outlook Send-node](../nodes/outlook-send-node.md)
+- [HTTP-node](../nodes/http-node.md) via `$credentials.<name>`, som giver et frisk access-token til e-mailkald til Microsoft Graph, som noderne ikke selv foretager
+
+## Outlook Calendar (OAuth2)
+
+Outlook Calendar-legitimationsoplysningen forbinder [Outlook Calendar-node](../nodes/outlook-calendar-node.md) med Microsoft Graph med din egen appregistrering eller med en lokal Exchange Server. Den fungerer til Outlook.com-, Hotmail- og Live-konti samt til Microsoft 365-kalendere til arbejde eller skole. Den er en separat legitimationsoplysning fra Outlook Mail, men samme appregistrering kan betjene begge.
+
+### Opsætning
+
+1. I [Microsoft Entra admin center](https://entra.microsoft.com), åbn **App registrations**, og vælg din Outlook Mail-app, eller opret en ny registrering.
+2. Tilføj en **Web**-omdirigerings-URI `https://your-heym-domain/api/credentials/outlook-calendar/oauth/callback`.
+3. Under **API permissions**, tilføj de delegerede Microsoft Graph-tilladelser `Calendars.ReadWrite`, `User.Read` og `offline_access`. Giv administratorsamtykke, når organisationen kræver det.
+4. Under **Certificates & secrets**, opret en client secret, og kopier dens **Value**.
+5. I Heym Dashboard, **Credentials → New → Outlook Calendar (OAuth2)**, indtast et navn, Application (client) ID, client secret og tenant, klik derefter på **Connect**, og log ind med kalenderens konto.
+
+### Bemærkninger
+
+- **Tenant** er `common` som standard (arbejds-, skole- og personlige konti). Brug `organizations`, `consumers` eller organisationens tenant-id eller domæne til at begrænse, hvem der kan oprette forbindelse.
+- `Calendars.ReadWrite` giver Heym mulighed for at læse dine kalendere, læse free/busy for personer, som din organisation deler den med, og oprette, opdatere eller slette begivenheder i dine egne kalendere. Den når ikke postkassen eller andre personers kalendere med skriveadgang.
+- Teams-links kræver en arbejds- eller skolekonto; personlige konti opretter begivenheder uden et link.
+- Forbindelsen mislykkes med "Allow Heym to read and edit your Outlook calendar", når `Calendars.ReadWrite` ikke er givet.
+- Efter forbindelsen viser legitimationsoplysningen den forbundne adresse. Tokens krypteres og fornyes automatisk; Microsoft roterer refresh-tokens, og Heym beholder den nyeste.
+
+### Exchange Server (on-premises)
+
+Vælg **Sign in with → Exchange Server (on-premises)**, og indtast postkassens e-mailadresse, Windows-adgangskoden og eventuelt brugernavnet og serveren som for [Outlook Mail](#exchange-server-on-premises). **Test Connection** åbner kalenderen. Alle handlinger fungerer: ledig tid kommer fra kalenderen, en kollegas free/busy fra Exchange-tilgængelighed, og invitationer og aflysninger sendes af Exchange. Exchange Server har ingen Teams-møder, så begivenheder oprettes uden et link, og `teams_status` er `unavailable`, når **Add Teams meeting** er slået til.
+
+### Anvendt af
+
+- [Outlook Calendar-node](../nodes/outlook-calendar-node.md)
+- [HTTP-node](../nodes/http-node.md) via `$credentials.<name>`, som giver et frisk access-token til kalenderkald til Microsoft Graph, som noden ikke selv foretager
+
 ## Google Meet
 
 Read availability and create, update or delete calendar meetings with Google Meet conferences through OAuth2. Tokens refresh automatically. See the [Google Meet node](../nodes/google-meet-node.md) for full configuration and calendar permission requirements.

@@ -8,7 +8,7 @@ Node **Condition** mencabangkan workflow berdasarkan ekspresi if/else. Mengarahk
 |----------|-------|
 | Input | 1 |
 | Output | 2 (true, false) |
-| Output | Meneruskan input ke cabang yang dipilih |
+| Output | `$nodeLabel.branch` (`"true"` atau `"false"`). Input tidak diteruskan: baca field node sebelumnya berdasarkan labelnya, misalnya `$userInput.body.text` |
 
 ## Parameter
 

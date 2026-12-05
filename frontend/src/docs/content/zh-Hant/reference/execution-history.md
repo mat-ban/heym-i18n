@@ -13,6 +13,13 @@ Execution history 會記錄 workflow 的執行：輸入、輸出、節點結果�
 | **Node results** | 各節點的輸出、狀態與執行時間 |
 | **Status** | `success`、`error`、`pending`、`skipped` 或 `failed`（請參閱 [Crash Recovery](#crash-recovery)） |
 | **trigger_source** | 該 run 是如何被觸發的（請參閱 [Triggers](./triggers.md)） |
+| **啟動者** | 啟動該次執行的已登入使用者，在執行清單中顯示為大頭貼和姓名（見[誰啟動了執行](#who-started-a-run)） |
+
+## 誰啟動了執行
+
+兩個歷史記錄對話框都會在已登入使用者啟動的執行的 Trigger 標籤旁顯示該使用者的**大頭貼和姓名**（其 Gravatar 或姓名首字母）：從編輯器、透過帶工作階段、API 金鑰或[執行 Token](./execution-tokens.md) 的 API、從 [MCP](../tabs/mcp-tab.md) 工具、從 [Board](../tabs/board-tab.md) 卡片或從 Chat 啟動的執行。由沒有使用者的 Trigger 啟動的執行（排程、無工作階段的 Webhook、Slack、Telegram 和其他訊息類 Trigger）只顯示其標籤。全部歷史記錄中的 Chat 和助理執行會顯示你自己的姓名。
+
+不會回溯填入：在此功能新增之前記錄的執行不顯示姓名。刪除使用者會從其執行中移除姓名，並保留這些執行。
 
 ## 存取 History
 
@@ -48,6 +55,14 @@ Execution history 會記錄 workflow 的執行：輸入、輸出、節點結果�
 ### Execution 深層連結
 
 以 `/workflows/{workflowId}/{executionId}` 開啟 workflow 時，會自動將該 execution 帶到 canvas 上——效果等同於選取該 run 並選擇 **Bring to Canvas**。這讓特定的過去 run 可以透過 URL 分享。若找不到該 execution（id 錯誤或已刪除），editor 會退回載入單純的 workflow。
+
+### Canvas 重新執行列
+
+執行 **Bring to Canvas**（或開啟執行深度連結）後，Canvas 的**底部中央**會出現一個可關閉的操作列，包含兩個快速操作：
+
+- **重新執行**（橘色）– 使用所帶入歷史執行的輸入重新執行 Workflow。
+- **帶資料重新執行** – 使用所帶入執行記錄的節點輸出執行 Workflow，這些輸出**僅在該次執行中暫時固定**（不會修改 Workflow 上已儲存的固定項，也不會新增編輯歷史記錄項目）。你在帶入執行後編輯過的節點會重新執行，以便你的變更針對已固定的上游資料進行測試。
+  - 當所帶入的執行包含失敗節點（`error`）時，點擊**帶資料重新執行**會開啟選單，可選擇**重新執行失敗節點**（固定成功的輸出並重新執行失敗節點）或**不重新執行失敗節點**（固定所有已記錄的輸出）。
 
 ### 使用情境
 
@@ -154,6 +169,20 @@ Execution history 會記錄 workflow 的執行：輸入、輸出、節點結果�
 
 使用 Inputs 或 Outputs 旁的 **Copy** 可將 JSON 複製到剪貼簿。
 
+## 加密執行
+
+當 Workflow 開啟 **Encrypt run history** 後，其執行會顯示鎖頭圖示，並以**加密執行**形式開啟，不顯示輸入、輸出或節點結果。點擊**解鎖**並確認以在伺服器上解密該執行；解鎖操作會寫入稽核日誌。已鎖定的執行無法帶入 Canvas，且對正在執行的執行點擊 **Open live** 時會要求相同的確認。見[執行歷史加密](./run-history-encryption.md)。
+
+## 刪除執行
+
+在任一清單中將滑鼠懸停在執行上，點擊出現的垃圾桶圖示即可僅刪除該執行。系統會先要求確認，且刪除無法復原。
+
+- 只有 Workflow 擁有者才能刪除 Workflow 執行，與 **Clear history** 相同。與你共用的 Workflow 的執行不會顯示垃圾桶圖示。
+- 在全部歷史記錄中，你也可以刪除自己的 Chat 和助理執行。
+- [加密執行](./run-history-encryption.md)無需解鎖即可刪除。
+- 該執行的子 Workflow 執行是其各自 Workflow 歷史記錄中的項目，會保留下來。
+- 每次刪除都會以 `workflow.history_delete` 寫入[稽核日誌](./audit.md)，被拒絕的嘗試則記為 `outcome=denied`。
+
 ## 清除歷史記錄
 
 - **單一 workflow**：在 Editor 歷史記錄對話框中，點擊 **Clear history** 以移除目前 workflow 的執行。
@@ -173,6 +202,7 @@ Execution history 會記錄 workflow 的執行：輸入、輸出、節點結果�
 
 - [Triggers](./triggers.md) – Workflow 如何啟動；歷史記錄會記錄 `trigger_source`（包括由 [Board](../tabs/board-tab.md) 卡片移動與後續跟進所啟動執行的 `board`）
 - [Human-in-the-Loop](./human-in-the-loop.md) – 待審核 URL 與恢復行為
+- [執行歷史加密](./run-history-encryption.md)：加密 Workflow 的執行並透過稽核追蹤解鎖
 - [Edit History](./edit-history.md) – Workflow 儲存的版本控制（還原、差異比對）
 - [Quick Start](../getting-started/quick-start.md) – 建立並執行您的第一個 workflow
 - [Workflows Tab](../tabs/workflows-tab.md) – 建立與管理 workflow

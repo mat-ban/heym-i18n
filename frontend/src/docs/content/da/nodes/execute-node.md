@@ -33,6 +33,12 @@
 }
 ```
 
+## Fejlhåndtering
+
+Når det kørte sub-workflow fejler, fejler Execute-noden med sub-workflowets fejlmeddelelse og markerer den kaldende kørsel som mislykket (`status: "error"`). For at håndtere sub-workflow-fejl uden at det overordnede workflow fejler, skal du aktivere **On Error** (`onErrorEnabled`) i nodens indstillinger for at lede kørslen ad fejlgrene.
+
+> **Bemærkning om nye forsøg:** når **Retry on failure** er aktiveret på Execute-noden, kører hvert forsøg hele sub-workflowet igen fra begyndelsen. Trin med bivirkninger (som at oprette tabelrækker, skrive filer eller sende eksterne notifikationer), der blev udført før sub-workflowet fejlede, kører igen ved hvert nyt forsøg.
+
 ## Vent ikke
 
 Når `executeDoNotWait: true`, sender noden det underordnede workflow til en baggrundstråd og returnerer umiddelbart:

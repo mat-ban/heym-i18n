@@ -15,7 +15,7 @@
 | Parameeter | Tüüp | Kirjeldus |
 |-----------|------|-------------|
 | `credentialId` | UUID | `discord` mandaat, mis sisaldab sissetuleva webhooki URL-i |
-| `message` | expression | Väljamineva sõnumi tekst. Toetab [avaldised](../reference/expression-dsl.md). |
+| `message` | expression | Väljamineva sõnumi tekst. Toetab [avaldised](../reference/expression-dsl.md). Nõutav: tühi sõnum põhjustab sõlme nurjumise. |
 | `username` | expression | Valikuline kuvatava nime alistamine selle sõnumi jaoks |
 | `avatarUrl` | expression | Valikuline avatari URL-i alistamine selle sõnumi jaoks |
 

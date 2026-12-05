@@ -55,7 +55,7 @@ Team koplietojumi katram resursam:
 - `GET/POST/DELETE /api/workflows/{id}/team-shares` – POST body pieņem `permission` (`read` vai `write`, pēc noklusējuma `write`); atkārtoti nosūtot esošu team, tiek atjaunināta tā atļauja
 - `GET/POST/DELETE /api/credentials/{id}/team-shares`
 - `GET/POST/DELETE /api/global-variables/{id}/team-shares`
-- `GET/POST/DELETE /api/vector-stores/{id}/team-shares`
+- `GET/POST/DELETE /api/vector-stores/{id}/team-shares` – POST pamatteksts pieņem `permission` (`read` vai `write`, pēc noklusējuma `read`); esošas komandas atkārtota nosūtīšana atjaunina tās atļauju
 - `PATCH /api/files/{id}/team-sharing`
 
 ## Saistītais

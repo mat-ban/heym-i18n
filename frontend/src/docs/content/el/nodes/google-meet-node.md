@@ -113,6 +113,7 @@
 
 ## Σχετικά
 
+- [Outlook Calendar](outlook-calendar-node.md) για Outlook και Microsoft 365
 - [Διαπιστευτήρια](../reference/credentials.md)
 - [Ενσωματώσεις Τρίτων](../reference/integrations.md)
 - [Κοινοποίηση Διαπιστευτηρίων](../reference/credentials-sharing.md)

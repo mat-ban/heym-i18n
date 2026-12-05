@@ -215,6 +215,7 @@ item.value
 - `join(separator, list)` - Обединяване на list
 - `replace(text, old, new)` - Замяна на текст
 - `regexReplace(text, pattern, replacement)` - Замяна с regex pattern
+- `hash(text)` - MD5 hash на текста
 - `base64Encode(text)` - Кодиране на UTF-8 текст като стандартен Base64
 - `base64Decode(text)` - Декодиране на стандартен Base64 в UTF-8 текст
 - `toJson(text)` - Парсване на JSON низ в object, array или стойност
@@ -230,7 +231,7 @@ item.value
 - `.contains(text)` - Проверка дали съдържа подниз
 - `.startswith(prefix)` / `.endswith(suffix)` - Проверка на префикс/суфикс
 - `.indexOf(text)` - Намиране на позиция (връща -1, ако не бъде намерена)
-- `.replace(old, new)` - Замяна на първото срещане
+- `.replace(old, new)` - Замяна на всички срещания (същото като `.replaceAll`)
 - `.replaceAll(old, new)` - Замяна на всички срещания
 - `.regexReplace(pattern, replacement)` - Замяна с regex pattern
 - `.hash()` - MD5 hash на низа

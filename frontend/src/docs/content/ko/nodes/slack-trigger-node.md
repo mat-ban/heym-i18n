@@ -8,13 +8,24 @@
 |----------|-------|
 | 입력 | 0 |
 | 출력 | 1 |
-| 출력값 | `$nodeLabel.event`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id` |
+| 출력값 | `$nodeLabel.event`, `$nodeLabel.headers` |
 
 ## 파라미터
 
 | 파라미터 | 타입 | 설명 |
 |-----------|------|-------------|
-| `credentialId` | UUID | signing secret을 포함하는 `slack_trigger` credential |
+| `credentialId` | UUID | `slack_trigger` 자격 증명 또는 signing secret이 있는 `slack_bot` 자격 증명 |
+| `slackEventScope` | string | 실행을 시작하는 조건: `all`(기본값, 모든 이벤트), `messages`(채널 또는 DM의 사용자 메시지), `directMessages`(봇에게 보낸 DM), `mentions`(봇이 언급됨), `channel`(한 채널의 메시지) |
+| `slackEventChannel` | string | `channel` 범위의 채널 ID, 예: `C0123ABCD` |
+| `slackEventFilesOnly` | boolean | **파일이 있는 메시지만**: 메시지에 파일이 있을 때만 실행이 시작됩니다. 트리거 뒤에 **Download files**가 있는 [Slack](./slack-node.md) 노드를 추가하여 Heym Drive에 저장하세요. |
+
+## 하나의 Slack 앱, 여러 workflow
+
+Slack 앱에는 Event Subscriptions Request URL이 하나뿐입니다. 노드 패널과 Slack Bot 자격 증명 대화상자에 표시되는 자격 증명의 이벤트 URL, `<Heym URL>/api/slack/events/<credential id>`을 사용하세요. 이 자격 증명을 사용하는 모든 Slack Trigger는 앱의 이벤트를 수신하며, 각 트리거는 자신의 범위에 대해서만 시작합니다. 한 workflow는 DM에 응답하고 다른 workflow는 `#support`를 모니터링할 수 있습니다. 해당 workflow만 앱을 수신해야 할 때는 노드 자체의 webhook URL도 계속 작동합니다.
+
+## 다이렉트 메시지
+
+DM에서 시작하려면 앱에 `im:history` 범위, `message.im` 봇 이벤트, 그리고 "Allow users to send Slash commands and messages from the messages tab"이 설정된 **Messages Tab**이 필요합니다. Slack Bot 자격 증명의 manifest가 세 가지를 모두 설정합니다. DM은 `$nodeLabel.event.channel_type`이 `im`으로 도착하며, `$nodeLabel.event.channel`로 보낸 답장은 같은 DM에서 응답합니다.
 
 ## 설정 가이드
 
@@ -56,9 +67,8 @@
 | `$nodeLabel.event.user` | 이벤트를 트리거한 Slack 사용자 ID |
 | `$nodeLabel.event.channel` | 채널 ID |
 | `$nodeLabel.event.ts` | 이벤트 타임스탬프 |
+| `$nodeLabel.event.files` | 메시지와 공유된 파일(있는 경우) |
 | `$nodeLabel.headers` | Slack에서 전달된 정제된 HTTP 헤더 |
-| `$nodeLabel.triggered_by` | 트리거 소스 레이블 (`"Slack"`) |
-| `$nodeLabel.trigger_node_id` | Slack 이벤트를 수신한 캔버스 노드 ID |
 
 ## 예제 워크플로우
 
@@ -84,5 +94,3 @@ slackTrigger → llm → slack
 - Heym은 즉시 `200 OK`로 응답하고 백그라운드에서 워크플로우를 실행합니다 — 이는 Slack의 3초 응답 요구 사항을 충족합니다
 - Webhook URL은 노드 ID에서 파생되며, 워크플로우 이름이 변경되어도 절대 변경되지 않습니다
 - 워크플로우당 하나의 `slackTrigger` 노드만 필요합니다. 서로 다른 이벤트 타입을 라우팅하려면 다운스트림에서 **Switch** 또는 **Condition** 노드를 사용하십시오
-
-When messages contain file attachments, attachment metadata is provided in the trigger payload for downstream nodes to download or analyze.

@@ -8,7 +8,7 @@ Le nœud **RabbitMQ** envoie ou reçoit des messages depuis des files et des exc
 |----------|-------|
 | Entrées | 1 |
 | Sorties | 1 |
-| Sortie | `$nodeLabel.status`, `$nodeLabel.message_id`, `$nodeLabel.body` (réception) |
+| Sortie | `$nodeLabel.status`, `$nodeLabel.message_id` (envoi) ; `$nodeLabel.body`, `$nodeLabel.headers`, `$nodeLabel.message_id`, `$nodeLabel.routing_key`, `$nodeLabel.exchange`, `$nodeLabel.timestamp` (réception) |
 
 ## Paramètres
 
@@ -40,9 +40,31 @@ Publie un message vers une file ou un exchange.
 
 ### Réception
 
-Mode Trigger : le Workflow démarre lorsqu'un message arrive. Aucune arête entrante n'est nécessaire lorsqu'il est utilisé comme Trigger.
+Mode déclencheur : le workflow démarre lorsqu'un message arrive de la file configurée. Aucune arête entrante n'est nécessaire lorsqu'il est utilisé comme déclencheur.
 
-**Sortie :** `$nodeLabel.body` (payload du message), `$nodeLabel.message_id`, `$nodeLabel.queue`
+**Champs de sortie :**
+- `$nodeLabel.body` : Payload du message (valeur JSON analysée, ou texte d'origine si le JSON est invalide)
+- `$nodeLabel.headers` : Dictionnaire des en-têtes du message (valeurs normalisées pour la compatibilité JSON)
+- `$nodeLabel.message_id` : ID du message sous forme de chaîne ou `null`
+- `$nodeLabel.routing_key` : Clé de routage sous forme de chaîne
+- `$nodeLabel.exchange` : Nom de l'échange sous forme de chaîne
+- `$nodeLabel.timestamp` : Horodatage du message au format chaîne ISO 8601 ou `null`
+
+#### Normalisation des en-têtes
+
+Les en-têtes RabbitMQ sont normalisés lors de la livraison des messages afin de garantir une compatibilité JSON complète :
+- **datetime / date** : convertis en chaînes ISO 8601
+- **bytes / bytearray** : décodés en texte UTF-8 avec remplacement des séquences d'octets invalides
+- **Decimal** : convertis en chaînes pour préserver la précision numérique exacte sans arrondi flottant
+- **Conteneurs imbriqués** : les dictionnaires, tableaux et listes sont convertis récursivement
+
+#### Gestion des nouvelles tentatives et des lettres mortes
+
+Lorsque des messages sont routés depuis un échange de lettres mortes RabbitMQ (DLX), RabbitMQ attache un tableau `x-death` aux en-têtes. Les nœuds en aval (comme un nœud Condition) peuvent inspecter les compteurs de nouvelles tentatives ou les métadonnées de routage à l'aide d'expressions (où `trigger` est le libellé du nœud de réception) :
+
+```javascript
+$trigger.headers["x-death"][0].count > 3
+```
 
 ## Exemple – Envoi
 
@@ -55,6 +77,20 @@ Mode Trigger : le Workflow démarre lorsqu'un message arrive. Aucune arête entr
     "rabbitmqOperation": "send",
     "rabbitmqQueueName": "tasks",
     "rabbitmqMessageBody": "$userInput.body"
+  }
+}
+```
+
+## Exemple – Réception
+
+```json
+{
+  "type": "rabbitmq",
+  "data": {
+    "label": "incomingTask",
+    "credentialId": "rabbitmq-credential-uuid",
+    "rabbitmqOperation": "receive",
+    "rabbitmqQueueName": "tasks"
   }
 }
 ```

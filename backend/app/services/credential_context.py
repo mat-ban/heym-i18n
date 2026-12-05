@@ -72,12 +72,14 @@ _GOOGLE_OAUTH_TYPES = (
     CredentialType.google_sheets,
     CredentialType.google_drive,
     CredentialType.google_meet,
+    CredentialType.gmail,
 )
 
 
 def _fresh_google_access_token(credential: Credential, config: dict[str, Any]) -> str:
     """Return the credential's access token, refreshing and persisting it when expired."""
     from app.db.session import SessionLocal
+    from app.services.gmail_service import GmailService
     from app.services.google_drive_service import GoogleDriveService
     from app.services.google_meet_service import GoogleMeetService
     from app.services.google_sheets_service import GoogleSheetsService
@@ -86,6 +88,7 @@ def _fresh_google_access_token(credential: Credential, config: dict[str, Any]) -
         CredentialType.google_sheets: GoogleSheetsService,
         CredentialType.google_drive: GoogleDriveService,
         CredentialType.google_meet: GoogleMeetService,
+        CredentialType.gmail: GmailService,
     }[credential.type]
     try:
         with SessionLocal() as db:
@@ -95,8 +98,29 @@ def _fresh_google_access_token(credential: Credential, config: dict[str, Any]) -
         return ""
 
 
+def _fresh_outlook_access_token(credential: Credential, config: dict[str, Any]) -> str:
+    """Return the Outlook credential's Graph access token, refreshed when expired."""
+    from app.db.session import SessionLocal
+    from app.services.outlook_calendar_service import OutlookCalendarService
+    from app.services.outlook_service import OutlookService
+
+    service = (
+        OutlookCalendarService
+        if credential.type == CredentialType.outlook_calendar
+        else OutlookService
+    )
+    try:
+        with SessionLocal() as db:
+            return service(str(credential.id), config, db).access_token()
+    except Exception:
+        logger.warning("Could not refresh Outlook credential %s for $credentials", credential.id)
+        return ""
+
+
 async def credential_context_value(credential: Credential, config: dict[str, Any]) -> str | None:
     """Return the value `$credentials.<name>` resolves to, or None to leave it out."""
+    if credential.type == CredentialType.agent_mcp_login:
+        return None
     if credential.type == CredentialType.bearer:
         token = config.get("bearer_token", "")
         return f"Bearer {token}" if token else ""
@@ -119,6 +143,12 @@ async def credential_context_value(credential: Credential, config: dict[str, Any
     if credential.type in _GOOGLE_OAUTH_TYPES:
         # Google access tokens expire hourly; the stored one is often stale.
         return await asyncio.to_thread(_fresh_google_access_token, credential, config)
+    if credential.type in (CredentialType.outlook, CredentialType.outlook_calendar):
+        from app.services.exchange_server.connection import is_ews
+
+        if is_ews(config):
+            return None  # an Exchange Server sign-in has no token to hand out
+        return await asyncio.to_thread(_fresh_outlook_access_token, credential, config)
     return config.get("api_key", "")
 
 

@@ -35,7 +35,7 @@ Il nodo **Merge** attende più input paralleli e li combina in un unico output. 
 }
 ```
 
-Collegare più rami al nodo merge. Il nodo attende tutti gli input prima di produrre l'output.
+Collegare più rami al nodo merge. Il nodo attende tutti gli input prima di produrre l'output. Quando un Condition o uno Switch salta il ramo dietro alcuni input, il nodo Merge viene eseguito con gli input che arrivano, e quelli saltati sono assenti da `merged`. Quando tutti gli input vengono saltati, anche il Merge e i nodi successivi vengono saltati.
 
 ## Correlati
 

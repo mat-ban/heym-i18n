@@ -18,13 +18,13 @@ Nodul **ClickHouse** execută operațiuni CRUD, de numărare și SQL brut împot
 | `credentialId` | UUID | Acreditare ClickHouse din [Acreditări](../tabs/credentials-tab.md) |
 | `clickhouseOperation` | string | Operațiune: `query`, `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove` sau `upsert` |
 | `clickhouseTable` | expression | Nume simplu de tabel. Obligatoriu pentru fiecare operațiune, cu excepția `query`. |
-| `clickhouseQuery` | expression | SQL brut pentru `query`. `SELECT`/`SHOW`/`DESCRIBE` returnează rânduri; alte instrucțiuni rulează ca comenzi. |
+| `clickhouseQuery` | expression | SQL brut pentru `query`. `SELECT`/`WITH`/`SHOW`/`DESCRIBE`/`EXPLAIN` returnează rânduri, și după comentarii inițiale; alte instrucțiuni rulează ca comenzi. |
 | `clickhouseFilter` | expression | Obiect JSON de filtre de egalitate, de ex. `{"status":"active"}`. Folosit de `find`, `count`, `update` și `remove`. Valorile sunt parametrizate. |
 | `clickhouseLimit` | string | Numărul maxim de rânduri pentru `find` / `getAll` (`0` = nelimitat, fără clauză LIMIT). Implicit `100`. |
 | `clickhouseSort` | expression | Opțional `column` sau `column ASC\|DESC` pentru `find` |
 | `clickhouseRowId` | expression | Valoare comparată cu coloana `id` a tabelului pentru `getById` |
 | `clickhouseInputMode` | string | Pentru `insert`/`upsert`: modul `raw` cu array JSON sau modul `selective` cu câmpuri cheie/valoare |
-| `clickhouseData` | expression | Array JSON de obiecte rând pentru `insert`/`upsert` sau obiect JSON de valori de coloană pentru `update` |
+| `clickhouseData` | expression | Matrice JSON de obiecte rând pentru `insert`/`upsert` (o coloană pe care nu o numește niciun rând este omisă din inserare și primește valoarea implicită; o cheie pe care o numește alt rând dar pe care acest rând o omite, sau un `null`, este NULL, iar o coloană non-Nullable o refuză și execuția eșuează), sau obiect JSON de valori de coloană pentru `update` (`null` setează coloana la NULL; o coloană non-Nullable o refuză și execuția eșuează) |
 | `clickhouseMappings` | array | Perechi `{key, value}` folosite când `clickhouseInputMode` este `selective` |
 
 ## Configurarea acreditărilor
@@ -55,7 +55,7 @@ Nodul se conectează prin clientul HTTP oficial `clickhouse-connect`. Folosiți 
 
 ## Sintaxa filtrelor
 
-`clickhouseFilter` este un obiect JSON plat de verificări de egalitate pe coloane. Valorile sunt trimise ca parametri de interogare legați, deci sunt sigure împotriva injecției.
+`clickhouseFilter` este un obiect JSON plat de verificări de egalitate pe coloane. Valorile sunt trimise ca parametri de interogare legați, deci sunt sigure împotriva injectării. O valoare `null` corespunde rândurilor în care coloana este NULL (`{"note": null}` se compilează în `note IS NULL`). În constructorul de filtre este acceptată doar egalitatea — pentru intervale, join-uri sau agregări, folosiți operația `query` cu SQL brut.
 
 ```json
 { "status": "active", "tenant_id": 42 }
@@ -65,8 +65,8 @@ Acesta se compilează în `WHERE status = {…:String} AND tenant_id = {…:Int6
 
 ## Moduri de intrare (insert / upsert)
 
-- **Array JSON** (`raw`): furnizați un array JSON de obiecte rând în `clickhouseData`. Cheile care lipsesc dintr-un anumit rând sunt inserate ca `NULL`. Setul de coloane este reuniunea cheilor din toate rândurile.
-- **Cheie-valoare** (`selective`): după ce selectați o acreditare și un tabel, editorul descoperă coloanele tabelului și creează un câmp de valoare pentru fiecare coloană. Se inserează un rând per execuție; fiecare valoare acceptă expresii.
+- **Matrice JSON** (`raw`): furnizați o matrice JSON de obiecte rând în `clickhouseData`. Setul de coloane este reuniunea cheilor din toate rândurile. O coloană pe care nu o numește niciun rând este omisă din inserare și primește valoarea implicită. O cheie pe care o numește alt rând dar un rând anume o omite este inserată ca `NULL` în acel rând, la fel ca o valoare `null`; o coloană non-Nullable o refuză și execuția eșuează, fără a se insera niciun rând din lot, ca la `update`.
+- **Cheie-valoare** (`selective`): după ce selectați o credențială și un tabel, editorul descoperă coloanele tabelului și creează un câmp de valoare pentru fiecare coloană. Se inserează un rând pe execuție; fiecare valoare acceptă expresii. Fiecare valoare este citită ca tipul coloanei sale: `true`/`false` pentru Bool, numere, Decimal, Date și DateTime din text ISO, iar o valoare goală este NULL într-o coloană Nullable. O DateTime fără decalaj este citită în fusul orar al coloanei (`DateTime('Asia/Tokyo')`), sau în UTC când coloana nu indică niciunul.
 
 ## Mutații și semantica ClickHouse
 

@@ -65,11 +65,15 @@ Autentifikacija je razlog zašto je blok samo za vlasnike: `Anonymous` omogućuj
 
 **U slučaju pogreške, pokreni workflow** (`error_workflow_id`) u panelu **Svojstva** na razini workflows-a je samo za vlasnike iz istog razloga: [error workflow](./features.md#error-workflow) se pokreće s vjerodajnicama i globalnim varijablama neuspješnog pokretanja, koje su vlasnikove za pokretanja koja su pokrenuta i anonimna. Suradnici vide postavku samo za čitanje, a dodavanje, zamjena ili brisanje kao ne-vlasnik odbija se s `403`.
 
+Ostale postavke izvođenja na toj ploči također su samo za vlasnika jer oblikuju svako produkcijsko izvođenje i vlasnikove analitike: **Time saved per run** (`minutes_saved_per_run`), **Workflow timeout** (`workflow_timeout_seconds`), **Concurrency limit** (`concurrency_limit`, `concurrency_max_queue`, `concurrency_max_wait_seconds`), **Encrypt run history** i **Auto-recover runs** (`auto_recover_runs`). Suradnici ih vide samo za čitanje, a API odbija promjenu osobe koja nije vlasnik s `403`, bez obzira na to koji je klijent šalje. Zahtjev koji ponavlja pohranjene vrijednosti ipak se sprema.
+
 Uređivanje platna, naziva i opisa nije pogođeno.
 
 ### Izvršni tokeni
 
 Suradnik može stvoriti izvršni token za workflow koji je s njima dijeljen. Pokretanje se pripisuje **onome tko je stvorio token**, tako da koristi vjerodajnice i globalne varijable tog korisnika, a ne vlasnika. Samo istinski anonimni poziv — `auth_type: anonymous` bez pozivatelja — pokreće se u vlasnikovom kontekstu.
+
+[Čvor Heym](../nodes/heym-node.md#access-scope) slijedi isto pravilo. Kada suradnik izvrši workflow, čita workflowe i povijest izvođenja do kojih taj suradnik može doći. Cron ili drugo pokrenuto izvođenje nema pozivatelja, pa čita s dosegom vlasnika, a suradnik s **Write** može dodati takav trigger. Podijelite **Read** s osobama koje ne bi trebale doći do onoga do čega vi možete doći.
 
 ## Zakazano za Brisanje
 

@@ -20,10 +20,10 @@
 | `gristTableId` | expression | Lentelės ID |
 | `gristRecordId` | expression | Įrašo ID (vieno įrašo operacijos) |
 | `gristRecordData` | JSON string | Laukų vertės kūrimui/atnaujinimui. Naudokite **stulpelių ID** (pvz., `User_Name`), o ne etiketes. |
-| `gristRecordsData` | JSON string | Įrašų masyvas partijų operacijoms |
+| `gristRecordsData` | JSON string | Įrašų masyvas paketinėms operacijoms. Naudojant `updateRecords`, kiekvienas įrašas yra `{"id": 1, "fields": {"Status": "Done"}}` arba plokščioji forma `{"id": 1, "Status": "Done"}`, kur kiekvienas raktas, išskyrus `id`, yra stulpelis |
 | `gristFilter` | JSON string | Filtras: `{"Column_ID": [values]}` |
 | `gristSort` | string | Rikiavimas: `Column_ID` arba `-Column_ID` (mažėjimo tvarka) |
-| `gristLimit` | number | Maksimalus įrašų skaičius (numatytasis: 100) |
+| `gristLimit` | number | Didžiausias įrašų skaičius. Iš drobės pridėtas mazgas pradedamas nuo `100`; tuščia reikšmė grąžina visus įrašus |
 
 ## Stulpelių ID vs Etiketės
 

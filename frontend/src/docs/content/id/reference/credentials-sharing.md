@@ -107,6 +107,20 @@ Setelah eksekusi, `mask_sensitive_output()` menyamarkan nilai credential pada ou
 - [Tipe Node](./node-types.md) – Node yang menggunakan credential ([LLM](../nodes/llm-node.md), [Agent](../nodes/agent-node.md), [Codex](../nodes/codex-node.md), [Jira](../nodes/jira-node.md), [Linear](../nodes/linear-node.md), [RAG](../nodes/rag-node.md), [Playwright](../nodes/playwright-node.md), [HTTP](../nodes/http-node.md), [Notion](../nodes/notion-node.md), [Sentry](../nodes/sentry-node.md), [Supabase](../nodes/supabase-node.md), [ClickHouse](../nodes/clickhouse-node.md), [Telegram](../nodes/telegram-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [Discord](../nodes/discord-node.md), [Discord Trigger](../nodes/discord-trigger-node.md), [Slack](../nodes/slack-node.md))
 - [Node Agent](../nodes/agent-node.md) – Menggunakan `credentialId` untuk LLM
 
+## Akses kotak masuk Gmail
+
+Membagikan [kredensial Gmail](../nodes/gmail-trigger-node.md) memungkinkan workflow orang-orang yang Anda bagikan untuk membaca setiap email di kotak masuk yang terhubung, serta menandai email sebagai sudah dibaca, mengarsipkannya, atau memindahkannya ke Sampah melalui tindakan setelah eksekusi Gmail Trigger. Ini juga memungkinkan workflow mereka mengirim email sebagai akun tersebut, dan sebagai alamat Send mail as-nya, melalui [Gmail Send](../nodes/gmail-send-node.md). Ini tidak memungkinkan penghapusan permanen. Bagikan hanya kepada orang-orang yang Anda izinkan membaca kotak surat tersebut dan menulis atas namanya. Hanya pemilik kredensial yang dapat menghubungkan kembali otorisasi Google-nya.
+
+## Akses kotak masuk Outlook
+
+Membagikan [kredensial Outlook](../nodes/outlook-trigger-node.md) memungkinkan workflow orang-orang yang Anda bagikan untuk membaca setiap email di kotak masuk yang terhubung, serta menandai email sebagai sudah dibaca atau memindahkannya ke Archive atau Deleted Items melalui tindakan setelah eksekusi Outlook Trigger. Setelah terhubung dengan `Mail.Send`, ini juga memungkinkan workflow mereka mengirim email sebagai akun tersebut melalui [Outlook Send](../nodes/outlook-send-node.md). Ini tidak memungkinkan penghapusan permanen. Bagikan hanya kepada orang-orang yang Anda izinkan membaca kotak surat tersebut dan menulis atas namanya. Hanya pemilik kredensial yang dapat menghubungkan kembali otorisasi Microsoft-nya.
+
+Kredensial Outlook Mail atau Outlook Calendar yang masuk ke Exchange Server menyimpan kata sandi Windows pengguna tersebut. Membagikannya memungkinkan workflow bertindak sebagai pengguna tersebut di kotak surat atau kalender; kata sandinya sendiri tidak pernah ditampilkan kepada siapa pun, termasuk pemiliknya, dan hanya pemiliknya yang dapat mengubahnya atau mengarahkan kredensial ke server lain.
+
+## Izin Outlook Calendar
+
+Membagikan [kredensial Outlook Calendar](../nodes/outlook-calendar-node.md) memungkinkan workflow yang menggunakannya membaca kalender akun yang terhubung dan ketersediaan orang-orang yang diizinkan organisasinya untuk dilihat, serta membuat, mengubah, atau menghapus acara sebagai akun Microsoft yang terhubung, termasuk mengirim undangan dan pembatalan. Ini tidak memberi akses ke kotak masuk. Hanya pemilik kredensial yang dapat menghubungkan kembali otorisasi Microsoft-nya.
+
 ## Izin kalender Google Meet
 
 Membagikan [kredensial Google Meet](../nodes/google-meet-node.md) memungkinkan workflow membaca interval luang/sibuk kalender yang dapat diakses dan membuat, mengubah, atau menghapus acara sebagai akun Google yang terhubung, termasuk mengirim undangan dan pembatalan. Email peserta pengunjung tidak mengubah akun mana yang memiliki atau mengotorisasi acara tersebut. Hanya pemilik kredensial yang dapat menghubungkan kembali otorisasi Google-nya.

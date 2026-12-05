@@ -13,6 +13,8 @@
 | [Telegram Trigger](../nodes/telegram-trigger-node.md) | Ξεκινά όταν το Telegram στέλνει ενημέρωση webhook bot στο webhook URL που αντιστοιχεί στον κόμβο. |
 | [Discord Trigger](../nodes/discord-trigger-node.md) | Ξεκινά όταν το Discord στέλνει webhook του Interactions API στο endpoint που αντιστοιχεί στον κόμβο. |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | Κάνει polling σε γραμματοκιβώτιο IMAP και ξεκινά μία φορά για κάθε νεοεντοπισμένο email. With **Download attachments to Drive** on, it downloads each attachment to Heym Drive and outputs `attachments` and `file_ids`. |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md) | Ερωτά ένα γραμματοκιβώτιο, καρτέλα ή ετικέτα του Gmail μέσω του Gmail API και εκκινεί μία φορά για κάθε νέο email. |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md) | Ερωτά ένα γραμματοκιβώτιο Outlook ή Microsoft 365, τα Εστιασμένα εισερχόμενα ή έναν φάκελο μέσω του Microsoft Graph και εκκινεί μία φορά για κάθε νέο ή επισημασμένο email. |
 | [Heym Trigger](../nodes/heym-trigger-node.md) | Ξεκινά όταν το Heym δημοσιεύει ένα συμβάν πλατφόρμας. Τα συμβάντα σε ένα παράθυρο αποστολής φτάνουν μαζί ως array. |
 | [WebSocket Trigger](../nodes/websocket-trigger-node.md) | Ανοίγει εξερχόμενη σύνδεση client προς εξωτερικό socket και ξεκινά σε επιλεγμένα συμβάντα socket. |
 | [File Upload Trigger](../nodes/file-upload-trigger-node.md) | Δημιουργεί URL μεταφόρτωσης μίας χρήσης και ξεκινά όταν ένας caller στέλνει μεγάλο multipart αρχείο. |
@@ -26,9 +28,11 @@
 | **Webhook/API** | `POST /api/workflows/{id}/execute` | `anonymous` / `jwt` / `header_auth` |
 | **MCP** | `POST /api/mcp/tools/call`, `/message`, `/sse` | Κεφαλίδα `X-MCP-Key` ή `Authorization: Bearer` (μόνο headers) |
 | **Portal** | `POST /api/portal/{slug}/execute` | Token συνεδρίας Portal |
-| **Board** | Μετακίνηση κάρτας [Board](../tabs/board-tab.md) / follow-up run σε στήλη με workflow chain (`trigger_source="board"`) | JWT (κάτοχος board) |
+| **Board** | Μετακίνηση κάρτας [Board](../tabs/board-tab.md) / follow-up run σε στήλη με workflow chain (`trigger_source="board"`) | JWT (εκτελείται ως ο χρήστης που μετακίνησε, εκτέλεσε ή απάντησε στην κάρτα) |
 | **Cron** | Χρονοπρογραμματιστής Cron (εκτελείται κάθε 60s, αξιολογεί εκφράσεις cron) | N/A |
 | **IMAP** | Διαχειριστής trigger IMAP (leader worker, διάστημα polling ανά κόμβο) | Όνομα χρήστη/κωδικός IMAP |
+| **Gmail** | Διαχειριστής trigger Gmail (leader worker, διάστημα ερωτημάτων ανά κόμβο) | Διαπιστευτήριο OAuth2 Gmail |
+| **Outlook** | Διαχειριστής trigger Outlook (leader worker, διάστημα ερωτημάτων ανά κόμβο) | Διαπιστευτήριο OAuth2 Outlook Mail |
 | **WebSocket** | Διαχειριστής εξερχόμενου trigger WebSocket (leader worker, μόνιμες συνδέσεις client) | Προαιρετικές κεφαλίδες ανά κόμβο |
 | **File Upload** | `POST /api/file-intake/u/{token}` αφού δημιουργηθεί ένα slot | Token δυνατότητας μίας χρήσης |
 | **RabbitMQ** | Καταναλωτής RabbitMQ (leader worker) | N/A |
@@ -60,7 +64,15 @@
 
 ### IMAP
 
-Ο διαχειριστής trigger IMAP εκτελείται στον leader worker και ελέγχει τους ενεργούς κόμβους `imapTrigger` στο ρυθμισμένο `pollIntervalMinutes` τους. Κάθε κόμβος αποθηκεύει έναν δείκτη IMAP (`UIDVALIDITY` + τελευταίο UID που εντοπίστηκε). Το input περιλαμβάνει `email`, `triggered_by: "imap"`, `trigger_node_id` και `triggered_at`.
+Ο διαχειριστής trigger IMAP εκτελείται στον leader worker και ελέγχει τους ενεργούς κόμβους `imapTrigger` στο ρυθμισμένο `pollIntervalMinutes` τους. Κάθε κόμβος αποθηκεύει έναν δείκτη IMAP (`UIDVALIDITY` + τελευταίο UID που εντοπίστηκε). Το input περιλαμβάνει `email`, `triggered_by: "imap"`, `trigger_node_id` και `triggered_at`. Ο δείκτης καταγράφει επίσης σε ποιο γραμματοκιβώτιο ανήκει· η στόχευση του κόμβου σε άλλο γραμματοκιβώτιο ορίζει νέα βάση.
+
+### Gmail
+
+Ο διαχειριστής trigger Gmail εκτελείται στον leader worker και ελέγχει τους ενεργούς κόμβους `gmailTrigger` στο ρυθμισμένο `pollIntervalMinutes`. Κάθε κόμβος αποθηκεύει στη βάση δεδομένων έναν δείκτη: το αναγνωριστικό ιστορικού Gmail μέχρι το οποίο έχει διαβάσει και τον λογαριασμό στον οποίο ανήκει. Κάθε email λαμβάνεται μετακινώντας τον δείκτη πριν από την έναρξη της εκτέλεσής του, ώστε να εκτελείται μία μόνο φορά σε όλους τους workers και τις παρουσίες. Η είσοδος περιλαμβάνει `email` (με το `id`, `threadId` και `labelIds` του Gmail), `triggered_by: "gmail"`, `trigger_node_id` και `triggered_at`. Αφού ξεκινήσει η εκτέλεση, εφαρμόζεται η ενέργεια μετά την εκτέλεση του κόμβου (επισήμανση ως αναγνωσμένου, αρχειοθέτηση, μετακίνηση στα Πρόχειρα). Με ενεργό το **Download attachments to Drive**, ο κόμβος trigger ανακτά ξανά το email με το αναγνωριστικό Gmail κατά την εκτέλεση, ώστε αυτές οι εκτελέσεις να παραμένουν στην [κύρια παρουσία](./cluster.md).
+
+### Outlook
+
+Ο διαχειριστής trigger Outlook εκτελείται στον leader worker και ελέγχει τους ενεργούς κόμβους `outlookTrigger` στο ρυθμισμένο `pollIntervalMinutes`. Το Microsoft Graph δεν διαθέτει αναγνωριστικό ιστορικού για ολόκληρο το γραμματοκιβώτιο, οπότε κάθε κόμβος κρατά μια μικρή στιγμιότυπο στη βάση δεδομένων: από προεπιλογή την ώρα λήψης μέχρι την οποία έχει διαβάσει, συν τα email που είδε στα τελευταία 10 λεπτά και, με **Flagged email only**, τα επισημασμένα email του γραμματοκιβωτίου. Κάθε email λαμβάνεται ενημερώνοντας τη στιγμιότυπο πριν από την έναρξη της εκτέλεσής του, ώστε να εκτελείται μία μόνο φορά σε όλους τους workers και τις παρουσίες· αν η εκτέλεση δεν μπορεί να ξεκινήσει, η στιγμιότυπο επαναφέρεται και το επόμενο ερώτημα προσπαθεί ξανά. Η είσοδος περιλαμβάνει `email` (με το `id`, `conversationId`, `folderId` και `flagged` του Outlook), `triggered_by: "outlook"`, `trigger_node_id` και `triggered_at`. Αφού ξεκινήσει η εκτέλεση, εφαρμόζεται η ενέργεια μετά την εκτέλεση του κόμβου (επισήμανση ως αναγνωσμένου, μετακίνηση στο Αρχείο, μετακίνηση στα Διαγραμμένα). Με ενεργό το **Download attachments to Drive**, ο κόμβος trigger ανακτά ξανά το email με το αναγνωριστικό Outlook κατά την εκτέλεση, ώστε αυτές οι εκτελέσεις να παραμένουν στην [κύρια παρουσία](./cluster.md).
 
 ### Heym Platform Events
 
@@ -95,7 +107,7 @@
 | SSE streaming, Quick Drawer, Portal chat | Το stream παραμένει ανοιχτό και στέλνει συμβάντα `queued` |
 | Portal without streaming | Το αίτημα περιμένει το αποτέλεσμα |
 | MCP | Ένα αποτέλεσμα `queued` για ανάκτηση μέσω `heym_execution_status` |
-| Cron, IMAP, Google Drive / Sheets, WebSocket, RabbitMQ, Slack, Discord, Telegram, Heym events, error workflows, Dashboard run widgets | Το trigger περιμένει το αποτέλεσμα, για όσο διάστημα θα περίμενε μια εκτέλεση σε άλλη [εγκατάσταση](./cluster.md). Η εκτέλεση πραγματοποιείται σε κάθε περίπτωση και καταγράφεται στο ιστορικό |
+| Cron, IMAP, Gmail, Outlook, Google Drive / Sheets, WebSocket, RabbitMQ, Slack, Discord, Telegram, Heym events, error workflows, Dashboard run widgets | Το trigger περιμένει το αποτέλεσμα, για όσο διάστημα θα περίμενε μια εκτέλεση σε άλλη [εγκατάσταση](./cluster.md). Η εκτέλεση πραγματοποιείται σε κάθε περίπτωση και καταγράφεται στο ιστορικό |
 
 Όταν η ουρά είναι γεμάτη, η εκτέλεση δεν ξεκινά και το ιστορικό την καταγράφει ως `queue_full`. Οι δοκιμαστικές εκτελέσεις του editor, οι κλήσεις δευτερευόντων workflow (κόμβος [Execute](../nodes/execute-node.md) και εργαλεία workflow του πράκτορα), τα [Evals](../tabs/evals-tab.md), οι δοκιμές σε λειτουργία chat build και οι επαναλήψεις μετά από έλεγχο δεν μπαίνουν ποτέ σε ουρά. Οι εκτελέσεις καρτών στο [Board](../tabs/board-tab.md), οι εκτελέσεις [File Upload](../nodes/file-upload-trigger-node.md), οι εκτελέσεις που ξεκινούν από το εργαλείο run-workflow του βοηθού AI και τα workflow ειδοποίησης συμβάντων ξεκινούν επίσης χωρίς αναμονή για slot.
 
@@ -110,6 +122,8 @@
 | `"Quick Drawer"` | Εκτέλεση από τον πίνακα quick-drawer του επεξεργαστή, συμπεριλαμβανομένων εκτελέσεων αρχείων από τη ζώνη απόθεσής του |
 | `"cron"` | Χρονοπρογραμματιστής Cron |
 | `"imap"` | Διαχειριστής Trigger IMAP |
+| `"gmail"` | Διαχειριστής trigger Gmail |
+| `"outlook"` | Διαχειριστής trigger Outlook |
 | `"websocket"` | Διαχειριστής Trigger εξερχόμενου WebSocket |
 | `"file_upload"` | Endpoint μεταφόρτωσης του Trigger Μεταφόρτωσης Αρχείου (σύνδεσμοι που δημιουργήθηκαν μέσω HTTP, MCP ή του καμβά) |
 | `"dashboard"` | Εκτελέσεις widgets πίνακα ελέγχου και μεταφορτώσεις από widget απόθεσης αρχείων |
@@ -130,6 +144,8 @@
 - **Telegram**: `update` + `message` + προαιρετικό `callback_query` + καθαρισμένα `headers` + `triggered_by: "telegram"` + `trigger_node_id` + `triggered_at`
 - **Discord**: `interaction` + `type` + `data` + καθαρισμένα `headers` + `triggered_by: "Discord"` + `trigger_node_id` + `triggered_at`
 - **IMAP**: `email` + `triggered_by: "imap"` + `trigger_node_id` + `triggered_at`
+- **Gmail**: `email` (με `id`, `threadId` και `labelIds`) + `triggered_by: "gmail"` + `trigger_node_id` + `triggered_at`
+- **Outlook**: `email` (με `id`, `conversationId`, `folderId` και `flagged`) + `triggered_by: "outlook"` + `trigger_node_id` + `triggered_at`
 - **WebSocket**: `eventName` + `url` + `triggered_by: "websocket"` + `message` / `connection` / `close`
 - **Μεταφόρτωση Αρχείου**: `file` + `uploaded_at` + `triggered_by: "file_upload"`
 - **RabbitMQ**: `message_data` + `triggered_by: "rabbitmq"`
@@ -140,7 +156,7 @@
 
 - [Webhooks](./webhooks.md) – TTL Webhook, cache, όριο ρυθμού, έλεγχος ταυτότητας
 - [Δομή Workflow](./workflow-structure.md) – Nodes και edges
-- [Τύποι Node](./node-types.md) – [Input](../nodes/input-node.md), [Cron](../nodes/cron-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Heym Trigger](../nodes/heym-trigger-node.md), [WebSocket Trigger](../nodes/websocket-trigger-node.md), [File Upload Trigger](../nodes/file-upload-trigger-node.md), [RabbitMQ](../nodes/rabbitmq-node.md)
+- [Τύποι Node](./node-types.md) – [Input](../nodes/input-node.md), [Cron](../nodes/cron-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Gmail Trigger](../nodes/gmail-trigger-node.md), [Outlook Trigger](../nodes/outlook-trigger-node.md), [Heym Trigger](../nodes/heym-trigger-node.md), [WebSocket Trigger](../nodes/websocket-trigger-node.md), [File Upload Trigger](../nodes/file-upload-trigger-node.md), [RabbitMQ](../nodes/rabbitmq-node.md)
 - [Discord Trigger](../nodes/discord-trigger-node.md) – Trigger webhook αλληλεπιδράσεων Discord
 - [Γρήγορη Εκκίνηση](../getting-started/quick-start.md) – Δημιουργία workflow με Input
 - [Portal](./portal.md) – Trigger Portal και UI chat

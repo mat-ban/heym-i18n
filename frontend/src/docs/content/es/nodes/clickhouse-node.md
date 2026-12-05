@@ -18,13 +18,13 @@ El nodo **ClickHouse** ejecuta operaciones CRUD, de conteo y de SQL sin procesar
 | `credentialId` | UUID | Credencial de ClickHouse desde [Credenciales](../tabs/credentials-tab.md) |
 | `clickhouseOperation` | string | Operación: `query`, `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove` o `upsert` |
 | `clickhouseTable` | expression | Nombre simple de la tabla. Obligatorio para todas las operaciones excepto `query`. |
-| `clickhouseQuery` | expression | SQL sin procesar para `query`. `SELECT`/`SHOW`/`DESCRIBE` devuelven filas; otras sentencias se ejecutan como comandos. |
+| `clickhouseQuery` | expression | SQL sin procesar para `query`. `SELECT`/`WITH`/`SHOW`/`DESCRIBE`/`EXPLAIN` devuelven filas, también después de comentarios iniciales; otras sentencias se ejecutan como comandos. |
 | `clickhouseFilter` | expression | Objeto JSON de filtros de igualdad, por ejemplo `{"status":"active"}`. Utilizado por `find`, `count`, `update` y `remove`. Los valores se parametrizan. |
 | `clickhouseLimit` | string | Número máximo de filas para `find` / `getAll` (`0` = sin límite, sin cláusula LIMIT). Valor predeterminado `100`. |
 | `clickhouseSort` | expression | `column` opcional o `column ASC\|DESC` para `find` |
 | `clickhouseRowId` | expression | Valor comparado contra la columna `id` de la tabla para `getById` |
 | `clickhouseInputMode` | string | Para `insert`/`upsert`: modo `raw` de array JSON o modo `selective` de campo clave/valor |
-| `clickhouseData` | expression | Array JSON de objetos de fila para `insert`/`upsert`, u objeto JSON de valores de columna para `update` |
+| `clickhouseData` | expression | Array JSON de objetos de fila para `insert`/`upsert` (una columna que ninguna fila nombra se omite de la inserción y recibe su valor predeterminado; una clave que otra fila nombra pero esta fila omite, o un `null`, es NULL, y una columna non-Nullable lo rechaza y la ejecución falla), u objeto JSON de valores de columna para `update` (`null` establece la columna en NULL; una columna non-Nullable lo rechaza y la ejecución falla) |
 | `clickhouseMappings` | array | Pares `{key, value}` utilizados cuando `clickhouseInputMode` es `selective` |
 
 ## Configuración de la credencial
@@ -55,7 +55,7 @@ El nodo se conecta a través del cliente HTTP oficial `clickhouse-connect`. Util
 
 ## Sintaxis de filtros
 
-`clickhouseFilter` es un objeto JSON plano de comprobaciones de igualdad de columnas. Los valores se envían como parámetros de consulta vinculados, por lo que son seguros contra inyección.
+`clickhouseFilter` es un objeto JSON plano de comprobaciones de igualdad por columna. Los valores se envían como parámetros de consulta vinculados, por lo que son seguros contra inyección. Un valor `null` coincide con las filas en las que la columna es NULL (`{"note": null}` se compila como `note IS NULL`). En el generador de filtros solo se admite la igualdad; para rangos, uniones o agregaciones, use la operación `query` con SQL sin procesar.
 
 ```json
 { "status": "active", "tenant_id": 42 }
@@ -65,8 +65,8 @@ Esto se compila como `WHERE status = {…:String} AND tenant_id = {…:Int64}`. 
 
 ## Modos de entrada (insert / upsert)
 
-- **Array JSON** (`raw`): proporcione un array JSON de objetos de fila en `clickhouseData`. Las claves que falten en una fila determinada se insertan como `NULL`. El conjunto de columnas es la unión de las claves de todas las filas.
-- **Clave-valor** (`selective`): después de seleccionar una credencial y una tabla, el editor detecta las columnas de la tabla y crea un campo de valor por columna. Se inserta una fila por ejecución; cada valor admite expresiones.
+- **Array JSON** (`raw`): proporcione un array JSON de objetos de fila en `clickhouseData`. El conjunto de columnas es la unión de las claves de todas las filas. Una columna que ninguna fila nombra se omite de la inserción y recibe su valor predeterminado. Una clave que otra fila nombra pero una fila determinada omite se inserta como `NULL` en esa fila, igual que un valor `null`; una columna non-Nullable lo rechaza y la ejecución falla, sin insertar ninguna fila del lote, como ocurre con `update`.
+- **Clave-valor** (`selective`): después de seleccionar una credencial y una tabla, el editor descubre las columnas de la tabla y crea un campo de valor por columna. Se inserta una fila por ejecución; cada valor admite expresiones. Cada valor se lee como el tipo de su columna: `true`/`false` para Bool, números, Decimal, Date y DateTime desde texto ISO, y un valor vacío es NULL en una columna Nullable. Una DateTime sin desplazamiento se lee en la zona horaria de la columna (`DateTime('Asia/Tokyo')`), o en UTC cuando la columna no indica ninguna.
 ## Mutaciones y semántica de ClickHouse
 
 ClickHouse es una base de datos OLAP, por lo que las escrituras a nivel de fila se comportan de forma diferente a las de un almacén OLTP:

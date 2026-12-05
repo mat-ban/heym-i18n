@@ -40,6 +40,10 @@ Ketika `REDIS_URL` dikonfigurasi, batas laju dibagikan ke seluruh worker backend
 
 Semua API key, webhook URL, dan bearer token yang disimpan di panel [Credentials](../tabs/credentials-tab.md) dienkripsi saat disimpan (at rest) menggunakan AES-256 (Fernet) sebelum ditulis ke database. Kunci diturunkan dari variabel lingkungan `ENCRYPTION_KEY`. Skrip `run.sh` dan `deploy.sh` menghasilkan nilai yang kuat secara otomatis ketika kosong; aplikasi menolak untuk dijalankan jika `ENCRYPTION_KEY` kosong atau masih menggunakan nilai placeholder yang diketahui.
 
+## Enkripsi riwayat eksekusi
+
+Pemilik workflow dapat mengaktifkan **Encrypt run history** agar input, output, dan hasil node dari eksekusi baru disimpan dengan AES-256-GCM di bawah kunci per pemilik. Rahasia kunci dibungkus dengan `ENCRYPTION_KEY`, tidak pernah meninggalkan server, dan dienkripsi ulang oleh [rotasi kunci](#rotating-the-key). Melihat eksekusi terenkripsi memerlukan pembukaan kunci yang eksplisit dan diaudit. Lihat [Run History Encryption](./run-history-encryption.md).
+
 ## MCP API Key
 
 MCP API key digunakan untuk mengautentikasi klien MCP eksternal yang terhubung ke endpoint `/api/mcp/sse`. Ketika koneksi SSE terbentuk, session token berumur pendek (1 jam) diterbitkan dan disematkan pada URL endpoint pesan alih-alih API key yang sebenarnya, sehingga mencegah kunci tersebut muncul di log akses server. Lihat [MCP Tab](../tabs/mcp-tab.md) untuk penyiapan.
@@ -116,6 +120,7 @@ Batas sandbox berupa konstanta, bukan variabel environment — 512 MB memori, sa
 - [Node Code](../nodes/code-node.md) – Eksekusi Python dalam sandbox dengan dependensinya sendiri
 - [Node Agent](../nodes/agent-node.md) – Tool Python kustom yang berjalan di dalam sandbox
 - [Token Eksekusi](./execution-tokens.md) – JWT dengan cakupan untuk memanggil Workflow dari sistem eksternal
+- [Run History Encryption](./run-history-encryption.md): Riwayat eksekusi terenkripsi dengan pembukaan kunci yang diaudit
 - [Guardrails](./guardrails.md) – Blokir konten tidak aman pada Node LLM dan Node Agent
 - [Pengaturan](./user-settings.md) – Ubah kata sandi Anda
 - [Tab Credentials](../tabs/credentials-tab.md) – Kelola API key

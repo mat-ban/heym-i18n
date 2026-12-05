@@ -43,7 +43,7 @@ Abas darbības vispirms **palaiž workflow** (kad tas ir derīgs un izpildāms) 
 
 Ģenerētais ziņojums aptver trīs sadaļas šādā secībā: **Improvement areas** (konkrēti ieteikumi, tostarp **security** aspekts ikreiz, kad workflow skar credentials, lietotāja ievadi, ārējus pieprasījumus vai datu atklāšanu), workflow **Purpose** un **What it does** (soli pa solim pārskats par node).
 
-Sadaļa **Improvement areas** vienmēr veic piecas skaidras pārbaudes:
+Sadaļa **Improvement areas** vienmēr veic sešas skaidras pārbaudes:
 
 1. **Error coverage** — ja kanvā nav [Error Handler](../nodes/error-handler-node.md) node un nav konfigurēts error workflow, ziņojums to norāda un iesaka pievienot kļūdu apstrādi.
 2. **Time saved** — ja nav iestatīts aptuvenais ietaupītais laiks uz vienu izpildi, ziņojums iesaka to konfigurēt, lai [Analytics](../tabs/analytics-tab.md) metrika **Time Saved** varētu tikt aizpildīta.
@@ -51,6 +51,7 @@ Sadaļa **Improvement areas** vienmēr veic piecas skaidras pārbaudes:
 4. **Alerts** — ja workflow nav konfigurēti [alerts](../tabs/alerts-tab.md), ziņojums iesaka iestatīt alerts pirms pārejas uz prod.
 
 5. **Evals**: ja darbplūsmai ir [Agent](../nodes/agent-node.md) mezgls bez aģenta komplekta, ziņojumā ieteikts izmantot **Agent Suite** (vai **Prompt Suite**) sadaļā [Evals](../tabs/evals-tab.md#agent-suites); ja tai ir [LLM](../nodes/llm-node.md) mezgls, ieteikts izmantot **Prompt Suite**, lai pārbaudītu šo uzvedni vairākos modeļos.
+6. **Run history encryption**: ja workflow šķiet apstrādājam personas datus vai ir kopīgots ar citiem cilvēkiem, un [izpildes vēstures šifrēšana](./run-history-encryption.md) ir izslēgta, ziņojums iesaka to ieslēgt, lai ražošanas izpildes tiktu glabātas šifrētā veidā un atvērtas tikai ar auditētu atbloķēšanu.
 
 ### Run Analyzer no Properties
 

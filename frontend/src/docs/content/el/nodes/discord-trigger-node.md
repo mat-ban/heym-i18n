@@ -8,7 +8,7 @@
 |----------|-------|
 | Είσοδοι | 0 |
 | Έξοδοι | 1 |
-| Έξοδος | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Έξοδος | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Παράμετροι
 
@@ -54,8 +54,6 @@
 | `$nodeLabel.data.name` | Όνομα slash command, όταν είναι εφαρμόσιμο |
 | `$nodeLabel.data.options` | Πίνακας επιλογών slash command |
 | `$nodeLabel.headers` | Εξυγιασμένες κεφαλίδες webhook |
-| `$nodeLabel.triggered_by` | Ετικέτα πηγής trigger (`"Discord"`) |
-| `$nodeLabel.trigger_node_id` | Αναγνωριστικό κόμβου στον καμβά που έλαβε την αλληλεπίδραση Discord |
 | `$nodeLabel.triggered_at` | Χρονική σήμανση ISO για αυτή την εκτέλεση workflow |
 
 ## Παράδειγμα Workflow

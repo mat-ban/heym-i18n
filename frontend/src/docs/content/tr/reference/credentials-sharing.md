@@ -107,6 +107,20 @@ Yürütmeden sonra, `mask_sensitive_output()` çıktılardaki kimlik bilgisi de�
 - [Node Types](./node-types.md) – Kimlik bilgilerini kullanan düğümler ([LLM](../nodes/llm-node.md), [Agent](../nodes/agent-node.md), [Codex](../nodes/codex-node.md), [Jira](../nodes/jira-node.md), [Linear](../nodes/linear-node.md), [RAG](../nodes/rag-node.md), [Playwright](../nodes/playwright-node.md), [HTTP](../nodes/http-node.md), [Notion](../nodes/notion-node.md), [Sentry](../nodes/sentry-node.md), [Supabase](../nodes/supabase-node.md), [ClickHouse](../nodes/clickhouse-node.md), [Telegram](../nodes/telegram-node.md), [Telegram Trigger](../nodes/telegram-trigger-node.md), [Discord](../nodes/discord-node.md), [Discord Trigger](../nodes/discord-trigger-node.md), [Slack](../nodes/slack-node.md))
 - [Agent Node](../nodes/agent-node.md) – LLM için `credentialId` kullanır
 
+## Gmail posta kutusuna erişim
+
+Bir [Gmail kimlik bilgisini](../nodes/gmail-trigger-node.md) paylaşmak, paylaştığınız kişilerin iş akışlarının bağlı posta kutusundaki her e-postayı okumasına ve bir Gmail Trigger'ın çalıştırma sonrası eylemiyle e-postayı okundu olarak işaretlemesine, arşivlemesine veya Çöp Kutusu'na taşımasına olanak tanır. Ayrıca iş akışlarının bu hesap olarak ve hesabın Send mail as adresleri olarak [Gmail Send](../nodes/gmail-send-node.md) aracılığıyla e-posta göndermesine de olanak tanır. Kalıcı silmeye izin vermez. Yalnızca bu posta kutusunu okumasına ve onun adına yazmasına izin vereceğiniz kişilerle paylaşın. Google yetkilendirmesini yalnızca kimlik bilgisinin sahibi yeniden bağlayabilir.
+
+## Outlook posta kutusuna erişim
+
+Bir [Outlook kimlik bilgisini](../nodes/outlook-trigger-node.md) paylaşmak, paylaştığınız kişilerin iş akışlarının bağlı posta kutusundaki her e-postayı okumasına ve bir Outlook Trigger'ın çalıştırma sonrası eylemiyle e-postayı okundu olarak işaretlemesine veya Archive ya da Deleted Items'a taşımasına olanak tanır. `Mail.Send` ile bağlandığında, iş akışlarının bu hesap olarak [Outlook Send](../nodes/outlook-send-node.md) aracılığıyla e-posta göndermesine de olanak tanır. Kalıcı silmeye izin vermez. Yalnızca bu posta kutusunu okumasına ve onun adına yazmasına izin vereceğiniz kişilerle paylaşın. Microsoft yetkilendirmesini yalnızca kimlik bilgisinin sahibi yeniden bağlayabilir.
+
+Exchange Server'a oturum açan bir Outlook Mail veya Outlook Calendar kimlik bilgisi, o kullanıcının Windows parolasını içerir. Bunu paylaşmak, iş akışlarının posta kutusunda veya takvimde o kullanıcı olarak işlem yapmasına olanak tanır; parolanın kendisi sahibi dahil hiç kimseye asla gösterilmez ve yalnızca sahibi parolayı değiştirebilir veya kimlik bilgisini başka bir sunucuya yönlendirebilir.
+
+## Outlook Calendar izinleri
+
+Bir [Outlook Calendar kimlik bilgisini](../nodes/outlook-calendar-node.md) paylaşmak, onu kullanan iş akışlarının bağlı hesabın takvimlerini ve kuruluşunun görmesine izin verdiği kişilerin boş/dolu durumunu okumasına ve bağlı Microsoft hesabı olarak etkinlik oluşturmasına, değiştirmesine veya silmesine, davetler ve iptaller gönderme dahil, olanak tanır. Posta kutusuna erişim vermez. Microsoft yetkilendirmesini yalnızca kimlik bilgisinin sahibi yeniden bağlayabilir.
+
 ## Google Meet takvim izinleri
 
 Bir [Google Meet kimlik bilgisini](../nodes/google-meet-node.md) paylaşmak, iş akışlarının erişilebilir takvimlerin boş/dolu aralıklarını okumasına ve davetler ile iptaller gönderme dahil olmak üzere bağlı Google hesabı olarak etkinlikler oluşturmasına, değiştirmesine veya silmesine olanak tanır. Ziyaretçinin katılımcı e-postası, etkinliğin hangi hesaba ait olduğunu veya yetkilendirildiğini değiştirmez. Yalnızca kimlik bilgisi sahibi Google yetkilendirmesini yeniden bağlayabilir.

@@ -61,7 +61,7 @@ A workflow that writes to the sheet it watches causes its own `updated` events. 
 | `$nodeLabel.sheet_name` | Watched tab |
 | `$nodeLabel.triggered_at` | When the change was seen |
 
-For `deleted`, `row` holds only `rowIndex`, the row number it last had.
+A `row` kulcsai ugyanúgy képződnek, ahogy a Google Sheets csomópont `readRange` művelete egy sort kulcsol: minden cím a saját oszlopának celláját tartalmazza (ismétlődő cím esetén az utolsó ilyen oszlopét, üres címek esetén a `""` kulcsot), majd a `rowIndex` után azok a cellák, amelyeket egyetlen cím sem fed (minden üres című oszlop, amely szintén megtartja a `""` kulcsot; egy korábbi oszlop ismétlődő címmel; a fejlécsor vége utáni oszlop) az oszlopbetűvel kulcsolva, vagy `C_2`-vel, ha az a kulcs már foglalt. `deleted` esetén a `row` csak a `rowIndex` kulcsot tartalmazza, az utolsóként használt sorszámot.
 
 ## What Heym Stores
 

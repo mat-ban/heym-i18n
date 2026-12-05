@@ -65,11 +65,15 @@ Authentication 是该配置块仅限所有者的原因：`Anonymous` 允许未�
 
 Workflow 级 **Properties** 面板中的 **On error, run workflow**（`error_workflow_id`）出于同样的原因仅限所有者：[错误 Workflow](./features.md#error-workflow) 使用失败运行的 Credentials 和全局变量运行，而对于触发运行和匿名运行，这些都属于所有者。协作者看到该设置为只读，非所有者添加、替换或清除它都会被拒绝，并返回 `403`。
 
+该面板中的其他运行设置同样仅限所有者，因为它们会影响每次生产运行以及所有者的分析：**Time saved per run**（`minutes_saved_per_run`）、**Workflow timeout**（`workflow_timeout_seconds`）、**Concurrency limit**（`concurrency_limit`、`concurrency_max_queue`、`concurrency_max_wait_seconds`）、**Encrypt run history** 和 **Auto-recover runs**（`auto_recover_runs`）。协作者以只读方式查看这些设置，API 会以 `403` 拒绝非所有者的更改，无论由哪个客户端发送。重复已存储值的请求仍会保存。
+
 编辑画布、名称和描述不受影响。
 
 ### 执行 Token
 
 协作者可以为其被共享的 Workflow 铸造执行 Token。该运行归属于**铸造 Token 的人**，因此使用该用户的 Credentials 和全局变量，而非所有者的。只有真正的匿名调用——`auth_type: anonymous` 且无调用者——才会在所有者的上下文中运行。
+
+[Heym 节点](../nodes/heym-node.md#access-scope)遵循同一规则。当协作者运行 workflow 时，它读取该协作者能够访问的 workflow 和运行历史。Cron 或其他触发器运行没有调用方，因此以所有者的访问范围读取，具有 **Write** 权限的协作者可以添加此类 trigger。将 **Read** 分享给不应访问你可访问内容的人。
 
 ## 已安排删除
 

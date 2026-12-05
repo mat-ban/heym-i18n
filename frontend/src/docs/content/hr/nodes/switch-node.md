@@ -8,7 +8,7 @@
 |----------|------------|
 | Ulazi | 1 |
 | Izlazi | n (jedan po slučaju + zadani) |
-| Izlaz | Prolazi kroz ulaz do usklađene grane |
+| Izlaz | `$nodeLabel.branch` (`case-0`, `case-1`, … ili `default`) i `$nodeLabel.value`. Ulaz se ne prosljeđuje: čitajte polja prethodnog čvora prema njegovoj oznaci |
 
 ## Parametri
 
@@ -20,8 +20,8 @@
 
 ## Ručke rubova
 
-- Svaki slučaj dobiva izvorne ručke (indeksi 0, 1, 2, …)
-- Zadana ručka za neusklađene vrijednosti
+- Svaki slučaj dobiva izvornu ručku nazvanu po svom indeksu: `case-0`, `case-1`, `case-2`, …
+- `default` za neusklađene vrijednosti
 
 ## Primjer
 
@@ -36,7 +36,7 @@
 }
 ```
 
-Povežite rubove s `sourceHandle` postavljenim na indeks slučaja (0, 1, 2) ili zadanu ručku za neusklađene vrijednosti.
+Povežite rubove s `sourceHandle` postavljenim na `case-0`, `case-1`, `case-2`, … za slučajeve redom ili `default` za neusklađene vrijednosti.
 
 ## Povezano
 

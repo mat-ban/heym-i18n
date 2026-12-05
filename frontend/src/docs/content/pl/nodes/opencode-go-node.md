@@ -22,7 +22,7 @@ Węzeł wymaga również danych logowania **GitHub** do klonowania prywatnych re
 Izolacja wykonania jest wybierana przez `HEYM_OPENCODE_CLI_COMMAND`, dokładnie tak jak w węźle Codex:
 
 - **Środowisko lokalne (`run.sh`)** pozostawia ją przy domyślnej wartości `opencode`, więc OpenCode działa jako podproces hosta przeciwko sklonowanemu obszarowi roboczemu — bez wymogu Docker i bez dodatkowych flag.
-- **Wdrożenia Docker (`deploy.sh` oraz pojedynczy obraz GHCR)** ustawiają ją na `/usr/local/bin/heym-opencode-docker`, wrapper uruchamiający `opencode run` wewnątrz **wzmocnionego, jednorazowego kontenera siostrzanego** współdzielącego nazwany wolumen obszaru roboczego OpenCode. On [Kubernetes](../getting-started/kubernetes.md) the same wrapper runs it as a restricted pod.
+- **Wdrożenia Docker (`deploy.sh` oraz pojedynczy obraz GHCR)** ustawiają ją na `/usr/local/bin/heym-opencode-docker`, wrapper uruchamiający `opencode run` wewnątrz **wzmocnionego, jednorazowego kontenera siostrzanego** współdzielącego nazwany wolumen obszaru roboczego OpenCode. W [Kubernetes](../getting-started/kubernetes.md) ten sam wrapper uruchamia go jako ograniczony pod. Z wolumenu obszaru roboczego OpenCode montowane są tylko obszar roboczy tego uruchomienia i jego katalog `.oc-home`.
 
 Wzmocniony kontener runnera odrzuca wszystkie uprawnienia Linux, ustawia `no-new-privileges`, używa głównego systemu plików tylko do odczytu z tmpfs `/tmp` oraz stosuje limity pid/pamięci/CPU. Ruch wychodzący sieci jest dozwolony (OpenCode musi dotrzeć do gateway modeli). **Token GitHub nigdy nie jest umieszczany wewnątrz kontenera** — wszystkie operacje git i GitHub są wykonywane po stronie hosta, więc wewnątrz znajdują się wyłącznie klucz API OpenCode i pliki repozytorium.
 
@@ -41,7 +41,7 @@ Lista modeli OpenCode Go zmienia się często, dlatego pole **Model** jest wype�
 | Repository URL | Adres URL repozytorium GitHub HTTPS; obsługuje wyrażenia |
 | Base Branch | Gałąź do sklonowania przed uruchomieniem OpenCode, domyślnie `main` |
 | Model | Model OpenCode Go (przeszukiwalna lista rozwijana na żywo, `opencode-go/<model>`); pusta wartość używa domyślnego modelu runnera |
-| Reasoning Variant | Opcjonalne; mapuje się na `opencode run --variant` dla modeli obsługujących reasoning effort |
+| Reasoning Variant | Opcjonalne; wysyłane jako `--model provider/model#variant`. Model bez tego wariantu działa z wartością domyślną |
 | Task Prompt | Zadanie programistyczne dla OpenCode; obsługuje wyrażenia takie jak `$input.text` |
 | Publish Mode | Sposób dostarczania zmian (patrz tabela poniżej) |
 | Branch Name | Gałąź robocza dla trybów PR/commit, domyślnie `opencode/$executionId` |

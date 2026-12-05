@@ -8,7 +8,7 @@ O nó **Condition** ramifica o workflow com base em uma expressão if/else. Enca
 |----------|-------|
 | Entradas | 1 |
 | Saídas | 2 (true, false) |
-| Saída | Repassa a entrada para o ramo escolhido |
+| Saída | `$nodeLabel.branch` (`"true"` ou `"false"`). A entrada não é repassada: leia os campos de um nó anterior pelo label dele, por exemplo `$userInput.body.text` |
 
 ## Parâmetros
 

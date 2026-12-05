@@ -8,7 +8,7 @@
 |----------|-------|
 | Girişler | 0 |
 | Çıkışlar | 1 |
-| Çıkış | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Çıkış | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Parametreler
 
@@ -63,8 +63,6 @@ Düğüm tetiklendikten sonra, alt akıştaki düğümler şunlara erişebilir:
 | `$nodeLabel.message.from.id` | Telegram kullanıcı ID'si |
 | `$nodeLabel.callback_query` | Update bir inline keyboard'dan geldiğinde callback payload'ı |
 | `$nodeLabel.headers` | Temizlenmiş webhook header'ları |
-| `$nodeLabel.triggered_by` | Trigger kaynak etiketi (`"telegram"`) |
-| `$nodeLabel.trigger_node_id` | Telegram update'ini alan canvas düğüm ID'si |
 | `$nodeLabel.triggered_at` | Bu workflow yürütmesi için ISO zaman damgası |
 
 ## Örnek Workflow

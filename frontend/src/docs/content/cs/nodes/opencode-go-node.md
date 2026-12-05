@@ -22,7 +22,7 @@ Uzel také vyžaduje přihlašovací údaj **GitHub** pro klonování soukromýc
 Izolace spouštění se volí pomocí `HEYM_OPENCODE_CLI_COMMAND`, přesně jako u uzlu Codex:
 
 - **Lokální vývoj (`run.sh`)** jej ponechává na výchozí hodnotě `opencode`, takže OpenCode běží jako podproces hostitele proti naklonovanému pracovnímu prostoru — není vyžadován Docker, žádné další přepínače.
-- **Nasazení v Dockeru (`deploy.sh` a jediný obraz GHCR)** jej nastavují na `/usr/local/bin/heym-opencode-docker`, wrapper, který spouští `opencode run` uvnitř **zabezpečeného, dočasného sourozeneckého kontejneru** sdílejícího pojmenovaný svazek pracovního prostoru OpenCode. On [Kubernetes](../getting-started/kubernetes.md) the same wrapper runs it as a restricted pod.
+- **Nasazení v Dockeru (`deploy.sh` a jediný obraz GHCR)** jej nastavují na `/usr/local/bin/heym-opencode-docker`, wrapper, který spouští `opencode run` uvnitř **zabezpečeného, dočasného sourozeneckého kontejneru** sdílejícího pojmenovaný svazek pracovního prostoru OpenCode. V [Kubernetes](../getting-started/kubernetes.md) stejný wrapper spouští jako omezený pod. Z svazku pracovního prostoru OpenCode se připojují pouze pracovní prostor tohoto spuštění a jeho adresář `.oc-home`.
 
 Zabezpečený kontejner runneru ruší všechny linuxové schopnosti (capabilities), nastavuje `no-new-privileges`, používá kořenový systém souborů pouze pro čtení s tmpfs `/tmp` a uplatňuje limity na pid/paměť/CPU. Síťový výstup je povolen (OpenCode musí dosáhnout na modelovou bránu). **GitHub token není nikdy umístěn uvnitř kontejneru** — všechny operace git a GitHub běží na straně hostitele, takže uvnitř je vždy pouze API klíč OpenCode a soubory repozitáře.
 
@@ -41,7 +41,7 @@ Nabídka modelů OpenCode Go se často mění, proto je pole **Model** naplňov�
 | Repository URL | HTTPS URL repozitáře GitHub; podporuje výrazy |
 | Base Branch | Větev pro klonování před spuštěním OpenCode, výchozí `main` |
 | Model | Model OpenCode Go (živý prohledávatelný rozbalovací seznam, `opencode-go/<model>`); prázdné použije výchozí hodnotu runneru |
-| Reasoning Variant | Volitelné; mapuje se na `opencode run --variant` pro modely, které podporují úsilí o uvažování (reasoning effort) |
+| Reasoning Variant | Volitelné; odesílá se jako `--model provider/model#variant`. Model bez této varianty běží s výchozí hodnotou |
 | Task Prompt | Úloha programování pro OpenCode; podporuje výrazy jako `$input.text` |
 | Publish Mode | Jak jsou změny doručeny (viz tabulka níže) |
 | Branch Name | Pracovní větev pro režimy PR/commit, výchozí `opencode/$executionId` |

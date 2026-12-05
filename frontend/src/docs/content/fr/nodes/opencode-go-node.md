@@ -22,7 +22,7 @@ Le nœud requiert également un identifiant **GitHub** pour cloner les dépôts 
 L'isolation d'exécution est choisie via `HEYM_OPENCODE_CLI_COMMAND`, exactement comme pour le nœud Codex :
 
 - **Développement local (`run.sh`)** la laisse à la valeur par défaut `opencode`, de sorte qu'OpenCode s'exécute comme sous-processus hôte contre l'espace de travail cloné — aucun Docker requis, aucun flag supplémentaire.
-- **Déploiements Docker (`deploy.sh` et l'image GHCR unique)** la définissent sur `/usr/local/bin/heym-opencode-docker`, un wrapper qui exécute `opencode run` à l'intérieur d'un **conteneur frère jetable et durci** partageant le volume nommé de l'espace de travail OpenCode. On [Kubernetes](../getting-started/kubernetes.md) the same wrapper runs it as a restricted pod.
+- **Déploiements Docker (`deploy.sh` et l'image GHCR unique)** la définissent sur `/usr/local/bin/heym-opencode-docker`, un wrapper qui exécute `opencode run` à l'intérieur d'un **conteneur frère jetable et durci** partageant le volume nommé de l'espace de travail OpenCode. Sur [Kubernetes](../getting-started/kubernetes.md), le même wrapper l'exécute en tant que pod restreint. Seuls l'espace de travail de cette exécution et son répertoire `.oc-home` sont montés depuis le volume d'espace de travail OpenCode.
 
 Le conteneur d'exécution durci supprime toutes les capacités Linux, active `no-new-privileges`, utilise une racine en lecture seule avec un tmpfs `/tmp`, et applique des limites de pid/mémoire/CPU. La sortie réseau est autorisée (OpenCode doit joindre la passerelle de modèles). Le **token GitHub n'est jamais placé à l'intérieur du conteneur** — toutes les opérations git et GitHub s'exécutent côté hôte, de sorte que seuls la clé API OpenCode et les fichiers du dépôt s'y trouvent.
 
@@ -41,7 +41,7 @@ Le catalogue de modèles d'OpenCode Go évolue fréquemment, c'est pourquoi le c
 | Repository URL | URL HTTPS du dépôt GitHub ; prend en charge les expressions |
 | Base Branch | Branche à cloner avant l'exécution d'OpenCode, par défaut `main` |
 | Model | Modèle OpenCode Go (liste déroulante avec recherche en direct, `opencode-go/<model>`) ; vide utilise la valeur par défaut du runner |
-| Reasoning Variant | Facultatif ; correspond à `opencode run --variant` pour les modèles prenant en charge l'effort de raisonnement |
+| Reasoning Variant | Facultatif ; envoyé sous la forme `--model provider/model#variant`. Un modèle sans cette variante s'exécute avec sa valeur par défaut |
 | Task Prompt | Tâche de codage pour OpenCode ; prend en charge les expressions telles que `$input.text` |
 | Publish Mode | Mode de livraison des modifications (voir le tableau ci-dessous) |
 | Branch Name | Branche de travail pour les modes PR/commit, par défaut `opencode/$executionId` |

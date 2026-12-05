@@ -18,6 +18,7 @@ Credentials, workflow node'ları tarafından kullanılan API anahtarlarını ve 
 | [Codex](../nodes/codex-node.md) | OpenAI Codex + GitHub | Runner için ChatGPT abonelik oturum açma (OAuth) veya bir Codex access token'ı ve repository işlemleri için bir GitHub PAT |
 | [OpenCode Go](../nodes/opencode-go-node.md) | OpenCode Go + GitHub | Runner için bir OpenCode Go gateway API anahtarı (isteğe bağlı base URL) ve repository işlemleri için bir GitHub PAT |
 | [Agent](../nodes/agent-node.md), [HTTP](../nodes/http-node.md), [GitHub](../nodes/github-node.md) | GitHub | GitHub API çağrıları, GitHub node işlemleri ve MCP entegrasyonları için GitHub personal access token (PAT) |
+| [Agent](../nodes/agent-node.md), [MCP Call](../nodes/mcp-call-node.md) | MCP OAuth Login | Tek bir uzak MCP sunucusu için **OAuth Login** ile oluşturulur. Bir agent üzerinde `{agent} - {mcp}`, MCP Call üzerinde `{mcp} - login` olarak adlandırılır. Elle oluşturulmaz, diğer tüm credential'lar gibi paylaşılır ve `$credentials` olarak kullanılamaz. |
 | [Jira](../nodes/jira-node.md) | Jira | Cloud email/API token, Data Center kullanıcı adı/parola veya personal access token, Jira site base URL'si, deployment modu ve isteğe bağlı REST API sürümü |
 | [Linear](../nodes/linear-node.md) | Linear | Teams, projects, issues ve comments için Personal API key veya OAuth2 |
 | [HTTP](../nodes/http-node.md) | Bearer, Header | İstekler için auth |
@@ -27,12 +28,15 @@ Credentials, workflow node'ları tarafından kullanılan API anahtarlarını ve 
 | [RAG](../nodes/rag-node.md) | RAG: Qdrant + OpenAI, RAG: Psql + OpenAI, RAG: Custom Embeddings | Vector store bağlantısı (harici Qdrant veya pgvector aracılığıyla Heym'in kendi Postgres'i), OpenAI veya herhangi bir OpenAI uyumlu embedding endpoint'i ile |
 | [Slack](../nodes/slack-node.md) | Slack | Webhook veya API token |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | IMAP | Gelen mailbox bağlantısı |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md) | Gmail (OAuth2) | Client ID + Client Secret + OAuth2 onayı |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md), [Outlook Send](../nodes/outlook-send-node.md) | Outlook Mail (OAuth2) | Uygulama (istemci) ID + Client Secret + Tenant + OAuth2 onayı (`Mail.Send` göndermek için) veya [Exchange Server oturum açma](./integrations.md#exchange-server-on-premises): e-posta, `DOMAIN\user` ve parola |
 | [Send Email](../nodes/send-email-node.md) | SMTP | Mail sunucusu |
 | [Redis](../nodes/redis-node.md) | Redis | Bağlantı |
 | [Grist](../nodes/grist-node.md) | Grist | API key + server URL |
 | [Google Sheets](../nodes/google-sheets-node.md) | Google Sheets (OAuth2) | Client ID + Client Secret + OAuth2 onayı |
 | [Google Drive](../nodes/google-drive-node.md) | Google Drive (OAuth2) | Client ID + Client Secret + OAuth2 onayı |
 | [Google Meet](../nodes/google-meet-node.md) | `google_meet` | OAuth2 (`client_id`, `client_secret`) |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Outlook Calendar (OAuth2) | Exchange Server oturum açma (e-posta, `DOMAIN\user`, parola) veya Uygulama (istemci) ID + Client Secret + Tenant + OAuth2 onayı |
 | [BigQuery](../nodes/bigquery-node.md) | BigQuery (OAuth2) | Client ID + Client Secret + OAuth2 onayı |
 | [Supabase](../nodes/supabase-node.md) | Supabase | Project URL + API key (+ isteğe bağlı varsayılan şema) |
 | [ClickHouse](../nodes/clickhouse-node.md) | ClickHouse | Host + port + kullanıcı adı/parola + veritabanı (+ secure) |

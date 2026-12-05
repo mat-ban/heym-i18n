@@ -20,7 +20,7 @@ HTTP/1.1 405 Method Not Allowed
 Allow: GET
 ```
 
-Satu pengecualian: permintaan yang membawa `?test_run=true` akan melewati pemeriksaan tersebut. Itulah yang dikirim oleh tombol **Run** di editor dan panel debug, sehingga workflow yang diatur ke `GET` tetap dapat diuji dari dalam produk.
+Satu pengecualian: eksekusi uji milik editor sendiri melewati pemeriksaan ini. Tombol **Run** dan panel debug mengirim `?test_run=true` dari sesi yang sudah masuk dan dapat membuka workflow, sehingga workflow yang diatur ke `GET` tetap dapat diuji dari dalam produk. Bagi pemanggil lain, `test_run=true` diperiksa seperti panggilan normal.
 
 ### Bodyless methods
 
@@ -46,8 +46,10 @@ Request body diteruskan sebagai `body` ke Node [Input](../nodes/input-node.md). 
 
 - **Raw JSON** – misalnya `{"userId": "123", "action": "create"}`
 - **Wrapped format** – `{"inputs": {...}, "test_run": false}`
+- **Form-encoded** – `application/x-www-form-urlencoded`, sebagaimana dikirim oleh Twilio, perintah slash Slack, dan Mailgun. Kolom tiba sebagai objek (`$input.body.From`, `$input.body.Body`); kolom yang dikirim lebih dari sekali menjadi daftar.
 
-Saat menggunakan wrapped format, `inputs` diekstrak dan diteruskan sebagai `body`. `test_run` melewati rate limiting dan response caching. Anda juga dapat mengirim `?test_run=true` sebagai query parameter saat memposting raw JSON.
+
+Saat menggunakan format terbungkus, `inputs` diekstrak dan diteruskan sebagai `body`. `test_run` menandai eksekusi uji milik editor sendiri, yang melewati pembatasan laju dan cache respons serta menggunakan output node yang dipatok. Ini hanya dihitung dari sesi yang sudah masuk dan dapat membuka workflow; bagi pemanggil lain, permintaan dijalankan sebagai panggilan produksi normal. Anda juga dapat mengirim `?test_run=true` sebagai parameter kueri saat memposting JSON mentah.
 
 ## Request Body Modes
 
@@ -90,7 +92,7 @@ Konfigurasikan `cache_ttl_seconds` per workflow. Ketika diatur dan lebih besar d
 | `cache_ttl_seconds` = 0 atau null | Caching dinonaktifkan |
 | `cache_ttl_seconds` > 0 | Respons di-cache selama sekian detik |
 
-Permintaan `test_run` melewati cache (tidak membaca, tidak menulis).
+Eksekusi uji milik editor sendiri melewati cache (tanpa baca, tanpa tulis). `test_run=true` dari pemanggil lain membacanya dan menulisnya seperti panggilan normal.
 
 Ketika response caching diaktifkan pada dialog cURL, **Clear cache** akan menghapus respons yang di-cache dari workflow saat ini secara langsung.
 
@@ -107,12 +109,12 @@ Konfigurasikan per workflow: `rate_limit_requests` dan `rate_limit_window_second
 | `rate_limit_requests` | Jumlah maksimum permintaan yang diizinkan dalam window |
 | `rate_limit_window_seconds` | Durasi window dalam detik |
 
-Permintaan `test_run` melewati rate limiting.
+Eksekusi uji milik editor sendiri melewati pembatasan laju. `test_run=true` yang dikirim tanpa sesi yang sudah masuk dan dapat membuka workflow akan dibatasi lajunya seperti panggilan lain.
 <a id="concurrency-limit-and-queued-runs"></a>
 
 ## Batas Konkurensi dan Eksekusi Terantre
 
-Sebuah workflow dapat membatasi berapa banyak eksekusi produksi yang berjalan sekaligus. Aktifkan **Batas konkurensi** di panel **Properties** tingkat workflow dan atur **Maks. eksekusi bersamaan**. Pemilik dan kolaborator dengan akses edit dapat mengubahnya. Batas ini nonaktif secara default.
+Sebuah workflow dapat membatasi berapa banyak eksekusi produksi yang berjalan sekaligus. Aktifkan **Batas konkurensi** di panel **Properties** tingkat workflow dan atur **Maks. eksekusi bersamaan**. Hanya pemilik workflow yang dapat mengubahnya; kolaborator melihatnya sebagai hanya-baca. Batas ini nonaktif secara default.
 
 Saat batas tercapai, eksekusi baru menunggu dalam antrean FIFO (masuk pertama, keluar pertama). Ini mencakup setiap titik masuk produksi: endpoint ini, [endpoint streaming](./sse-streaming.md), [Portal](./portal.md), [Quick Drawer](./quick-drawer.md), [MCP](../tabs/mcp-tab.md), dan setiap [trigger](./triggers.md). Uji coba editor sendiri selalu dimulai segera dan tidak menggunakan slot. Mengirim `test_run=true` tanpa sesi masuk yang dapat membuka workflow tidak akan melewati antrean.
 
@@ -142,11 +144,13 @@ Panggilan yang langsung dimulai berperilaku persis seperti yang dijelaskan pada 
 | `queue.size` | Eksekusi yang sedang menunggu saat ini |
 | `queue.running` | Eksekusi yang sedang memegang slot saat ini |
 | `queue.limit` | Batas konkurensi workflow |
-| `status_token` | Khusus workflow anonim. Dikembalikan sekali dalam respons ini |
+| `status_token` | Workflow anonim dan workflow dengan [riwayat eksekusi terenkripsi](./run-history-encryption.md). Dikembalikan sekali, dalam respons ini |
 
 ### Status URL
 
 `GET /api/workflows/{workflow_id}/executions/{execution_id}/status` merespons dengan status eksekusi. Panggil endpoint ini dengan kredensial yang sama yang memulai eksekusi: sesi atau JWT, [token eksekusi](./execution-tokens.md), atau header kustom workflow. Workflow anonim tidak memiliki kredensial untuk diverifikasi, jadi kirim `status_token` dari respons 202 di header `X-Heym-Run-Token`. Token tidak pernah dibaca dari query string. Token yang salah atau hilang akan menerima `404`, sama seperti eksekusi yang tidak dikenal.
+
+Untuk workflow dengan [riwayat eksekusi terenkripsi](./run-history-encryption.md), output hanya dikembalikan jika permintaan juga membawa `status_token` eksekusi di `X-Heym-Run-Token`, apa pun credential yang digunakan. Tanpanya, body berisi status, `encrypted: true`, dan `outputs: null`.
 
 ```json
 {

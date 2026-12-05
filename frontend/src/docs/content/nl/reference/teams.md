@@ -55,7 +55,7 @@ Teamshares per resource:
 - `GET/POST/DELETE /api/workflows/{id}/team-shares` – de POST-body accepteert `permission` (`read` of `write`, standaard `write`); het opnieuw posten van een bestaand team werkt de permissie bij
 - `GET/POST/DELETE /api/credentials/{id}/team-shares`
 - `GET/POST/DELETE /api/global-variables/{id}/team-shares`
-- `GET/POST/DELETE /api/vector-stores/{id}/team-shares`
+- `GET/POST/DELETE /api/vector-stores/{id}/team-shares` – de POST-body accepteert `permission` (`read` of `write`, standaard `read`); een bestaand team opnieuw posten werkt de permissie bij
 - `PATCH /api/files/{id}/team-sharing`
 
 ## Gerelateerd

@@ -65,11 +65,15 @@ Authenticatie is de reden dat het blok owner-only is: `Anonymous` laat niet-geau
 
 **On error, run workflow** (`error_workflow_id`) in het workflow-niveau **Properties**-paneel is owner-only om dezelfde reden: de [error workflow](./features.md#error-workflow) draait met de referenties en globale variabelen van de mislukte run, die van de eigenaar zijn voor getriggerde en anonieme runs. Collaborators zien de instelling alleen-lezen, en het toevoegen, vervangen of wissen ervan als niet-eigenaar wordt geweigerd met `403`.
 
+De andere uitvoeringsinstellingen in dat paneel zijn ook alleen voor de eigenaar, omdat ze elke productie-uitvoering en de analyses van de eigenaar bepalen: **Time saved per run** (`minutes_saved_per_run`), **Workflow timeout** (`workflow_timeout_seconds`), **Concurrency limit** (`concurrency_limit`, `concurrency_max_queue`, `concurrency_max_wait_seconds`), **Encrypt run history** en **Auto-recover runs** (`auto_recover_runs`). Bijdragers zien ze alleen-lezen, en de API weigert een wijziging door een niet-eigenaar met `403`, ongeacht welke client die verstuurt. Een verzoek dat de opgeslagen waarden herhaalt, wordt nog steeds opgeslagen.
+
 Het bewerken van het canvas, de naam en de beschrijving wordt niet beïnvloed.
 
 ### Execution tokens
 
 Een collaborator kan een execution token aanmaken voor een workflow die met hen is gedeeld. De run wordt toegeschreven aan **degene die het token heeft aangemaakt**, dus gebruikt de referenties en globale variabelen van die gebruiker, niet die van de eigenaar. Alleen een werkelijk anonieme aanroep — `auth_type: anonymous` zonder aanroeper — draait in de context van de eigenaar.
+
+De [Heym-node](../nodes/heym-node.md#access-scope) volgt dezelfde regel. Wanneer een bijdrager de workflow uitvoert, leest hij de workflows en uitvoeringsgeschiedenis die die bijdrager kan bereiken. Een Cron- of andere getriggerde uitvoering heeft geen aanroeper en leest dus met het bereik van de eigenaar, en een **Write**-bijdrager kan zo'n trigger toevoegen. Deel **Read** met mensen die niet moeten kunnen bereiken wat jij kunt bereiken.
 
 ## Scheduled for Deletion
 

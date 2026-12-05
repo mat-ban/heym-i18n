@@ -8,7 +8,7 @@ Il nodo **Switch** instrada l'esecuzione verso percorsi differenti in base alla 
 |----------|-------|
 | Input | 1 |
 | Output | n (uno per caso + predefinito) |
-| Output | Trasmette l'input al ramo corrispondente |
+| Output | `$nodeLabel.branch` (`case-0`, `case-1`, … o `default`) e `$nodeLabel.value`. L'input non viene trasmesso: leggi i campi di un nodo precedente tramite il suo label |
 
 ## Parametri
 
@@ -20,8 +20,8 @@ Il nodo **Switch** instrada l'esecuzione verso percorsi differenti in base alla 
 
 ## Handle delle connessioni
 
-- Ogni caso dispone di un source handle (indice 0, 1, 2, …)
-- Handle predefinito per i valori non corrispondenti
+- Ogni caso dispone di un source handle denominato in base al suo indice: `case-0`, `case-1`, `case-2`, …
+- `default` per i valori non corrispondenti
 
 ## Esempio
 
@@ -36,7 +36,7 @@ Il nodo **Switch** instrada l'esecuzione verso percorsi differenti in base alla 
 }
 ```
 
-Collegare le connessioni impostando `sourceHandle` sull'indice del caso (0, 1, 2) oppure sull'handle predefinito per i valori non corrispondenti.
+Collega le connessioni impostando `sourceHandle` su `case-0`, `case-1`, `case-2`, … per i casi in ordine, oppure su `default` per i valori non corrispondenti.
 
 ## Correlati
 

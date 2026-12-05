@@ -215,6 +215,7 @@ Obiekty/słowniki tworzy się za pomocą składni nawiasów klamrowych z dowolny
 - `join(separator, list)` - Łączenie listy
 - `replace(text, old, new)` - Zamiana tekstu
 - `regexReplace(text, pattern, replacement)` - Zamiana z użyciem wzorca regex
+- `hash(text)` - Skrót MD5 tekstu
 - `base64Encode(text)` - Kodowanie tekstu UTF-8 jako standardowy Base64
 - `base64Decode(text)` - Dekodowanie standardowego Base64 na tekst UTF-8
 - `toJson(text)` - Parsowanie ciągu JSON na obiekt, tablicę lub wartość
@@ -230,7 +231,7 @@ Obiekty/słowniki tworzy się za pomocą składni nawiasów klamrowych z dowolny
 - `.contains(text)` - Sprawdzenie, czy zawiera podciąg
 - `.startswith(prefix)` / `.endswith(suffix)` - Sprawdzenie prefiksu/sufiksu
 - `.indexOf(text)` - Znalezienie pozycji (zwraca -1, jeśli nie znaleziono)
-- `.replace(old, new)` - Zamiana pierwszego wystąpienia
+- `.replace(old, new)` - Zamiana wszystkich wystąpień (tak samo jak `.replaceAll`)
 - `.replaceAll(old, new)` - Zamiana wszystkich wystąpień
 - `.regexReplace(pattern, replacement)` - Zamiana z użyciem wzorca regex
 - `.hash()` - Skrót MD5 ciągu znaków

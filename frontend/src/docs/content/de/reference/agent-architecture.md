@@ -102,7 +102,7 @@ Skills erweitern den Systemkontext des Agents und können Python-Tools hinzufüg
 - **Struktur**: `AgentSkill` = `{ id, name, content, files?, timeoutSeconds? }`
 - **Inhalt**: Wird der Systemanweisung vorangestellt (verbunden mit `---`)
 - **Python-Tools**: Für jeden Skill mit `.py`-Dateien wird ein Tool `skill_{skill_name}` hinzugefügt
-- **Ausführung**: `skill_python_executor.py` führt Skripte mit `uv run python` in einem temporären Verzeichnis aus; Argumente als JSON auf stdin, Ergebnis als JSON auf stdout
+- **Ausführung**: `skill_python_executor.py` führt den Skill in der Sandbox aus. Das Tool nimmt `script` (eine der eigenen `.py`-Dateien des Skills; standardmäßig `main.py`, `run.py` oder die erste), `args` (argv, nie über eine Shell; `{output_dir}` ist der Ordner, dessen Dateien Drive erreichen) und `input` (stdin). Ein Aufruf nur mit `input` behält die alte Form: die Eingabe oder die Argumente als JSON auf stdin. Das Ergebnis ist das stdout des Skripts, als JSON gelesen, wenn es JSON ist
 
 Skills können hinzugefügt werden, indem eine `.zip`- oder `.md`-Datei auf den Skills-Bereich in der Konfiguration des [Agent-Knotens](../nodes/agent-node.md) gezogen wird.
 ## MCP Client

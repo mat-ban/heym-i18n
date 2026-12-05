@@ -8,7 +8,7 @@
 |----------|-------|
 | Inputs | 1 |
 | Outputs | 2 (true, false) |
-| Output | Videregiver input til den valgte gren |
+| Output | `$nodeLabel.branch` (`"true"` eller `"false"`). Input videregives ikke: læs en tidligere nodes felter via dens label, for eksempel `$userInput.body.text` |
 
 ## Parametre
 

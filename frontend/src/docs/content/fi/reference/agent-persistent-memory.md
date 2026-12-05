@@ -17,6 +17,29 @@ Ota ominaisuus käyttöön Agent-solmun asetuksista (**Pysyvä muisti (verkko)**
 
 Dialogi näyttää entiteetit animoituna, voimajohtimilla ohjattuna verkkoina – värikkäinä ympyröinä, joiden koko perustuu yhteyksien määrään ja jotka ryhmittyvät entiteettityypin mukaan – sekä muokkaus- ja navigointityökalut (kokonäkymä, siistimpi asettelu, pikanäppäimet). Voit **lisätä, muokata tai poistaa** solmuja ja yhteyksiä manuaalisesti; Lähde/Kohde-suhteen valitsimet ovat haettavissa, jos verkossa on paljon entiteettejä. Solmun valitseminen näyttää sen lähtevät ja saapuvat yhteydet, joihin voi hypätä napsauttamalla. Muutokset koskevat vain **tämän** agentin verkkoa (canvas-solmun verkkoa, jonka aivot avasit).
 
+### AI-lisäys ja Tyhjennä kaikki
+
+Kaksi painiketta on dialogin oikeassa yläkulmassa **Lataa uudelleen** -painikkeen vieressä:
+
+| Painike | Mitä se tekee |
+|--------|--------------|
+| **AI-lisäys** (kipinät) | Avaa tekstikentän. Liitä muistiinpanoja, sähköposti tai asiakirja ja paina **Lisää** (Cmd/Ctrl+Enter). Agentin credential ja malli lukevat tekstin ja poimivat entiteetit ja suhteet, jotka yhdistetään tähän graafiin samalla tavalla kuin suorituksen jälkeinen poiminta: jo olemassa oleva entiteetti (sama nimi, kirjainkoosta riippumatta) saa uudet ominaisuudet, ja uusi työnantaja tai sijainti korvaa vanhan yhteyden. AI-lisäys ei koskaan poista entiteettiä. Teksti voi olla enintään 24 000 merkkiä. |
+| **Tyhjennä kaikki** (roskakori) | Vahvistuksen jälkeen poistaa kaikki tämän agentin graafin entiteetit ja suhteet. Peer-agenttien graafit eivät muutu. Tätä ei voi kumota. |
+
+AI-lisäys on pois käytöstä, kunnes agent-solmuun on valittu sekä **credential** että **malli**; pidä kohdistinta painikkeen päällä nähdäksesi syyn. Tyhjennä kaikki on pois käytöstä, kun graafi on tyhjä. Kumpikaan toiminto ei päädy dialogin Ctrl+Z-historiaan, ja molemmat tyhjentävät sen, koska aiemmat vaiheet eivät ehkä enää päde. Molemmat edellyttävät kirjoitusoikeutta workflow'hun.
+
+### Chatista ja MCP:stä
+
+[Chat](../tabs/chat-tab.md) ja MCP-työkalu `heym_chat` voivat suorittaa saman AI-lisäyksen. Kysy esimerkiksi: "Lisää nämä tuotetiedot tukitiimin agentin muistiin: …". Assistentti löytää agentin (se kysyy, mikä niistä, jos workflow'ssa on useita) ja lisää viestisi tekstin. Kun kysyt antamatta tekstiä, esimerkiksi "Ota tukitiimin agentin muisti käyttöön, jotta voin täyttää sen", se kysyy, mitä lisätään:
+
+| Missä | Miten annat tekstin |
+|-------|-----------------------|
+| Chat-välilehti, Heym Work Chat | Vapaatekstinen kysymyskortti keskustelussa |
+| MCP-asiakas lomake-elicitaatiolla | Asiakkaan oma vapaatekstikenttä; kutsu odottaa enintään viisi minuuttia |
+| Muut MCP-asiakkaat | Kysymys tuloksessa; vastaa tekstillä ja samalla `conversation_id`-tunnisteella |
+
+Agentin credential ja malli poimivat tekstin (enintään 24 000 merkkiä lisäystä kohti) tähän graafiin. Kun `persistentMemoryEnabled` on pois päältä, sama vaihe ottaa sen käyttöön, tallennettuna editorin tallennuksena, ja edellinen versio säilyy muokkaushistoriassa. Epäonnistunut lisäys ei muuta mitään. Lisäys edellyttää kirjoitusoikeutta workflow'hun.
+
 ## Jakaminen muiden agenttien kanssa
 
 Muistiverkon dialogissa **Jaa muisti muiden agenttien kanssa** voit liittää **vertaisia**, jotka voivat käyttää tätä verkkoa ajonaikaisesti:

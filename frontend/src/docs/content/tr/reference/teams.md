@@ -55,7 +55,7 @@ Kaynak başına team paylaşımları:
 - `GET/POST/DELETE /api/workflows/{id}/team-shares` – POST body'si `permission` (`read` veya `write`, varsayılan `write`) kabul eder; mevcut bir team'i tekrar göndermek iznini günceller
 - `GET/POST/DELETE /api/credentials/{id}/team-shares`
 - `GET/POST/DELETE /api/global-variables/{id}/team-shares`
-- `GET/POST/DELETE /api/vector-stores/{id}/team-shares`
+- `GET/POST/DELETE /api/vector-stores/{id}/team-shares` – POST gövdesi `permission` değerini kabul eder (`read` veya `write`, varsayılan `read`); mevcut bir ekip tekrar gönderildiğinde izni güncellenir
 - `PATCH /api/files/{id}/team-sharing`
 
 ## İlgili

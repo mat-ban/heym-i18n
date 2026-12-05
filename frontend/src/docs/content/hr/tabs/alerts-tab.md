@@ -58,7 +58,7 @@ Kreiranje upozorenja prolazi kroz pet koraka.
 
 Korak Pregled odgovara na pitanje koje zapravo ima značaj prije nego što spremite: *u posljednja 24 sata, koliko bi često ovo bilo aktivirano?*
 
-Izvještava o broju aktivacija i najvišoj zabilježenoj vrijednosti u odnosu na vaš prag. Ako kaže da bi se uvjet aktivirao 400 puta, ispravite prag prije spremanja umjesto nakon što vas obavijeste. Možete proširiti vremenski okvir na 3 ili 7 dana.
+Izvještava o broju aktivacija i najvišoj zabilježenoj vrijednosti u odnosu na vaš prag. Uz zadanu postavku ponovnog obavještavanja incident koji obuhvaća nekoliko prozora broji se jednom jer se upozorenje aktivira kada metrika prijeđe prag i čeka oporavak prije ponovne aktivacije. Uz cooldown broji se ponovno u svakom razdoblju cooldowna dok kršenje traje. Ako kaže da bi se uvjet aktivirao 400 puta, ispravite prag prije spremanja umjesto nakon što vas obavijeste. Možete proširiti vremenski okvir na 3 ili 7 dana.
 
 ## AI Nacrt
 

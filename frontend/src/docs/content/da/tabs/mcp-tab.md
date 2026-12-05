@@ -36,6 +36,7 @@ Hvert workflow kan eksponeres som et MCP-værktøj:
 
 Workflow-kort viser beskrivelsen og en forhåndsvisning af inputfeltnavne, så det er muligt at se, hvad hvert værktøj forventer, før det aktiveres.
 
+Et workflows værktøjsnavn er dets navn med små bogstaver, hvor mellemrum og bindestreger bliver understreger, og øvrig tegnsætning fjernes: "Invoice sync" bliver `invoice_sync`. Når to eksponerede workflows ender med samme navn, får hver især stadig sit eget værktøj: én beholder det enkle navn, og de øvrige får `_2`, `_3` og så videre. Dine egne workflows kommer før dem, der er delt med dig (på en navngivet server serverejerens), og inden for hver gruppe kommer den ældste først. Et workflow med højere rang kan dog stadig overtage det enkle navn: et ældre eget workflow omdøbt til det navn, eller et ældre delt, da det enkle navn lå på et andet delt workflow. Et workflow, hvis navn bliver et af Heyms egne værktøjer, `heym_chat` eller `heym_execution_status`, starter på `_2`. Giv eksponerede workflows forskellige navne, når klienter kalder dem ved navn.
 
 ### Kørsler i kø og heym_execution_status
 
@@ -50,7 +51,7 @@ Et workflow med en [samtidighedsgrænse](../reference/webhooks.md#concurrency-li
 }
 ```
 
-Klienten poller værktøjet `heym_execution_status` med dette `execution_id`. Det returnerer samme krop som [status-URL'en](../reference/webhooks.md#status-url): `queued` med den aktuelle position, `running`, derefter `success` eller `error` med outputtene. Det finder kun kørsler af workflows, som den samme server udstiller. Værktøjet vises på standardserveren og på hver navngiven server kun, så længe mindst ét af dens workflows har en samtidighedsgrænse. Når køen er fuld, returnerer kaldet fejlen "Concurrency queue is full".
+Klienten poller værktøjet `heym_execution_status` med dette `execution_id`. Det returnerer samme krop som [status-URL'en](../reference/webhooks.md#status-url): `queued` med den aktuelle position, `running`, derefter `success` eller `error` med outputtene. For et workflow med [krypteret kørselshistorik](../reference/run-history-encryption.md) indeholder det køede resultat også et `run_token`; send det til `heym_execution_status` som `run_token` for at få output, som ellers kommer tilbage som `null` med `encrypted: true`. Det finder kun kørsler af workflows, som den samme server udstiller. Værktøjet vises på standardserveren og på hver navngiven server kun, så længe mindst ét af dens workflows har en samtidighedsgrænse. Når køen er fuld, returnerer kaldet fejlen "Concurrency queue is full".
 ## Heym-agent
 
 Sektionen **Heym-funktioner** omdanner Chat-fanens motor til ét MCP-værktøj ved navn `heym_chat`. Aktiver det på standardserveren, på enhver navngiven server eller på begge – hver overflade har sin egen toggle og modelvalg.
@@ -63,12 +64,14 @@ Når det er aktiveret, vises `heym_chat` i `tools/list` sammen med workflow-vær
 - Forklare hvor arbejdsgange fejler og hvorfor de er langsomme: de arbejdsgange der kørte mest, fejlede mest og er langsomst, samt de nodetyper med mest tid, fejl og kald i løbet af de sidste 1, 3 eller 6 timer, 24 timer, 7 eller 30 dage eller nogensinde
 - Rapporter kørehistorikken for ét workflow: hvor mange gange det er kørt, statusfordeling, hvornår det kørte, og på anmodning input, output og fejl pr. node for en enkelt kørsel
 - Rapporter, hvad der kører lige nu: hvor mange eksekveringer der er aktive, deres workflownavne, hvor længe hver har kørt, hvilken node hver er på, og et link til den aktive kørsel
-- List boards, opret kort og læs kortdetaljer på [Board-fanen](./board-tab.md)
+- Læs boards, kolonner og kortdetaljer direkte med board-værktøjer, og opret kort efter anmodning. Se [fanen Board](./board-tab.md).
 - Opremse dashboards (Heym Work-sider) og deres widgets, finde ud af hvilket dashboard en arbejdsgang er på, tilføje en ny widget og opbygge dens arbejdsgang, placere en eksisterende arbejdsgang som en widget, omdøbe eller slette widgets eller rydde op i layoutet (se [Dashboard › Fra Chat og MCP](./dashboard-tab.md#from-chat-and-mcp))
 - Inspicere datatabeller og rækker, oprette tabeller, tilføje eller fjerne kolonner, indsætte, opdatere eller slette rækker og koble tabeller ind i arbejdsgange
+- Vis dine vidensbaser ([vector stores](./vectorstores-tab.md)) og dokumenterne i hver, og besvar spørgsmål ud fra deres indhold med kildedokumenterne: når en vidensbases navn eller beskrivelse passer til et spørgsmål, søger `heym_chat` i den, før et workflow køres
 - Oprette, redigere og køre evalueringspakker til prompts og agenter ([Eval suites](./evals-tab.md#from-chat-and-mcp)), inklusive en agents udgangspunkt: rapporteret, bygget ud fra kørsler eller angivet numerisk. Resultatet lister Evals-linket for hver gemt pakke.
 - Opret eller opdater dine legitimationsoplysninger på Heyms egen side (se [Legitimationsoplysninger](#legitimationsoplysninger))
 - Læs teams og globale variabler, og søg i dokumentationen
+- Når [Heym Work](../reference/heym-work.md) er forbundet, svar fra det som dig: hjørnerne i din verden og deres datatabeller, hvor mange flows du har, og hvordan de sidst kørte, dine skills med antal og detaljer, Discover-søgninger og deres resultater, start en ny Discover-søgning, og søg i Heym Works dokumentation (se [Chat › Spørgsmål om Heym Work](./chat-tab.md#spørgsmål-om-heym-work))
 - Godkend, rediger eller afvis afventende human-in-the-loop-godkendelser
 
 Funktioner tilføjet til Chat-fanen senere bliver automatisk tilgængelige via `heym_chat` – der er ingen per-funktions-toggle at holde synkroniseret.
@@ -101,6 +104,19 @@ For at tilføje legitimationsoplysninger eller opdatere nogle, du ejer, åbner a
 
 Siden åbnes kun for den Heym-konto, der startede anmodningen, så et videresendt link er ubrugeligt for alle andre. En formular forbliver åben i 24 timer og kan afvises fra siden. Når du gemmer eller afviser den, viser trinnet i fanen Chats samtale resultatet.
 
+
+### Agenthukommelse
+
+Bed `heym_chat` om at føje viden til en agent, for eksempel: "Føj disse produktfakta til supportagentens hukommelse: …". Teksten indsættes i agentens [vedvarende hukommelsesgraf](../reference/agent-persistent-memory.md) med agentens egne legitimationsoplysninger og model, på samme måde som **AI insert** i grafredigeringen, højst 24.000 tegn pr. indsættelse. Når agentens vedvarende hukommelse er slået fra, slår samme trin den til som en normal gemning, bevaret i workflowets Edit History.
+
+Når din besked allerede indeholder viden, indsættes den med det samme. Når den ikke gør, for eksempel "Slå supportagentens hukommelse til, jeg vil tilføje nogle fakta", spørger Heym, hvad der skal indsættes:
+
+| Klient | Hvad der sker |
+|--------|--------------|
+| Understøtter MCP-formularelicitering | Klienten viser et fritekstfelt, der angiver workflowet, agenten og om hukommelsen slås til. Kaldet venter op til fem minutter; det, du skriver, indsættes. Afvisning eller tomt felt ændrer intet. |
+| Alt andet | Resultatet indeholder spørgsmålet. Svar med teksten og samme `conversation_id`, så indsætter assistenten den. |
+
+Indsættelse kræver skriveadgang til workflowet, og agenten skal have en legitimationsoplysning og en model.
 
 ### Legitimationsoplysninger og model
 

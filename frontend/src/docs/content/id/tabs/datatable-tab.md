@@ -20,11 +20,13 @@ Setiap kolom memiliki:
 |----------|-------------|
 | Name | Nama tampilan kolom |
 | Type | `string`, `number`, `boolean`, `date`, atau `json` |
-| Required | Apakah baris baru harus menyertakan kolom ini |
+| Required | Apakah baris baru harus memiliki nilai di kolom ini. `null` dan teks kosong dianggap tidak ada; `0` dan `false` adalah nilai |
 | Unique | Apakah nilai harus unik di seluruh baris |
-| Default Value | Terisi otomatis saat baris tidak menyertakan kolom ini |
+| Default Value | Terisi otomatis saat baris menghilangkan kolom ini, atau membiarkan kolom wajib kosong |
 
 Tambahkan, edit, atau hapus kolom dari header tampilan detail tabel.
+
+Aturan berlaku saat baris ditambahkan, diimpor dari CSV, atau dibuat secara massal. Mengedit baris hanya memeriksa nilai yang diubah oleh pengeditan, sehingga baris yang sudah melanggar aturan (misalnya ditulis sebelum aturan diaktifkan) tetap dapat diedit. Mengaktifkan **Unique** pada kolom, atau mengubah tipe kolom unik, ditolak selama dua baris berbagi nilai di dalamnya, dan pesannya menyebutkan salah satu nilai tersebut. Perbandingannya sama dengan yang digunakan baris: `1` dan `1.0` adalah satu angka, dan nilai kosong serta kolom boolean dilewati.
 
 ## Pencarian
 

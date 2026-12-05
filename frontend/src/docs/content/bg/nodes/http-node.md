@@ -47,11 +47,27 @@
 }
 ```
 
-Използвайте cURL синтаксис с `-H` за заглавки, `-d` за POST тяло и т.н. Изрази могат да се използват навсякъде в curl низа, включително в URL адреса, в заглавка или в цял ред на заглавка. [Header credential](../reference/credentials.md) се разрешава до `key: value`, така че `-H "$credentials.MyApiKey"` изпраща пълната заглавка:
+Използвайте cURL синтаксис с `-H` за заглавки, `-d` за POST тяло и т.н. Както в curl, `-XDELETE` се чете като `-X DELETE`, а късите опции се комбинират: `-fsSL` следва пренасочвания, а `-sXPOST` е `-s -X POST`. Пренасочване, следвано с `-L` към друга схема, хост или порт, носи само заглавките `Accept`, `Content-Type` и `User-Agent` на командата; заглавките от `-H`, `-b`, `-u` или от credential остават при първия origin. Пренасочване към първия origin ги запазва всички, включително преминаване от http към https на същия хост и пренасочване, което се връща след посещение на друг origin, и изпраща бисквитките, зададени от сървъра по време на изпълнението, заедно с бисквитката от `-b`. `--location-trusted` следва пренасочвания и изпраща заглавките на командата до всеки хост, както прави curl; използвайте го само за хостове, на които вярвате с тези идентификационни данни. Пренасочване 307 или 308 изпраща същия метод и тяло към новото място, включително друг origin; 301, 302 и 303 превръщат POST в GET без тялото. Изрази могат да се използват навсякъде в curl низа, включително в URL адреса, в заглавка или в цял ред на заглавка. [Header credential](../reference/credentials.md) се разрешава до `key: value`, така че `-H "$credentials.MyApiKey"` изпраща пълната заглавка:
 
 ```
 curl -X GET "https://api.example.com/search?q=$query.body.text.urlEncode()" -H "$credentials.MyApiKey"
 ```
+
+`-u user:password` (както Stripe, Twilio и Mailgun документират своите API) изпраща HTTP Basic удостоверяване; явен `-H "Authorization: ..."` има предимство и изходът показва Basic заглавка като `Basic **`. `--json '{...}'` изпраща JSON тяло и задава `Content-Type` и `Accept` на `application/json`, освен ако командата не ги зададе. JSON тяло (`application/json` или всеки тип `application/*+json`) изобразява изразите JSON-безопасно, така че стойност с кавички или нови редове остава валиден JSON. За типовете `+json` текстова стойност извън кавички, която сама по себе си е JSON, се вмъква както е, така че `-d '$json'` все още може да предаде готов JSON документ:
+
+```
+curl https://api.stripe.com/v1/customers -u "$credentials.Stripe:"
+curl https://api.example.com/users --json '{"name": "$input.body.name"}'
+```
+
+Повторените опции `-d` се съединяват с `&`, както прави curl, така че `-d name=$input.body.name -d email=$input.body.email` изпраща и двете полета. `--data-urlencode "name=value"` процентно кодира частта след първия `=` след попълване на изразите ѝ, така че `+`, `&` или `#` в стойност остава в тази стойност. `-G` изпраща данните като низ за заявка на URL на GET вместо тяло, както Stripe документира своите endpoint-и за списъци; явен `-X` все още задава метода. `-A`, `-b 'name=value'` и `-e` задават `User-Agent`, `Cookie` и `Referer`, а същата заглавка, дадена с `-H`, има предимство:
+
+```
+curl -G https://api.stripe.com/v1/customers -u "$credentials.Stripe:" -d limit=3
+curl -G "https://quickbooks.api.intuit.com/v3/company/$input.body.realm/query" --data-urlencode "query=SELECT * FROM Customer WHERE PrimaryEmailAddr = '$input.body.email'"
+```
+
+`-I` (`--head`) изпраща заявка `HEAD`, освен ако `-X` задава метода; като curl отказва `-d`, `--data` или `--json` (с `-G` данните отиват в низа за заявка). `-x` (`--proxy`, `--proxy1.0`) не се използва: възелът се свързва директно с URL адреса.
 
 Кавичките и интервалите в израза принадлежат на израза, а не на cURL командата, така че методи, които приемат низови аргументи, работят inline:
 

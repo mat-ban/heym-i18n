@@ -29,6 +29,11 @@ main 역할은 리더 선출과는 별개입니다. Heym은 이미 클러스터 
 | File Upload Trigger | 업로드가 main의 디스크에 저장됨 |
 | Send Email | 기업 SMTP 릴레이가 일반적으로 하나의 소스 주소만 허용 목록에 등록함 |
 | 플러그인 노드 | 플러그인은 한 인스턴스의 디스크에 설치됨 |
+| Slack 파일 작업 | 다운로드 및 전송된 파일은 Heym Drive에 저장됩니다 |
+| **Download attachments to Drive**가 켜진 IMAP Trigger | 첨부 파일은 실행 중에 Heym Drive에 저장됩니다 |
+| **Download attachments to Drive**가 켜진 Gmail Trigger | 첨부 파일은 실행 중에 Heym Drive에 저장됩니다 |
+| **Download attachments to Drive**가 켜진 Outlook Trigger | 첨부 파일은 실행 중에 Heym Drive에 저장됩니다 |
+| **Attachments**가 설정된(또는 Agent에 맡긴) Gmail Send 또는 Outlook Send | 첨부 파일은 main 디스크의 Heym Drive에서 읽습니다 |
 
 **그 외의 모든 것은 분배됩니다** — Code 노드, Playwright 및 Agent Python 도구를 포함합니다. 모든 인스턴스는 자체 Docker 소켓을 가진 동일한 이미지를 실행하므로 샌드박스는 실행을 main에 유지할 이유가 되지 않으며, 이들은 제품에서 CPU를 가장 많이 소모하는 노드들입니다.
 

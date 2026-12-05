@@ -215,6 +215,7 @@ Objekte/Dictionaries mit geschweifter Klammer-Syntax und beliebigen String-Keys 
 - `join(separator, list)` - Liste zusammenfügen
 - `replace(text, old, new)` - Text ersetzen
 - `regexReplace(text, pattern, replacement)` - Mit Regex-Muster ersetzen
+- `hash(text)` - MD5-Hash des Textes
 - `base64Encode(text)` - UTF-8-Text als Standard-Base64 kodieren
 - `base64Decode(text)` - Standard-Base64 in UTF-8-Text dekodieren
 - `toJson(text)` - Einen JSON-String in ein Objekt, Array oder einen Wert parsen
@@ -230,7 +231,7 @@ Objekte/Dictionaries mit geschweifter Klammer-Syntax und beliebigen String-Keys 
 - `.contains(text)` - Prüfen, ob Teilstring enthalten ist
 - `.startswith(prefix)` / `.endswith(suffix)` - Präfix/Suffix prüfen
 - `.indexOf(text)` - Position finden (gibt -1 zurück, wenn nicht gefunden)
-- `.replace(old, new)` - Erstes Vorkommen ersetzen
+- `.replace(old, new)` - Jedes Vorkommen ersetzen (dasselbe wie `.replaceAll`)
 - `.replaceAll(old, new)` - Alle Vorkommen ersetzen
 - `.regexReplace(pattern, replacement)` - Mit Regex-Muster ersetzen
 - `.hash()` - MD5-Hash des Strings

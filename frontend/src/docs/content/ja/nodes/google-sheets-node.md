@@ -1,6 +1,6 @@
 # Google Sheets
 
-**Google Sheets** ノードは、OAuth2 を介して Google Sheets スプレッドシートのデータを読み取り、書き込み、管理します。スプレッドシートのワークフローを自動化するために使用できます — レポートの読み取り、結果の記録、トラッカーの更新などが可能です。
+**Google Sheets** ノードは、OAuth2 を介して Google Sheets スプレッドシートのデータを読み取り、書き込み、管理します。スプレッドシートの Workflow を自動化するために使用できます — レポートの読み取り、結果の記録、トラッカーの更新などが可能です。
 
 ## 概要
 
@@ -9,7 +9,7 @@
 | 入力 | 1 |
 | 出力 | 1 |
 | Credential | Google Sheets (OAuth2) |
-| 出力 | `$nodeLabel.values`, `$nodeLabel.updatedRange`, `$nodeLabel.sheets`, `$nodeLabel.success` |
+| 出力 | `$nodeLabel.rows`、`$nodeLabel.total`、`$nodeLabel.updatedRange`、`$nodeLabel.updatedRows`、`$nodeLabel.sheets`、`$nodeLabel.success` |
 
 ## パラメータ
 
@@ -23,12 +23,11 @@
 | `gsMaxRows` | expression | `readRange` 用: データの最大行数（0 = すべて）。 |
 | `gsHasHeader` | boolean | `readRange` 用: true の場合、行 1 を列名として扱います。 |
 | `gsUpdateRow` | expression | `updateRange` 専用: 更新する 1 始まりのシート行番号（列 A–Z）。未設定の場合は `gsStartRow` が使用されます。batchUpdate ではなく、単一の values API PUT です。 |
-| `gsRange` | expression | A1 表記の範囲（例: `A1:D100`）。レガシーな例です。エディタでは読み取り/更新に行フィールドを使用します。 |
 | `gsKeepHeader` | boolean | `clearRange` 専用: true の場合、行 1 を保持し、それ以下のデータ行をクリアします（列 A–Z）。 |
 | `gsAppendPlacement` | `append` \| `prepend` | `appendRows` 専用: **Bottom** はデータのある最終行の後に追加します。**Top** は行 1 の直下に新しい行を挿入します（データは下にシフトされます）。 |
 | `gsValuesInputMode` | `raw` \| `selective` | `appendRows` / `updateRange` 用: **Raw** = 完全な JSON 配列。**Selective** = 1 つのシート行、列フィールドのみ（A1 ラベルなし）。 |
 | `gsValuesSelectiveCols` | string | Selective モード: 列数（A–Z）。 |
-| `gsValues` | expression | 値の JSON 2 次元配列（例: `[["Name","Age"],["Alice",30]]`）。`appendRows`、`updateRange` で必須です。 |
+| `gsValues` | expression | 値の JSON 2 次元配列（例: `[["Name","Age"],["Alice",30]]`）。`appendRows`、`updateRange` で必須です。各セルは個別に解決されるため、メール本文など引用符や改行を含む値もそのまま書き込まれます。 |
 
 ## スプレッドシート ID
 
@@ -53,27 +52,28 @@ Token はバックグラウンドで自動的に更新されます — 手動で
 
 | 操作 | 必須フィールド | 説明 |
 |-----------|-----------------|-------------|
-| `readRange` | gsSpreadsheetId, gsSheetName, gsStartRow, gsMaxRows, gsHasHeader | セル値（A–Z）を読み取ります。レガシーフローでは任意で `gsRange` を指定できます |
+| `readRange` | gsSpreadsheetId, gsSheetName, gsStartRow, gsMaxRows, gsHasHeader | セル値（A–Z）を読み取ります |
 | `appendRows` | gsSpreadsheetId, gsSheetName, gsValues | 最下部（`gsAppendPlacement` が append）または行 1 の直下（`prepend`）に行を追加します |
 | `updateRange` | gsSpreadsheetId, gsSheetName, gsUpdateRow, gsValues | `gsUpdateRow` から始まる行（A–Z）を上書きします。複数行の JSON は連続する行に書き込みます |
 | `clearRange` | gsSpreadsheetId, gsSheetName | タブの列 A–Z のすべての値をクリアします。任意で `gsKeepHeader` を指定すると最初の行を保持します |
-| `getSheetInfo` | gsSpreadsheetId | スプレッドシートのタイトルとシートタブの一覧を取得します |
+| `getSheetInfo` | gsSpreadsheetId | シートタブの一覧を取得します |
 
 ## 出力リファレンス
 
 | 操作 | 出力フィールド | 型 | 説明 |
 |-----------|-------------|------|-------------|
-| `readRange` | `.rows` | array | 行オブジェクト: 列キー（ヘッダー名または A、B、…）に加えて **`rowIndex`**（1 始まりのシート行） |
+| `readRange` | `.rows` | array | 行オブジェクト: 列キー（ヘッダー名または A、B、…）に加えて **`rowIndex`**（1 始まりのシート行）。ヘッダー行がある場合、各タイトルはその列のセルを保持し（タイトルが重複する場合は最後のその列、空白のタイトルはキー `""`）、`rowIndex` の後に、どのタイトルも保持しないセル（すべての空白タイトル列で `""` も保持。タイトルが重複する以前の列、ヘッダー行の末尾を超える列）が列文字をキーとして続きます。そのキーが使用済みの場合は `C_2` になります |
 | `readRange` | `.total` | number | 返されたデータ行数 |
 | `appendRows` | `.updatedRange` | string | 書き込まれた範囲 |
-| `appendRows` | `.updates` | number | 追加された行数 |
+| `appendRows` | `.updatedRows` | number | 追加された行数 |
+| `appendRows` | `.updatedCells` | number | 更新されたセル数（`gsAppendPlacement` が `prepend` の場合） |
 | `updateRange` | `.updatedRange` | string | 書き込まれた範囲 |
 | `updateRange` | `.updatedCells` | number | 更新されたセル数 |
 | `clearRange` | `.clearedRange` | string | クリアされた範囲 |
-| `getSheetInfo` | `.title` | string | スプレッドシートのタイトル |
-| `getSheetInfo` | `.sheets` | array | `{sheetId, title}` オブジェクトの一覧 |
+| `getSheetInfo` | `.sheets` | array | シートタブオブジェクトの一覧: `{title, sheetId, index}`（タブのタイトルには `.sheets[i].title` でアクセス） |
 
-すべての操作には、出力に `success: true` と `operation: "<name>"` が含まれます。
+すべての操作には、出力に `success: true` が含まれます。
+
 ## 例 – 範囲の読み取り
 
 ```json
@@ -85,7 +85,9 @@ Token はバックグラウンドで自動的に更新されます — 手動で
     "gsOperation": "readRange",
     "gsSpreadsheetId": "1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms",
     "gsSheetName": "Sheet1",
-    "gsRange": "A1:D100"
+    "gsStartRow": "1",
+    "gsMaxRows": "100",
+    "gsHasHeader": true
   }
 }
 ```
@@ -108,8 +110,11 @@ Token はバックグラウンドで自動的に更新されます — 手動で
 }
 ```
 
+出力へのアクセス: `$logEntry.updatedRange`（書き込まれた範囲）、`$logEntry.updatedRows`（追加された行数）。
+
 ## 関連項目
 
 - [ノードタイプ](../reference/node-types.md) – すべてのノードタイプの概要
 - [Credentials タブ](../tabs/credentials-tab.md) – Google Sheets OAuth2 認証情報の追加
 - [サードパーティ統合](../reference/integrations.md#google-sheets-oauth2) – Google Sheets 認証情報の設定
+- [Google Sheets Trigger](./google-sheets-trigger-node.md)：行が変更されたときに Workflow を開始する

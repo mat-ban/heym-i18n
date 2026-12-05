@@ -20,11 +20,13 @@ Vsak stolpec ima:
 |----------|-------------|
 | Ime | Prikazno ime stolpca |
 | Tip | `string`, `number`, `boolean`, `date` ali `json` |
-| Obvezno | Ali morajo nove vrstice vključevati ta stolpec |
+| Obvezno | Ali morajo nove vrstice imeti vrednost v tem stolpcu. `null` in prazno besedilo se štejeta kot manjkajoča; `0` in `false` sta vrednosti |
 | Edinstveno | Ali morajo biti vrednosti edinstvene med vrsticami |
-| Privzeta vrednost | Samodejno izpolnjena, ko vrstica izpusti ta stolpec |
+| Privzeta vrednost | Samodejno se izpolni, ko vrstica izpusti ta stolpec ali pusti obvezni stolpec prazen |
 
 Dodajte, uredite ali odstranite stolpce iz glave podrobnega pogleda tabele.
+
+Pravila veljajo pri dodajanju vrstic, uvozu iz CSV ali množičnem ustvarjanju. Urejanje vrstice preveri le vrednosti, ki jih sprememba spremeni, zato vrstica, ki že krši pravilo (na primer zapisana pred vklopom pravila), ostane urejljiva. Vklop **Unique** za stolpec ali sprememba vrste edinstvenega stolpca je zavrnjena, dokler si dve vrstici delita vrednost v njem, in sporočilo navede eno tako vrednost. Primerjava je enaka kot pri vrsticah: `1` in `1.0` sta eno število, prazne vrednosti in logični stolpci pa se preskočijo.
 
 ## Generiranje stolpcev z AI
 

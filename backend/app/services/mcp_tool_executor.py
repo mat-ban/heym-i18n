@@ -31,6 +31,7 @@ from app.services.mcp_stdio_sandbox import (
     build_sandboxed_command,
     force_remove_container,
 )
+from app.services.url_redaction import redact_url
 
 logger = logging.getLogger(__name__)
 
@@ -215,10 +216,6 @@ def _extract_root_exception(exc: BaseException) -> BaseException:
     return exc
 
 
-def _remove_request_params(url: str) -> str:
-    return urljoin(url, urlparse(url).path)
-
-
 def _post_failure_message(
     session_message: SessionMessage,
     exc: BaseException,
@@ -268,7 +265,7 @@ async def _sse_client_fail_fast(
 
     async with anyio.create_task_group() as tg:
         try:
-            logger.debug("Connecting to SSE endpoint: %s", _remove_request_params(url))
+            logger.debug("Connecting to SSE endpoint: %s", redact_url(url))
             # Build the client directly instead of create_mcp_http_client so the
             # SSRF guard is authoritative: follow_redirects=False stops a
             # guard-approved public URL from being redirected onto an internal
@@ -532,7 +529,7 @@ async def _open_transport(
 
     elif transport == "sse":
         url = conn.get("url", "")
-        headers = conn.get("headers") or {}
+        headers = await _headers_with_oauth(conn, conn.get("headers") or {})
         if not url:
             raise ValueError("sse connection requires 'url'")
         _guard_mcp_http_url(url)
@@ -546,7 +543,7 @@ async def _open_transport(
 
     elif transport == "streamable_http":
         url = conn.get("url", "")
-        headers = conn.get("headers") or {}
+        headers = await _headers_with_oauth(conn, conn.get("headers") or {})
         if not url:
             raise ValueError("streamable_http connection requires 'url'")
         _guard_mcp_http_url(url)
@@ -572,6 +569,25 @@ async def _open_transport(
         raise ValueError(f"Unknown MCP transport: {transport}")
 
 
+# A server could hand back a cursor forever; this bounds how many tools/list pages are read.
+MAX_TOOL_LIST_PAGES = 100
+
+
+async def _list_all_tools(session: ClientSession) -> list[Any]:
+    """Every tool the server lists, following ``nextCursor`` page by page (MCP pagination)."""
+    tools: list[Any] = []
+    cursor: str | None = None
+    seen_cursors: set[str] = set()
+    for _page in range(MAX_TOOL_LIST_PAGES):
+        result = await session.list_tools(cursor=cursor)
+        tools.extend(result.tools)
+        cursor = getattr(result, "nextCursor", None)
+        if not cursor or cursor in seen_cursors:
+            break
+        seen_cursors.add(cursor)
+    return tools
+
+
 async def _list_mcp_tools_async(connection: dict[str, Any], timeout: float) -> list[dict[str, Any]]:
     """List tools from MCP server (async)."""
     conn = _normalize_connection(connection)
@@ -587,8 +603,7 @@ async def _list_mcp_tools_async(connection: dict[str, Any], timeout: float) -> l
             read_timeout_seconds=read_timeout,
         ) as session:
             await session.initialize()
-            result = await session.list_tools()
-            for tool in result.tools:
+            for tool in await _list_all_tools(session):
                 tools_out.append(_mcp_tool_to_openai_format(tool, conn, connection_id, label))
     return tools_out
 
@@ -609,12 +624,12 @@ async def _execute_mcp_tool_async(
             read_timeout_seconds=read_timeout,
         ) as session:
             await session.initialize()
-            tools_result = await session.list_tools()
+            all_tools = await _list_all_tools(session)
             selected_tool = next(
-                (tool for tool in tools_result.tools if getattr(tool, "name", None) == tool_name),
+                (tool for tool in all_tools if getattr(tool, "name", None) == tool_name),
                 None,
             )
-            available_tool_names = [tool.name for tool in tools_result.tools]
+            available_tool_names = [tool.name for tool in all_tools]
             if selected_tool is None:
                 available_preview = ", ".join(available_tool_names[:20])
                 if len(available_tool_names) > 20:
@@ -635,8 +650,44 @@ async def _execute_mcp_tool_async(
             return _extract_tool_result(call_result)
 
 
+async def _headers_with_oauth(conn: dict[str, Any], headers: dict[str, Any]) -> dict[str, Any]:
+    """Copy headers and, for an OAuth connection, set Bearer from the owner's credential.
+
+    The token is not written back onto ``conn``. That dict is stored on the tool definition
+    and must keep only the credential id.
+    """
+    if conn.get("auth") != "oauth":
+        return headers if isinstance(headers, dict) else {}
+    merged = dict(headers) if isinstance(headers, dict) else {}
+    user_id = conn.get("_oauth_user_id")
+    credential_id = conn.get("oauthCredentialId")
+    if not user_id or not credential_id:
+        raise ValueError("Use OAuth Login before calling this MCP server.")
+    from app.services.mcp_client_oauth import access_token_for
+
+    token = await asyncio.to_thread(
+        access_token_for, str(user_id), str(credential_id), str(conn.get("url") or "")
+    )
+    merged["Authorization"] = f"Bearer {token}"
+    return merged
+
+
+def _bind_oauth_user(connection: dict[str, Any], oauth_user_id: object) -> dict[str, Any]:
+    """Attach the runner's user id. A client-supplied id is kept only when no runner id is passed."""
+    conn = dict(connection)
+    stamped = conn.pop("_oauth_user_id", None)
+    if conn.get("auth") != "oauth":
+        return conn
+    user_id = oauth_user_id if oauth_user_id is not None else stamped
+    if user_id:
+        conn["_oauth_user_id"] = str(user_id)
+    return conn
+
+
 def list_mcp_tools(
-    connection: dict[str, Any], timeout_seconds: float = 30.0
+    connection: dict[str, Any],
+    timeout_seconds: float = 30.0,
+    oauth_user_id: object = None,
 ) -> list[dict[str, Any]]:
     """
     List tools from an MCP server. Runs async code in a new event loop (thread-safe).
@@ -650,7 +701,9 @@ def list_mcp_tools(
         List of tools in OpenAI function format with _source, _connection_id, _mcp_server.
     """
     try:
-        return asyncio.run(_list_mcp_tools_async(connection, timeout_seconds))
+        return asyncio.run(
+            _list_mcp_tools_async(_bind_oauth_user(connection, oauth_user_id), timeout_seconds)
+        )
     except Exception as e:
         root = _extract_root_exception(e)
         logger.exception("MCP list_tools failed: %s", root)
@@ -662,6 +715,7 @@ def execute_mcp_tool(
     tool_name: str,
     arguments: dict[str, Any],
     timeout_seconds: float = 30.0,
+    oauth_user_id: object = None,
 ) -> object:
     """
     Execute a tool on an MCP server. Runs async code in a new event loop (thread-safe).
@@ -678,7 +732,12 @@ def execute_mcp_tool(
     """
     try:
         return asyncio.run(
-            _execute_mcp_tool_async(connection, tool_name, arguments, timeout_seconds)
+            _execute_mcp_tool_async(
+                _bind_oauth_user(connection, oauth_user_id),
+                tool_name,
+                arguments,
+                timeout_seconds,
+            )
         )
     except Exception as e:
         root = _extract_root_exception(e)

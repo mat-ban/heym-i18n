@@ -12,6 +12,8 @@ Heym proporciona una variedad de tipos de nodo para construir workflows. Utilice
 | [Slack Trigger](../nodes/slack-trigger-node.md) | Trigger cuando Slack envía un webhook de la Events API | 1 |
 | [Discord Trigger](../nodes/discord-trigger-node.md) | Trigger cuando Discord envía un webhook de interacción de aplicación | 1 |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | Trigger cuando llega un nuevo correo electrónico a un buzón IMAP | 1 |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md) | Trigger cuando llega un nuevo correo electrónico a un buzón, una pestaña o una etiqueta de Gmail; puede marcarlo como leído, archivarlo o moverlo a la Papelera | 1 |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md) | Trigger cuando llega un correo electrónico nuevo o marcado a un buzón, la Bandeja de entrada Prioritarios o una carpeta de Outlook o Microsoft 365; puede marcarlo como leído, archivarlo o moverlo a Elementos eliminados | 1 |
 | [Heym Trigger](../nodes/heym-trigger-node.md) | Trigger cuando Heym publica un evento de plataforma (array por lotes) | 1 |
 | [WebSocket Trigger](../nodes/websocket-trigger-node.md) | Trigger desde una conexión saliente hacia un servidor WebSocket externo | 1 |
 | [File Upload Trigger](../nodes/file-upload-trigger-node.md) | Genere un enlace de carga de un solo uso e inicie cuando se suba un archivo grande | 1 |
@@ -50,7 +52,7 @@ Consulte [Triggers](./triggers.md) para conocer todos los puntos de entrada.
 | [Code](../nodes/code-node.md) | Ejecute Python en un sandbox desechable y aislado de la red con su propio requirements.txt | 1 | 1 |
 | [Variable](../nodes/variable-node.md) | Establezca u obtenga una variable (local del workflow o [global](./global-variables.md)) | 1 | 1 |
 | [Execute](../nodes/execute-node.md) | Llame a otro workflow | 1 | 1 |
-| [Heym](../nodes/heym-node.md) | Lea workflows de Heym e historial de ejecuciones | 1 | 1 |
+| [Heym](../nodes/heym-node.md) | Lea workflows, historial de ejecuciones y tableros kanban de Heym, o envíe un mensaje a Heym Chat | 1 | 1 (2 con Send Chat Message) |
 
 ## Nodos de integración
 
@@ -62,6 +64,8 @@ Consulte [Triggers](./triggers.md) para conocer todos los puntos de entrada.
 | [Slack](../nodes/slack-node.md) | Enviar mensajes de Slack | 1 | 1 |
 | [Discord](../nodes/discord-node.md) | Enviar mensajes de webhook de Discord | 1 | 1 |
 | [Send Email](../nodes/send-email-node.md) | Enviar correos electrónicos vía SMTP | 1 | 1 |
+| [Gmail Send](../nodes/gmail-send-node.md) | Enviar correos electrónicos desde una cuenta de Gmail, opcionalmente como una de sus direcciones de Enviar mensaje como | 1 | 1 |
+| [Outlook Send](../nodes/outlook-send-node.md) | Enviar correos electrónicos desde un buzón de Outlook o Microsoft 365, opcionalmente como un alias o un buzón compartido | 1 | 1 |
 | [Redis](../nodes/redis-node.md) | Operaciones de Redis (set, get, hasKey, deleteKey) | 1 | 1 |
 | [Grist](../nodes/grist-node.md) | Leer/escribir hojas de cálculo de Grist | 1 | 1 |
 | [GitHub](../nodes/github-node.md) | Gestionar repositorios, usuarios, issues, pull requests, reviews, releases, workflows de Actions y archivos a través de la API REST de GitHub | 1 | 1 |
@@ -70,6 +74,7 @@ Consulte [Triggers](./triggers.md) para conocer todos los puntos de entrada.
 | [Google Sheets](../nodes/google-sheets-node.md) | Leer/escribir Google Sheets vía OAuth2 | 1 | 1 |
 | [Google Drive](../nodes/google-drive-node.md) | Listar, descargar, actualizar y eliminar archivos de Google Drive vía OAuth2 | 1 | 1 |
 | [Google Meet](../nodes/google-meet-node.md) | Leer disponibilidad y crear, actualizar o eliminar invitaciones de Meet | 1 | 1 |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Lea la disponibilidad de Outlook o Microsoft 365 y cree, actualice o elimine invitaciones con enlaces de Teams | 1 | 1 |
 | [BigQuery](../nodes/bigquery-node.md) | Ejecutar consultas SQL e insertar filas en BigQuery | 1 | 1 |
 | [Supabase](../nodes/supabase-node.md) | Consultar y modificar tablas de Supabase a través de PostgREST | 1 | 1 |
 | [ClickHouse](../nodes/clickhouse-node.md) | Ejecutar operaciones SQL, CRUD y de conteo contra ClickHouse | 1 | 1 |

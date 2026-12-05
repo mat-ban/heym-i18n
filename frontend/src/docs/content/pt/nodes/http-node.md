@@ -47,11 +47,27 @@ O nó **HTTP** realiza requisições HTTP utilizando a sintaxe cURL. Ele pode se
 }
 ```
 
-Utilize a sintaxe cURL com `-H` para cabeçalhos, `-d` para o corpo de uma requisição POST, etc. Expressões podem ser utilizadas em qualquer parte da string curl, incluindo a URL, um cabeçalho ou uma linha de cabeçalho inteira. Uma [credencial](../reference/credentials.md) do tipo Header é resolvida para `key: value`, portanto `-H "$credentials.MyApiKey"` envia o cabeçalho completo:
+Utilize a sintaxe cURL com `-H` para cabeçalhos, `-d` para o corpo de uma requisição POST, etc. Como no curl, `-XDELETE` é lido como `-X DELETE`, e opções curtas se combinam: `-fsSL` segue redirecionamentos e `-sXPOST` é `-s -X POST`. Um redirecionamento seguido com `-L` para outro esquema, host ou porta carrega apenas os cabeçalhos `Accept`, `Content-Type` e `User-Agent` do comando; cabeçalhos de `-H`, `-b`, `-u` ou de uma credencial ficam com a primeira origem. Um redirecionamento para a primeira origem mantém todos eles, incluindo uma atualização de http para https no mesmo host e um redirecionamento que retorna após visitar outra origem, e envia os cookies definidos pelo servidor durante a execução junto com o cookie de `-b`. `--location-trusted` segue redirecionamentos e envia os cabeçalhos do comando para todos os hosts, como o curl faz; use-o apenas para hosts nos quais confie com essas credenciais. Um redirecionamento 307 ou 308 envia o mesmo método e corpo para o novo local, incluindo outra origem; 301, 302 e 303 mudam um POST para GET sem o corpo. Expressões podem ser utilizadas em qualquer parte da string curl, incluindo a URL, um cabeçalho ou uma linha de cabeçalho inteira. Uma [credencial](../reference/credentials.md) do tipo Header é resolvida para `key: value`, portanto `-H "$credentials.MyApiKey"` envia o cabeçalho completo:
 
 ```
 curl -X GET "https://api.example.com/search?q=$query.body.text.urlEncode()" -H "$credentials.MyApiKey"
 ```
+
+`-u user:password` (como Stripe, Twilio e Mailgun documentam para as suas APIs) envia autenticação HTTP Basic; um `-H "Authorization: ..."` explícito tem precedência, e a saída mostra um cabeçalho Basic como `Basic **`. `--json '{...}'` envia um corpo JSON e define `Content-Type` e `Accept` como `application/json`, a menos que o comando os defina. Um corpo JSON (`application/json` ou qualquer tipo `application/*+json`) processa expressões de forma segura para JSON, para que um valor com aspas ou quebras de linha permaneça JSON válido. Para os tipos `+json`, um valor de texto fora de aspas que já é JSON é inserido tal como está, para que `-d '$json'` ainda possa passar um documento JSON já pronto:
+
+```
+curl https://api.stripe.com/v1/customers -u "$credentials.Stripe:"
+curl https://api.example.com/users --json '{"name": "$input.body.name"}'
+```
+
+As opções `-d` repetidas são unidas com `&`, como o curl faz, pelo que `-d name=$input.body.name -d email=$input.body.email` envia ambos os campos. `--data-urlencode "name=value"` codifica em percentagem a parte após o primeiro `=` depois de preenchidas as suas expressões, para que um `+`, `&` ou `#` num valor permaneça nesse valor. `-G` envia os dados como cadeia de consulta do URL de um GET em vez de um corpo, tal como a Stripe documenta os seus endpoints de lista; um `-X` explícito continua a definir o método. `-A`, `-b 'name=value'` e `-e` definem `User-Agent`, `Cookie` e `Referer`, e o mesmo cabeçalho indicado com `-H` tem precedência:
+
+```
+curl -G https://api.stripe.com/v1/customers -u "$credentials.Stripe:" -d limit=3
+curl -G "https://quickbooks.api.intuit.com/v3/company/$input.body.realm/query" --data-urlencode "query=SELECT * FROM Customer WHERE PrimaryEmailAddr = '$input.body.email'"
+```
+
+`-I` (`--head`) envia um pedido `HEAD` a menos que `-X` defina o método; tal como o curl, recusa `-d`, `--data` ou `--json` (com `-G` os dados vão na cadeia de consulta). `-x` (`--proxy`, `--proxy1.0`) não é usado: o nó liga-se diretamente ao URL.
 
 Aspas e espaços dentro de uma expressão pertencem à expressão, não ao comando cURL, portanto métodos que recebem argumentos de string funcionam inline:
 

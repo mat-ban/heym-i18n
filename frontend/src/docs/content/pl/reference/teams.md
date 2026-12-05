@@ -55,7 +55,7 @@ Udostępnienia zespołowe dla poszczególnych zasobów:
 - `GET/POST/DELETE /api/workflows/{id}/team-shares` – body żądania POST przyjmuje `permission` (`read` lub `write`, domyślnie `write`); ponowne przesłanie istniejącego zespołu aktualizuje jego uprawnienie
 - `GET/POST/DELETE /api/credentials/{id}/team-shares`
 - `GET/POST/DELETE /api/global-variables/{id}/team-shares`
-- `GET/POST/DELETE /api/vector-stores/{id}/team-shares`
+- `GET/POST/DELETE /api/vector-stores/{id}/team-shares` – treść POST przyjmuje `permission` (`read` lub `write`, domyślnie `read`); ponowne wysłanie istniejącego zespołu aktualizuje jego uprawnienie
 - `PATCH /api/files/{id}/team-sharing`
 
 ## Powiązane

@@ -58,7 +58,7 @@ Bir alert oluşturmak beş adımdan geçer.
 
 İnceleme adımı, kaydetmeden önce gerçekten önemli olan soruyu yanıtlar: *son 24 saat içinde bu kaç kez tetiklenirdi?*
 
-Tetiklenme sayısını ve eşiğinize karşı gözlemlenen en yüksek değeri bildirir. Koşulun 400 kez tetikleneceğini söylüyorsa, rahatsız edildikten sonra değil, kaydetmeden önce eşiği düzeltirsiniz. Geriye bakış süresini 3 veya 7 güne genişletebilirsiniz.
+Tetiklenme sayısını ve eşiğinize karşı gözlemlenen en yüksek değeri bildirir. Varsayılan yeniden bildirim ayarıyla, birden çok pencereye yayılan bir olay bir kez sayılır; çünkü uyarı, metrik eşiği aştığında tetiklenir ve yeniden tetiklenmeden önce toparlanmasını bekler. Cooldown ile ihlal sürdüğü sürece her cooldown döneminde yeniden sayılır. Koşulun 400 kez tetikleneceğini söylüyorsa, rahatsız edildikten sonra değil, kaydetmeden önce eşiği düzeltirsiniz. Geriye bakış süresini 3 veya 7 güne genişletebilirsiniz.
 
 ## AI ile Taslak Oluşturma
 

@@ -8,7 +8,7 @@ Węzeł **Telegram Trigger** to punkt wejściowy bez danych wejściowych, który
 |----------|-------|
 | Wejścia | 0 |
 | Wyjścia | 1 |
-| Wyjście | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Wyjście | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Parametry
 
@@ -63,8 +63,6 @@ Po uruchomieniu węzła dalsze węzły mogą uzyskać dostęp do:
 | `$nodeLabel.message.from.id` | ID użytkownika Telegram |
 | `$nodeLabel.callback_query` | Payload wywołania zwrotnego, gdy aktualizacja pochodzi z klawiatury inline |
 | `$nodeLabel.headers` | Oczyszczone nagłówki Webhook |
-| `$nodeLabel.triggered_by` | Etykieta źródła Trigger (`"telegram"`) |
-| `$nodeLabel.trigger_node_id` | ID węzła na canvas, który otrzymał aktualizację Telegram |
 | `$nodeLabel.triggered_at` | Znacznik czasu ISO dla tego wykonania workflow |
 
 ## Przykładowy workflow

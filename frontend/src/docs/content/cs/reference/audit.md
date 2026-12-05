@@ -80,7 +80,7 @@ Prohlížeč cestu hlásí, takže řádek `page.view` ukazuje, kam uživatel po
 
 ### Workflows
 
-`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_clear` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
+`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_unlock` · `workflow.live_run_unlock` · `workflow.history_clear` · `workflow.history_delete` · `workflow.run_history_encryption` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
 
 `workflow.run` se zapisuje při spuštění běhu prostřednictvím API: tlačítko Spustit v editoru, koncový bod execute s relací, klíčem API nebo webhookem, chatovací portál a nástroje MCP. Zaznamenává, kdo běh spustil, jak a s jakým výsledkem skončil:
 
@@ -92,10 +92,16 @@ Prohlížeč cestu hlásí, takže řádek `page.view` ukazuje, kam uživatel po
 
 Běhy spuštěné plánovačem, uzlem triggeru, frontou nebo událostí nejsou auditními řádky. Provádějí se na instanci, která je převzala, a zaznamenávají se do Historie spuštění se svým zdrojem triggeru a instancí, která je provedla.
 
+`workflow.history_delete` se zapíše, když někdo smaže jedno spuštění z historie. Obsahuje `execution_id` a u workflow spuštění `encrypted`; spolupracovník, který to zkusí, dostane `outcome=denied` s `reason=not_owner`. Smazání vlastního chatového spuštění se zapíše s `run_type=chat`.
+
 `workflow.history_view` se zapisuje, když někdo otevře historii spuštění workflow. Krátký dotaz zobrazující nejnovější běh workflow na plátně nebo v seznamu se neaudituje.
 
 
 `workflow.history_view` zaznamenává `owned=false`, když spolupracovník čte historii spuštění někoho jiného. `workflow.delete` zaznamenává `outcome=denied` s `reason=not_owner`, když se spolupracovník pokusí o smazání.
+
+`workflow.history_unlock` se zapíše pokaždé, když někdo odemkne [šifrované spuštění](./run-history-encryption.md), kdokoli to je: vlastník, spolupracovník nebo správce instance. Obsahuje `execution_id`, `owned`, `permission` (`write` nebo `read`) a `admin`. Uživatel bez přístupu k workflow dostane `outcome=denied` a spuštění, které už nelze dešifrovat, dostane `outcome=failure` s `reason=undecryptable`. `workflow.live_run_unlock` se zapíše, když někdo potvrdí sledování stále běžícího šifrovaného spuštění na plátně, se stejnými poli. `workflow.run_history_encryption` se zapíše, když vlastník zapne nebo vypne šifrování, s `enabled` a `previous`; spolupracovník, který to zkusí, dostane `outcome=denied` s `reason=not_owner`.
+
+[winston.audit] audit action=workflow.history_unlock outcome=success actor_id=8f2c1b04-3d5a-4f21-9c7e-1a2b3c4d5e6f actor_email=alex@example.com target=workflow:3a91d7e2-55c8-4b19-b0a1-9e8d7c6b5a43 target_name="Payroll intake" execution_id=c1d2e3f4-0a1b-4c2d-8e3f-5a6b7c8d9e0f owned=false permission=read admin=false
 
 ### Credentials
 
@@ -107,7 +113,7 @@ Běhy spuštěné plánovačem, uzlem triggeru, frontou nebo událostí nejsou a
 | Zdroj | Akce |
 |----------|---------|
 | Proměnné | `variable.create` · `update` · `delete` · `bulk_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
-| Vektorová úložiště | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
+| Vektorová úložiště | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_update` · `share_remove` · `team_share_add` · `team_share_update` · `team_share_remove` |
 | Výstrahy | `alert.create` · `update` · `delete` · `event_acknowledge` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` · `disable_on_access_revoke` |
 | Datové tabulky | `data_table.create` · `update` · `delete` · `clone` · `row_create` · `row_update` · `row_delete` · `rows_clear` · `rows_bulk_create` · `import_csv` · `export_csv` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
 | Dashboardy | `dashboard.create` · `update` · `delete` · `widget_create` · `widget_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |

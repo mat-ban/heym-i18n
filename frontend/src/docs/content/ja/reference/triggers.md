@@ -13,6 +13,8 @@ Workflow は **Trigger ノード** または **エントリーポイント** に
 | [Telegram Trigger](../nodes/telegram-trigger-node.md) | Telegram がノード固有の Webhook URL にボット Webhook 更新を送信したときに開始されます。 |
 | [Discord Trigger](../nodes/discord-trigger-node.md) | Discord がノード固有の Endpoint に Interactions API Webhook を送信したときに開始されます。 |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | IMAP メールボックスをポーリングし、新しく検出されたメールごとに 1 回開始されます。 |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md) | Gmail API 経由で Gmail のメールボックス、タブ、ラベルをポーリングし、新しいメールごとに 1 回開始します。 |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md) | Microsoft Graph 経由で Outlook または Microsoft 365 のメールボックス、優先受信トレイ、フォルダーをポーリングし、新着メールまたはフラグ付きメールごとに 1 回開始します。 |
 | [Heym Trigger](../nodes/heym-trigger-node.md) | Heym がプラットフォームイベントを発行したときに開始されます。1 つのディスパッチウィンドウ内のイベントは配列としてまとめて到着します。 |
 | [WebSocket Trigger](../nodes/websocket-trigger-node.md) | 外部ソケットへのアウトバウンドクライアント接続を開き、選択されたソケットイベントで開始されます。 |
 | [File Upload Trigger](../nodes/file-upload-trigger-node.md) | 単一使用のアップロード URL を発行し、呼び出し元が大きなマルチパートファイルを POST したときに開始されます。 |
@@ -26,9 +28,11 @@ Workflow は **Trigger ノード** または **エントリーポイント** に
 | **Webhook/API** | `POST /api/workflows/{id}/execute` | `anonymous` / `jwt` / `header_auth` |
 | **MCP** | `POST /api/mcp/tools/call`、`/message`、`/sse` | `X-MCP-Key` ヘッダーまたは `Authorization: Bearer`（ヘッダーのみ） |
 | **Portal** | `POST /api/portal/{slug}/execute` | Portal セッション Token |
-| **Board** | [Board](../tabs/board-tab.md) カードの移動 / Workflow チェーンを持つカラムへのフォローアップ実行（`trigger_source="board"`） | JWT（Board オーナー） |
+| **Board** | [Board](../tabs/board-tab.md) カードの移動 / Workflow チェーンを持つカラムへのフォローアップ実行（`trigger_source="board"`） | JWT（カードを移動、実行、または返信したユーザーとして実行） |
 | **Cron** | Cron スケジューラー（60 秒ごとに実行され、cron 式を評価） | なし |
 | **IMAP** | IMAP Trigger マネージャー（リーダーワーカー、ノードごとのポーリング間隔） | IMAP ユーザー名/パスワード |
+| **Gmail** | Gmail トリガーマネージャー（leader worker、ノードごとのポーリング間隔） | Gmail OAuth2 認証情報 |
+| **Outlook** | Outlook トリガーマネージャー（leader worker、ノードごとのポーリング間隔） | Outlook Mail OAuth2 認証情報 |
 | **WebSocket** | アウトバウンド WebSocket Trigger マネージャー（リーダーワーカー、永続的なクライアント接続） | ノードごとのオプションヘッダー |
 | **File Upload** | スロット発行後の `POST /api/file-intake/u/{token}` | 単一使用のケイパビリティ Token |
 | **RabbitMQ** | RabbitMQ コンシューマー（リーダーワーカー） | なし |
@@ -60,7 +64,15 @@ Cron スケジューラーは 60 秒ごとに実行され、アクティブな `
 
 ### IMAP
 
-IMAP Trigger マネージャーはリーダーワーカーで実行され、設定された `pollIntervalMinutes` に従ってアクティブな `imapTrigger` ノードをチェックします。各ノードは IMAP カーソル（`UIDVALIDITY` + 最後に確認された UID）を保存します。入力には `email`、`triggered_by: "imap"`、`trigger_node_id`、`triggered_at` が含まれます。
+IMAP Trigger マネージャーはリーダーワーカーで実行され、設定された `pollIntervalMinutes` に従ってアクティブな `imapTrigger` ノードをチェックします。各ノードは IMAP カーソル（`UIDVALIDITY` + 最後に確認された UID）を保存します。入力には `email`、`triggered_by: "imap"`、`trigger_node_id`、`triggered_at` が含まれます。 カーソルはどのメールボックスに属するかも記録します。ノードを別のメールボックスに向けると、新しい基準線が設定されます。
+
+### Gmail
+
+Gmail トリガーマネージャーは leader worker で実行され、アクティブな `gmailTrigger` ノードを設定された `pollIntervalMinutes` に従って確認します。各ノードはデータベースにカーソルを保存します。読み取り済みの Gmail 履歴 ID と、そのカーソルが属するアカウントです。各メールは実行が始まる前にカーソルを進めることで取得されるため、すべての worker とインスタンスを通じて 1 回だけ実行されます。入力には `email`（Gmail の `id`、`threadId`、`labelIds` を含む）、`triggered_by: "gmail"`、`trigger_node_id`、`triggered_at` が含まれます。実行が開始されると、ノードの実行後アクション（既読にする、アーカイブする、ゴミ箱に移動する）が適用されます。**Download attachments to Drive** が有効な場合、トリガーノードは実行中に Gmail ID でメールを再取得するため、これらの実行は[メインインスタンス](./cluster.md)上に残ります。
+
+### Outlook
+
+Outlook トリガーマネージャーは leader worker で実行され、アクティブな `outlookTrigger` ノードを設定された `pollIntervalMinutes` に従って確認します。Microsoft Graph にはメールボックス全体の履歴 ID がないため、各ノードはデータベースに小さなスナップショットを保持します。既定では読み取り済みの受信時刻に加えて、過去 10 分間に確認したメール、および **Flagged email only** の場合はメールボックスのフラグ付きメールです。各メールは実行が始まる前にスナップショットを更新することで取得されるため、すべての worker とインスタンスを通じて 1 回だけ実行されます。実行を開始できない場合はスナップショットが復元され、次のポーリングで再試行されます。入力には `email`（Outlook の `id`、`conversationId`、`folderId`、`flagged` を含む）、`triggered_by: "outlook"`、`trigger_node_id`、`triggered_at` が含まれます。実行が開始されると、ノードの実行後アクション（既読にする、アーカイブに移動する、削除済みアイテムに移動する）が適用されます。**Download attachments to Drive** が有効な場合、トリガーノードは実行中に Outlook ID でメールを再取得するため、これらの実行は[メインインスタンス](./cluster.md)上に残ります。
 
 ### Heym プラットフォームイベント
 
@@ -96,7 +108,7 @@ RabbitMQ コンシューマーは、リーダーワーカーが初期化され�
 | SSE streaming, Quick Drawer, Portal chat | ストリームは開いたまま維持され、`queued` イベントを送信 |
 | Portal without streaming | リクエストは結果を待機 |
 | MCP | `heym_execution_status` でポーリングする `queued` 結果 |
-| Cron, IMAP, Google Drive / Sheets, WebSocket, RabbitMQ, Slack, Discord, Telegram, Heym events, error workflows, Dashboard run widgets | Trigger は、別の[インスタンス](./cluster.md)での実行と同じ時間だけ結果を待機します。実行はいずれにしても行われ、履歴に記録されます |
+| Cron, IMAP, Gmail, Outlook, Google Drive / Sheets, WebSocket, RabbitMQ, Slack, Discord, Telegram, Heym events, error workflows, Dashboard run widgets | Trigger は、別の[インスタンス](./cluster.md)での実行と同じ時間だけ結果を待機します。実行はいずれにしても行われ、履歴に記録されます |
 
 キューがいっぱいの場合、実行は開始されず、履歴には `queue_full` として記録されます。エディターのテスト実行、サブワークフローの呼び出し（[Execute](../nodes/execute-node.md) ノードおよびエージェントのワークフローツール）、[Evals](../tabs/evals-tab.md)、チャット構築モードのテスト実行、およびレビュー再開がキューに入れられることはありません。[Board](../tabs/board-tab.md) のカード実行、[File Upload](../nodes/file-upload-trigger-node.md) 実行、AI アシスタントの run-workflow ツールによって開始された実行、およびアラート通知ワークフローも、スロットを待たずに開始されます。
 
@@ -111,6 +123,8 @@ RabbitMQ コンシューマーは、リーダーワーカーが初期化され�
 | `"Quick Drawer"` | エディターのクイックドロワーパネルからの実行（ドロップゾーンからアップロードされたファイル実行を含む） |
 | `"cron"` | Cron スケジューラー |
 | `"imap"` | IMAP Trigger マネージャー |
+| `"gmail"` | Gmail トリガーマネージャー |
+| `"outlook"` | Outlook トリガーマネージャー |
 | `"websocket"` | アウトバウンド WebSocket Trigger マネージャー |
 | `"file_upload"` | File Upload Trigger のアップロード Endpoint（HTTP、MCP、またはキャンバスで発行されたリンク） |
 | `"dashboard"` | ダッシュボードウィジェットの実行およびファイルドロップウィジェットからのアップロード |
@@ -131,6 +145,8 @@ RabbitMQ コンシューマーは、リーダーワーカーが初期化され�
 - **Telegram**: `update` + `message` + オプションの `callback_query` + サニタイズされた `headers` + `triggered_by: "telegram"` + `trigger_node_id` + `triggered_at`
 - **Discord**: `interaction` + `type` + `data` + サニタイズされた `headers` + `triggered_by: "Discord"` + `trigger_node_id` + `triggered_at`
 - **IMAP**: `email` + `triggered_by: "imap"` + `trigger_node_id` + `triggered_at`
+- **Gmail**: `email`（`id`、`threadId`、`labelIds` を含む）+ `triggered_by: "gmail"` + `trigger_node_id` + `triggered_at`
+- **Outlook**: `email`（`id`、`conversationId`、`folderId`、`flagged` を含む）+ `triggered_by: "outlook"` + `trigger_node_id` + `triggered_at`
 - **WebSocket**: `eventName` + `url` + `triggered_by: "websocket"` + `message` / `connection` / `close`
 - **File Upload**: `file` + `uploaded_at` + `triggered_by: "file_upload"`
 - **RabbitMQ**: `message_data` + `triggered_by: "rabbitmq"`
@@ -141,7 +157,7 @@ RabbitMQ コンシューマーは、リーダーワーカーが初期化され�
 
 - [Webhooks](./webhooks.md) – Webhook の TTL、キャッシュ、レート制限、認証
 - [Workflow Structure](./workflow-structure.md) – ノードとエッジ
-- [Node Types](./node-types.md) – [Input](../nodes/input-node.md)、[Cron](../nodes/cron-node.md)、[Telegram Trigger](../nodes/telegram-trigger-node.md)、[IMAP Trigger](../nodes/imap-trigger-node.md)、[Heym Trigger](. With **Download attachments to Drive** on, it downloads each attachment to Heym Drive and outputs `attachments` and `file_ids`../nodes/heym-trigger-node.md)、[WebSocket Trigger](../nodes/websocket-trigger-node.md)、[File Upload Trigger](../nodes/file-upload-trigger-node.md)、[RabbitMQ](../nodes/rabbitmq-node.md)
+- [Node Types](./node-types.md) – [Input](../nodes/input-node.md)、[Cron](../nodes/cron-node.md)、[Telegram Trigger](../nodes/telegram-trigger-node.md)、[IMAP Trigger](../nodes/imap-trigger-node.md), [Gmail Trigger](../nodes/gmail-trigger-node.md), [Outlook Trigger](../nodes/outlook-trigger-node.md)、[Heym Trigger](. With **Download attachments to Drive** on, it downloads each attachment to Heym Drive and outputs `attachments` and `file_ids`../nodes/heym-trigger-node.md)、[WebSocket Trigger](../nodes/websocket-trigger-node.md)、[File Upload Trigger](../nodes/file-upload-trigger-node.md)、[RabbitMQ](../nodes/rabbitmq-node.md)
 - [Discord Trigger](../nodes/discord-trigger-node.md) – Discord インタラクション Webhook Trigger
 - [Quick Start](../getting-started/quick-start.md) – Input を使用した Workflow の構築
 - [Portal](./portal.md) – Portal Trigger とチャット UI

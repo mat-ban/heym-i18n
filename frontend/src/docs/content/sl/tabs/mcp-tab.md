@@ -36,6 +36,7 @@ Vsak workflow se lahko izpostavi kot MCP pripomoček:
 
 Karte workflow prikazujejo opis in predogled imen vhodnih polj, tako da lahko vidite, kaj vsak pripomoček pričakuje pred omogočanjem.
 
+Ime orodja workflowa je njegovo ime z malimi črkami, pri čemer se presledki in vezaji spremenijo v podčrtaje, druga ločila pa se odstranijo: „Invoice sync” postane `invoice_sync`. Ko imata dva izpostavljena workflowa isto ime, vsak vseeno dobi svoje orodje: eden obdrži preprosto ime, drugi pa dobijo `_2`, `_3` in tako naprej. Vaši lastni workflowi imajo prednost pred tistimi, ki so deljeni z vami (na imenovanem strežniku tistimi lastnika strežnika), znotraj vsake skupine pa je najprej najstarejši. Workflow z višjo uvrstitvijo lahko vseeno prevzame preprosto ime: starejši vaš workflow, preimenovan v to ime, ali starejši deljeni, ko je bilo preprosto ime na drugem deljenem. Workflow, katerega ime postane eno od Heymovih lastnih orodij, `heym_chat` ali `heym_execution_status`, se začne pri `_2`. Izpostavljenim workflowom dajte različna imena, ko jih odjemalci kličejo po imenu.
 
 ### Zagoni v čakalni vrsti in heym_execution_status
 
@@ -50,7 +51,7 @@ Workflow z [omejitvijo sočasnosti](../reference/webhooks.md#concurrency-limit-a
 }
 ```
 
-Odjemalec poizveduje po orodju `heym_execution_status` s tem `execution_id`. Vrne isto telo kot [stanje URL](../reference/webhooks.md#status-url): `queued` s trenutnim položajem, `running`, nato `success` ali `error` z izhodi. Najde le zagone tistih workflows, ki jih izpostavlja isti strežnik. Orodje je na privzetem strežniku in na vsakem imenovanem strežniku navedeno le, dokler ima vsaj eden od njegovih workflows omejitev sočasnosti. Ko je čakalna vrsta polna, klic vrne napako »Concurrency queue is full«.
+Odjemalec poizveduje po orodju `heym_execution_status` s tem `execution_id`. Vrne isto telo kot [stanje URL](../reference/webhooks.md#status-url): `queued` s trenutnim položajem, `running`, nato `success` ali `error` z izhodi. Pri workflowu s [šifrirano zgodovino izvajanj](../reference/run-history-encryption.md) je v rezultatu v čakalni vrsti tudi `run_token`; posredujte ga `heym_execution_status` kot `run_token`, da dobite izhode, ki se sicer vrnejo kot `null` z `encrypted: true`. Najde le zagone tistih workflows, ki jih izpostavlja isti strežnik. Orodje je na privzetem strežniku in na vsakem imenovanem strežniku navedeno le, dokler ima vsaj eden od njegovih workflows omejitev sočasnosti. Ko je čakalna vrsta polna, klic vrne napako »Concurrency queue is full«.
 ## Heym Agent
 
 Oddelek **Heym Zmožnosti** pretvori motor Chat zavihka v en sam MCP pripomoček z imenom `heym_chat`. Omogočite ga na privzetem strežniku, na katerem koli imenovanem strežniku ali na obeh — vsaka površina ima svoj preklop in izbiro modela.
@@ -63,12 +64,14 @@ Ko je vklopljen, se `heym_chat` prikaže v `tools/list` skupaj z vašimi workflo
 - Razloži, kje delovni tokovi odpovedo in zakaj so počasni: delovne tokove, ki so se največkrat izvajali, največkrat odpovedali in so najpočasnejši, ter vrste vozlišč z največ časa, napakami in klici v zadnjih 1, 3 ali 6 urah, 24 urah, 7 ali 30 dneh ali v celotnem obdobju
 - Poročajte o zgodovini izvajanja enega workflow: kolikokrat je bil izveden, število statusov, kdaj je bil izveden, in na zahtevo vhodih, izhodih ter napakah po vozliščih enega izvajanja.
 - Poročajte, kaj se trenutno izvaja: kolikšna števila izvajanj je aktivnih, imena njihovih workflow, kako dolgo se vsako izvaja, na katerem vozlišču se trenutno nahajajo, in povezavo do živega izvajanja.
-- Na [Board zavihku](./board-tab.md) naštejte table, ustvarite karte in preberite podrobnosti kart.
+- Berite boarde, stolpce in podrobnosti kartic neposredno z board orodji ter ustvarjajte kartice na zahtevo. Glejte [zavihek Board](./board-tab.md).
 - Prikazuje vaše nadzorne plošče (strani Heym Work) in njihove gradnike, ugotovi, na kateri nadzorni plošči je delovni potek, doda nov gradnik in zgradi njegov potek, postavi obstoječi potek kot gradnik, preimenuje ali izbriše gradnike ter uredi postavitev (glejte [Dashboard › Iz Chata in MCP](./dashboard-tab.md#from-chat-and-mcp))
 - Pregleduje podatkovne tabele in vrstice, ustvarja tabele, dodaja ali odstranjuje stolpce, vstavlja, posodablja ali briše vrstice ter povezuje tabele v delovne tokove
+- Naštejte svoje baze znanja ([vector stores](./vectorstores-tab.md)) in dokumente v vsaki ter odgovarjajte na vprašanja na podlagi njihove vsebine z izvornimi dokumenti: ko se ime ali opis baze znanja ujema z vprašanjem, `heym_chat` jo preišče, preden zažene workflow
 - Ustvarja, ureja in izvaja ocenjevalne zbirke pozivov in agentov ([Eval suites](./evals-tab.md#from-chat-and-mcp)), vključno z izhodiščem agenta: sporočenim, zgrajenim iz izvajanj ali navedenim s številkami. Rezultat navaja povezavo Evals za vsako shranjeno zbirko.
 - Ustvarjanje ali posodabljanje poverilnic na namenski strani Heym (oglejte si [Poverilnice](#poverilnice))
 - Preberite ekipe in globalne spremenljivke ter iščite dokumentacijo.
+- Ko je [Heym Work](../reference/heym-work.md) povezan, odgovarjajte iz njega kot vi: kotički vašega sveta in njihove podatkovne tabele, koliko flows imate in kako so nazadnje delovali, vaše skills s števili in podrobnostmi, iskanja Discover in njihovi rezultati, začetek novega iskanja Discover in iskanje po dokumentaciji Heym Work (glejte [Chat › Vprašanja o Heym Work](./chat-tab.md#vprašanja-o-heym-work))
 - Odobrite, uredite ali zavrnite čakajoče preglede človeka v zanki.
 
 Zmožnosti, dodane v Chat zavihek, postanejo kasneje na voljo preko `heym_chat` samodejno — ni potrebnega preklopa za vsako zmožnost, da ostaneta sinhronizirana.
@@ -106,6 +109,19 @@ Zapisovanje zahteva lastništvo ali pravico do **pisanja** prek neposredne ali s
 
 Stran se odpre samo za račun Heym, ki je sprožil zahtevo, zato je posredovana povezava neuporabna za kogar koli drugega. Obrazec ostane odprt 24 ur in ga lahko zavrnete s strani. Ko ga shranite ali zavrnete, korak v pogovoru zavihka Chat prikaže rezultat.
 
+
+### Spomin agenta
+
+Prosite `heym_chat`, da agentu doda znanje, na primer: „Dodaj ta dejstva o izdelku v spomin agenta za podporo: …“. Besedilo se vstavi v [graf trajnega spomina](../reference/agent-persistent-memory.md) tega agenta z njegovimi lastnimi poverilnicami in modelom, enako kot **AI insert** v urejevalniku grafov, največ 24.000 znakov na vstavljanje. Ko je trajni spomin agenta izklopljen, ga isti korak vklopi kot običajno shranjevanje, ohranjeno v Edit History workflowa.
+
+Ko vaše sporočilo že vsebuje znanje, se vstavi takoj. Ko ne, na primer „Vklopi spomin agenta za podporo, želim dodati nekaj dejstev“, Heym vpraša, kaj naj vstavi:
+
+| Odjemalec | Kaj se zgodi |
+|--------|--------------|
+| Podpira MCP form elicitation | Odjemalec prikaže polje prostega besedila z navedbo workflowa, agenta in ali se spomin vklopi. Klic čaka do pet minut; kar vnesete, se vstavi. Zavrnitev ali prazno polje ne spremeni ničesar. |
+| Vse drugo | Rezultat vsebuje vprašanje. Odgovorite z besedilom in istim `conversation_id`, pomočnik pa ga vstavi. |
+
+Vstavljanje zahteva pravico pisanja v workflow, agent pa potrebuje poverilnico in model.
 
 ### Poverilnica in model
 

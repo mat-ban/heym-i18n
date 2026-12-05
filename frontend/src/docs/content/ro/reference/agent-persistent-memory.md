@@ -17,6 +17,29 @@ Activați-o din proprietățile nodului Agent (**Persistent memory (graph)**). O
 
 Dialogul redă entitățile ca un graf animat, cu forțe direcționate — cercuri colorate dimensionate după numărul de conexiuni și grupate după tipul entității — plus editare și navigare (fit view, aranjare ordonată, scurtături de tastatură). Puteți **adăuga, edita sau șterge** manual noduri și muchii; selectoarele de relație Sursă/Țintă sunt căutabile pentru grafuri cu multe entități. Selectarea unui nod afișează conexiunile sale de intrare și ieșire, fiecare fiind clicabilă pentru a sări la acel nod. Modificările se aplică doar grafului **acestui** agent (graful pentru nodul de canvas al cărui creier l-ați deschis).
 
+### Inserare AI și Șterge tot
+
+Două butoane se află în colțul din dreapta sus al dialogului, lângă **Reîncarcă**:
+
+| Buton | Ce face |
+|--------|--------------|
+| **Inserare AI** (scântei) | Deschide o casetă de text. Lipiți notițe, un e-mail sau un document și apăsați **Inserare** (Cmd/Ctrl+Enter). Credențiala și modelul agentului citesc textul și extrag entități și relații, care sunt fuzionate în acest graf în același mod ca extragerea după o rulare: o entitate deja existentă (același nume, fără a ține cont de majuscule) primește noile proprietăți, iar un nou angajator sau o nouă locație înlocuiește vechea legătură. Inserarea AI nu șterge niciodată o entitate. Textul poate avea până la 24.000 de caractere. |
+| **Șterge tot** (coș de gunoi) | După o confirmare, șterge fiecare entitate și relație din graful acestui agent. Grafurile peerilor nu sunt atinse. Această acțiune nu poate fi anulată. |
+
+Inserarea AI este dezactivată până când nodul agent are selectate atât o **credențială**, cât și un **model**; treceți cu cursorul peste buton pentru a vedea motivul. Șterge tot este dezactivat cât timp graful este gol. Niciuna dintre acțiuni nu intră în istoricul Ctrl+Z al dialogului, iar ambele îl golesc, deoarece pașii anteriori pot să nu mai fie valabili. Ambele necesită acces de scriere la workflow.
+
+### Din Chat și MCP
+
+[Chat](../tabs/chat-tab.md) și instrumentul MCP `heym_chat` pot executa aceeași inserare AI. Cereți, de exemplu: „Adaugă aceste date despre produs în memoria agentului de suport: …”. Asistentul găsește agentul (întreabă care, dacă workflow-ul are mai mulți) și inserează textul din mesajul dvs. Când cereți fără a furniza textul, de exemplu „Activează memoria agentului de suport ca să o pot completa”, el întreabă ce să insereze:
+
+| Unde | Cum furnizați textul |
+|-------|-----------------------|
+| Fila Chat, Heym Work Chat | Un card de întrebare cu text liber în conversație |
+| Client MCP cu elicitare de formular | Câmpul de text liber propriu clientului; apelul așteaptă până la cinci minute |
+| Alți clienți MCP | O întrebare în rezultat; răspundeți cu textul și același `conversation_id` |
+
+Credențiala și modelul agentului extrag textul (până la 24.000 de caractere per inserare) în acest graf. Când `persistentMemoryEnabled` este dezactivat, același pas îl activează, salvat ca o salvare din editor, versiunea anterioară fiind păstrată în Istoricul editărilor. O inserare eșuată nu schimbă nimic. Inserarea necesită acces de scriere la workflow.
+
 ## Partajarea cu alți agenți
 
 În dialogul grafului de memorie, **Share memory with other agents** vă permite să atașați **parteneri** care pot consuma acest graf la runtime:

@@ -8,7 +8,7 @@
 |----------|-------|
 | 入力 | 1 |
 | 出力 | 1 |
-| Output | `$nodeLabel.status`、`$nodeLabel.message_id`、`$nodeLabel.body`（受信時） |
+| 出力 | `$nodeLabel.status`、`$nodeLabel.message_id`（送信）; `$nodeLabel.body`、`$nodeLabel.headers`、`$nodeLabel.message_id`、`$nodeLabel.routing_key`、`$nodeLabel.exchange`、`$nodeLabel.timestamp`（受信） |
 
 ## パラメータ
 
@@ -40,9 +40,31 @@
 
 ### 受信
 
-Trigger モード：メッセージの到着時に Workflow が開始されます。Trigger として使用する場合、入力エッジは不要です。
+トリガーモード: 設定されたキューからメッセージが到着すると workflow が開始されます。トリガーとして使用する場合、受信エッジは不要です。
 
-**Output:** `$nodeLabel.body`（メッセージ Payload）、`$nodeLabel.message_id`、`$nodeLabel.queue`
+**出力フィールド:**
+- `$nodeLabel.body`: メッセージ payload（パースされた JSON 値、または JSON が無効な場合は生のテキスト）
+- `$nodeLabel.headers`: メッセージヘッダーのディクショナリ（JSON 互換性のために正規化された値）
+- `$nodeLabel.message_id`: メッセージ ID 文字列、または `null`
+- `$nodeLabel.routing_key`: Routing key 文字列
+- `$nodeLabel.exchange`: Exchange 名の文字列
+- `$nodeLabel.timestamp`: ISO 8601 文字列としてフォーマットされたメッセージのタイムスタンプ、または `null`
+
+#### ヘッダーの正規化
+
+RabbitMQ のヘッダーは、完全な JSON 互換性を確保するためにメッセージ配信時に正規化されます:
+- **datetime / date**: ISO 8601 文字列に変換されます
+- **bytes / bytearray**: 無効なバイトシーケンスを置換した UTF-8 テキストとしてデコードされます
+- **Decimal**: 浮動小数点の丸めを起こさず正確な数値精度を維持するため、文字列に変換されます
+- **ネストされたコンテナ**: ディクショナリ、配列、リストは再帰的に変換されます
+
+#### リトライとデッドレター処理
+
+メッセージが RabbitMQ のデッドレター交換機（DLX）からルーティングされると、RabbitMQ は `x-death` 配列をヘッダーに付加します。下流のノード（Condition ノードなど）は、式を使用してリトライ回数やルーティングのメタデータを検査できます（`trigger` は受信ノードのラベルです）:
+
+```javascript
+$trigger.headers["x-death"][0].count > 3
+```
 
 ## 例 – 送信
 
@@ -55,6 +77,20 @@ Trigger モード：メッセージの到着時に Workflow が開始されま�
     "rabbitmqOperation": "send",
     "rabbitmqQueueName": "tasks",
     "rabbitmqMessageBody": "$userInput.body"
+  }
+}
+```
+
+## 例 – 受信
+
+```json
+{
+  "type": "rabbitmq",
+  "data": {
+    "label": "incomingTask",
+    "credentialId": "rabbitmq-credential-uuid",
+    "rabbitmqOperation": "receive",
+    "rabbitmqQueueName": "tasks"
   }
 }
 ```

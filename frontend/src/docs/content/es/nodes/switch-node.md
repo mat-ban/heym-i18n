@@ -8,7 +8,7 @@ El nodo **Switch** enruta la ejecución hacia diferentes rutas basándose en la 
 |----------|-------|
 | Entradas | 1 |
 | Salidas | n (una por caso + predeterminada) |
-| Salida | Transfiere la entrada a la rama coincidente |
+| Salida | `$nodeLabel.branch` (`case-0`, `case-1`, … o `default`) y `$nodeLabel.value`. La entrada no se transmite: lea los campos de un nodo anterior por su label |
 
 ## Parámetros
 
@@ -20,8 +20,8 @@ El nodo **Switch** enruta la ejecución hacia diferentes rutas basándose en la 
 
 ## Handles de conexión
 
-- Cada caso obtiene un handle de origen (índice 0, 1, 2, …)
-- Handle predeterminado para valores que no coinciden
+- Cada caso obtiene un handle de origen con el nombre de su índice: `case-0`, `case-1`, `case-2`, …
+- `default` para valores que no coinciden
 
 ## Ejemplo
 
@@ -36,7 +36,7 @@ El nodo **Switch** enruta la ejecución hacia diferentes rutas basándose en la 
 }
 ```
 
-Conecte las aristas con `sourceHandle` establecido al índice del caso (0, 1, 2) o al handle predeterminado para valores que no coinciden.
+Conecte las aristas con `sourceHandle` establecido en `case-0`, `case-1`, `case-2`, … para los casos en orden, o en `default` para valores que no coinciden.
 
 ## Relacionado
 

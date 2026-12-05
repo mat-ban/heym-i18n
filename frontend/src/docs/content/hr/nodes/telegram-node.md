@@ -16,7 +16,7 @@
 |-----------|------|-------------|
 | `credentialId` | UUID | `telegram` vjerodajnica koja sadrži bot token |
 | `chatId` | expression | ID odredišnog chata, grupe ili kanala |
-| `message` | expression | Tekst odlazne poruke. Podržava [expressions](../reference/expression-dsl.md). |
+| `message` | expression | Tekst odlazne poruke. Podržava [expressions](../reference/expression-dsl.md). Obavezno: prazna poruka uzrokuje neuspjeh čvora. |
 
 ## Postavljanje
 
@@ -44,7 +44,7 @@
 
 | Expression | Opis |
 |------------|-------------|
-| `$nodeLabel.status` | `"sent"` u slučaju uspjeha |
+| `$nodeLabel.status` | HTTP statusni kod odgovora Telegrama (`200` u slučaju uspjeha) |
 | `$nodeLabel.ok` | Telegram API zastavica uspjeha |
 | `$nodeLabel.result` | Sirovi `sendMessage` rezultatni objekt iz Telegrama |
 | `$nodeLabel.result.message_id` | Telegram ID poruke |

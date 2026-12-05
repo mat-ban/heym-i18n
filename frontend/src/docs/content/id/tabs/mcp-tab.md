@@ -36,6 +36,7 @@ Setiap Workflow dapat diekspos sebagai tool MCP:
 
 Kartu Workflow menampilkan deskripsi dan pratinjau nama field input sehingga Anda dapat melihat apa yang diharapkan oleh setiap tool sebelum mengaktifkannya.
 
+Nama alat sebuah workflow adalah namanya dalam huruf kecil, dengan spasi dan tanda hubung diubah menjadi garis bawah dan tanda baca lain dihapus: "Invoice sync" menjadi `invoice_sync`. Ketika dua workflow yang diekspos berakhir dengan nama yang sama, masing-masing tetap mendapat alatnya sendiri: satu mempertahankan nama polos dan yang lain mendapat `_2`, `_3`, dan seterusnya. Workflow Anda sendiri didahulukan daripada yang dibagikan kepada Anda (di server bernama, milik pemilik server), dan dalam setiap grup yang paling lama didahulukan. Workflow dengan peringkat lebih tinggi tetap dapat mengambil alih nama polos: workflow Anda yang lebih lama yang diganti namanya menjadi nama itu, atau workflow bersama yang lebih lama ketika nama polos ada pada workflow bersama lain. Workflow yang namanya menjadi salah satu alat milik Heym, `heym_chat` atau `heym_execution_status`, dimulai dari `_2`. Beri workflow yang diekspos nama yang berbeda ketika klien memanggilnya dengan nama.
 
 ### Eksekusi dalam antrean dan heym_execution_status
 
@@ -50,7 +51,7 @@ Workflow dengan [batas konkurensi](../reference/webhooks.md#concurrency-limit-an
 }
 ```
 
-Klien melakukan polling pada alat `heym_execution_status` dengan `execution_id` tersebut. Ini mengembalikan isi yang sama dengan [URL status](../reference/webhooks.md#status-url): `queued` dengan posisi saat ini, `running`, lalu `success` atau `error` beserta keluarannya. Ini hanya menemukan eksekusi workflow yang diekspos oleh server yang sama. Alat ini terdaftar di server default dan di setiap server bernama hanya selama setidaknya satu workflow memiliki batas konkurensi. Saat antrean penuh, panggilan mengembalikan kesalahan "Concurrency queue is full".
+Klien melakukan polling pada alat `heym_execution_status` dengan `execution_id` tersebut. Ini mengembalikan isi yang sama dengan [URL status](../reference/webhooks.md#status-url): `queued` dengan posisi saat ini, `running`, lalu `success` atau `error` beserta keluarannya. Untuk workflow dengan [riwayat eksekusi terenkripsi](../reference/run-history-encryption.md), hasil dalam antrean juga membawa `run_token`; teruskan ke `heym_execution_status` sebagai `run_token` untuk mendapatkan keluaran, yang jika tidak akan kembali sebagai `null` dengan `encrypted: true`. Ini hanya menemukan eksekusi workflow yang diekspos oleh server yang sama. Alat ini terdaftar di server default dan di setiap server bernama hanya selama setidaknya satu workflow memiliki batas konkurensi. Saat antrean penuh, panggilan mengembalikan kesalahan "Concurrency queue is full".
 ## Agen Heym
 
 Bagian **Heym Capabilities** mengubah mesin Tab Chat menjadi satu tool MCP bernama `heym_chat`. Aktifkan pada server default, pada server bernama mana pun, atau pada keduanya — setiap permukaan menyimpan toggle dan pemilihan modelnya sendiri.
@@ -63,12 +64,14 @@ Saat aktif, `heym_chat` muncul di `tools/list` bersama tools Workflow Anda. Klie
 - Menjelaskan di mana workflow gagal dan mengapa lambat: workflow yang paling sering dijalankan, paling sering gagal, dan paling lambat, serta jenis node dengan waktu, kesalahan, dan panggilan terbanyak selama 1, 3, atau 6 jam, 24 jam, 7 atau 30 hari terakhir, atau sepanjang waktu
 - Melaporkan riwayat eksekusi satu Workflow: berapa kali dijalankan, jumlah status, kapan dijalankan, dan atas permintaan input, output, serta error per-Node dari satu eksekusi
 - Melaporkan apa yang sedang berjalan saat ini: berapa banyak eksekusi aktif, nama Workflow-nya, berapa lama masing-masing berjalan, Node yang sedang dijalani, dan tautan ke eksekusi langsung
-- Menampilkan daftar board, membuat card, dan membaca detail card pada [Tab Board](./board-tab.md)
+- Baca board, kolom, dan detail kartu langsung dengan alat board, serta buat kartu saat diminta. Lihat [tab Board](./board-tab.md).
 - Mencantumkan dashboard Anda (halaman Heym Work) dan widget-nya, menemukan di dashboard mana workflow berada, menambahkan widget baru dan membangun workflow-nya, menempatkan workflow yang ada sebagai widget, mengganti nama atau menghapus widget, atau merapikan tata letak (lihat [Dashboard › Dari Chat dan MCP](./dashboard-tab.md#from-chat-and-mcp))
 - Memeriksa tabel data dan baris, membuat tabel, menambah atau menghapus kolom, menyisipkan, memperbarui, atau menghapus baris, dan menghubungkan tabel ke dalam workflow
+- Daftarkan basis pengetahuan Anda ([vector stores](./vectorstores-tab.md)) dan dokumen di masing-masing, serta jawab pertanyaan dari kontennya dengan dokumen sumber: ketika nama atau deskripsi basis pengetahuan cocok dengan sebuah pertanyaan, `heym_chat` mencarinya sebelum menjalankan workflow
 - Membuat, mengedit, dan menjalankan rangkaian evaluasi prompt dan agen ([Eval suites](./evals-tab.md#from-chat-and-mcp)), termasuk baseline agen: dilaporkan, dibangun dari proses eksekusi, atau dinyatakan dalam angka. Hasilnya mencantumkan tautan Evals dari setiap suite yang disimpan.
 - Buat atau perbarui credential Anda di halaman khusus Heym (lihat [Credentials](#credentials))
 - Membaca team dan global variable, serta mencari dokumentasi
+- Saat [Heym Work](../reference/heym-work.md) terhubung, jawab darinya sebagai Anda: sudut-sudut dunia Anda dan tabel datanya, berapa banyak flow yang Anda miliki dan bagaimana terakhir berjalan, skill Anda dengan jumlah dan detail, penelusuran Discover dan hasilnya, memulai penelusuran Discover baru, dan mencari di dokumentasi Heym Work (lihat [Chat › Bertanya tentang Heym Work](./chat-tab.md#bertanya-tentang-heym-work))
 - Menyetujui, mengedit, atau menolak review human-in-the-loop yang tertunda
 
 Kemampuan yang ditambahkan ke Tab Chat di kemudian hari otomatis tersedia melalui `heym_chat` — tidak ada toggle per-kemampuan yang perlu disinkronkan.
@@ -106,6 +109,19 @@ Untuk menambahkan credential, atau memperbarui yang Anda miliki, asisten membuka
 
 Halaman hanya terbuka untuk akun Heym yang memulai permintaan, jadi tautan yang diteruskan tidak berguna bagi orang lain. Formulir tetap terbuka selama 24 jam, dan Anda dapat menolaknya dari halaman. Setelah Anda menyimpan atau menolaknya, langkah dalam percakapan tab Chat menampilkan hasilnya.
 
+
+### Memori agent
+
+Minta `heym_chat` menambahkan pengetahuan ke agent, misalnya: "Tambahkan fakta produk ini ke memori agent dukungan: …". Teks disisipkan ke [graf memori persisten](../reference/agent-persistent-memory.md) agent tersebut dengan kredensial dan model milik agent itu sendiri, sama seperti **AI insert** di editor graf, paling banyak 24.000 karakter per penyisipan. Jika memori persisten agent nonaktif, langkah yang sama mengaktifkannya sebagai penyimpanan normal, yang tersimpan di Edit History workflow.
+
+Jika pesan Anda sudah berisi pengetahuan tersebut, pengetahuan langsung disisipkan. Jika tidak, misalnya "Aktifkan memori agent dukungan, saya ingin menambahkan beberapa fakta", Heym menanyakan apa yang harus disisipkan:
+
+| Klien | Apa yang terjadi |
+|--------|--------------|
+| Mendukung elicitation formulir MCP | Klien menampilkan kolom teks bebas yang menyebutkan workflow, agent, dan apakah memori diaktifkan. Panggilan menunggu hingga lima menit; apa pun yang Anda ketik akan disisipkan. Menolak atau mengosongkannya tidak mengubah apa pun. |
+| Apa pun selainnya | Hasil membawa pertanyaannya. Balas dengan teks dan `conversation_id` yang sama, lalu asisten menyisipkannya. |
+
+Penyisipan memerlukan akses tulis ke workflow, dan agent memerlukan kredensial serta model.
 
 ### Credential dan model
 

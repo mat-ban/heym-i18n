@@ -21,7 +21,7 @@
 | `fallbackCredentialId` | UUID (isteğe bağlı) | Birincil başarısız olduğunda kullanılacak yedek credential |
 | `fallbackModel` | string (isteğe bağlı) | Birincil başarısız olduğunda kullanılacak yedek model |
 
-Credential'ları [Credentials](../tabs/credentials-tab.md) sekmesinden ekleyin. Model listesi seçilen credential'dan yüklenir. Birincil credential veya model bir hata döndürürse, düğüm başarısız olmadan önce otomatik olarak yedek credential ve model ile yeniden dener.
+Credential'ları [Credentials](../tabs/credentials-tab.md) sekmesinden ekleyin. Model listesi seçilen credential'dan yüklenir. Birincil credential veya model bir hata döndürürse, düğüm başarısız olmadan önce otomatik olarak yedek credential ve model ile yeniden dener. Hata, agent araçları zaten çağırdıktan sonra oluşursa, fallback modeli aynı konuşmayla o noktadan devam eder, böylece bu araçlar yeniden çalıştırılmaz. Farklı bir API formatı kullanan bir fallback (örneğin Chat Completions ve Responses API) prompt'tan baştan başlar.
 
 ### Prompt'lar
 
@@ -108,9 +108,6 @@ Ajan yapılandırmasının Sub-Workflows bölümünde workflow'ları seçin. Aja
 ## Canvas Düğüm Araçları
 
 Desteklenen bir workflow düğümünü bir ajanın **tools** tutamacına bağlayabilirsiniz, böylece ajan çalışma zamanında o düğümü çağırabilir. Bu, mevcut canvas eylemlerini ve dönüşümlerini Python yazmadan çağrılabilir araçlara dönüştürür.
-
-
-> **Sandbox.** Python tools run as untrusted code in a hardened, isolated sandbox by default (a Docker container, or a restricted pod on Kubernetes) (no network, no Docker socket, read-only filesystem, non-root). Imports are limited to an allowlist of safe standard-library modules. See [Security → Python Tool Sandbox](../reference/security.md#python-tool-sandbox) for configuration (`HEYM_PYTHON_TOOL_SANDBOX`).
 
 
 Canvas düğüm araçlarını, kimlik bilgilerini, statik alanları ve workflow'a özgü ayarları düğüm arayüzünde tutarken ajanın yapılandırılmış bir düğümü ne zaman çalıştıracağına karar vermesini istediğinizde kullanın.
@@ -250,6 +247,7 @@ Yerleşik GitHub kimlik bilgisi şu anda PAT tabanlı kimlik doğrulamayı hedef
 |-------|-------------|
 | `url` | SSE endpoint URL'si. İfadeleri destekler (örn. `$userInput.serverUrl`). |
 | `headers` | Kimlik doğrulama/özel başlıklar için JSON nesnesi. Değerler ifadeleri destekler. |
+| OAuth Login | Somut bir `http` veya `https` URL'si için **Fetch tools** yanındaki **OAuth Login** oturum açmanızı sağlar. Heym token'ı `{agent name} - {MCP name}` adlı bir credential olarak saklar. Workflow yalnızca credential'ın id'sini tutar. |
 
 **Streamable HTTP** (uzak sunucu):
 
@@ -257,6 +255,7 @@ Yerleşik GitHub kimlik bilgisi şu anda PAT tabanlı kimlik doğrulamayı hedef
 |-------|-------------|
 | `url` | MCP endpoint URL'si (örn. `https://example.com/mcp`). İfadeleri destekler. |
 | `headers` | Kimlik doğrulama/özel başlıklar için JSON nesnesi. Değerler ifadeleri destekler. |
+| OAuth Login | SSE'dekiyle aynı **OAuth Login** düğmesi. Kaydedilen credential başka bir kullanıcıyla veya bir ekiple paylaşılabilir. |
 
 ## Skills
 
@@ -273,6 +272,8 @@ Skills, SKILL.md talimatları ile isteğe bağlı Python dosyaları ve paketlenm
 Skills, Skills alanına bir `.zip` veya `.md` dosyası bırakılarak eklenebilir.
 Bir skill kartını genişlettikten sonra, paketlenmiş bir dosyayı (PDF ve görseller gibi ikili varlıklar dahil) eklemek veya değiştirmek için o skill'e herhangi bir dosya bırakın.
 Bir skill'i yedeklemek veya başka bir workflow'da yeniden kullanmak üzere `.zip` arşivi olarak dışa aktarmak için skill kartındaki indirme düğmesini kullanın.
+
+Python dosyaları içeren bir Skill, agent'a tek bir araç verir: `skill_<name>`. Agent bunu `script` (Skill'in herhangi bir `.py` dosyası, yoluyla), `args` (komut satırı argümanları, ayrı dizeler olarak) ve `input` (script'in standart girişi) ile çağırır. `script` olmadan araç `main.py` veya `run.py` dosyasını, yoksa ilk Python dosyasını çalıştırır. Sandbox'ta shell, Node.js, npm veya LibreOffice yoktur, bu nedenle shell için yazılmış bir Skill (`python scripts/fill.py form.pdf out/`) araç üzerinden çalışır: agent o script'i ve o argümanları geçirir. Script'in `_OUTPUT_DIR` ortam değişkeniyle adlandırılan klasöre veya `args` içinde kullanılan `{output_dir}` konumuna yazdığı dosyalar, [File Generation](../reference/file-generation.md) bölümündeki gibi Drive'a kaydedilir. Bir agent çalıştırmasındaki Skill çağrıları bir çalışma alanını paylaşır: önceki bir çağrının yazdığı dosya sonraki çağrılar için `{output_dir}` içinde kalır, böylece bir Skill bir belge oluşturup ardından kontrol edebilir veya dönüştürebilir ve yalnızca yeni veya değişen dosyalar yeniden kaydedilir. Çalışma alanı, agent düğümü sona erdiğinde kaldırılır. Sıfırdan farklı bir kodla çıkan bir script, stderr'inin sonuyla birlikte agent'a hata olarak bildirilir.
 
 Bir skill'de **Drive files** seçeneğini yalnızca Python kodu Heym Drive'dan dosya okumaya ihtiyaç duyduğunda etkinleştirin. Etkinleştirilen skill'ler çalışma zamanında oluşturulan bir `heym_drive.py` yardımcısı alır ve bir Drive dosya kimliği veya tam dosya adı ile `list_drive_files`, `get_drive_file`, `get_drive_file_path`, `read_drive_file`, `read_drive_text` veya `read_drive_base64` çağrılarını yapabilir. Dosya adı araması, erişilebilen en yeni eşleşmeyi kullanır. Devre dışı bırakılan skill'ler yardımcıyı almaz.
 
@@ -389,6 +390,8 @@ Sıkıştırma otomatiktir ve Agent düğümleri için her zaman etkindir. LLM d
 - [Quick Start](../getting-started/quick-start.md) – LLM ve ifadelerle temel workflow
 - [Credentials Tab](../tabs/credentials-tab.md) – Agent için API anahtarları ekleme
 - [MCP Tab](../tabs/mcp-tab.md) – Workflow araçları için MCP yapılandırma
-## File analysis
+## Dosya Analizi
 
-File analysis turns on by itself. When the agent's input or its resolved message carries a file of the run (a PDF, spreadsheet, CSV, DOCX, JSON or text file uploaded through the workflow's File Upload trigger or written by one of its nodes), the agent opens it in an isolated Python sandbox with no network. It gets `list_files`, `inspect_file` and `run_python` tools to explore large files without loading entire documents into context. See [File Analysis](../reference/file-analysis.md).
+Dosya analizi kendiliğinden açılır. Ajanın girişi veya çözümlenmiş mesajı çalıştırmaya ait bir dosya içerdiğinde (workflow'un File upload trigger'ı aracılığıyla yüklenen veya düğümlerinden biri tarafından yazılan bir PDF, elektronik tablo, CSV, DOCX, JSON veya metin dosyası), ajan dosyayı ağ bağlantısı olmayan izole bir Python sandbox içinde açar. Bu çalıştırmadaki bu dosyalar için `list_files`, `inspect_file` ve `run_python` araçlarını alır: önce dosyayı inceler, ardından dosyanın tamamını almak yerine yalnızca görevin gerektirdiğini okur. `heym_files.out_dir()` içine yazdığı dosyalar Drive'a kaydedilir ve ajanın `_generated_files` listesinde gösterilir.
+
+Dosyayı mesajda iletin, örneğin `Summarize the risks in $Upload.file.id`. Ajan yalnızca girişinin getirdiği dosyaları açar; diğer Drive dosyaları, mesaj hangi id'yi içerirse içersin, ona kapalı kalır. Araçlar, sınırlar ve güvenlik modeli için bkz. [Dosya Analizi](../reference/file-analysis.md).

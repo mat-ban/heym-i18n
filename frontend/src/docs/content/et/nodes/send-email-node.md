@@ -1,6 +1,6 @@
 # E-kirja saatmine
 
-Sõlm **E-kirja saatmine** saadab e-kirju SMTP kaudu. Kasutage seda teavituste, hoiatuste ja tehinguliste e-kirjade jaoks.
+Sõlm **E-kirja saatmine** saadab e-kirju SMTP kaudu. Kasutage seda teavituste, hoiatuste ja tehinguliste e-kirjade jaoks. Gmaili kontolt või Outlooki või Microsoft 365 postkastist ilma SMTP paroolita saatmiseks kasutage [Gmail Send](./gmail-send-node.md) või [Outlook Send](./outlook-send-node.md): neil on samad väljad.
 
 ## Ülevaade
 
@@ -33,8 +33,8 @@ kättesaamatu ID põhjustab sõlme nurjumise, mitte osalise e-kirja saatmise.
 
 Lisage SMTP mandaat koos serveri, pordi, e-posti ja parooliga. Nähtav saatja on mandaadi valikuline väli **From**; tühja From korral saadetakse kiri kasutajanime alt. Levinumad SMTP serverid:
 
-- Gmail: `smtp.gmail.com`, port 587 (nõuab rakenduse parooli)
-- Outlook: `smtp.office365.com`, port 587
+- Gmail: `smtp.gmail.com`, port 587 (nõuab rakenduse parooli). [Gmail Send](./gmail-send-node.md) ei vaja ühtegi.
+- Outlook: `smtp.office365.com`, port 587. [Outlook Send](./outlook-send-node.md) logib selle asemel sisse OAuthiga.
 
 ## Näide
 
@@ -60,6 +60,8 @@ manustades faili, mille see lõi.
 ## Seotud
 
 - [Sõlmede tüübid](../reference/node-types.md) – Ülevaade kõigist sõlmede tüüpidest
+- [Gmail Send](./gmail-send-node.md) – Saatmine Gmaili kontolt
+- [Outlook Send](./outlook-send-node.md) – Saatmine Outlooki või Microsoft 365 postkastist
 - [Vigade käsitleja](./error-handler-node.md) – E-kirja saatmine nurjumise korral
 - [Mandaatide vahekaart](../tabs/credentials-tab.md) – SMTP mandaatide lisamine
 - [Kolmandate osapoolte integratsioonid](../reference/integrations.md#smtp-email) – SMTP teenusepakkuja seadistamine (Gmail, Outlook, Mailgun, SendGrid)

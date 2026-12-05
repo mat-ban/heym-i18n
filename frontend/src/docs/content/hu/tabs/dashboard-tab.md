@@ -30,8 +30,7 @@ A widget egyetlen diagram a rácson. Támogatott diagramtípusok:
 - **Entity relationships (DB)** (táblák, mezők, PK/FK kulcsok és kapcsolatok)
 - **Bar gauge** (egy vízszintes gauge soronként piros→zöld színátmenettel és egy értékkel, pl. szabad lemezterület)
 - **Text** (markdown üzenet, pl. egy állapotjelző megjegyzés, mint „Utolsó futtatás 19:47-kor"; támogatja az [interaktív jelölőnégyzeteket](../nodes/chart-output-node.md#interactive-task-lists), ha a markdown statikus, valamint a [kifejezett számozott listákat](../nodes/chart-output-node.md#numbered-lists) egyéni vagy csökkenő számozáshoz)
-- **HTML** (your own HTML, CSS and JavaScript, filled in like the [HTML output mapper](../nodes/html-output-mapper-node.md) node. It runs in a sandboxed frame without network access or your Heym session; see [HTML widgets](#html-widgets))
-
+- **HTML** (saját HTML, CSS és JavaScript sandboxolt keretben. Az [Action kimenet](../nodes/chart-output-node.md#action-output) segítségével gombkattintást és JSON-adatokat küldhet a workflow-nak, és frissítheti a kártyát az eredménnyel.)
 - **HITL** (az Ön függőben lévő emberi felülvizsgálatai. A fejléc `1/n pending` értéket mutat. A workflow neve megnyitja azt a futtatást a vásznon. Az **Approve**, a **Request changes** és a **Reject** gombok lezárják. A widget címe melletti előzmények ikon megnyitja azt a futtatást az előzmények párbeszédablakban ezen az oldalon. A widget nem használ upstream sorokat, és mindenki a saját sorát látja. Ehelyett megjelenítheti egyetlen Workflow ellenőrzéseit is mindazok számára, akik megnyithatják azt a Workflow-t; lásd: [HITL widgetek](#hitl-widgetek))
 
 A diagramok mellett a **Run a workflow** widget közvetlenül az irányítópultról futtatja az egyik workflow-ját: egy ráhúzott fájlon, a bemeneti mezőivel vagy egy Run gombbal; lásd: [Futtató widgetek](#run-widgets).
@@ -77,6 +76,7 @@ A részletező irányítópulton minden widget workflow-ja `$page.record` néven
 - **Rekordformátum.** A rekord az URL-ből származik, így a részletező irányítópult dönti el, mit fogad el. A beállításaiban a **Detail page records** az alábbiak egyike lehet: azonosítók (betűk, számjegyek, `-`, `_` és `.`, legfeljebb 128 karakter; ez az alapértelmezett), számok, UUID-k vagy e-mail-címek. Bármely más értéket a rendszer még a widget futtatása előtt elutasít, és a widgetek a „This page does not accept that record" üzenetet jelenítik meg.
 - **Továbbra is a tulajdonos futtatása.** A részletező oldalon is az irányítópult tulajdonosaként futnak a widgetek. A készítőknek csak ott szabad átadniuk a `$page.record` értéket, ahol a csomópont escape-eli azt, lekérdezésszövegbe közvetlenül soha.
 - **Gyorsítótárazás.** Minden widget rekordonként gyorsítótárazza a diagramját, a widgettel azonos élettartamig (TTL), és megtartja a legutóbb használt 50 rekordot.
+- **Ellenőrzőlisták.** Egy szöveg-widget jelölőnégyzetének bejelölése egy részletes oldalon csak ahhoz a rekordhoz mentődik; a többi rekord és a rekord nélküli dashboard megtartja a sajátját (lásd [Interaktív feladatlisták](../nodes/chart-output-node.md#interactive-task-lists)).
 
 ## Futtató widgetek
 

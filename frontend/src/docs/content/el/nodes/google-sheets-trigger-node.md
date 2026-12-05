@@ -61,7 +61,7 @@ A workflow that writes to the sheet it watches causes its own `updated` events. 
 | `$nodeLabel.sheet_name` | Watched tab |
 | `$nodeLabel.triggered_at` | When the change was seen |
 
-For `deleted`, `row` holds only `rowIndex`, the row number it last had.
+Το `row` ευρετηριάζεται όπως το `readRange` του κόμβου Google Sheets ευρετηριάζει μια γραμμή: κάθε τίτλος κρατά το κελί της στήλης του (ένας επαναλαμβανόμενος τίτλος την τελευταία τέτοια στήλη, οι κενοί τίτλοι το κλειδί `""`), έπειτα, μετά το `rowIndex`, τα κελιά που δεν καλύπτει κανένας τίτλος (κάθε στήλη με κενό τίτλο, που διατηρεί επίσης `""`· μια προγενέστερη στήλη με επαναλαμβανόμενο τίτλο· μια στήλη πέρα από το τέλος της γραμμής κεφαλίδας) με κλειδί το γράμμα της στήλης, ή `C_2` όταν αυτό το κλειδί είναι πιασμένο. Για `deleted`, το `row` περιέχει μόνο `rowIndex`, τον αριθμό γραμμής που είχε τελευταία φορά.
 
 ## What Heym Stores
 

@@ -80,7 +80,7 @@ docker logs heym-backend 2>&1 | grep 'target=credential:3a91d7e2-55c8-4b19-b0a1-
 
 ### Workflow
 
-`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_clear` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
+`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_unlock` · `workflow.live_run_unlock` · `workflow.history_clear` · `workflow.history_delete` · `workflow.run_history_encryption` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
 
 `workflow.run` は、API（エディタの実行ボタン、セッション、APIキーまたはWebhookを使用したexecuteエンドポイント、チャットポータル、およびMCPツール）を介して実行が開始されたときに書き込まれます。誰が、どのように開始し、どのように終了したかを記録します:
 
@@ -92,10 +92,16 @@ docker logs heym-backend 2>&1 | grep 'target=credential:3a91d7e2-55c8-4b19-b0a1-
 
 スケジュール、トリガーノード、キュー、またはイベントによって開始された実行は監査行ではありません。それらを要求したインスタンス上で実行され、トリガーソースと実行したインスタンスと共に見実行履歴に記録されます。
 
+`workflow.history_delete` は、履歴から 1 つの実行を削除したときに書き込まれます。`execution_id` と、Workflow 実行の場合は `encrypted` が含まれます。試みたコラボレーターは `reason=not_owner` とともに `outcome=denied` を受け取ります。自分のチャット実行の削除は `run_type=chat` で書き込まれます。
+
 `workflow.history_view` は、誰かがワークフローの実行履歴を開いたときに書き込まれます。キャンバス上またはリスト内でワークフローの最新の実行を表示する小さな検索は監査されません。
 
 
 `workflow.history_view` は、コラボレーターが他人の実行履歴を読む場合に `owned=false` を記録します。`workflow.delete` は、コラボレーターが削除を試みた場合に `outcome=denied` と `reason=not_owner` を記録します。
+
+`workflow.history_unlock` は、誰かが[暗号化された実行](./run-history-encryption.md)のロックを解除するたびに書き込まれます。所有者、コラボレーター、インスタンス管理者のいずれであっても同様です。`execution_id`、`owned`、`permission`（`write` または `read`）、`admin` が含まれます。Workflow へのアクセス権がないユーザーは `outcome=denied` を受け取り、復号できなくなった実行は `reason=undecryptable` とともに `outcome=failure` を受け取ります。`workflow.live_run_unlock` は、Canvas 上でまだ実行中の暗号化された実行の監視を確認したときに、同じフィールドで書き込まれます。`workflow.run_history_encryption` は、所有者が暗号化をオンまたはオフにしたときに `enabled` と `previous` で書き込まれます。試みたコラボレーターは `reason=not_owner` とともに `outcome=denied` を受け取ります。
+
+[winston.audit] audit action=workflow.history_unlock outcome=success actor_id=8f2c1b04-3d5a-4f21-9c7e-1a2b3c4d5e6f actor_email=alex@example.com target=workflow:3a91d7e2-55c8-4b19-b0a1-9e8d7c6b5a43 target_name="Payroll intake" execution_id=c1d2e3f4-0a1b-4c2d-8e3f-5a6b7c8d9e0f owned=false permission=read admin=false
 
 ### Credential
 
@@ -107,7 +113,7 @@ docker logs heym-backend 2>&1 | grep 'target=credential:3a91d7e2-55c8-4b19-b0a1-
 | リソース | アクション |
 |----------|---------|
 | Variables | `variable.create` · `update` · `delete` · `bulk_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
-| Vector stores | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
+| Vector stores | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_update` · `share_remove` · `team_share_add` · `team_share_update` · `team_share_remove` |
 | Alerts | `alert.create` · `update` · `delete` · `event_acknowledge` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` · `disable_on_access_revoke` |
 | Data tables | `data_table.create` · `update` · `delete` · `clone` · `row_create` · `row_update` · `row_delete` · `rows_clear` · `rows_bulk_create` · `import_csv` · `export_csv` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
 | Dashboards | `dashboard.create` · `update` · `delete` · `widget_create` · `widget_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |

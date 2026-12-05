@@ -8,13 +8,24 @@
 |----------|-------|
 | Inputs | 0 |
 | Outputs | 1 |
-| Output | `$nodeLabel.event`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id` |
+| Output | `$nodeLabel.event`, `$nodeLabel.headers` |
 
 ## Parametre
 
 | Parameter | Type | Beskrivelse |
 |-----------|------|-------------|
-| `credentialId` | UUID | `slack_trigger`-legitimationsoplysning, der indeholder signeringshemmeligheden |
+| `credentialId` | UUID | `slack_trigger`-legitimationsoplysning eller en `slack_bot`-oplysning med en signing secret |
+| `slackEventScope` | string | Hvad starter en kørsel: `all` (standard, hver hændelse), `messages` (en persons besked i en kanal eller DM), `directMessages` (DM til botten), `mentions` (botten nævnes), `channel` (beskeder i én kanal) |
+| `slackEventChannel` | string | Kanal-ID til omfanget `channel`, f.eks. `C0123ABCD` |
+| `slackEventFilesOnly` | boolean | **Kun beskeder med filer**: en kørsel starter kun, når beskeden indeholder filer. Sæt efter triggeren en [Slack](./slack-node.md)-node med **Download files** for at gemme dem i Heym Drive. |
+
+## Én Slack-app, mange workflows
+
+En Slack-app har én enkelt Request URL under Event Subscriptions. Brug legitimationsoplysningens hændelses-URL, `<Heym URL>/api/slack/events/<credential id>`, som vises i node-panelet og i dialogen for Slack Bot-oplysningen. Hver Slack Trigger, der bruger oplysningen, modtager appens hændelser, og hver starter kun for sit eget omfang: én workflow kan svare på DM, mens en anden overvåger `#support`. Nodens egen webhook-URL virker stadig, når kun den ene workflow skal modtage appen.
+
+## Direkte beskeder
+
+For at starte på DM skal appen have omfanget `im:history`, bot-hændelsen `message.im` og **Messages Tab** slået til med "Allow users to send Slash commands and messages from the messages tab". Manifestet fra en Slack Bot-oplysning sætter alle tre. En DM ankommer med `$nodeLabel.event.channel_type` sat til `im`, og et svar til `$nodeLabel.event.channel` svarer i samme DM.
 
 ## Opsætningsvejledning
 
@@ -56,9 +67,8 @@ Efter noden er udløst, kan downstream-noder få adgang til:
 | `$nodeLabel.event.user` | Slack bruger-ID, der udløste eventet |
 | `$nodeLabel.event.channel` | Kanal-ID |
 | `$nodeLabel.event.ts` | Event-tidsstempel |
+| `$nodeLabel.event.files` | Filer, der deles med beskeden, når der er nogen |
 | `$nodeLabel.headers` | Saniterede HTTP-headers fra Slack |
-| `$nodeLabel.triggered_by` | Triggerkilde-label (`"Slack"`) |
-| `$nodeLabel.trigger_node_id` | Canvas-node-ID, der modtog Slack-eventet |
 
 ## Eksempel på workflow
 
@@ -84,5 +94,3 @@ slackTrigger → llm → slack
 - Heym svarer med `200 OK` med det samme og kører workflowet i baggrunden — dette opfylder Slack's krav om 3-sekunders respons
 - Webhook URL'en er afledt af node-ID'et og ændres aldrig, selv efter workflow-omdøbninger
 - Kun én `slackTrigger`-node pr. workflow er nødvendig; brug **Switch** eller **Condition**-noder downstream til at dirigere forskellige event-typer
-
-When messages contain file attachments, attachment metadata is provided in the trigger payload for downstream nodes to download or analyze.

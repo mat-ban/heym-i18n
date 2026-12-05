@@ -40,6 +40,10 @@ Quando `REDIS_URL` è configurato, i rate limit sono condivisi tra tutti i worke
 
 Tutte le API key, gli URL dei webhook e i bearer token memorizzati nel pannello [Credenziali](../tabs/credentials-tab.md) sono crittografati a riposo tramite AES-256 (Fernet) prima di essere scritti nel database. La chiave è derivata dalla variabile d'ambiente `ENCRYPTION_KEY`. Gli script `run.sh` e `deploy.sh` generano automaticamente un valore robusto quando questa è vuota; l'applicazione rifiuta di avviarsi se `ENCRYPTION_KEY` è vuota o impostata su un placeholder noto.
 
+## Crittografia della cronologia delle esecuzioni
+
+Il proprietario di un workflow può attivare **Encrypt run history** affinché gli input, gli output e i risultati dei nodi delle nuove esecuzioni siano archiviati con AES-256-GCM sotto una chiave per proprietario. Il segreto della chiave è avvolto con `ENCRYPTION_KEY`, non lascia mai il server e viene ricifrato dalla [rotazione delle chiavi](#rotating-the-key). La visualizzazione di un'esecuzione cifrata richiede uno sblocco esplicito e sottoposto ad audit. Vedere [Run History Encryption](./run-history-encryption.md).
+
 ## API Key MCP
 
 L'API key MCP viene utilizzata per autenticare i client MCP esterni che si connettono all'endpoint `/api/mcp/sse`. Quando la connessione SSE viene stabilita, viene emesso un session token a breve scadenza (1 ora) che viene incorporato nell'URL dell'endpoint dei messaggi al posto della vera API key, evitando che quest'ultima compaia nei log di accesso del server. Per la configurazione, consultare la [Scheda MCP](../tabs/mcp-tab.md).
@@ -118,6 +122,7 @@ I limiti del sandbox sono costanti anziché variabili d'ambiente — 512 MB di m
 - [Nodo Code](../nodes/code-node.md) – Esecuzione Python in sandbox con dipendenze dedicate
 - [Nodo Agent](../nodes/agent-node.md) – Strumenti Python personalizzati eseguiti nella sandbox
 - [Token di esecuzione](./execution-tokens.md) – JWT con ambito limitato per richiamare i workflow da sistemi esterni
+- [Run History Encryption](./run-history-encryption.md): Cronologia delle esecuzioni cifrata con sblocco sottoposto ad audit
 - [Guardrail](./guardrails.md) – Bloccare contenuti non sicuri nei nodi LLM e Agent
 - [Impostazioni](./user-settings.md) – Modificare la password
 - [Scheda Credenziali](../tabs/credentials-tab.md) – Gestire le chiavi API

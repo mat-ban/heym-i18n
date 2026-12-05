@@ -215,6 +215,7 @@ Creeu objectes/diccionaris mitjançant la sintaxi de claus amb qualsevol clau de
 - `join(separator, list)` - Uneix la llista
 - `replace(text, old, new)` - Substitueix text
 - `regexReplace(text, pattern, replacement)` - Substitueix amb un patró regex
+- `hash(text)` - Hash MD5 del text
 - `base64Encode(text)` - Codifica text UTF-8 com a Base64 estàndard
 - `base64Decode(text)` - Descodifica Base64 estàndard a text UTF-8
 - `toJson(text)` - Analitza una cadena JSON en un objecte, matriu o valor
@@ -230,7 +231,7 @@ Creeu objectes/diccionaris mitjançant la sintaxi de claus amb qualsevol clau de
 - `.contains(text)` - Comprova si conté la subcadena
 - `.startswith(prefix)` / `.endswith(suffix)` - Comprova el prefix/sufix
 - `.indexOf(text)` - Troba la posició (retorna -1 si no es troba)
-- `.replace(old, new)` - Substitueix la primera ocurrència
+- `.replace(old, new)` - Substitueix totes les ocurrències (el mateix que `.replaceAll`)
 - `.replaceAll(old, new)` - Substitueix totes les ocurrències
 - `.regexReplace(pattern, replacement)` - Substitueix amb un patró regex
 - `.hash()` - Hash MD5 de la cadena

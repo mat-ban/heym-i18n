@@ -21,7 +21,7 @@ Uzel **AI Agent** je LLM uzel s voláním nástrojů. Dokáže spouštět Python
 | `fallbackCredentialId` | UUID (volitelné) | Záložní přihlašovací údaje pro případ selhání primárních |
 | `fallbackModel` | string (volitelné) | Záložní model pro případ selhání primárního |
 
-Přihlašovací údaje přidejte na kartě [Přihlašovací údaje](../tabs/credentials-tab.md). Seznam modelů se načítá z vybraných přihlašovacích údajů. Pokud primární přihlašovací údaje nebo model vrátí chybu, uzel automaticky zopakuje pokus se záložními přihlašovacími údaji a modelem, než selže.
+Přihlašovací údaje přidejte na kartě [Přihlašovací údaje](../tabs/credentials-tab.md). Seznam modelů se načítá z vybraných přihlašovacích údajů. Pokud primární přihlašovací údaje nebo model vrátí chybu, uzel automaticky zopakuje pokus se záložními přihlašovacími údaji a modelem, než selže. Pokud k chybě dojde poté, co agent již zavolal nástroje, záložní model pokračuje od tohoto bodu ve stejné konverzaci, takže se tyto nástroje znovu nespustí. Záložní řešení, které používá jiný formát API (například Chat Completions a API Responses), začíná znovu od promptu.
 
 ### Prompty
 
@@ -108,9 +108,6 @@ Workflow vyberte v sekci Sub-Workflows v konfiguraci agenta. Agent je bude volat
 ## Nástroje z uzlů canvasu
 
 Podporovaný uzel workflow můžete připojit k handle **tools** agenta, aby mohl agent tento uzel za běhu volat. Tím se stávající akce a transformace v canvasu změní na volatitelné nástroje bez psaní Pythonu.
-
-
-> **Sandbox.** Python tools run as untrusted code in a hardened, isolated sandbox by default (a Docker container, or a restricted pod on Kubernetes) (no network, no Docker socket, read-only filesystem, non-root). Imports are limited to an allowlist of safe standard-library modules. See [Security → Python Tool Sandbox](../reference/security.md#python-tool-sandbox) for configuration (`HEYM_PYTHON_TOOL_SANDBOX`).
 
 
 Nástroje z uzlů canvasu použijte, když chcete, aby agent rozhodl, kdy spustit nakonfigurovaný uzel, a zároveň aby přihlašovací údaje, statická pole a nastavení specifická pro workflow zůstaly v UI uzlu.
@@ -250,6 +247,7 @@ Příklad — Slack MCP:
 |-------|-------------|
 | `url` | URL SSE endpointu. Podporuje výrazy (např. `$userInput.serverUrl`). |
 | `headers` | JSON objekt pro autentizaci/vlastní hlavičky. Hodnoty podporují výrazy. |
+| OAuth Login | Pro konkrétní URL `http` nebo `https` vás **OAuth Login** vedle **Fetch tools** přihlásí. Heym uloží token jako přihlašovací údaj s názvem `{agent name} - {MCP name}`. Workflow uchovává pouze id přihlašovacího údaje. |
 
 **Streamable HTTP** (vzdálený server):
 
@@ -257,6 +255,7 @@ Příklad — Slack MCP:
 |-------|-------------|
 | `url` | URL MCP endpointu (např. `https://example.com/mcp`). Podporuje výrazy. |
 | `headers` | JSON objekt pro autentizaci/vlastní hlavičky. Hodnoty podporují výrazy. |
+| OAuth Login | Stejné tlačítko **OAuth Login** jako u SSE. Uložený přihlašovací údaj lze sdílet s jiným uživatelem nebo týmem. |
 
 ## Skills
 
@@ -273,6 +272,8 @@ Skills jsou instrukce SKILL.md plus volitelné Python soubory a přibalené asse
 Skills lze přidat přetažením souboru `.zip` nebo `.md` do oblasti Skills.
 Po rozbalení karty skillu přetáhněte libovolný soubor na tento skill pro připojení nebo nahrazení přibaleného souboru, včetně binárních assetů, jako jsou PDF a obrázky.
 Pomocí tlačítka pro stažení na kartě skillu exportujte tento skill jako archiv `.zip` pro zálohu nebo opětovné použití v jiném workflow.
+
+Skill s pythonovskými soubory dává agentovi jeden nástroj, `skill_<name>`. Agent jej volá s `script` (libovolný soubor `.py` daného Skillu podle jeho cesty), `args` (argumenty příkazového řádku jako samostatné řetězce) a `input` (standardní vstup skriptu). Bez `script` nástroj spustí `main.py` nebo `run.py`, jinak první soubor Python. Sandbox nemá shell, Node.js, npm ani LibreOffice, takže Skill napsaný pro shell (`python scripts/fill.py form.pdf out/`) se spustí prostřednictvím nástroje: agent předá tento skript a tyto argumenty. Soubory, které skript zapíše do složky určené proměnnou prostředí `_OUTPUT_DIR`, nebo do `{output_dir}` použitého v `args`, se uloží do Drive, jako v [File Generation](../reference/file-generation.md). Volání Skillu v rámci jednoho běhu agenta sdílejí pracovní prostor: soubor zapsaný dřívějším voláním zůstává v `{output_dir}` pro pozdější volání, takže Skill může vytvořit dokument a poté jej zkontrolovat nebo převést, a znovu se ukládají pouze nové nebo změněné soubory. Pracovní prostor se odstraní po ukončení uzlu agenta. Skript, který skončí s nenulovým kódem, je agentovi nahlášen jako chyba, spolu s koncem jeho stderr.
 
 Povolte **Drive files** u skillu pouze tehdy, když jeho Python kód potřebuje číst soubory z Heym Drive. Povolené skills obdrží za běhu vygenerovaného pomocníka `heym_drive.py` a mohou volat `list_drive_files`, `get_drive_file`, `get_drive_file_path`, `read_drive_file`, `read_drive_text` nebo `read_drive_base64` s ID souboru Drive nebo přesným názvem souboru. Vyhledávání podle názvu souboru používá nejnovější dostupnou shodu. Zakázané skills pomocníka neobdrží.
 
@@ -405,6 +406,8 @@ Komprese je automatická a vždy aktivní pro uzly Agent. **Nevztahuje se** na u
 - [Rychlý start](../getting-started/quick-start.md) – Základní workflow s LLM a výrazy
 - [Karta Přihlašovací údaje](../tabs/credentials-tab.md) – Přidání API klíčů pro agenta
 - [Karta MCP](../tabs/mcp-tab.md) – Konfigurace MCP pro nástroje workflow
-## File analysis
+## Analýza souborů
 
-File analysis turns on by itself. When the agent's input or its resolved message carries a file of the run (a PDF, spreadsheet, CSV, DOCX, JSON or text file uploaded through the workflow's File Upload trigger or written by one of its nodes), the agent opens it in an isolated Python sandbox with no network. It gets `list_files`, `inspect_file` and `run_python` tools to explore large files without loading entire documents into context. See [File Analysis](../reference/file-analysis.md).
+Analýza souborů se zapíná sama. Když vstup agenta nebo jeho vyřešená zpráva obsahuje soubor daného spuštění (PDF, tabulku, CSV, DOCX, JSON nebo textový soubor nahraný přes File upload trigger workflow nebo zapsaný jedním z jeho uzlů), agent jej otevře v izolovaném sandboxu Pythonu bez sítě. Pro tyto soubory v daném spuštění dostane `list_files`, `inspect_file` a `run_python`: nejprve soubor prozkoumá a poté přečte jen to, co úkol potřebuje, místo aby dostal celý soubor. Soubory, které zapíše do `heym_files.out_dir()`, se uloží do Drive a uvedou se v `_generated_files` agenta.
+
+Předejte soubor ve zprávě, například `Summarize the risks in $Upload.file.id`. Agent otevře pouze soubory, které přinesl jeho vstup; ostatní soubory Drive pro něj zůstávají zavřené, ať zpráva obsahuje jakékoli id. Nástroje, limity a bezpečnostní model najdete v části [Analýza souborů](../reference/file-analysis.md).

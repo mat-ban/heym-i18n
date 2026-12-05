@@ -15,7 +15,7 @@
 | Παράμετρος | Τύπος | Περιγραφή |
 |-----------|------|-------------|
 | `credentialId` | UUID | Διαπιστευτήριο `discord` που περιέχει το URL του incoming webhook |
-| `message` | expression | Κείμενο εξερχόμενου μηνύματος. Υποστηρίζει [expressions](../reference/expression-dsl.md). |
+| `message` | expression | Κείμενο εξερχόμενου μηνύματος. Υποστηρίζει [expressions](../reference/expression-dsl.md). Απαιτείται: ένα κενό μήνυμα προκαλεί αποτυχία του κόμβου. |
 | `username` | expression | Προαιρετική παράκαμψη του εμφανιζόμενου ονόματος για αυτό το μήνυμα |
 | `avatarUrl` | expression | Προαιρετική παράκαμψη του URL του avatar για αυτό το μήνυμα |
 

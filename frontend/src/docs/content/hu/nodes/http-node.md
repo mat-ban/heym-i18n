@@ -47,11 +47,27 @@ A **HTTP** csomópont cURL szintaxissal indít HTTP kéréseket. Lehet egy workf
 }
 ```
 
-Használja a cURL szintaxist `-H` kapcsolóval a fejlécekhez, `-d` kapcsolóval a POST törzséhez, stb. A kifejezések a curl string bármely részében használhatók, beleértve az URL-t, egy fejlécet vagy egy teljes fejlécsort. A [Header hitelesítési adat](../reference/credentials.md) `key: value` formára oldódik fel, így a `-H "$credentials.MyApiKey"` a teljes fejlécet küldi:
+Használja a cURL szintaxist `-H` kapcsolóval a fejlécekhez, `-d` kapcsolóval a POST törzséhez, stb. Ahogy a curlben, a `-XDELETE` `-X DELETE`-ként olvasódik, a rövid kapcsolók pedig összevonhatók: a `-fsSL` követi az átirányításokat, a `-sXPOST` pedig `-s -X POST`. A `-L` kapcsolóval követett, más sémára, hosztra vagy portra mutató átirányítás csak a parancs `Accept`, `Content-Type` és `User-Agent` fejlécét viszi magával; a `-H`, `-b`, `-u` vagy egy hitelesítési adat által megadott fejlécek az első originon maradnak. Az első originra mutató átirányítás mindegyiket megtartja, beleértve az azonos hoszton történő http–https frissítést és azt az átirányítást, amely egy másik origin meglátogatása után visszatér, és a szerver által a futás során beállított sütiket a `-b` sütijével együtt küldi. A `--location-trusted` követi az átirányításokat, és a parancs fejléceit minden hosztra elküldi, ahogy a curl teszi; csak olyan hosztokhoz használd, amelyekben ezekkel a hitelesítési adatokkal megbízol. A 307 vagy 308 átirányítás ugyanazt a metódust és törzset küldi az új helyre, beleértve egy másik origint is; a 301, 302 és 303 a POST-ot GET-re váltja a törzs nélkül. A kifejezések a curl string bármely részében használhatók, beleértve az URL-t, egy fejlécet vagy egy teljes fejlécsort. A [Header hitelesítési adat](../reference/credentials.md) `key: value` formára oldódik fel, így a `-H "$credentials.MyApiKey"` a teljes fejlécet küldi:
 
 ```
 curl -X GET "https://api.example.com/search?q=$query.body.text.urlEncode()" -H "$credentials.MyApiKey"
 ```
+
+A `-u user:password` (ahogy a Stripe, a Twilio és a Mailgun dokumentálja az API-jait) HTTP Basic hitelesítést küld; egy explicit `-H "Authorization: ..."` elsőbbséget élvez, és a kimenet a Basic fejlécet `Basic **` formában jeleníti meg. A `--json '{...}'` JSON-törzset küld, és a `Content-Type` és `Accept` fejlécet `application/json`-ra állítja, kivéve ha a parancs másképp állítja be őket. A JSON-törzs (`application/json` vagy bármely `application/*+json` típus) JSON-biztonságosan jeleníti meg a kifejezéseket, így az idézőjeleket vagy sortöréseket tartalmazó érték is érvényes JSON marad. A `+json` típusoknál az idézőjeleken kívüli szöveges érték, amely maga is JSON, változatlanul kerül be, így a `-d '$json'` továbbra is átadhat egy kész JSON-dokumentumot:
+
+```
+curl https://api.stripe.com/v1/customers -u "$credentials.Stripe:"
+curl https://api.example.com/users --json '{"name": "$input.body.name"}'
+```
+
+Az ismételt `-d` opciók `&` karakterrel kapcsolódnak össze, ahogy a curl teszi, így a `-d name=$input.body.name -d email=$input.body.email` mindkét mezőt elküldi. A `--data-urlencode "name=value"` százalékosan kódolja az első `=` utáni részt, miután a kifejezései kitöltődtek, így az értékben lévő `+`, `&` vagy `#` abban az értékben marad. A `-G` az adatokat a GET URL-jének lekérdezési karakterláncaként küldi el test helyett, ahogy a Stripe dokumentálja a listázó endpointjait; egy explicit `-X` továbbra is beállítja a metódust. Az `-A`, a `-b 'name=value'` és az `-e` beállítja a `User-Agent`, `Cookie` és `Referer` fejlécet, és a `-H`-val megadott ugyanaz a fejléc élvez elsőbbséget:
+
+```
+curl -G https://api.stripe.com/v1/customers -u "$credentials.Stripe:" -d limit=3
+curl -G "https://quickbooks.api.intuit.com/v3/company/$input.body.realm/query" --data-urlencode "query=SELECT * FROM Customer WHERE PrimaryEmailAddr = '$input.body.email'"
+```
+
+Az `-I` (`--head`) `HEAD` kérést küld, kivéve ha az `-X` beállítja a metódust; a curlhez hasonlóan elutasítja a `-d`, `--data` vagy `--json` opciót (a `-G` esetén az adatok a lekérdezési karakterláncba kerülnek). Az `-x` (`--proxy`, `--proxy1.0`) nem használatos: a csomópont közvetlenül az URL-hez csatlakozik.
 
 A kifejezésen belüli idézőjelek és szóközök a kifejezéshez tartoznak, nem a cURL parancshoz, így a string argumentumokat fogadó metódusok inline működnek:
 

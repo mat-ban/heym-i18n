@@ -101,7 +101,7 @@ Færdigheder udvider agentens systemkontekst og kan tilføje Python-værktøjer.
 - **Form**: `AgentSkill` = `{ id, name, content, files?, timeoutSeconds? }`
 - **Indhold**: Tilføjes foran systeminstruktionen (sammenkædet med `---`)
 - **Python-værktøjer**: For hver færdighed med `.py`-filer tilføjes et `skill_{skill_name}`-værktøj
-- **Udførelse**: `skill_python_executor.py` kører scripts med `uv run python` i en midlertidig mappe; argumenter som JSON på stdin, resultat som JSON på stdout
+- **Udførelse**: `skill_python_executor.py` kører skillen i sandboxen. Værktøjet tager `script` (en af skillens egne `.py`-filer; som standard `main.py`, `run.py` eller den første), `args` (argv, aldrig via en shell; `{output_dir}` er den mappe, hvis filer når Drive) og `input` (stdin). Et kald med kun `input` bevarer den gamle form: input, eller argumenterne som JSON, på stdin. Resultatet er scriptets stdout, læst som JSON, når det er JSON
 
 Færdigheder kan tilføjes ved at trække en `.zip`- eller `.md`-fil ind i færdighedsområdet i [Agent Node](../nodes/agent-node.md)-konfigurationen.
 

@@ -12,6 +12,8 @@ Heym ponuja različne vrste vozlišč za gradnjo workflows. Uporabite [izraze](.
 | [Slack Trigger](../nodes/slack-trigger-node.md) | Aktivira se, ko Slack pošlje webhook Events API | 1 |
 | [Discord Trigger](../nodes/discord-trigger-node.md) | Aktivira se, ko Discord pošlje webhook za interakcijo z aplikacijo | 1 |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | Aktivira se, ko prispe nova e-pošta v IMAP predal | 1 |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md) | Zažene se, ko v poštni predal, zavihek ali oznako Gmail prispe novo e-poštno sporočilo; lahko ga označi kot prebrano, arhivira ali premakne v Smeti | 1 |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md) | Zažene se, ko novo ali označeno e-poštno sporočilo prispe v poštni predal Outlook ali Microsoft 365, osredotočeni nabiralnik ali mapo; lahko ga označi kot prebrano, arhivira ali premakne v Izbrisane elemente | 1 |
 | [Heym Trigger](../nodes/heym-trigger-node.md) | Aktivira se, ko Heym objavi dogodek platforme (skupinski niz) | 1 |
 | [WebSocket Trigger](../nodes/websocket-trigger-node.md) | Aktivira se iz odhodne povezave na zunanji WebSocket strežnik | 1 |
 | [Trigger za nalaganje datotek](../nodes/file-upload-trigger-node.md) | Ustvari enkratno povezavo za nalaganje in se aktivira, ko je naložena velika datoteka | 1 |
@@ -50,7 +52,7 @@ Oglejte si [Triggers](./triggers.md) za vse vhodne točke.
 | [Koda](../nodes/code-node.md) | Zaženi Python v razgradljivem, omrežno izoliranem peskovniku s svojim requirements.txt | 1 | 1 |
 | [Spremenljivka](../nodes/variable-node.md) | Nastavite ali pridobite spremenljivko (lokalno za workflow ali [globalno](./global-variables.md)) | 1 | 1 |
 | [Izvedi](../nodes/execute-node.md) | Kličite drug workflow | 1 | 1 |
-| [Heym](../nodes/heym-node.md) | Preberite zgodovino workflows in izvajanja Heym | 1 | 1 |
+| [Heym](../nodes/heym-node.md) | Bere Heym workflows, zgodovino izvedb in kanban plošče ali pošlje sporočilo v Heym Chat | 1 | 1 (2 s Send Chat Message) |
 ## Integracijski vozlišča
 
 | Vozlišče | Opis | Vhodi | Izhodi |
@@ -61,6 +63,8 @@ Oglejte si [Triggers](./triggers.md) za vse vhodne točke.
 | [Slack](../nodes/slack-node.md) | Pošiljanje sporočil Slack | 1 | 1 |
 | [Discord](../nodes/discord-node.md) | Pošiljanje sporočil Discord webhook | 1 | 1 |
 | [Send Email](../nodes/send-email-node.md) | Pošiljanje e-pošt preko SMTP | 1 | 1 |
+| [Gmail Send](../nodes/gmail-send-node.md) | Pošilja e-poštna sporočila iz računa Gmail, neobvezno kot enega od njegovih naslovov Send mail as | 1 | 1 |
+| [Outlook Send](../nodes/outlook-send-node.md) | Pošilja e-poštna sporočila iz poštnega predala Outlook ali Microsoft 365, neobvezno kot alias ali skupni predal | 1 | 1 |
 | [Redis](../nodes/redis-node.md) | Operacije z Redisom (set, get, hasKey, deleteKey) | 1 | 1 |
 | [Grist](../nodes/grist-node.md) | Branje/pisanje Grist preglednic | 1 | 1 |
 | [GitHub](../nodes/github-node.md) | Upravljanje z repozitoriji, uporabniki, težavami, zahtevki za združitev, pregledi, izdajami, Actions workflows in datotekami preko GitHub REST API | 1 | 1 |
@@ -69,6 +73,7 @@ Oglejte si [Triggers](./triggers.md) za vse vhodne točke.
 | [Google Sheets](../nodes/google-sheets-node.md) | Branje/pisanje Google Sheets preko OAuth2 | 1 | 1 |
 | [Google Drive](../nodes/google-drive-node.md) | Seznam, prenos, posodobitev in brisanje datotek Google Drive preko OAuth2 | 1 | 1 |
 | [Google Meet](../nodes/google-meet-node.md) | Branje razpoložljivosti ter ustvarjanje, posodabljanje ali brisanje vabil Meet | 1 | 1 |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Bere razpoložljivost Outlook ali Microsoft 365 in ustvari, posodobi ali izbriše povabila s povezavami Teams | 1 | 1 |
 | [BigQuery](../nodes/bigquery-node.md) | Izvajanje SQL poizvedb in vstavljanje vrstic v BigQuery | 1 | 1 |
 | [Supabase](../nodes/supabase-node.md) | Poizvedovanje in spreminjanje tabel Supabase preko PostgREST | 1 | 1 |
 | [ClickHouse](../nodes/clickhouse-node.md) | Izvajanje SQL, CRUD in štetja operacij proti ClickHouse | 1 | 1 |

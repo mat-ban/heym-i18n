@@ -8,7 +8,7 @@
 |----------|-------|
 | 輸入 | 0 |
 | 輸出 | 1 |
-| 輸出 | `$nodeLabel.update`、`$nodeLabel.message`、`$nodeLabel.callback_query`、`$nodeLabel.headers`、`$nodeLabel.triggered_by`、`$nodeLabel.trigger_node_id`、`$nodeLabel.triggered_at` |
+| 輸出 | `$nodeLabel.update`、`$nodeLabel.message`、`$nodeLabel.callback_query`、`$nodeLabel.headers`、`$nodeLabel.triggered_at` |
 
 ## 參數
 
@@ -63,8 +63,6 @@ curl -X POST "https://api.telegram.org/bot<YOUR_BOT_TOKEN>/setWebhook" \
 | `$nodeLabel.message.from.id` | Telegram 使用者 ID |
 | `$nodeLabel.callback_query` | 當 update 來自 inline 鍵盤時的 callback payload |
 | `$nodeLabel.headers` | 經過清理的 webhook 標頭 |
-| `$nodeLabel.triggered_by` | Trigger 來源標籤（`"telegram"`） |
-| `$nodeLabel.trigger_node_id` | 接收 Telegram update 的畫布節點 ID |
 | `$nodeLabel.triggered_at` | 此次 Workflow 執行的 ISO 時間戳記 |
 
 ## 範例 Workflow

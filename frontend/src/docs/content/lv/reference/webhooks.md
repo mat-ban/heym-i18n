@@ -20,7 +20,7 @@ HTTP/1.1 405 Method Not Allowed
 Allow: GET
 ```
 
-Viens izņēmums: pieprasījumi ar `?test_run=true` izlaiž pārbaudi. To nosūta redaktora poga **Run** un atkļūdošanas panelis, tāpēc workflow, kas iestatīts uz `GET`, joprojām ir testējams produkta ietvaros.
+Viens izņēmums: paša redaktora testa izpildes izlaiž pārbaudi. Poga **Run** un atkļūdošanas panelis sūta `?test_run=true` no pieteiktas sesijas, kas var atvērt workflow, tāpēc uz `GET` iestatīts workflow joprojām ir testējams produkta iekšienē. Jebkuram citam zvanītājam `test_run=true` tiek pārbaudīts kā parasts izsaukums.
 
 ### Metodes bez request body
 
@@ -46,8 +46,10 @@ Request body tiek nodots kā `body` uz [Input](../nodes/input-node.md) mezgliem.
 
 - **Raw JSON** – piem., `{"userId": "123", "action": "create"}`
 - **Ietīts formāts** – `{"inputs": {...}, "test_run": false}`
+- **Form-encoded** – `application/x-www-form-urlencoded`, kā to sūta Twilio, Slack slīpsvītras komandas un Mailgun. Lauki ienāk kā objekts (`$input.body.From`, `$input.body.Body`); lauks, kas nosūtīts vairāk nekā vienu reizi, ir saraksts.
 
-Izmantojot ietīto formātu, `inputs` tiek izvilkts un nodots kā `body`. `test_run` apiet rate limiting un atbilžu kešošanu. Varat arī nosūtīt `?test_run=true` kā query parametru, sūtot raw JSON.
+
+Izmantojot ietīto formātu, `inputs` tiek izvilkts un nodots kā `body`. `test_run` apzīmē paša redaktora testa izpildi, kas izlaiž ātruma ierobežojumu un atbilžu kešatmiņu un izmanto piespraustos mezglu izvades datus. Tas tiek skaitīts tikai no pieteiktas sesijas, kas var atvērt workflow; jebkuram citam zvanītājam pieprasījums tiek izpildīts kā parasts produkcijas izsaukums. `?test_run=true` varat nosūtīt arī kā vaicājuma parametru, publicējot neapstrādātu JSON.
 
 ## Request Body režīmi
 
@@ -90,7 +92,7 @@ Konfigurējiet `cache_ttl_seconds` katram workflow. Ja tas ir iestatīts un liel
 | `cache_ttl_seconds` = 0 vai null | Kešošana atspējota |
 | `cache_ttl_seconds` > 0 | Atbildes tiek kešotas šo sekunžu skaitu |
 
-`test_run` pieprasījumi apiet kešu (nav nolasīšanas, nav rakstīšanas).
+Paša redaktora testa izpildes izlaiž kešatmiņu (nav lasīšanas, nav rakstīšanas). `test_run=true` no jebkura cita zvanītāja to lasa un raksta kā parastu izsaukumu.
 
 Kad atbilžu kešošana ir iespējota cURL dialogā, **Clear cache** nekavējoties iztīra pašreizējā workflow kešotās atbildes.
 
@@ -107,12 +109,12 @@ Konfigurējiet katram workflow: `rate_limit_requests` un `rate_limit_window_seco
 | `rate_limit_requests` | Maksimālais atļauto pieprasījumu skaits logā |
 | `rate_limit_window_seconds` | Loga ilgums sekundēs |
 
-`test_run` pieprasījumi apiet rate limiting.
+Paša redaktora testa izpildes izlaiž ātruma ierobežojumu. `test_run=true`, kas nosūtīts bez pieteiktas sesijas, kura var atvērt workflow, tiek ierobežots tāpat kā jebkurš cits izsaukums.
 <a id="concurrency-limit-and-queued-runs"></a>
 
 ## Konkurences ierobežojums un rindā ievietotās izpildes
 
-Workflow var ierobežot vienlaicīgi palaisto produkcijas izpilžu skaitu. Ieslēdziet **Konkurences ierobežojums** workflow līmeņa panelī **Properties** un iestatiet **Maks. vienlaicīgās izpildes**. Īpašnieki un līdzstrādnieki ar rediģēšanas tiesībām var to mainīt. Pēc noklusējuma ierobežojums ir izslēgts.
+Workflow var ierobežot vienlaicīgi palaisto produkcijas izpilžu skaitu. Ieslēdziet **Konkurences ierobežojums** workflow līmeņa panelī **Properties** un iestatiet **Maks. vienlaicīgās izpildes**. To var mainīt tikai workflow īpašnieks; līdzstrādnieki to redz tikai lasīšanas režīmā. Pēc noklusējuma ierobežojums ir izslēgts.
 
 Kad ierobežojums ir sasniegts, jaunās izpildes gaida FIFO rindā (pirmais iekšā, pirmais ārā). Tas attiecas uz katru produkcijas ieejas punktu: šo endpointu, [straumēšanas endpointu](./sse-streaming.md), [Portalu](./portal.md), [Quick Drawer](./quick-drawer.md), [MCP](../tabs/mcp-tab.md) un katru [triggeri](./triggers.md). Paša redaktora testa izpildes vienmēr sākas nekavējoties un neaizņem vietu. Parametra `test_run=true` nosūtīšana bez pieteiktas sesijas, kurai ir tiesības atvērt workflow, neapiet rindu.
 
@@ -142,11 +144,13 @@ Izsaukums, kas sākas uzreiz, darbojas tieši tā, kā aprakstīts sadaļā Atbi
 | `queue.size` | Pašlaik rindā gaidošās izpildes |
 | `queue.running` | Izpildes, kas pašlaik aizņem vietu |
 | `queue.limit` | Darbplūsmas konkurences ierobežojums |
-| `status_token` | Tikai anonīmiem workflow. Šajā atbildē tiek atgriezts tikai vienu reizi |
+| `status_token` | Anonīmi workflow un workflow ar [šifrētu izpildes vēsturi](./run-history-encryption.md). Tiek atgriezts vienu reizi šajā atbildē |
 
 ### Status URL
 
 `GET /api/workflows/{workflow_id}/executions/{execution_id}/status` atbild ar izpildes stāvokli. Izsauciet to ar tiem pašiem akreditācijas datiem, ar kuriem sākta izpilde: sesiju vai JWT, [izpildes tokenu](./execution-tokens.md) vai workflow pielāgoto galveni. Anonīmam workflow nav akreditācijas datu pārbaudei, tāpēc nosūtiet 202 atbildes `status_token` galvenē `X-Heym-Run-Token`. Tokens nekad netiek nolasīts no vaicājuma virknes. Nepareizs vai trūkstošs tokens saņem `404`, tāpat kā nezināma izpilde.
+
+Workflow ar [šifrētu izpildes vēsturi](./run-history-encryption.md) izvades dati tiek atgriezti tikai tad, ja pieprasījums satur arī izpildes `status_token` vērtību galvenē `X-Heym-Run-Token`, neatkarīgi no izmantotās credential. Bez tā pamatteksts satur statusu, `encrypted: true` un `outputs: null`.
 
 ```json
 {

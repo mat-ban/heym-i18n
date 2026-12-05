@@ -43,7 +43,7 @@ Totes dues accions primer **executen el workflow** (quan és vàlid i executable
 
 L'informe generat cobreix tres seccions, en ordre: **Àrees de millora** (suggeriments concrets, incloent-hi una perspectiva de **seguretat** sempre que el workflow toqui credencials, entrada d'usuari, peticions externes o exposició de dades), el **Propòsit** del workflow, i **Què fa** (un recorregut pas a pas pels nodes).
 
-La secció **Àrees de millora** sempre executa cinc comprovacions explícites:
+La secció **Àrees de millora** sempre executa sis comprovacions explícites:
 
 1. **Cobertura d'errors** — si el canvas no té cap node [Error Handler](../nodes/error-handler-node.md) i no hi ha cap workflow d'error configurat, l'informe ho assenyala i recomana afegir gestió d'errors.
 2. **Temps estalviat** — si no s'ha definit cap temps estalviat estimat per execució, l'informe recomana configurar-ne un perquè la mètrica **Time Saved** d'[Analytics](../tabs/analytics-tab.md) es pugui omplir.
@@ -51,6 +51,7 @@ La secció **Àrees de millora** sempre executa cinc comprovacions explícites:
 4. **Alertes** — quan no hi ha [alertes](../tabs/alerts-tab.md) configurades per al workflow, l'informe recomana configurar alertes abans de passar a producció.
 
 5. **Evals**: quan el workflow té un node [Agent](../nodes/agent-node.md) sense suite d'agents, l'informe recomana una **Agent Suite** (o una **Prompt Suite**) a [Evals](../tabs/evals-tab.md#agent-suites); quan té un node [LLM](../nodes/llm-node.md), recomana una **Prompt Suite** per provar aquest prompt en diferents models.
+6. **Run history encryption**: quan el workflow sembla processar dades personals, o es comparteix amb altres persones, i el [xifrat de l'historial d'execucions](./run-history-encryption.md) està desactivat, l'informe suggereix activar-lo perquè les execucions de producció s'emmagatzemin xifrades i s'obrin només mitjançant un desbloqueig auditat.
 
 ### Executar l'Analyzer des de Properties
 

@@ -24,7 +24,7 @@
 | `heym.started` | Heym platformu başladığında | Instance genelinde: her abone alır |
 | `workflow.created` | Bir workflow oluşturulduğunda | Yalnızca workflow sahibinin aboneleri |
 | `workflow.updated` | Bir workflow kaydedildiğinde | Yalnızca workflow sahibinin aboneleri |
-| `workflow.deleted` | Bir workflow silindiğinde | Yalnızca workflow sahibinin aboneleri |
+| `workflow.deleted` | Bir workflow hemen ya da planlanmış silme işlemi çalıştığında silinir | Yalnızca workflow sahibinin aboneleri |
 
 Dashboard widget'ları dahili olarak workflow şeklinde saklanır, ancak hiçbir zaman `workflow.*` olayı üretmezler.
 
@@ -82,7 +82,7 @@ Olaylar **7 gün** boyunca saklanır ve ardından silinir.
 { "version": "1.4.2", "started_at": "2026-08-11T09:30:00+00:00" }
 ```
 
-`workflow.deleted`, olayı okuduğunuzda workflow satırı artık mevcut olmadığından, silinmeden hemen önce yakalanan adı taşır.
+`workflow.deleted`, olayı okuduğunuzda workflow satırı artık mevcut olmadığından, silinmeden hemen önce yakalanan adı taşır. Silme işlemi planlanmışsa ve bir kişi yerine gece temizliği tarafından yürütülüyorsa `actor_user_id` `null` olur; workflow'un kime ait olduğunu görmek için `owner_id` kullanın.
 
 ## Örnek Workflow
 

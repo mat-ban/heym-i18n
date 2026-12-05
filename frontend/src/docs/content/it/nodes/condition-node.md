@@ -8,7 +8,7 @@ Il nodo **Condition** dirama il workflow in base a un'espressione if/else. Indir
 |----------|-------|
 | Input | 1 |
 | Output | 2 (true, false) |
-| Output | Trasmette l'input al ramo scelto |
+| Output | `$nodeLabel.branch` (`"true"` o `"false"`). L'input non viene trasmesso: leggi i campi di un nodo precedente tramite il suo label, ad esempio `$userInput.body.text` |
 
 ## Parametri
 

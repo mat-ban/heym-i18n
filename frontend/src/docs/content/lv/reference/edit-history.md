@@ -44,7 +44,7 @@ Lai atjaunotu iepriekšēju versiju:
 3. Apstipriniet darbību
 4. Pašreizējais workflow tiek aizstāts ar izvēlēto versiju; lapa tiek pārlādēta
 
-Atgriešana izveido jaunu "current" stāvokli—ja nepieciešams, varat atgriezties vēlreiz.
+Atgriešana ir saglabāšana: aizstātais stāvoklis tiek saglabāts kā jaunākā versija, tāpēc varat atgriezties pie tā, lai atsauktu atgriešanu. Triggeri tiek sinchronizēti no jauna kā jebkurā saglabāšanā.
 
 ## Vēstures notīrīšana
 

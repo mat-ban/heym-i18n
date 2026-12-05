@@ -26,24 +26,31 @@ Ak máte k dispozícii iba ukážkové/vzorové údaje (žiadny skutočný zdroj
 | Parameter | Typ | Popis |
 |-----------|------|-------------|
 | `label` | string | Identifikátor uzla (camelCase) |
-| `chartType` | string | `pie`, `bar`, `line`, `area`, `table`, `numeric`, `gauge`, `scatter`, `proportion`, `barGauge`, `gantt`, `erDiagram`, `text` alebo `hitl` |
+| `chartType` | string | `pie`, `bar`, `line`, `area`, `table`, `numeric`, `gauge`, `scatter`, `proportion`, `barGauge`, `gantt`, `erDiagram`, `text`, `html` alebo `hitl` |
 | `orientation` | string | `vertical` alebo `horizontal` (iba pre stĺpcové grafy) |
 | `dataPath` | string | Bodková cesta k poľu riadkov (alebo objektu grafu pre `erDiagram`) vo výstupe predchádzajúceho uzla (napr. `data` alebo `result.items`). Ponechajte prázdne pre automatickú detekciu. |
 | `labelField` | string | Kľúč riadka použitý ako označenie kategórie (pie/bar/line) |
 | `valueField` | string | Kľúč riadka použitý ako číselná hodnota (pie/bar/line/numeric/gauge) |
 | `series` | array | Voliteľná definícia viacerých sérií `[{ "name": "Sent", "field": "sent" }]` pre bar/line (nahrádza `valueField`) |
 | `columns` | array | Voliteľný zoznam stĺpcov pre `table` (predvolene kľúče prvého riadka) |
-| `statusColumn` | string | Voliteľný stĺpec `table` vykreslený ako farebné [stavové štítky](#status-chips). Musí ísť o jeden zo zobrazených stĺpcov. |, a s `linkColumn` obsahuje aj stĺpec odkazu a text tlačidla.
+| `statusColumn` | string | Voliteľný stĺpec `table` vykreslený ako farebné [stavové štítky](#status-chips). Musí ísť o jeden zo zobrazených stĺpcov. |
 | `statusTones` | object | Voliteľné mapovanie stavovej hodnoty na odtieň (`success`, `attention`, `failure`, `waiting`, `neutral`) pre hodnoty, ktoré predvolené nastavenia nepokrývajú |
 | `linkColumn` | string | Voliteľný stĺpec `table`, ktorého bunky obsahujú URL, zobrazený ako [tlačidlo odkazu](#link-buttons), ktoré ho otvorí v novej karte. Musí to byť jeden zo zobrazených stĺpcov. |
 | `linkLabel` | string | Voliteľný text tlačidla odkazu. Ak zostane prázdny, tlačidlo zobrazí iba ikonu odkazu. |
 | `xField` / `yField` | string | Kľúče riadkov pre číselné osi X a Y (scatter) |
 | `min` / `max` | number | Číselný rozsah pre `gauge` (predvolene `0` / `100`) |
 | `unit` | string | Voliteľná jednotka zobrazená vedľa hodnoty `numeric` alebo `gauge` |
-| `text` | string | Markdown správa pre typ grafu `text`. Ponechajte prázdne a nastavte `valueField` na vykreslenie dynamickej správy prevzatej z údajov predchádzajúceho uzla. |
+| `text` | string | Statická markdown správa pre typ grafu `text` (bez výrazov). Ponechajte prázdne a nastavte `valueField` na vykreslenie dynamickej správy prevzatej z údajov predchádzajúceho uzla. |
+| `html` | string | HTML šablóna pre typ grafu `html`. Výrazy `$nodeLabel.field` sa vyplnia ako v uzle [HTML output mapper](./html-output-mapper-node.md). Ponechajte prázdne a nastavte `valueField` na zobrazenie HTML vytvoreného v predchádzajúcom uzle. |
 | `title` | string | Voliteľný názov grafu |
-| `hitlWorkflowId` | string | Iba `hitl`. Zobrazí len recenzie tohto Workflow. Ak zostane prázdne, widget zobrazí všetky recenzie. |
+| `hitlWorkflowId` | string | Iba `hitl`. Zobrazí len recenzie tohto workflowu. Ak zostane prázdne, widget zobrazí všetky recenzie. |
 | `hitlNodeId` | string | Iba `hitl`. Zúži `hitlWorkflowId` na jeden krok: Agent s ľudskou recenziou alebo krok Slack so schválením, tlačidlami či formulárom. |
+
+### Výrazy v nastaveniach
+
+`title`, `url`, `dataPath`, `labelField`, `valueField`, `xField`, `yField`, `min`, `max`, `unit`, `statusColumn`, `linkColumn` a `linkLabel` prijímajú odkazy `$`, ktoré sa pri spustení widgetu vyplnia, rovnako ako `html`. Napríklad `"title": "Orders for $page.record"` na stránke detailu alebo `max` gaugeu `$stats.target` z predchádzajúceho uzla Set s názvom `stats`, ktorý sa stále číta ako číslo. Text, ktorý nie je odkazom, napríklad `$5` alebo `$PATH`, zostane tak, ako je napísaný.
+
+`text` je výnimkou: je to statická markdown správa a neprijíma výrazy, pretože ju upravujú zaškrtávacie políčka textového widgetu. Ak chcete zobraziť správu zostavenú v predchádzajúcom uzle, ponechajte `text` prázdne a nastavte `valueField`.
 
 ## Typy grafov
 
@@ -57,7 +64,8 @@ Ak máte k dispozícii iba ukážkové/vzorové údaje (žiadny skutočný zdroj
 - **gantt** — časové plány úloh s dátumami, priebehom a závislosťami; pozrite [Ganttove diagramy](#gantt-schedules).
 - **erDiagram** — databázové entity, polia, kľúče a relácie; pozrite [Entity relationships](#entity-relationships-db).
 - **text** — markdown správa (napr. stavová poznámka ako „Posledné spustenie o 19:47"). Pre statickú správu vložte markdown do `text`, alebo ponechajte `text` prázdne a nastavte `valueField` na vykreslenie reťazca vytvoreného v predchádzajúcom uzle. Podporuje nadpisy, tučné/kurzíva, [zoznamy](../nodes/chart-output-node.md#interactive-task-lists), odkazy a inline kód.
-- **hitl** — karusel vašich čakajúcich ľudských recenzií. Hlavička zobrazuje `1/n pending`; ľavá šípka je zakázaná na prvej karte a pravá na poslednej. Názov workflowu otvorí dané spustenie na plátne. **Approve**, **Request changes** a **Reject** ho vyriešia a ikona histórie vedľa názvu widgetu otvorí dané spustenie v dialógu histórie na tej istej stránke. Tento typ grafu ignoruje riadky z predchádzajúcich uzlov, takže workflow widgetu pozostáva iba z uzla Výstup grafu. Každá prihlásená osoba vidí recenzie na workflowoch, ktoré vlastní. Vyberte **Workflow** (a **Select agent**, ak má viac krokov recenzie) vo vlastnostiach uzla alebo v nastaveniach widgetu, aby sa namiesto toho zobrazili recenzie tohto Workflow všetkým, ktorí ho môžu otvoriť; pozrite [widgety HITL](../tabs/dashboard-tab.md#hitl-widgets).
+- **html**: vlastné HTML, CSS a JavaScript vykreslené v sandboxovanom rámci; pozrite [HTML widgety](#html-widgets).
+- **hitl** — karusel vašich čakajúcich ľudských recenzií. Hlavička zobrazuje `1/n pending`; ľavá šípka je zakázaná na prvej karte a pravá na poslednej. Názov workflowu otvorí dané spustenie na plátne. **Approve**, **Request changes** a **Reject** ho vyriešia a ikona histórie vedľa názvu widgetu otvorí dané spustenie v dialógu histórie na tej istej stránke. Tento typ grafu ignoruje riadky z predchádzajúcich uzlov, takže workflow widgetu pozostáva iba z uzla Výstup grafu. Každá prihlásená osoba vidí recenzie na workflowoch, ktoré vlastní. Vyberte **Workflow** (a **Select agent**, ak má viac krokov recenzie) vo vlastnostiach uzla alebo v nastaveniach widgetu, aby sa namiesto toho zobrazili recenzie tohto workflowu všetkým, ktorí ho môžu otvoriť; pozrite [widgety HITL](../tabs/dashboard-tab.md#hitl-widgets).
 
 ### Ganttove diagramy
 
@@ -110,13 +118,18 @@ Použite syntax zoznamu úloh v štýle GitHub-flavored markdown v statickom pol
 - [ ] Option 3
 ```
 
-Na [Dashboarde](../tabs/dashboard-tab.md) sa zaškrtávacie políčka vykresľujú ako klikateľné ovládacie prvky (vhodné pre tmavý aj svetlý režim). Prepnutie zaškrtávacieho políčka aktualizuje pole `text` workflowu widgetu a pretrváva aj po obnovení.
+Na [Dashboarde](../tabs/dashboard-tab.md) sa zaškrtávacie políčka vykresľujú ako klikateľné ovládacie prvky (vhodné pre tmavý aj svetlý režim). Prepnutie zaškrtávacieho políčka aktualizuje pole `text` workflowu widgetu (na stránke detailu kontrolný zoznam daného záznamu) a pretrváva aj po obnovení.
 
 **Inline úpravy:** dvojkliknutím na označenie položky úlohy ju upravíte priamo na mieste. Stlačením Enter alebo kliknutím mimo uložíte; stlačením Escape zrušíte. Úplným vymazaním označenia odstránite danú položku zo zoznamu.
 
 **Odkazy v položkách úloh:** ak označenie obsahuje markdown odkaz (`[title](url)`), kliknutím na odkaz sa otvorí URL bez prepnutia zaškrtávacieho políčka. Pre prepnutie kliknite kamkoľvek inam na riadok.
 
-**Iba statický text:** interaktivita vyžaduje syntax zoznamu úloh GFM (`- [ ]` / `- [x]`). Obyčajné dynamické stavové správy bez položiek úloh zostávajú iba na čítanie. Ak markdown pochádza z `valueField`, prvé prepnutie ho skopíruje do statického poľa `text`, aby sa zmeny zachovali.
+**Iba statický text:** interaktivita vyžaduje syntax zoznamu úloh GFM (`- [ ]` / `- [x]`). Obyčajné dynamické stavové správy bez položiek úloh zostávajú iba na čítanie. Na dashboarde otvorenom bez záznamu, keď markdown pochádza z `valueField`, prvé prepnutie ho skopíruje do statického poľa `text`, aby sa zmeny zachovali.
+
+**Na stránke detailu:** na dashboarde otvorenom so záznamom (pozrite [Stránky detailu](#detail-pages-pagerecord)) sa zaškrtnutia a úpravy ukladajú iba pre tento záznam. Prvé zaškrtnutie pri zázname vychádza z toho, čo zobrazuje jeho stránka, vrátane zaškrtnutí už uložených v `text`; potom záznam zobrazuje svoj vlastný kontrolný zoznam namiesto vypočítaného markdownu, či už pochádzal z `text` alebo `valueField`. `text` a `valueField` workflowu sa nemenia, takže dashboard bez záznamu a každý ďalší záznam si zachovávajú to, čo zobrazujú. Záznam, ktorý ešte nikto nezaškrtol, zobrazuje to isté ako predtým.
+
+Heym uchováva tieto kontrolné zoznamy na uzle Výstup grafu ako `recordData`, jeden záznam na každý záznam (`{"ACME-1": {"text": "- [x] Call"}}`). Zapisujú ho iba zaškrtnutia a úpravy políčok: uloženie z plátna, doladenie pomocou AI, vrátenie alebo Edit History zachová uloženú hodnotu a workflow, ktorý AI číta, ho vynechá.
+
 ### Číslované zoznamy
 
 Textové widgety vykresľujú markdown so **zachovanými explicitnými číslami riadkov**. Každý riadok uveďte číslom, ktoré chcete zobraziť (napr. `9.`, `8.`, `7.`). Heym riadky automaticky neprečísluje.
@@ -152,6 +165,73 @@ Výsledný markdown:
 
 Pre jednoduchý vzostupný zoznam začínajúci od 1 buď uveďte číslo na začiatku každého riadku (`1.`, `2.`, `3.`), alebo použite slučku s `$loop.index + 1`. Použite [zoznamy s odrážkami](#interactive-task-lists) (`- item`), keď čísla nepotrebujete.
 
+## HTML widgety
+
+Zvoľte **HTML** (`html`) pre kartu, ktorú nevykreslí žiadny iný typ grafu. Značky vložte do `html`. Jeho výrazy `$nodeLabel.field` sa vyhodnocujú presne tak ako v uzle [HTML output mapper](./html-output-mapper-node.md), takže šablóna sa medzi stránkou a widgetom presúva bez zmien. Ak chcete zobraziť HTML zostavené v predchádzajúcom uzle, napríklad odpoveď uzla [LLM](./llm-node.md), ponechajte `html` prázdne a nastavte `valueField` (spolu s `dataPath`, keď sú riadky vnorené).
+
+```json
+{
+  "type": "chartOutput",
+  "data": {
+    "label": "summaryCard",
+    "chartType": "html",
+    "html": "<style>.n{font-size:32px;font-weight:600}</style><div class=\"n\">$stats.open</div><div>open tickets</div>",
+    "title": "Summary"
+  }
+}
+```
+
+### Výstup Action
+
+Počiatočný HTML Výstup grafu má na pravej strane jedno prepojenie **Action**. Pripojte ho k prvému kroku, ktorý sa má spustiť, keď niekto interaguje s kartou. Uzly Výstup grafu dosiahnuté cez túto vetvu musia používať typ HTML a ukončiť svoje cesty.
+
+Pre kartu s označením `colorChanger` prepojte **Action → Switch**. Prepojte prípad `color_change` s **HTTP → Chart Output (HTML)** a prípad `redraw` priamo s jeho vlastným HTML Výstupom grafu. V HTML šablóne odošlite udalosť z obsluhy kliknutia tlačidla.
+
+```html
+<button id="change">Change color</button>
+<script>
+  const button = document.getElementById("change");
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    try {
+      await window.heym.action("color_change", { color: "blue", request: 1 });
+    } finally {
+      button.disabled = false;
+    }
+  });
+</script>
+```
+
+- `message` je text, ktorý si vyberiete, maximálne 1 024 znakov. Hneď za prepojenie Action umiestnite **Switch** a pomocou `$colorChanger.message` smerujte správy ako `color_change` a `redraw` na ich vlastné cesty.
+- `data` môže byť objekt, pole, reťazec, číslo, boolean alebo `null`. Čítajte ho ako `$colorChanger.data` alebo použite `$colorChanger.data.color` pre vlastnosť. Zavolaním `window.heym.action(null, data)` odošlete iba dáta. Server prijme až 64 KiB JSON dát.
+- Uzol [HTTP](./http-node.md) spúšťa požiadavku na serveri s prihlasovacími údajmi workflowu. HTML Výstup grafu môže zobraziť odpoveď pomocou `$request.body`, ak sa uzol HTTP volá `request`. Tlačidlá vo vrátenom HTML posielajú udalosti späť do prepojenia Action počiatočného grafu. Vetva, ktorá nevráti HTML, ponechá kartu tak, ako bola.
+
+V JSON workflowu nastavte `sourceHandle` na hrane vychádzajúcej z počiatočného HTML uzla.
+
+```json
+{
+  "id": "color-action",
+  "source": "colorChanger",
+  "sourceHandle": "action",
+  "target": "typeSwitch"
+}
+```
+
+Vetva Action sa spustí iba pri akcii. Otvorenie alebo obnovenie dashboardu spustí počiatočné vykreslenie. Každá akcia spustí nový beh s prístupom k workflowu vlastníka dashboardu. Odpoveď akcie sa zobrazí divákovi, ktorý ju odoslal. Na stránke detailu vetva dostane aj `$page.record`. Správu a dáta považujte za vstup od diváka.
+
+### Sandbox
+
+Dashboard zobrazuje HTML v `<iframe sandbox="allow-scripts">` s vlastnými Content Security Policy. Obsah widgetu môže pochádzať z dát, ktoré kontroluje niekto iný, napríklad riadok tabuľky, odpoveď HTTP alebo odpoveď LLM, takže rám ho drží mimo osoby, ktorá si dashboard prezerá:
+
+| Funguje | Blokované |
+|-------|---------|
+| Inline `<style>`, `<script>` a SVG | Cookies, localStorage a session Heymu: rám má nepriehľadný pôvod |
+| Štýly, skripty, obrázky a písma cez URL `https:` a `data:` | `fetch`, XHR, WebSocket, EventSource a beacons |
+| Odkazy, ktoré sa otvárajú na novej karte (adresy http(s) a cesty v rámci Heymu) | Formuláre, popupy, dialógy, sťahovania a navigácia na karte Heym |
+| Animácie a časovače | Vnorené rámy, workery, pluginy a `<base>` |
+
+Rám dostáva počiatočné hodnoty cez výrazy ako `$stats.open`. [Vetva Action](#action-output) môže po interakcii na dashboarde Heymu dodať aktualizované HTML. Rám sleduje svetlú alebo tmavú tému dashboardu cez `color-scheme`, má priehľadné pozadie a posúva sa, keď je obsah vyšší ako widget. Rovnaké pravidlá sandboxu platia na stránkach [Heym Work](../reference/heym-work.md).
+
 ## Stavové štítky
 
 Tabuľka (`table`) môže zobraziť jeden stĺpec ako farebné štítky (chips). Nastavte **Status column** vo vlastnostiach uzla (alebo `statusColumn` v DSL) na názov stĺpca. Každá hodnota dostane jeden z piatich odtieňov a bežné slová ho získajú automaticky bez konfigurácie:
@@ -182,9 +262,36 @@ Porovnávanie ignoruje veľkosť písmen, `_` a `-`, takže `IN_PROGRESS` aj `in
 
 Server vyhodnotí každú hodnotu na jej odtieň, takže Heym a Heym Work zobrazujú rovnaké farby.
 
+## Tlačidlá odkazov
+
+Stĺpec v `table` možno zmeniť na tlačidlá, ktoré otvárajú odkaz. Nastavte **Link column** vo vlastnostiach uzla (alebo `linkColumn` v DSL) na stĺpec, ktorého bunky obsahujú URL, a voliteľne **Link button text** (`linkLabel`). Každá bunka sa stane tlačidlom, ktoré otvorí svoju URL v novej karte. Bez textu tlačidla zobrazí tlačidlo iba ikonu odkazu:
+
+| Hodnota bunky | Otvorí |
+| ------------- | ------ |
+| `https://jira.example.com/browse/T-1` | Iný web v novej karte |
+| `/dashboards` | Stránku v rámci Heym v novej karte |
+
+Tlačidlami sa stanú iba adresy `http://` a `https://` a cesty začínajúce jedným `/`. Akákoľvek iná hodnota, napríklad `javascript:` alebo `//host`, zostane obyčajným textom a prázdna bunka nezobrazí nič.
+
+```json
+{
+  "type": "chartOutput",
+  "data": {
+    "label": "tickets",
+    "chartType": "table",
+    "dataPath": "rows",
+    "columns": ["ticket", "owner", "url"],
+    "linkColumn": "url",
+    "linkLabel": "Open ticket"
+  }
+}
+```
+
+Tlačidlo funguje vedľa [odkazu riadka](../tabs/dashboard-tab.md#detail-pages): kliknutie na tlačidlo otvorí jeho odkaz v novej karte a kliknutie kdekoľvek inde na riadku stále otvorí stránku s detailmi.
+
 ## Stránky detailu: `$page.record`
 
-Dashboard otvorený s parametrom `?record=<value>` spustí každý Workflow widgetu s touto hodnotou ako `$page.record`. Odkaz v riadku tabuľky takúto stránku otvorí; pozri [Stránky detailu](../tabs/dashboard-tab.md#detail-pages). Na dashboarde otvorenom bez záznamu a v dialógu výrazov je `$page.record` rovné `null`. Uzol označený `page` má pred ním prednosť.
+Dashboard otvorený s parametrom `?record=<value>` spustí každý workflow widgetu s touto hodnotou ako `$page.record`. Odkaz v riadku tabuľky takúto stránku otvorí; pozrite [Stránky detailu](../tabs/dashboard-tab.md#detail-pages). Na dashboarde otvorenom bez záznamu a v dialógu výrazov je `$page.record` rovné null. Uzol označený `page` má pred ním prednosť.
 
 Použite ho na načítanie konkrétneho záznamu, ktorého sa stránka týka, napríklad v uzle [HTTP](./http-node.md):
 
@@ -201,10 +308,11 @@ Hodnota pochádza z URL, ktorú môže ktokoľvek upraviť. Dashboard síce prij
 1. Ak je nastavené `dataPath`, uzol nasleduje túto bodkovú cestu do výstupu predchádzajúceho uzla.
 2. V opačnom prípade hľadá pole: zoznam na najvyššej úrovni, pole `data` alebo prvé pole s hodnotou typu zoznam.
 3. Riadky priamo z uzla [Data Table](./datatable-node.md) (`{id, data, created_at}`) sa čítajú so svojimi stĺpcami na najvyššej úrovni vedľa `id`, takže `labelField`, `valueField` a `columns` pomenúvajú vlastné stĺpce tabuľky.
-4. Pre `table` sa každý riadok stane riadkom tabuľky pomocou `columns` (alebo kľúčov prvého riadku). Pri použití `statusColumn` nesie Payload aj odtieň každej hodnoty v tomto stĺpci.
+4. Pre `table` sa každý riadok stane riadkom tabuľky pomocou `columns` (alebo kľúčov prvého riadku). Pri `statusColumn` nesie payload aj odtieň každej hodnoty v tomto stĺpci a pri `linkColumn` nesie stĺpec odkazu a text tlačidla.
 5. Pre `numeric` a `gauge` hodnota pochádza z `valueField` v prvom riadku (alebo z prvého číselného poľa).
 6. Pre `scatter` sa každý riadok stane bodom `[xField, yField]`.
 7. Pre `text` sa správa prevezme z `valueField` v prvom riadku, ak je nastavené, inak zo statickej konfigurácie `text` (v opačnom prípade z prvého reťazcového poľa prvého riadku).
+8. Pre `html` sú značkami šablóna `html`, keď je nastavená, inak `valueField` z prvého riadku. Na rozdiel od `text` nikdy neprepadne na iné reťazcové pole.
 
 ## Príklad
 
@@ -334,6 +442,20 @@ Text (dynamický — reťazec správy sa vytvorí v predchádzajúcom uzle a pre
   }
 }
 ```
+
+HTML (vlastná karta; hodnoty pochádzajú z výrazov predchádzajúceho uzla):
+
+```json
+{
+  "type": "chartOutput",
+  "data": {
+    "label": "releaseCard",
+    "chartType": "html",
+    "html": "<div style=\"padding:12px\"><h3 style=\"margin:0\">$release.name</h3><p>$release.passed of $release.total checks passed</p></div>"
+  }
+}
+```
+
 ## Príklady AI promptov
 
 Pri generovaní widgetu pomocou **AI** sa prompty ako tieto čisto mapujú na jednotlivé typy:
@@ -348,26 +470,10 @@ Pri generovaní widgetu pomocou **AI** sa prompty ako tieto čisto mapujú na je
 - **Scatter** — „Vykresli latenciu požiadaviek voči veľkosti payloadu ako bodový graf s ukážkovými údajmi."
 - **Proportion** — „Zobraz moje najpoužívanejšie jazyky ako proporčný pruh: Kotlin 49,64 %, JavaScript 23,73 %, TypeScript 11,64 %, Java 8,92 %, Python 6,06 %. Použi ukážkové údaje."
 - **Bar gauge** — „Zobraz voľné miesto na disku pre každý zväzok (sda1 až sda7) ako bar gauge v GB. Použi ukážkové údaje."
+- **HTML**: „Pridaj HTML kartu s prechodovým pozadím, ktorá zobrazuje pripravenosť vydania ako 86 % s ukazovateľom priebehu a 12 z 14 úspešných kontrol. Použi ukážkové údaje."
 - **Text** — „Pridaj textový widget s markdown kontrolným zoznamom (jedna zaškrtnutá položka, dve nezaškrtnuté) alebo vypíš 5 najnovších výukových videí v zostupnom poradí (od 5. po 1.) s odkazmi na YouTube — každý riadok uveď explicitným číslom (`5. Title`, `4. Title`, …)."
 
 ## Súvisiace
 
 - [Karta Dashboard](../tabs/dashboard-tab.md) — vytvárajte a usporadúvajte widgety
 - [Uzol Output](output-node.md) — koncový uzol pre bežné workflowy
-
-
-## Tlačidlá odkazov
-
-Stĺpec v `table` možno zmeniť na tlačidlá, ktoré otvárajú odkaz. Nastavte **Link column** vo vlastnostiach uzla (alebo `linkColumn` v DSL) na stĺpec, ktorého bunky obsahujú URL, a voliteľne **Link button text** (`linkLabel`). Každá bunka sa stane tlačidlom, ktoré otvorí svoju URL v novej karte. Bez textu tlačidla zobrazí tlačidlo iba ikonu odkazu:
-
-| Hodnota bunky | Otvorí |
-| ------------- | ------ |
-| `https://jira.example.com/browse/T-1` | Iný web v novej karte |
-| `/dashboards` | Stránku v rámci Heym v novej karte |
-
-Tlačidlami sa stanú iba adresy `http://` a `https://` a cesty začínajúce jedným `/`. Akákoľvek iná hodnota, napríklad `javascript:` alebo `//host`, zostane obyčajným textom a prázdna bunka nezobrazí nič.
-
-Tlačidlo funguje vedľa [odkazu riadka](../tabs/dashboard-tab.md#detail-pages): kliknutie na tlačidlo otvorí jeho odkaz v novej karte a kliknutie kdekoľvek inde na riadku stále otvorí stránku s detailmi.
-## HTML Widgets
-
-The **HTML** output format lets you render bespoke visualizations using HTML, CSS and JavaScript. The output is displayed in a sandboxed `<iframe>` on the Dashboard without access to parent storage, cookies, or the network.

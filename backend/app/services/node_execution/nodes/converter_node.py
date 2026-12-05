@@ -9,6 +9,7 @@ from xml.parsers.expat import ExpatError
 
 import xmltodict
 
+from app.services.csv_utils import dedupe_headers
 from app.services.node_execution.base import NodeExecutionContext
 
 _DELIMITER_ESCAPES = {"\\t": "\t", "\\n": "\n", "\\r": "\r"}
@@ -43,44 +44,26 @@ def _resolve_delimiter(raw: object) -> str:
     return text[:1] or ","
 
 
-def _dedupe_headers(header: list[str]) -> list[str]:
-    """Make duplicate header names unique (``a, a`` -> ``a, a_2``).
-
-    A generated suffix is bumped until the candidate is free — not already used
-    and not another original column name elsewhere in the header — so a real
-    column such as ``a_2`` is never overwritten and no value is dropped.
-    """
-    originals = list(header)
-    used: set[str] = set()
-    result: list[str] = []
-    for name in originals:
-        candidate = name
-        if candidate in used:
-            index = 2
-            candidate = f"{name}_{index}"
-            while candidate in used or candidate in originals:
-                index += 1
-                candidate = f"{name}_{index}"
-        used.add(candidate)
-        result.append(candidate)
-    return result
-
-
 def _coerce_rows(value: object) -> list:
     """Normalize an arbitrary value into a list of rows for CSV building."""
     if isinstance(value, str):
-        stripped = value.strip()
+        # A leading UTF-8 BOM, as csvToJson strips it, is not part of the JSON.
+        stripped = value.lstrip("\ufeff").strip()
         if not stripped:
             return []
         try:
             value = json.loads(stripped)
-        except (ValueError, TypeError):
-            return []
+        except ValueError as exc:
+            # Text that is not JSON (NDJSON, a trailing comma) has rows the CSV would lose.
+            raise ValueError(f"Converter node: invalid JSON input: {exc}") from exc
     if isinstance(value, dict):
         return [value]
     if isinstance(value, list):
         return list(value)
-    return []
+    if value is None:
+        return []
+    # A JSON scalar ("text", 123, true) has no rows: an empty CSV would hide that.
+    raise ValueError("Converter node: JSON to CSV requires an array of rows or an object")
 
 
 def _normalize_columns(columns_raw: object) -> list[str] | None:
@@ -102,15 +85,17 @@ def _csv_to_json(text: object, delimiter: str, has_header: bool, trim_values: bo
     text = text.lstrip("\ufeff")
     if text.strip() == "":
         return []
-    reader = csv.reader(io.StringIO(text), delimiter=delimiter)
-    rows = list(reader)
+    reader = csv.reader(io.StringIO(text, newline=""), delimiter=delimiter)
+    # A blank line is no row (csv.DictReader skips it too); padding it would add an empty
+    # record, and a blank first line would become the header.
+    rows = [row for row in reader if row]
     if trim_values:
         rows = [[cell.strip() for cell in row] for row in rows]
     if not rows:
         return []
     if not has_header:
         return rows
-    header = _dedupe_headers(rows[0])
+    header = dedupe_headers(rows[0])
     return [
         {header[i]: (row[i] if i < len(row) else "") for i in range(len(header))}
         for row in rows[1:]
@@ -131,6 +116,15 @@ def _infer_fieldnames(rows: list) -> list[str]:
     return fieldnames
 
 
+def _csv_cell(value: object) -> object:
+    """A JSON value as CSV cell text: true/false, and objects and lists as JSON."""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (dict, list)):
+        return json.dumps(value, ensure_ascii=False)
+    return value
+
+
 def _json_to_csv(
     value: object, delimiter: str, include_header: bool, columns: list[str] | None
 ) -> str:
@@ -143,7 +137,7 @@ def _json_to_csv(
     if not isinstance(rows[0], dict):
         writer = csv.writer(buffer, delimiter=delimiter, lineterminator="\n")
         for row in rows:
-            writer.writerow(row if isinstance(row, list) else [row])
+            writer.writerow([_csv_cell(cell) for cell in (row if isinstance(row, list) else [row])])
         return buffer.getvalue().rstrip("\n")
 
     fieldnames = columns if columns is not None else _infer_fieldnames(rows)
@@ -158,7 +152,7 @@ def _json_to_csv(
         writer.writeheader()
     for row in rows:
         source = row if isinstance(row, dict) else {}
-        writer.writerow({name: source.get(name, "") for name in fieldnames})
+        writer.writerow({name: _csv_cell(source.get(name, "")) for name in fieldnames})
     return buffer.getvalue().rstrip("\n")
 
 
@@ -253,14 +247,20 @@ def _resolve_source_file_id(ctx: NodeExecutionContext, source_value: object) -> 
     self = ctx.executor
     node_data = ctx.node_data
 
-    file_reference: object = source_value
     file_template = node_data.get("converterFileId", "")
     if isinstance(file_template, str) and file_template.strip():
         file_reference = self.resolve_expression(
             file_template.strip(), ctx.inputs, ctx.node_id, preserve_type=True
         )
+        file_id = _extract_file_id(file_reference)
+    else:
+        # New Converter nodes default `source` to "$input.text", which stays hidden in
+        # file modes. Try that resolved source first (for upstream text carrying a Drive
+        # link), then fall back to the first upstream input when `File` is empty.
+        file_id = _extract_file_id(source_value)
+        if file_id is None:
+            file_id = _extract_file_id(self._first_visible_input(ctx.inputs))
 
-    file_id = _extract_file_id(file_reference)
     if file_id is None:
         raise ValueError(
             "Converter node: a Heym file is required. Point File at a Drive file id, "

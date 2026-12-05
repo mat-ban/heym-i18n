@@ -15,7 +15,8 @@ De **Slack**-node verzendt een bericht naar een Slack-kanaal via een Incoming We
 | Parameter | Type | Beschrijving |
 |-----------|------|-------------|
 | `credentialId` | UUID | Slack-referentie (webhook-URL) uit [Referenties](../tabs/credentials-tab.md) |
-| `message` | expression | Berichttekst. Ondersteunt [expressies](../reference/expression-dsl.md). |
+| `message` | expression | Berichttekst. Ondersteunt [expressies](../reference/expression-dsl.md). Met een Webhook-referentie laat een leeg bericht de node mislukken, net als bij de Bot-bewerkingen die een bericht nodig hebben. |
+| `slackAllowedUsers` | expression | Wie een goedkeuring, knoppen of een formulier mag beantwoorden: gebruikers-id's of e-mails (komma's gescheiden, een expressie of een lijst). Leeg laat iedereen in het kanaal antwoorden; een expressie die op niemand uitkomt, laat de stap mislukken. |
 
 ## Configuratie
 
@@ -38,7 +39,7 @@ De **Slack**-node verzendt een bericht naar een Slack-kanaal via een Incoming We
 
 Gebruik met [Error Handler](./error-handler-node.md) voor storingsmeldingen:
 ```json
-"message": "Error in $errorHandler.errorNode: $errorHandler.error"
+"message": "Error in $errorHandler.error.node_label: $errorHandler.error.message"
 ```
 
 ## Egress-beveiliging

@@ -21,7 +21,7 @@
 
 ## Pranešimų Serializavimo Taisyklės
 
-- Jei `websocketMessage` išsprendžiamas į **string**, Heym siunčia teksto rėmelį.
+- Jei `websocketMessage` išsprendžiamas į **string**, Heym siunčia teksto rėmelį. Privaloma: tuščias pranešimas sukelia mazgo klaidą.
 - Jei jis išsprendžiamas į **objektą**, **masyvą**, **skaičių**, **boolean** arba `null`, Heym serializuoja jį kaip JSON tekstą.
 - Jei jis išsprendžiamas į **baitus**, Heym siunčia binarinį rėmelį.
 - Pilnos išraiškos, tokios kaip `$input`, išlaiko natūralias tipus prieš serializavimą.

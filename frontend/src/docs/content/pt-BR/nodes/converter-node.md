@@ -1,6 +1,6 @@
 # Conversor
 
-O nó **Converter** converte dados e arquivos entre formatos sem escrever código. Ele é neutro em relação à tecnologia, de modo que mais formatos podem ser adicionados ao longo do tempo. Ele converte dados CSV, JSON e XML em ambas as direções, executa o Tesseract OCR para extrair texto de imagens e PDFs, e reescreve um arquivo armazenado em outro formato.
+O nó **Converter** converte dados e arquivos entre formatos sem escrever código. Ele é neutro em relação à tecnologia, de modo que mais formatos podem ser adicionados ao longo do tempo. Ele converte dados CSV, JSON e XML em ambas as direções, executa o Tesseract OCR para extrair texto de imagens e PDFs, e reescreve um arquivo armazenado em outro formato. Ele também transcreve a fala em arquivos de áudio para texto.
 
 ## Visão geral
 
@@ -8,15 +8,14 @@ O nó **Converter** converte dados e arquivos entre formatos sem escrever códig
 |----------|-------|
 | Entradas | 1 |
 | Saídas | 1 |
-| Saída | `$nodeLabel.result` (dados analisados para `csvToJson` / `xmlToJson`, texto para `jsonToCsv` / `jsonToXml`, texto extraído para `imageToText` / `pdfToText`, novos metadados de arquivo para `fileConvert`) |
+| Saída | `$nodeLabel.result` (dados analisados para `csvToJson` / `xmlToJson`, texto para `jsonToCsv` / `jsonToXml`, texto extraído para `imageToText` / `pdfToText`, novos metadados de arquivo para `fileConvert`, o texto transcrito para `audioToText`) |
 
 ## Parâmetros
 
 | Parâmetro | Tipo | Descrição |
 |-----------|------|-------------|
 | `label` | string | Identificador do nó (camelCase) |
-| `conversion` | string | `csvToJson` (texto CSV → array de objetos de linha), `jsonToCsv` (array de objetos/linhas → texto CSV), `xmlToJson` (texto XML → objeto), `jsonToXml` (objeto → texto XML), `imageToText` (OCR em uma imagem), `pdfToText` (OCR em cada página selecionada do PDF), ou `fileConvert` (reescreve um arquivo armazenado em outro formato) |
-| `audio` | Transcribe voice notes and recordings (mp3, wav, ogg, opus, flac) to text using Whisper on your instance | `text`, `segments`, `language` |
+| `conversion` | string | `csvToJson` (texto CSV → array de objetos de linha), `jsonToCsv` (array de objetos/linhas → texto CSV), `xmlToJson` (texto XML → objeto), `jsonToXml` (objeto → texto XML), `imageToText` (OCR em uma imagem), `pdfToText` (OCR em cada página selecionada do PDF), `audioToText` (transcrever a fala de um arquivo de áudio para texto), ou `fileConvert` (reescreve um arquivo armazenado em outro formato) |
 | `source` | expression | Os dados a serem convertidos. Deixe vazio para usar a primeira entrada do nó |
 | `delimiter` | string | Separador de campo de caractere único (padrão `,`) |
 | `hasHeader` | boolean | Apenas `csvToJson` — trata a primeira linha como cabeçalho (padrão `true`) |
@@ -32,16 +31,19 @@ O nó **Converter** converte dados e arquivos entre formatos sem escrever códig
 | `ocrPsm` | string | Apenas OCR — modo de segmentação de página do Tesseract (padrão `3`) |
 | `ocrDpi` | number | Apenas `pdfToText` — DPI de rasterização da página (padrão `300`) |
 | `ocrPageRange` | expression | Apenas `pdfToText` — `3` ou `2-5`. Vazio significa todas as páginas |
+| `sttLanguage` | string | Apenas `audioToText`: `auto` (padrão), um código de idioma como `tr`, ou `custom` |
+| `sttLanguageCustom` | string | Apenas `audioToText`: o código de idioma usado quando `sttLanguage` é `custom`, por exemplo `yue` |
 
 ## Comportamento
 
 - **`csvToJson`** analisa o texto CSV de origem. Com `hasHeader: true`, cada linha se torna um objeto com chaves baseadas nos valores do cabeçalho; com `hasHeader: false`, cada linha se torna um array de valores de células. Campos entre aspas, delimitadores incorporados e quebras de linha incorporadas são tratados conforme a RFC 4180. Um BOM UTF-8 inicial (comum em exportações do Excel) é removido, e nomes de cabeçalho duplicados são tornados únicos sem sobrescrever uma coluna real (`a, a, a_2` → `a`, `a_3`, `a_2`). Defina `delimiter` como `\t` para analisar valores separados por tabulação.
 - **`trimValues`** (padrão `true`) remove espaços em branco ao redor dos nomes de cabeçalho e valores das células, **inclusive dentro de campos entre aspas** (`" padded "` → `padded`). A RFC 4180 trata espaços em branco entre aspas como dados, portanto defina `trimValues: false` para preservá-los exatamente.
-- **`jsonToCsv`** constrói texto CSV a partir de um array de objetos (ou arrays). A ordem das colunas é obtida de `converterColumns` quando fornecido, caso contrário é inferida a partir das chaves do primeiro objeto. Valores que contenham o delimitador, aspas ou quebras de linha são colocados entre aspas automaticamente.
+- **`jsonToCsv`** constrói texto CSV a partir de um array de objetos (ou arrays). A ordem das colunas é obtida de `converterColumns` quando fornecido, caso contrário é inferida a partir das chaves do primeiro objeto. Valores que contenham o delimitador, aspas ou quebras de linha são colocados entre aspas automaticamente. Uma origem de texto que não seja JSON válido, como NDJSON com um objeto por linha, ou um único valor JSON como `"text"` ou `123`, faz o nó falhar em vez de produzir um CSV vazio. Um BOM UTF-8 inicial é ignorado.
 - **`xmlToJson`** analisa XML em um objeto. Atributos usam prefixos `@` e texto misturado com atributos usa `#text`; elementos irmãos repetidos se tornam arrays. A expansão de entidades XML está desabilitada.
 - **`jsonToXml`** serializa um objeto em um documento XML. O objeto deve ter exatamente uma chave de nível superior, que se torna o elemento raiz do XML. Use a mesma convenção `@attribute` e `#text` do `xmlToJson` para produzir atributos e texto junto com elementos filhos.
 - **`imageToText`** executa o Tesseract sobre uma única imagem (PNG, JPEG, TIFF, WebP, BMP).
 - **`pdfToText`** rasteriza cada página selecionada em `ocrDpi` e a reconhece. Todas as páginas passam por OCR, portanto um PDF digital com uma camada de texto perfeitamente boa ainda é relido a partir dos pixels. Isso mantém documentos digitalizados e digitais se comportando de forma idêntica, ao custo de velocidade, então restrinja `ocrPageRange` em arquivos longos.
+- **`audioToText`** transcreve a fala em um arquivo de áudio (mp3, wav, ogg, opus e flac; as notas de voz do WhatsApp são arquivos `.opus`). O reconhecimento é executado na própria instância do Heym com um modelo Whisper, portanto o áudio nunca a deixa e nenhuma credencial é necessária. Um modelo multilíngue cobre cerca de cem idiomas e detecta qual é falado. As gravações podem ter até 30 minutos.
 - **`fileConvert`** reescreve o arquivo de origem em outro formato e armazena o resultado como um **novo** arquivo no Drive. O original nunca é modificado. Documentos passam pelo pandoc, imagens pelo Pillow, e JSON para CSV pelo escritor csv do Python. Uma imagem não pode se tornar um documento e um documento não pode se tornar uma imagem; para extrair texto de uma imagem, use `imageToText`.
 
 ## Obtendo o arquivo de entrada
@@ -61,6 +63,16 @@ Nomear o idioma ainda é mais preciso quando você o conhece. Use um único cód
 
 Toda imagem do Heym inclui `osd`, inglês, turco, alemão, francês, espanhol, italiano, português, holandês, russo, árabe, chinês simplificado, japonês, coreano e os modelos de script Latin, Cyrillic, Arabic, HanS, Japanese e Hangul.
 
+## Transcrição de voz
+
+`audioToText` lê uma gravação do Heym Drive e retorna o que foi dito. As origens típicas são uma nota de voz que chegou por meio de um [File upload trigger](./file-upload-trigger-node.md), uma gravação de chamada obtida com um nó [Drive](./drive-node.md), ou um arquivo baixado por um nó [Slack](./slack-node.md).
+
+Deixe `sttLanguage` em `auto` e o modelo descobre o idioma a partir dos primeiros segundos de fala e o informa como `$label.language`. Indique o idioma quando souber: clipes curtos e gravações que começam com silêncio ou música são os casos em que a detecção tem mais probabilidade de errar. Os códigos são os de duas letras usados pelo Whisper, como `en`, `tr`, `de`, `es`, `fr`, `ar`, `zh` e `ja`.
+
+A transcrição volta como uma única string em `$label.result` e como partes com carimbo de data/hora em `$label.segments`, que é o que você quer para legendas ou para citar o momento em que algo foi dito. A precisão depende da gravação: fala clara perto do microfone transcreve bem, enquanto vozes sobrepostas, ruído de fundo e nomes ou termos de produtos são os pontos em que os erros aparecem. Passe a transcrição para um nó [LLM](./llm-node.md) ou [Agent](./agent-node.md) quando quiser um resumo ou uma versão limpa.
+
+A transcrição é trabalho de CPU. Espere que uma gravação leve uma fração da própria duração em alguns núcleos, e mais tempo em uma instância pequena. Um arquivo com mais de 30 minutos é rejeitado, portanto divida as gravações longas primeiro.
+
 ## Codificação
 
 O texto reconhecido é UTF-8 e preserva todos os caracteres produzidos pelo Tesseract. `ocrNormalizeUnicode` (ativado por padrão) aplica a normalização NFC, de modo que uma letra escrita como `s` mais uma cedilha combinante se torna um único `ş` — vale a pena mantê-lo ativado, pois as duas formas não são iguais em comparações ou consultas a banco de dados.
@@ -78,6 +90,16 @@ O texto reconhecido é UTF-8 e preserva todos os caracteres produzidos pelo Tess
 | `$label.encoding` | O charset para o qual o texto foi normalizado |
 | `$label.page_count` | Número de páginas reconhecidas |
 | `$label.pages` | Array de `{ page, text }` para tratamento por página |
+| `$label.file` | `{ id, filename, mime_type, size_bytes }` do arquivo de origem |
+
+`audioToText` adiciona:
+
+| Campo | Descrição |
+|-------|-------------|
+| `$label.result` | A transcrição completa |
+| `$label.language` | O código de idioma detectado, ou o que você escolheu |
+| `$label.duration_seconds` | Duração da gravação |
+| `$label.segments` | Array de `{ start, end, text }` com tempos em segundos |
 | `$label.file` | `{ id, filename, mime_type, size_bytes }` do arquivo de origem |
 
 `fileConvert` retorna o novo arquivo:
@@ -142,6 +164,22 @@ Lendo uma fatura digitalizada enviada por meio de um trigger de upload de arquiv
 
 Um nó [Agent](./agent-node.md) ou [LLM](./llm-node.md) a jusante pode então extrair campos estruturados de `$readInvoice.result`.
 
+Transcrevendo uma nota de voz enviada por meio de um trigger de upload de arquivo:
+
+```json
+{
+  "type": "converter",
+  "data": {
+    "label": "transcribe",
+    "conversion": "audioToText",
+    "converterFileId": "$audio.file.id",
+    "sttLanguage": "auto"
+  }
+}
+```
+
+`$transcribe.result` contém a transcrição e `$transcribe.language` o idioma detectado, prontos para um nó LLM que resume a nota ou a encaminha.
+
 Transformando um relatório em markdown de um agente em PDF:
 
 ```json
@@ -160,7 +198,7 @@ Os nós a jusante leem `$convertDoc.download_url` para compartilhar o PDF, ou `$
 
 ## Requisitos
 
-O OCR invoca `tesseract` e o `pdftoppm` do poppler, e a conversão de documentos usa o pandoc. Todos os três acompanham todas as formas de executar o Heym, incluindo `run.sh`, docker-compose e a imagem de release única, portanto não há nada a configurar. Limites de páginas, timeouts e o DPI máximo são valores fixos da plataforma, e não configurações.
+O OCR chama `tesseract` e `pdftoppm` do poppler pela shell, a conversão de documentos usa pandoc e a transcrição de voz executa um modelo Whisper. Todos são fornecidos com todas as formas de executar o Heym, incluindo `run.sh`, docker-compose e a imagem de versão única no Docker ou Kubernetes, portanto não há nada a configurar. Os limites de páginas, os timeouts, o DPI máximo e a duração máxima de gravação são valores fixos da plataforma, não configurações.
 
 ## Relacionados
 
@@ -170,6 +208,3 @@ O OCR invoca `tesseract` e o `pdftoppm` do poppler, e a conversão de documentos
 - [Drive](./drive-node.md) – Armazena, busca e compartilha arquivos
 - [Node Types](../reference/node-types.md) – Visão geral de todos os tipos de nó
 - [Expression DSL](../reference/expression-dsl.md) – Funções e sintaxe
-## Voice Transcription (Whisper)
-
-The Converter node transcribes spoken audio locally using an embedded Whisper model without sending voice data to external APIs. It outputs full `text` alongside timestamped `segments` (`start_seconds`, `end_seconds`, `text`) and detected `language`.

@@ -47,11 +47,27 @@
 }
 ```
 
-헤더에는 `-H`, POST 본문에는 `-d` 등을 사용하는 cURL 구문을 사용하십시오. 표현식은 URL, 헤더, 또는 전체 헤더 라인을 포함하여 curl 문자열 내 어디에서나 사용할 수 있습니다. [Header credential](../reference/credentials.md)은 `key: value`로 해석되므로, `-H "$credentials.MyApiKey"`는 완전한 헤더를 전송합니다:
+헤더에는 `-H`, POST 본문에는 `-d` 등을 사용하는 cURL 구문을 사용하십시오. curl에서와 마찬가지로 `-XDELETE`는 `-X DELETE`로 읽히고 짧은 옵션은 결합됩니다. `-fsSL`은 리디렉션을 따르고 `-sXPOST`는 `-s -X POST`입니다. `-L`로 다른 스킴, 호스트 또는 포트로 따르는 리디렉션은 명령의 `Accept`, `Content-Type`, `User-Agent`만 전달합니다. `-H`, `-b`, `-u` 또는 credential의 헤더는 첫 번째 origin에 남습니다. 첫 번째 origin으로의 리디렉션은 같은 호스트에서 http에서 https로의 업그레이드와 다른 origin을 방문한 후 돌아오는 리디렉션을 포함하여 모두 유지하며, 서버가 실행 중에 설정한 쿠키를 `-b` 쿠키와 함께 전송합니다. `--location-trusted`는 리디렉션을 따르고 curl처럼 명령의 헤더를 모든 호스트로 전송합니다. 해당 credential을 신뢰하는 호스트에만 사용하십시오. 307 또는 308 리디렉션은 다른 origin을 포함한 새 위치로 동일한 메서드와 body를 전송합니다. 301, 302, 303은 POST를 body 없이 GET으로 전환합니다. 표현식은 URL, 헤더, 또는 전체 헤더 라인을 포함하여 curl 문자열 내 어디에서나 사용할 수 있습니다. [Header credential](../reference/credentials.md)은 `key: value`로 해석되므로, `-H "$credentials.MyApiKey"`는 완전한 헤더를 전송합니다:
 
 ```
 curl -X GET "https://api.example.com/search?q=$query.body.text.urlEncode()" -H "$credentials.MyApiKey"
 ```
+
+`-u user:password`(Stripe, Twilio, Mailgun이 API를 문서화한 방식)는 HTTP Basic 인증을 전송합니다. 명시적인 `-H "Authorization: ..."`가 우선하며, 출력에는 Basic 헤더가 `Basic **`로 표시됩니다. `--json '{...}'`은 JSON body를 전송하고 명령이 설정하지 않는 한 `Content-Type`과 `Accept`를 `application/json`으로 설정합니다. JSON body(`application/json` 또는 모든 `application/*+json` 유형)는 표현식을 JSON에 안전하게 렌더링하므로 따옴표나 줄바꿈이 있는 값도 유효한 JSON으로 유지됩니다. `+json` 유형의 경우 따옴표 밖의 텍스트 값이 그 자체로 JSON이면 그대로 삽입되므로 `-d '$json'`은 준비된 JSON 문서를 계속 전달할 수 있습니다:
+
+```
+curl https://api.stripe.com/v1/customers -u "$credentials.Stripe:"
+curl https://api.example.com/users --json '{"name": "$input.body.name"}'
+```
+
+`-d` 옵션을 반복하면 curl과 마찬가지로 `&`로 결합되므로 `-d name=$input.body.name -d email=$input.body.email`은 두 필드를 모두 전송합니다. `--data-urlencode "name=value"`는 표현식이 채워진 후 첫 번째 `=` 뒤의 부분을 퍼센트 인코딩하므로 값 안의 `+`, `&`, `#`은 해당 값에 그대로 남습니다. `-G`는 데이터를 본문 대신 GET의 URL 쿼리 문자열로 전송하며, 이는 Stripe가 목록 endpoint를 문서화한 방식입니다. 명시적인 `-X`는 여전히 메서드를 설정합니다. `-A`, `-b 'name=value'`, `-e`는 `User-Agent`, `Cookie`, `Referer`를 설정하며, `-H`로 지정한 동일한 헤더가 우선합니다:
+
+```
+curl -G https://api.stripe.com/v1/customers -u "$credentials.Stripe:" -d limit=3
+curl -G "https://quickbooks.api.intuit.com/v3/company/$input.body.realm/query" --data-urlencode "query=SELECT * FROM Customer WHERE PrimaryEmailAddr = '$input.body.email'"
+```
+
+`-I`(`--head`)는 `-X`가 메서드를 설정하지 않는 한 `HEAD` 요청을 전송합니다. curl과 마찬가지로 `-d`, `--data`, `--json`을 거부합니다(`-G` 사용 시 데이터는 쿼리 문자열로 들어갑니다). `-x`(`--proxy`, `--proxy1.0`)는 사용되지 않습니다. 노드는 URL에 직접 연결합니다.
 
 표현식 내부의 따옴표와 공백은 cURL 명령어가 아닌 표현식에 속하므로, 문자열 인수를 받는 메서드도 인라인으로 동작합니다:
 

@@ -99,7 +99,7 @@ Heym ietver [RAG / Vector Store Node](../nodes/rag-node.md) un pārvaldītu [Vec
 - Izvēlēties savu vektoru aizmuguri: **Qdrant** (ārējais serveris) vai **Postgres (pgvector)**, kas glabā vektorus Heym paša datubāzē bez papildu pakalpojuma palaišanas
 - Ievietot dokumentus vektoru krātuvē tieši no workflow mezgla
 - Veikt semantisko meklēšanu un padot rezultātus LLM vai Agent mezglam
-- Atsaukties uz rezultātiem ar izteiksmēm, piemēram, `$ragNode.results.map("item.payload.content").join("\n\n")`
+- Atsaukties uz rezultātiem ar izteiksmēm, piemēram, `$ragNode.results.map("item.text").join("\n\n")`
 
 Heym RAG ir divi mezgli ar pilnīgu kontroli pār embeddings un izgūšanu.
 
@@ -158,7 +158,7 @@ Norādiet otru Heym instanci uz to pašu PostgreSQL datubāzi, un tā pievienoja
 - **Kolonnu workflow ķēdes** – Kartītes pārvietošana kolonnā izraisa šīs kolonnas workflow ķēdi; **Agentic Kanban Model** (Jūsu akreditācijas dati + modelis) kartē kartītes saturu workflow ievadēs un pārvērš izvades atpakaļ lasāmā tekstā
 - **Kartītes pielikumi** – Nometiet failus uz kartītes; dokumenti tiek izgūti tekstā un attēli tiek nodoti redzes spējīgiem modeļiem pirms katras palaišanas
 - **Tiešraides palaišanas audekls** – Atveriet aktīvo palaišanu kartītē un vērojiet, kā tā izpildās īstajā workflow audeklā, mezglu pa mezglam
-- **Koplietošana komandā** – Koplietojiet tāfeles ar lietotājiem vai komandām ar lasīšanas/rakstīšanas atļaujām; ķēdes koplietotās tāfelēs darbojas ar īpašnieka akreditācijas datiem, tāpēc līdzstrādniekiem nekad nav nepieciešami savi
+- **Koplietošana komandā** – Koplietojiet tāfeles ar lietotājiem vai komandām ar lasīšanas/rakstīšanas atļaujām; ķēde darbojas kā to palaidušais lietotājs, ar saviem akreditācijas datiem un globālajiem mainīgajiem, tāpat kā redaktorā
 - **Kļūmju redzamība** – Neizdevušās kartītes parāda kļūdu vēstures indikatoru, un turpmākās palaišanas var apturēties, lai gaidītu komentārus
 
 Tāfele ir platformas dabiska virsma: kartītes, workflow, akreditācijas dati un tiešraides palaišanas visas atrodas vienā vietā.

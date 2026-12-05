@@ -113,6 +113,7 @@ Brug `$Availability.available_slots` eller `$Booking.meet_url` i efterfølgende 
 
 ## Related
 
+- [Outlook Calendar](outlook-calendar-node.md) til Outlook og Microsoft 365
 - [Legitimationsoplysninger](../reference/credentials.md)
 - [Third-Party Integrations](../reference/integrations.md)
 - [Deling af legitimationsoplysninger](../reference/credentials-sharing.md)

@@ -9,7 +9,7 @@
 | 入力 | 1 |
 | 出力 | 1 |
 | Credential | BigQuery (OAuth2) |
-| 出力 | `$nodeLabel.rows`、`$nodeLabel.total`、`$nodeLabel.schema`、`$nodeLabel.insertedCount`、`$nodeLabel.errors` |
+| 出力 | `$nodeLabel.rows`、`$nodeLabel.totalRows`、`$nodeLabel.schema`、`$nodeLabel.insertedCount`、`$nodeLabel.success` |
 
 ## パラメータ
 
@@ -53,10 +53,15 @@ Token はバックグラウンドで自動的に更新されます — 手動で
 | 操作 | 出力フィールド | 型 | 説明 |
 |-----------|-------------|------|-------------|
 | `query` | `.rows` | array | 行オブジェクトの配列（カラム名 → 値） |
-| `query` | `.total` | number | 返された行数 |
-| `query` | `.schema` | array | テーブルスキーマのフィールド |
+| `query` | `.totalRows` | number | クエリ結果全体の行数です。`bqMaxResults` が返却行数を制限する場合、`.rows` より大きくなることがあります。返却された行数には `.rows.length()` を使用してください。 |
+| `query` | `.schema` | array | テーブルのスキーマフィールド（`name`、`type`） |
 | `insertRows` | `.insertedCount` | number | 正常に挿入された行数 |
-| `insertRows` | `.errors` | array | 行ごとの挿入エラー（完全に成功した場合は空） |
+
+すべての操作は成功時に `success: true` を返します。
+
+### エラー処理
+
+BigQuery の挿入エラー（ストリーミング API が返す `insertErrors` など）は、出力にエラー配列を返す代わりにノードの実行を失敗させます。ノードが失敗すると、ノードの error handle を介して接続された下流のノードは `$nodeLabel.error` で失敗メッセージを受け取ります。
 
 ## 例 – クエリの実行
 
@@ -74,7 +79,7 @@ Token はバックグラウンドで自動的に更新されます — 手動で
 }
 ```
 
-出力へのアクセス: `$getUsers.rows`（行オブジェクトの配列）、`$getUsers.rows[0].email`、`$getUsers.total`。
+出力へのアクセス: `$getUsers.rows`（行オブジェクトの配列）、`$getUsers.rows[0].email`、`$getUsers.totalRows`（クエリの総行数）、`$getUsers.rows.length()`（返却された行数）。
 
 ## 例 – 行の挿入
 
@@ -97,6 +102,8 @@ Token はバックグラウンドで自動的に更新されます — 手動で
   }
 }
 ```
+
+出力へのアクセス: `$logEvent.insertedCount`（挿入された行数）、`$logEvent.success`。
 
 ## 関連項目
 

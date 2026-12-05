@@ -15,7 +15,7 @@ Der **Discord**-Knoten sendet eine Nachricht über einen Incoming Webhook an ein
 | Parameter | Typ | Beschreibung |
 |-----------|------|-------------|
 | `credentialId` | UUID | `discord`-Anmeldedaten, die die Incoming-Webhook-URL enthalten |
-| `message` | expression | Ausgehender Nachrichtentext. Unterstützt [Ausdrücke](../reference/expression-dsl.md). |
+| `message` | expression | Ausgehender Nachrichtentext. Unterstützt [Ausdrücke](../reference/expression-dsl.md). Erforderlich: Eine leere Nachricht lässt den Knoten fehlschlagen. |
 | `username` | expression | Optionale Überschreibung des Anzeigenamens für diese Nachricht |
 | `avatarUrl` | expression | Optionale Überschreibung der Avatar-URL für diese Nachricht |
 

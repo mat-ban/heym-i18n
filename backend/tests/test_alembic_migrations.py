@@ -15,7 +15,55 @@ class AlembicMigrationGraphTest(unittest.TestCase):
         self.script = ScriptDirectory.from_config(config)
 
     def test_revision_graph_has_one_head(self) -> None:
-        self.assertEqual(self.script.get_heads(), ["155_mcp_server_endpoint_path"])
+        self.assertEqual(self.script.get_heads(), ["164_agent_mcp_login"])
+
+    def test_agent_mcp_login_follows_mcp_api_key_version(self) -> None:
+        revision = self.script.get_revision("164_agent_mcp_login")
+
+        self.assertIsNotNone(revision)
+        self.assertEqual(revision.down_revision, "163_mcp_api_key_version")
+
+    def test_mcp_api_key_version_follows_run_history_started_by(self) -> None:
+        revision = self.script.get_revision("163_mcp_api_key_version")
+
+        self.assertIsNotNone(revision)
+        self.assertEqual(revision.down_revision, "162_run_history_started_by")
+
+    def test_run_history_started_by_follows_run_history_encryption(self) -> None:
+        revision = self.script.get_revision("162_run_history_started_by")
+
+        self.assertIsNotNone(revision)
+        self.assertEqual(revision.down_revision, "161_run_history_encryption")
+
+    def test_board_card_run_actor_follows_vector_store_share_perm(self) -> None:
+        revision = self.script.get_revision("160_board_card_run_actor")
+
+        self.assertIsNotNone(revision)
+        self.assertEqual(revision.down_revision, "159_vector_store_share_perm")
+
+    def test_vector_store_share_perm_follows_outlook_calendar_credential(self) -> None:
+        revision = self.script.get_revision("159_vector_store_share_perm")
+
+        self.assertIsNotNone(revision)
+        self.assertEqual(revision.down_revision, "158_outlook_calendar_credential")
+
+    def test_outlook_calendar_credential_follows_outlook_credential(self) -> None:
+        revision = self.script.get_revision("158_outlook_calendar_credential")
+
+        self.assertIsNotNone(revision)
+        self.assertEqual(revision.down_revision, "157_outlook_credential")
+
+    def test_outlook_credential_follows_gmail_credential(self) -> None:
+        revision = self.script.get_revision("157_outlook_credential")
+
+        self.assertIsNotNone(revision)
+        self.assertEqual(revision.down_revision, "156_gmail_credential")
+
+    def test_gmail_credential_follows_mcp_server_endpoint_path(self) -> None:
+        revision = self.script.get_revision("156_gmail_credential")
+
+        self.assertIsNotNone(revision)
+        self.assertEqual(revision.down_revision, "155_mcp_server_endpoint_path")
 
     def test_mcp_server_endpoint_path_follows_vector_store_ingest_jobs(self) -> None:
         revision = self.script.get_revision("155_mcp_server_endpoint_path")

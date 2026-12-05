@@ -22,7 +22,7 @@ De node vereist tevens een **GitHub**-referentie voor het klonen van privérepos
 De uitvoeringsisolatie wordt gekozen via `HEYM_OPENCODE_CLI_COMMAND`, precies zoals bij de Codex-node:
 
 - **Lokale ontwikkeling (`run.sh`)** laat deze op de standaardwaarde `opencode`, zodat OpenCode als host-subproces draait tegen de gekloonde werkruimte — geen Docker vereist, geen extra flags.
-- **Docker-implementaties (`deploy.sh` en de enkele GHCR-image)** stellen deze in op `/usr/local/bin/heym-opencode-docker`, een wrapper die `opencode run` uitvoert in een **gehardende, wegwerpbare zustercontainer** die het OpenCode-werkruimtevolume met een naam deelt. On [Kubernetes](../getting-started/kubernetes.md) the same wrapper runs it as a restricted pod.
+- **Docker-implementaties (`deploy.sh` en de enkele GHCR-image)** stellen deze in op `/usr/local/bin/heym-opencode-docker`, een wrapper die `opencode run` uitvoert in een **gehardende, wegwerpbare zustercontainer** die het OpenCode-werkruimtevolume met een naam deelt. Op [Kubernetes](../getting-started/kubernetes.md) voert dezelfde wrapper het uit als een beperkte pod. Alleen de werkruimte van deze run en de map `.oc-home` ervan worden gemount vanuit het OpenCode-werkruimtevolume.
 
 De gehardende runner-container verwijdert alle Linux-capabilities, stelt `no-new-privileges` in, gebruikt een alleen-lezen root met een tmpfs `/tmp`, en past pid-/geheugen-/CPU-limieten toe. Netwerk-egress is toegestaan (OpenCode moet de modelgateway kunnen bereiken). Het **GitHub-token wordt nooit in de container geplaatst** — alle git- en GitHub-operaties draaien aan de hostzijde, zodat alleen de OpenCode API-key en repositorybestanden zich ooit binnenin bevinden.
 
@@ -41,7 +41,7 @@ Het modellenassortiment van OpenCode Go verandert vaak, dus het veld **Model** w
 | Repository-URL | HTTPS GitHub-repository-URL; ondersteunt expressies |
 | Base Branch | Branch om te klonen voordat OpenCode draait, standaard `main` |
 | Model | OpenCode Go-model (live doorzoekbare dropdown, `opencode-go/<model>`); leeg gebruikt de runner-standaard |
-| Reasoning-variant | Optioneel; verwijst naar `opencode run --variant` voor modellen die reasoning-inspanning ondersteunen |
+| Reasoning-variant | Optioneel; verzonden als `--model provider/model#variant`. Een model zonder die variant draait met zijn standaardwaarde |
 | Taakprompt | Coderingstaak voor OpenCode; ondersteunt expressies zoals `$input.text` |
 | Publicatiemodus | Hoe wijzigingen worden geleverd (zie onderstaande tabel) |
 | Branchnaam | Werkbranch voor PR-/commit-modi, standaard `opencode/$executionId` |

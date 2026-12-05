@@ -101,7 +101,7 @@ Dovednosti rozšiřují systémový kontext agenta a mohou přidávat Python ná
 - **Struktura**: `AgentSkill` = `{ id, name, content, files?, timeoutSeconds? }`
 - **Obsah**: Přidán na začátek systémové instrukce (spojen pomocí `---`)
 - **Python nástroje**: Pro každou dovednost se soubory `.py` je přidán nástroj `skill_{skill_name}`
-- **Spouštění**: `skill_python_executor.py` spouští skripty pomocí `uv run python` v dočasném adresáři; argumenty jako JSON na stdin, výsledek jako JSON na stdout
+- **Spouštění**: `skill_python_executor.py` spouští skill v sandboxu. Nástroj přijímá `script` (jeden z vlastních souborů `.py` skillu; výchozí je `main.py`, `run.py` nebo první z nich), `args` (argv, nikdy přes shell; `{output_dir}` je složka, jejíž soubory se dostanou do Drive) a `input` (stdin). Volání pouze s `input` zachovává starý tvar: vstup, nebo argumenty jako JSON, na stdin. Výsledkem je stdout skriptu, čtený jako JSON, když je JSON
 
 Dovednosti lze přidat přetažením souboru `.zip` nebo `.md` do oblasti Skills v konfiguraci [uzlu Agent](../nodes/agent-node.md).
 

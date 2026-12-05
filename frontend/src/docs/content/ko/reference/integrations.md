@@ -29,6 +29,9 @@ credential은 [Settings → Credentials](../tabs/credentials-tab.md)에서 추�
 | **Google Sheets** | [Google Sheets 노드](../nodes/google-sheets-node.md) | `client_id`, `client_secret` + OAuth2 동의 |
 | **Google Drive** | [Google Drive 노드](../nodes/google-drive-node.md) | `client_id`, `client_secret` + OAuth2 동의 (전체 Drive scope) |
 | **Google Meet** | [Google Meet node](../nodes/google-meet-node.md) | `client_id`, `client_secret` + OAuth2 consent |
+| **Gmail** | [Gmail Trigger](../nodes/gmail-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md) | `client_id`, `client_secret` + Google OAuth 동의 (`gmail.modify`) |
+| **Outlook Mail** | [Outlook Trigger](../nodes/outlook-trigger-node.md), [Outlook Send](../nodes/outlook-send-node.md) | `client_id`, `client_secret`, `tenant` + Microsoft OAuth 동의 (`Mail.ReadWrite`, `Mail.Send`, `User.Read`, `offline_access`) |
+| **Outlook Calendar** | [Outlook Calendar 노드](../nodes/outlook-calendar-node.md) | `client_id`, `client_secret`, `tenant` + Microsoft OAuth 동의 (`Calendars.ReadWrite`, `User.Read`, `offline_access`) |
 | **BigQuery** | [BigQuery 노드](../nodes/bigquery-node.md) | `client_id`, `client_secret` + OAuth2 동의 |
 | **Supabase** | [Supabase 노드](../nodes/supabase-node.md) | `supabase_url`, `supabase_key`, 선택적 `supabase_schema` |
 | **ClickHouse** | [ClickHouse 노드](../nodes/clickhouse-node.md) | `host`, `port`, `username`, `password`, `database`, `secure` |
@@ -594,8 +597,8 @@ SMTP credential은 발신 메일 전송을 위한 이메일 서버 연결 정보
 
 | 제공업체 | 호스트 | 포트 | 참고 |
 |----------|------|------|-------|
-| Gmail | `smtp.gmail.com` | `587` | [App Password](https://support.google.com/accounts/answer/185833) 필요 (2단계 인증 활성화 필수) |
-| Outlook / Office 365 | `smtp.office365.com` | `587` | Microsoft 계정 자격 증명 사용 |
+| Gmail | `smtp.gmail.com` | `587` | [App Password](https://support.google.com/accounts/answer/185833) 필요 (2단계 인증 활성화 필수). [Gmail Send](../nodes/gmail-send-node.md)는 필요하지 않습니다 |
+| Outlook / Office 365 | `smtp.office365.com` | `587` | Microsoft 계정 자격 증명 사용. [Outlook Send](../nodes/outlook-send-node.md)는 대신 OAuth로 로그인합니다 |
 | Mailgun | `smtp.mailgun.org` | `587` | 도메인 설정의 Mailgun SMTP 자격 증명 사용 |
 | SendGrid | `smtp.sendgrid.net` | `587` | 사용자 이름은 `apikey`, 비밀번호는 API key 사용 |
 | 사용자 지정 / 자체 호스팅 | 사용자 도메인 | `587` / `465` | Postfix, Exim 등 |
@@ -884,6 +887,103 @@ OpenAI는 시스템 Prompt의 정적(변하지 않는) 접두사를 자동으로
 
 옵션 이름은 의사 결정 모델이 선택하는 대상이므로 반드시 서로 달라야 합니다. 옵션은
 다른 Model Router를 가리킬 수 없습니다.
+
+## Gmail (OAuth2)
+
+Gmail credential은 다른 Google credential과 동일한 "Bring Your Own App" 모델을 사용하여 [Gmail Trigger](../nodes/gmail-trigger-node.md)와 [Gmail Send](../nodes/gmail-send-node.md)를 Gmail API에 연결합니다.
+
+### 설정
+
+1. [Google Cloud Console](https://console.cloud.google.com)에서 **Gmail API**를 활성화합니다.
+2. **Web application** OAuth 클라이언트를 만들고 `https://your-heym-domain/api/credentials/gmail/oauth/callback`을 승인된 리디렉션 URI로 등록합니다.
+3. Heym Dashboard의 **Credentials → New → Gmail (OAuth2)**에서 이름, Client ID, Client Secret을 입력한 다음 **Connect**를 클릭하고, 감시할 Gmail 계정으로 로그인합니다.
+
+### 참고 사항
+
+- Scope는 `https://www.googleapis.com/auth/gmail.modify`입니다. 메일을 읽고 보내고, 라벨을 변경하고, 휴지통으로 이동할 수 있습니다. 메일을 영구 삭제할 수는 없습니다.
+- 연결 후 credential에는 연결된 주소가 표시됩니다. Token은 암호화되며 자동으로 갱신됩니다.
+- OAuth 클라이언트의 프로젝트에서 Gmail API가 꺼져 있으면 연결이 "enable the Gmail API"와 함께 실패합니다.
+- Gmail 계정의 경우 앱 비밀번호를 사용하는 IMAP 또는 SMTP보다 이 credential을 권장합니다. 앱 비밀번호가 필요 없고, Trigger에 탭, 라벨, 별칭 및 실행 후 작업을 제공하며, Gmail Send를 통해 전송합니다.
+
+### 사용처
+
+- [Gmail Trigger 노드](../nodes/gmail-trigger-node.md)
+- [Gmail Send 노드](../nodes/gmail-send-node.md)
+- [HTTP 노드](../nodes/http-node.md) – `$credentials.<name>`을 사용하며, 노드가 직접 수행하지 않는 Gmail API 호출을 위한 새 액세스 Token으로 해석됩니다
+
+## Outlook Mail (OAuth2)
+
+Outlook Mail credential은 자체 앱 등록을 사용하여 [Outlook Trigger](../nodes/outlook-trigger-node.md)와 [Outlook Send](../nodes/outlook-send-node.md)를 Microsoft Graph(또는 조직 자체 Exchange Server의 경우 Exchange Web Services)에 연결합니다. Google credential과 동일한 "Bring Your Own App" 모델입니다. Outlook.com, Hotmail, Live 계정 및 Microsoft 365 직장 또는 학교 메일함에서 작동합니다.
+
+### 설정
+
+1. [Microsoft Entra 관리 센터](https://entra.microsoft.com)에서 **App registrations → New registration**을 선택합니다. 연결할 사용자에 맞는 지원되는 계정 유형을 선택합니다.
+2. **Web** 리디렉션 URI `https://your-heym-domain/api/credentials/outlook/oauth/callback`을 추가합니다.
+3. **API permissions**에서 Microsoft Graph 위임 권한 `Mail.ReadWrite`, `Mail.Send`, `User.Read`, `offline_access`를 추가합니다. 조직에서 요구하는 경우 관리자 동의를 부여합니다.
+4. **Certificates & secrets**에서 클라이언트 암호를 만들고 해당 **Value**를 복사합니다.
+5. Heym Dashboard의 **Credentials → New → Outlook Mail (OAuth2)**에서 이름, Application (client) ID, 클라이언트 암호 및 테넌트를 입력한 다음 **Connect**를 클릭하고, 감시할 메일함으로 로그인합니다.
+
+### 참고 사항
+
+- **Tenant**는 기본적으로 `common`입니다(직장, 학교 및 개인 계정). 연결할 수 있는 사용자를 좁히려면 `organizations`, `consumers`, 또는 조직의 테넌트 ID나 도메인을 사용합니다.
+- `Mail.ReadWrite`를 사용하면 Heym이 메일을 읽고, 읽음으로 표시하고, 폴더 간에 이동할 수 있습니다. `Mail.Send`를 사용하면 Outlook Send가 계정으로 전송할 수 있습니다. Heym은 메일을 영구 삭제하지 않습니다.
+- Outlook Send 이전에 연결된 credential은 `Mail.ReadWrite`만 보유합니다. 해당 Trigger는 계속 작동합니다. 전송하려면 앱에 `Mail.Send`를 추가하고 credential에서 **Connect**를 다시 클릭합니다.
+- 연결 후 credential에는 연결된 주소가 표시됩니다. Token은 암호화되며 자동으로 갱신됩니다. Microsoft는 refresh token을 순환하며 Heym은 최신 것을 유지합니다.
+- `Mail.ReadWrite`가 부여되지 않은 경우 연결이 "Allow Heym to read and organize your Outlook mail"과 함께 실패합니다. 사용자 동의를 차단하는 조직에서는 먼저 관리자가 앱에 동의를 부여해야 합니다.
+- Microsoft 365에서는 IMAP 및 SMTP보다 이 credential을 권장합니다. Exchange Online은 더 이상 IMAP을 통한 비밀번호를 허용하지 않으며 SMTP에 대해서도 폐지하고 있습니다.
+
+### Exchange Server (on-premises)
+
+Microsoft 365 대신 자체 Exchange Server(2013 이상)를 운영하는 조직은 앱 등록 없이 로그인합니다. credential에서 **Sign in with → Exchange Server (on-premises)**를 선택하고 다음을 입력합니다.
+
+- **Email Address** – Heym이 읽고 보내는 메일함입니다.
+- **User Name**(선택 사항) – 비워 두면 Heym은 Outlook on the web과 마찬가지로 이메일 주소로 로그인합니다. 조직에서 도메인 사용자 이름으로 로그인하는 경우에만 `CONTOSO\jane`을 입력합니다.
+- **Password** – Outlook에 사용하는 것과 동일한 사용자의 Windows 비밀번호입니다.
+- **Server**(선택 사항) – `/owa`를 제외한 Outlook on the web 호스트입니다(예: `mail.contoso.com`). 비워 두면 Heym은 도메인의 `_autodiscover._tcp` SRV 레코드를 읽습니다.
+
+저장하기 전에 **Test Connection**을 클릭하여 로그인하고 받은 편지함을 엽니다. Heym은 `https://<server>/EWS/Exchange.asmx`(Exchange Web Services)에 NTLM으로, 서버가 그것만 제공하는 경우 Basic으로, 검증된 인증서를 사용하는 HTTPS를 통해 연결합니다. 서버 주소는 HTTP 노드와 동일한 사설 네트워크 검사를 통과합니다.
+
+- 비밀번호는 암호화되어 저장되며 다시 표시되지 않습니다. 사용자 이름과 서버가 동일하게 유지되는 한 credential을 편집해도 비밀번호가 유지됩니다. 둘 중 하나를 변경하면 다시 입력해야 합니다.
+- Exchange가 비밀번호를 거부하면 Outlook Trigger는 credential이 업데이트될 때까지 폴링을 중지하므로, 비밀번호 변경으로 인해 도메인 계정이 잠기는 일은 없습니다.
+- Exchange Server에는 Focused Inbox가 없으므로 Trigger의 **Focused** 및 **Other** 메일함은 제공되지 않습니다. **Move to Archive**는 이름으로 찾은 메일함의 Archive 폴더를 사용합니다.
+- `$credentials.<name>`은 Exchange Server 로그인에 대해 값을 갖지 않습니다. 제공할 Token이 없습니다.
+- Microsoft 365 메일함은 Microsoft 계정 옵션을 사용합니다. Microsoft는 Exchange Online에서 Exchange Web Services를 중단할 예정입니다.
+
+### 사용처
+
+- [Outlook Trigger 노드](../nodes/outlook-trigger-node.md)
+- [Outlook Send 노드](../nodes/outlook-send-node.md)
+- [HTTP 노드](../nodes/http-node.md) – `$credentials.<name>`을 사용하며, 노드가 직접 수행하지 않는 Microsoft Graph 메일 호출을 위한 새 액세스 Token으로 해석됩니다
+
+## Outlook Calendar (OAuth2)
+
+Outlook Calendar credential은 자체 앱 등록을 사용하여 [Outlook Calendar 노드](../nodes/outlook-calendar-node.md)를 Microsoft Graph에 연결하거나 온프레미스 Exchange Server에 연결합니다. Outlook.com, Hotmail, Live 계정 및 Microsoft 365 직장 또는 학교 캘린더에서 작동합니다. Outlook Mail과는 별도의 credential이지만 동일한 앱 등록을 둘 다에 사용할 수 있습니다.
+
+### 설정
+
+1. [Microsoft Entra 관리 센터](https://entra.microsoft.com)에서 **App registrations**을 열고 Outlook Mail 앱을 선택하거나 새 등록을 만듭니다.
+2. **Web** 리디렉션 URI `https://your-heym-domain/api/credentials/outlook-calendar/oauth/callback`을 추가합니다.
+3. **API permissions**에서 Microsoft Graph 위임 권한 `Calendars.ReadWrite`, `User.Read`, `offline_access`를 추가합니다. 조직에서 요구하는 경우 관리자 동의를 부여합니다.
+4. **Certificates & secrets**에서 클라이언트 암호를 만들고 해당 **Value**를 복사합니다.
+5. Heym Dashboard의 **Credentials → New → Outlook Calendar (OAuth2)**에서 이름, Application (client) ID, 클라이언트 암호 및 테넌트를 입력한 다음 **Connect**를 클릭하고, 캘린더의 계정으로 로그인합니다.
+
+### 참고 사항
+
+- **Tenant**는 기본적으로 `common`입니다(직장, 학교 및 개인 계정). 연결할 수 있는 사용자를 좁히려면 `organizations`, `consumers`, 또는 조직의 테넌트 ID나 도메인을 사용합니다.
+- `Calendars.ReadWrite`를 사용하면 Heym이 내 캘린더를 읽고, 조직에서 공유한 사람의 한가/바쁨 정보를 읽고, 내 캘린더에서 이벤트를 만들고, 업데이트하거나 삭제할 수 있습니다. 메일함이나 다른 사람의 캘린더에 쓰기 위해 접근하지는 않습니다.
+- Teams 링크에는 직장 또는 학교 계정이 필요합니다. 개인 계정은 링크 없이 이벤트를 만듭니다.
+- `Calendars.ReadWrite`가 부여되지 않은 경우 연결이 "Allow Heym to read and edit your Outlook calendar"과 함께 실패합니다.
+- 연결 후 credential에는 연결된 주소가 표시됩니다. Token은 암호화되며 자동으로 갱신됩니다. Microsoft는 refresh token을 순환하며 Heym은 최신 것을 유지합니다.
+
+### Exchange Server (on-premises)
+
+**Sign in with → Exchange Server (on-premises)**를 선택하고 [Outlook Mail](#exchange-server-on-premises)과 마찬가지로 메일함의 이메일 주소, Windows 비밀번호, 선택적으로 사용자 이름과 서버를 입력합니다. **Test Connection**을 클릭하면 캘린더가 열립니다. 모든 작업이 작동합니다. 한가한 시간은 캘린더에서, 동료의 한가/바쁨 정보는 Exchange 가용성에서 가져오며, 초대와 취소는 Exchange에서 보냅니다. Exchange Server에는 Teams 회의가 없으므로 이벤트가 링크 없이 만들어지고, **Add Teams meeting**이 켜져 있을 때 `teams_status`는 `unavailable`입니다.
+
+### 사용처
+
+- [Outlook Calendar 노드](../nodes/outlook-calendar-node.md)
+- [HTTP 노드](../nodes/http-node.md) – `$credentials.<name>`을 사용하며, 노드가 직접 수행하지 않는 Microsoft Graph 캘린더 호출을 위한 새 액세스 Token으로 해석됩니다
+
 ## Google Meet
 
 Read availability and create, update or delete calendar meetings with Google Meet conferences through OAuth2. Tokens refresh automatically. See the [Google Meet node](../nodes/google-meet-node.md) for full configuration and calendar permission requirements.

@@ -15,11 +15,13 @@ Het tabblad **Analytics** toont uitvoeringsstatistieken en trends voor uw workfl
 
 ## Tijdsbereik
 
-- **1u**, **3u**, **6u** – Afgelopen uur, 3 uur of 6 uur. Analyses worden per uur bijgehouden, dus deze tellen het beginuur van het venster volledig mee: Afgelopen uur om 15:20 dekt 14:00 tot nu
+- **1u**, **3u**, **6u** – Afgelopen uur, 3 uur of 6 uur
 - **24u** – Afgelopen 24 uur
 - **7d** – Afgelopen 7 dagen
 - **30d** – Afgelopen 30 dagen
 - **Alles** – Volledige beschikbare geschiedenis
+
+Analyses worden per uur bijgehouden, dus elk venster telt het beginuur volledig mee: Afgelopen uur om 15:20 dekt 14:00 tot nu, en 24u om 15:20 dekt 15:00 van de vorige dag tot nu.
 
 ## Workflow-filter
 

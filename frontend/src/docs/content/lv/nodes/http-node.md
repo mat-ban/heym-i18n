@@ -47,11 +47,27 @@
 }
 ```
 
-Izmantojiet cURL sintaksi ar `-H` galvenēm, `-d` POST pamattekstam utt. Izteiksmes var izmantot jebkurā cURL virknes vietā, tostarp URL, galvenē vai veselā galvenes rindā. [Header akreditācijas dati](../reference/credentials.md) tiek atrisināti kā `key: value`, tāpēc `-H "$credentials.MyApiKey"` nosūta pilnu galveni:
+Izmantojiet cURL sintaksi ar `-H` galvenēm, `-d` POST pamattekstam utt. Tāpat kā curl, `-XDELETE` tiek lasīts kā `-X DELETE`, un īsie slēdži apvienojas: `-fsSL` seko pārvirzēm un `-sXPOST` ir `-s -X POST`. Pārvirze, kas tiek sekota ar `-L` uz citu shēmu, hostu vai portu, pārnēsā tikai komandas `Accept`, `Content-Type` un `User-Agent` galvenes; galvenes no `-H`, `-b`, `-u` vai akreditācijas datiem paliek pie pirmā origin. Pārvirze uz pirmo origin saglabā tās visas, tostarp http uz https jauninājumu tajā pašā hostā un pārvirzi, kas atgriežas pēc cita origin apmeklējuma, un tā nosūta servera izpildes laikā iestatītās sīkdatnes kopā ar `-b` sīkdatni. `--location-trusted` seko pārvirzēm un nosūta komandas galvenes katram hostam, kā to dara curl; izmantojiet to tikai tiem hostiem, kuriem uzticaties ar šiem akreditācijas datiem. 307 vai 308 pārvirze nosūta to pašu metodi un pamattekstu uz jauno vietu, tostarp uz citu origin; 301, 302 un 303 pārvērš POST par GET bez pamatteksta. Izteiksmes var izmantot jebkurā cURL virknes vietā, tostarp URL, galvenē vai veselā galvenes rindā. [Header akreditācijas dati](../reference/credentials.md) tiek atrisināti kā `key: value`, tāpēc `-H "$credentials.MyApiKey"` nosūta pilnu galveni:
 
 ```
 curl -X GET "https://api.example.com/search?q=$query.body.text.urlEncode()" -H "$credentials.MyApiKey"
 ```
+
+`-u user:password` (kā Stripe, Twilio un Mailgun dokumentē savus API) nosūta HTTP Basic autentifikāciju; skaidra `-H "Authorization: ..."` galvene ir prioritāra, un izvade rāda Basic galveni kā `Basic **`. `--json '{...}'` nosūta JSON pamattekstu un iestata `Content-Type` un `Accept` uz `application/json`, ja vien komanda tos neiestata. JSON pamatteksts (`application/json` vai jebkurš `application/*+json` tips) atveido izteiksmes droši JSON formātā, tāpēc vērtība ar pēdiņām vai rindu pārtraukumiem paliek derīgs JSON. `+json` tipiem teksta vērtība ārpus pēdiņām, kas pati ir JSON, tiek ievietota tāda, kāda tā ir, tāpēc `-d '$json'` joprojām var nodot gatavu JSON dokumentu:
+
+```
+curl https://api.stripe.com/v1/customers -u "$credentials.Stripe:"
+curl https://api.example.com/users --json '{"name": "$input.body.name"}'
+```
+
+Atkārtotas `-d` opcijas tiek savienotas ar `&`, kā to dara curl, tāpēc `-d name=$input.body.name -d email=$input.body.email` nosūta abus laukus. `--data-urlencode "name=value"` procentuāli kodē daļu pēc pirmās `=` pēc tam, kad tās izteiksmes ir aizpildītas, tāpēc `+`, `&` vai `#` vērtībā paliek šajā vērtībā. `-G` nosūta datus kā GET URL vaicājuma virkni, nevis pamattekstu, kā Stripe dokumentē savus saraksta galapunktus; skaidra `-X` joprojām iestata metodi. `-A`, `-b 'name=value'` un `-e` iestata `User-Agent`, `Cookie` un `Referer`, un tā pati galvene, kas dota ar `-H`, ir prioritāra:
+
+```
+curl -G https://api.stripe.com/v1/customers -u "$credentials.Stripe:" -d limit=3
+curl -G "https://quickbooks.api.intuit.com/v3/company/$input.body.realm/query" --data-urlencode "query=SELECT * FROM Customer WHERE PrimaryEmailAddr = '$input.body.email'"
+```
+
+`-I` (`--head`) nosūta `HEAD` pieprasījumu, ja vien `-X` neiestata metodi; tāpat kā curl, tas atsakās no `-d`, `--data` vai `--json` (ar `-G` dati nonāk vaicājuma virknē). `-x` (`--proxy`, `--proxy1.0`) netiek izmantots: mezgls tieši savienojas ar URL.
 
 Pēdiņas un atstarpes izteiksmes iekšienē pieder izteiksmei, nevis cURL komandai, tāpēc metodes, kas pieņem virknes argumentus, darbojas iekļauti:
 

@@ -15,11 +15,13 @@
 
 ## Aikaväli
 
-- **1h**, **3h**, **6h** – Viimeinen tunti, 3 tuntia tai 6 tuntia. Analytiikka tallennetaan tunneittain, joten nämä laskevat ikkunan aloitusajan kokonaisuudessaan: Viimeinen tunti klo 15:20 kattaa ajan klo 14:00 tähän hetkeen
+- **1h**, **3h**, **6h** – Viimeinen tunti, 3 tuntia tai 6 tuntia
 - **24h** – Viimeiset 24 tuntia
 - **7d** – Viimeiset 7 päivää
 - **30d** – Viimeiset 30 päivää
 - **Kaikki** – Koko saatavilla oleva historia
+
+Analytiikka tallennetaan tunneittain, joten jokainen ikkuna laskee alkutuntinsa kokonaisuudessaan: Viimeinen tunti klo 15:20 kattaa ajan klo 14:00 tähän hetkeen, ja 24h klo 15:20 kattaa edellisen päivän klo 15:00 tähän hetkeen.
 
 ## Workflow-suodatin
 

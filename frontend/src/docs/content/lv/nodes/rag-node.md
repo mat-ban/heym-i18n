@@ -27,18 +27,20 @@ Abas aizmugursistēmas var sasniegt arī, izmantojot *RAG: Custom Embeddings* ak
 | `vectorStoreId` | UUID | Vektoru krātuve no cilnes [Vectorstores](../tabs/vectorstores-tab.md) |
 | `ragOperation` | `"insert"` \| `"upsert"` \| `"delete"` \| `"search"` | Operācijas veids (arī `operation`) |
 | `documentContent` | expression | Dokumenta teksts glabāšanai (insert, upsert) |
-| `documentMetadata` | JSON string | Metadati glabātajiem dokumentiem (insert, upsert); vērtības atbalsta izteiksmes |
+| `documentMetadata` | JSON string | Glabāto dokumentu metadati (insert, upsert); vērtības atbalsta izteiksmes, vai viss lauks var būt viena izteiksme, piemēram, `$start.meta`. Teksts, kas nav derīgs JSON, vai vērtība, kas nav objekts, izraisa mezgla kļūmi, nevis dokumenta glabāšanu bez metadatiem |
 | `documentIdField` | string | Payload lauks, kas satur unikālo id (upsert, delete; noklusējums `doc_id`) |
 | `documentId` | expression | Unikālā id vērtība (upsert, delete) |
 | `queryText` | expression | Meklēšanas vaicājums (tikai search) |
 | `searchLimit` | number | Maksimālais rezultātu skaits (noklusējums: 5) |
-| `metadataFilters` | JSON string | Metadatu filtri meklēšanai (vērtības atbalsta izteiksmes) |
+| `metadataFilters` | JSON string | Meklēšanas metadatu filtri (vērtības atbalsta izteiksmes, vai viss lauks var būt viena izteiksme, piemēram, `$start.filter`). Teksts, kas nav derīgs JSON, vai vērtība, kas nav objekts, izraisa mezgla kļūmi, nevis meklēšanu bez filtra |
 | `hybridSearch` | boolean | Kombinēt vektoru meklēšanu ar BM25 atslēgvārdu meklēšanu (tikai search; noklusējums: izslēgts) |
 | `enableReranker` | boolean | Izmantot Cohere meklēšanas rezultātu pārkārtošanai |
 | `rerankerCredentialId` | UUID | Cohere akreditācijas dati pārkārtošanai |
 | `rerankerTopN` | number | Saglabājamo labāko rezultātu skaits pēc pārkārtošanas |
 
 ## Operācijas
+
+Ar jums koplietotā krātuvē **Search** nepieciešama lasīšanas koplietošana. **Insert**, **Upsert** un **Delete** nepieciešama rakstīšanas koplietošana; ar lasīšanas koplietošanu mezgls neizdodas ar „Write access required for this operation”. Skatiet [Vectorstores › Sharing](../tabs/vectorstores-tab.md#sharing).
 
 ### Insert
 
@@ -49,7 +51,7 @@ Pievieno dokumentus vektoru krātuvē.
 | `documentContent` | jā | Teksts, ko iegult un glabāt |
 | `documentMetadata` | nē | JSON objekts, piem., `{"source": "user", "category": "general"}` |
 
-**Izvade:** `$nodeLabel.status`, `$nodeLabel.inserted_ids`
+**Izvade:** `$nodeLabel.success`, `$nodeLabel.point_id` (glabātā punkta id)
 
 ### Metadatu izteiksmes
 
@@ -62,6 +64,10 @@ Metadatu vērtības pieņem izteiksmes, tāpēc dokumentu var glabāt ar konteks
 Izteiksmes tiek atrisinātas pēc JSON parsēšanas, nevis aizstājot tekstu tajā, tāpēc vērtība, kas satur pēdiņu vai jaunu rindu, nevar sadalīt objektu. Vērtība, kas ir viena vesela izteiksme, saglabā savu atrisināto tipu — `{"count": "$start.count"}` glabā skaitli, nevis `"7"` —, kas ir svarīgi, jo meklēšanas `metadataFilters` atbilst pēc precīza tipa. Jaukts teksts, piemēram, `"page $start.count"`, tiek atrisināts kā virkne, un ligzdotie objekti un masīvi arī tiek apstrādāti.
 
 Tas pats attiecas uz `upsert` un meklēšanas `metadataFilters`: tas vispirms tiek parsēts un tā vērtības tiek atrisinātas pēc tam, pēc tiem pašiem noteikumiem. Tāpēc filtrs, kas rakstīts kā `{"count": "$start.count"}`, atbilst skaitlim, ko glabāja insert, nevis virknei `"7"`.
+
+Viss lauks var būt arī viena izteiksme, piemēram, `$start.meta`, lai iegūtu objektu no izpildes. Tā tiek atrisināta vienreiz: objekts vai teksts, kas satur JSON objektu, tiek izmantots tāds, kāds tas ir. Tā vērtības jau nāk no izpildes, tāpēc `$` tajās tiek saglabāts kā teksts, un skaitļi paliek skaitļi.
+
+Tukšs, `{}` un `null` neglabā pašu metadatus (un meklē bez filtra). Viss cits, kas nav JSON objekts, izraisa mezgla kļūmi: teksts, kas nav derīgs JSON, masīvs vai vērtība, un izteiksme, kas neatrisinās par objektu. Dokumenta glabāšana bez tā metadatiem to atstātu ārpus katras meklēšanas, kas filtrēta pēc šiem metadatiem.
 
 ### Kurš workflow glabāja dokumentu
 

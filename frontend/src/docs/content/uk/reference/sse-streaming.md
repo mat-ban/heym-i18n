@@ -89,7 +89,7 @@ data: {"type":"execution_complete","status":"success","outputs":{"LLM":{"text":"
 - workflow з `anonymous`, `jwt` та `header_auth` поводяться так само, як і звичайний webhook endpoint
 - кешування відповідей усе ще застосовується, якщо налаштовано `cache_ttl_seconds`
 - обмеження швидкості workflow усе ще застосовуються, якщо налаштовано `rate_limit_requests` та `rate_limit_window_seconds`
-- `test_run` обходить як кеш, так і обмеження швидкості — так само, як це відбувається для `/execute`
+- власні тестові запуски редактора обходять як кеш, так і обмеження швидкості — так само, як для `/execute`; `test_run=true` від будь-якого іншого викликача виконується як звичайний виклик
 
 ## Пов'язані розділи
 

@@ -23,7 +23,15 @@ Board-indstillingerne giver også mulighed for at dele boardet med **brugere** (
 - **write** – fuld brug af boardet: kort, flytninger, kommentarer og kørsler.
 - Kun **ejeren** ser tandhjuls- og sletningsknapperne, og kun ejeren kan ændre boardets indstillinger, dets Agentic Kanban Model eller dets delinger.
 
-Kæder på et delt board kører altid med **ejerens** legitimationsoplysninger og Agentic Kanban Model, så samarbejdspartnere aldrig behøver deres egne.
+### Hvis legitimationsoplysninger en kørsel bruger
+
+En kæde kører som den bruger, der **startede** den: den, der flyttede kortet, trykkede på **Run** eller svarede på et kort, der ventede i planlægningstrinnet. Dens workflow bruger den brugers legitimationsoplysninger og globale variable, ligesom en kørsel, der startes fra editoren, uanset hvem der ejer boardet, eller hvem der tilføjede workflowet til kolonnen. Globale variable, som et workflow skriver, gemmes også for den bruger.
+
+- Automatisk videresendelse bevarer den samme bruger: et kort, som en person flyttede, kører hver efterfølgende kolonnes kæde som den person.
+- Når en [gennemgang eller Codex-forespørgsel](#human-in-the-loop-and-codex-questions) er besvaret, kører resten af kæden stadig som den bruger, der startede den, ikke som den, der svarede.
+- Et workflow i kæden skal være **delt med** den bruger, der startede kørslen (eller ejet af denne). Hvis ikke, kører det trin ikke: kortet viser „*Workflow* did not run: it is not shared with the user who started the run“, bliver rødt, og de resterende trin springes over.
+- Et workflow, der læser `$credentials.<name>` eller bruger en legitimationsoplysning valgt i en node, fungerer kun for medarbejdere, der må bruge den legitimationsoplysning: del den med dem, eller lad hver medarbejder tilføje sine egne legitimationsoplysninger med samme navn.
+- Agentic Kanban Model forbliver en boardindstilling: kortmapping og outputsammenfatninger bruger ejerens model for alle.
 
 ## Kortvedhæftninger
 
@@ -125,6 +133,8 @@ Hvis den genoptagede kørsel fejler, bliver kortet rødt, og de resterende led s
 ## Card details
 
 Card details open in a wide dialog on desktop and fit the viewport on phones.
+
+Når du åbner et kort, opdateres adressen til `/b/<board-id>/cards/<card-id>`. Kopier URL'en for at vende tilbage til kortet eller dele det med en person, der har adgang til boardet. Det sidste segment er det UUID, som [Heym-noden](../nodes/heym-node.md#board-reads) tager imod i **Get Board Card by ID**.
 Use **Preview** beside **Description** to view Markdown formatting, including unsaved
 edits. Choose **Edit** to return to the source text, then **Save description** to keep
 your changes. Label chips use brighter text in dark mode; hover over a shortened label

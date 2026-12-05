@@ -29,6 +29,9 @@ Algunos nodos de integración **no** requieren credenciales. [WebSocket Trigger]
 | **Google Sheets** | [Nodo Google Sheets](../nodes/google-sheets-node.md) | `client_id`, `client_secret` + consentimiento OAuth2 |
 | **Google Drive** | [Nodo Google Drive](../nodes/google-drive-node.md) | `client_id`, `client_secret` + consentimiento OAuth2 (alcance completo de Drive) |
 | **Google Meet** | [Google Meet node](../nodes/google-meet-node.md) | `client_id`, `client_secret` + OAuth2 consent |
+| **Gmail** | [Nodo Gmail Trigger](../nodes/gmail-trigger-node.md), [Nodo Gmail Send](../nodes/gmail-send-node.md) | `client_id`, `client_secret` + consentimiento OAuth de Google (`gmail.modify`) |
+| **Outlook Mail** | [Nodo Outlook Trigger](../nodes/outlook-trigger-node.md), [Nodo Outlook Send](../nodes/outlook-send-node.md) | `client_id`, `client_secret`, `tenant` + consentimiento OAuth de Microsoft (`Mail.ReadWrite`, `Mail.Send`, `User.Read`, `offline_access`) |
+| **Outlook Calendar** | [Nodo Outlook Calendar](../nodes/outlook-calendar-node.md) | `client_id`, `client_secret`, `tenant` + consentimiento OAuth de Microsoft (`Calendars.ReadWrite`, `User.Read`, `offline_access`) |
 | **BigQuery** | [Nodo BigQuery](../nodes/bigquery-node.md) | `client_id`, `client_secret` + consentimiento OAuth2 |
 | **Supabase** | [Nodo Supabase](../nodes/supabase-node.md) | `supabase_url`, `supabase_key`, `supabase_schema` opcional |
 | **ClickHouse** | [Nodo ClickHouse](../nodes/clickhouse-node.md) | `host`, `port`, `username`, `password`, `database`, `secure` |
@@ -597,8 +600,8 @@ La credencial de SMTP almacena los detalles de conexión al servidor de correo p
 
 | Proveedor | Host | Puerto | Notas |
 |----------|------|------|-------|
-| Gmail | `smtp.gmail.com` | `587` | Requiere una [App Password](https://support.google.com/accounts/answer/185833) (debe estar habilitado el 2FA) |
-| Outlook / Office 365 | `smtp.office365.com` | `587` | Utilice las credenciales de su cuenta de Microsoft |
+| Gmail | `smtp.gmail.com` | `587` | Requiere una [App Password](https://support.google.com/accounts/answer/185833) (debe estar habilitado el 2FA). [Gmail Send](../nodes/gmail-send-node.md) no la necesita |
+| Outlook / Office 365 | `smtp.office365.com` | `587` | Utilice las credenciales de su cuenta de Microsoft. [Outlook Send](../nodes/outlook-send-node.md) en su lugar inicia sesión con OAuth |
 | Mailgun | `smtp.mailgun.org` | `587` | Utilice las credenciales SMTP de Mailgun de la configuración de su dominio |
 | SendGrid | `smtp.sendgrid.net` | `587` | Utilice `apikey` como nombre de usuario y una API key como contraseña |
 | Personalizado / Autoalojado | su dominio | `587` / `465` | Postfix, Exim, etc. |
@@ -886,6 +889,103 @@ elegir. Almacena referencias, nunca una key propia.
 
 Los nombres de las opciones son entre los que el modelo de decisión elige, por lo que deben ser distintos. Una
 opción no puede apuntar a otro Model Router.
+
+## Gmail (OAuth2)
+
+La credencial de Gmail conecta el [Gmail Trigger](../nodes/gmail-trigger-node.md) y [Gmail Send](../nodes/gmail-send-node.md) con la API de Gmail mediante el mismo modelo "Bring Your Own App" que las demás credenciales de Google.
+
+### Configuración
+
+1. En [Google Cloud Console](https://console.cloud.google.com), habilite la **Gmail API**.
+2. Cree un cliente OAuth de tipo **Web application** y registre `https://your-heym-domain/api/credentials/gmail/oauth/callback` como URI de redirección autorizado.
+3. En Heym Dashboard, **Credentials → New → Gmail (OAuth2)**, introduzca un nombre, el Client ID y el Client Secret; a continuación, haga clic en **Connect** e inicie sesión con la cuenta de Gmail que desea vigilar.
+
+### Notas
+
+- El alcance es `https://www.googleapis.com/auth/gmail.modify`: leer y enviar correo, cambiar etiquetas y mover a la Papelera. No puede eliminar correo de forma permanente.
+- Tras conectarla, la credencial muestra la dirección conectada. Los tokens se cifran y se renuevan automáticamente.
+- La conexión falla con "enable the Gmail API" cuando la API de Gmail está desactivada en el proyecto del cliente OAuth.
+- Para una cuenta de Gmail, prefiera esta credencial a IMAP o SMTP con una contraseña de aplicación: no necesita contraseña de aplicación, ofrece al trigger las pestañas, etiquetas, alias y acciones posteriores a la ejecución, y envía mediante Gmail Send.
+
+### Utilizada por
+
+- [Nodo Gmail Trigger](../nodes/gmail-trigger-node.md)
+- [Nodo Gmail Send](../nodes/gmail-send-node.md)
+- [Nodo HTTP](../nodes/http-node.md) mediante `$credentials.<name>`, que se resuelve en un access token nuevo para las llamadas a la API de Gmail que los nodos no realizan
+
+## Outlook Mail (OAuth2)
+
+La credencial de Outlook Mail conecta el [Outlook Trigger](../nodes/outlook-trigger-node.md) y [Outlook Send](../nodes/outlook-send-node.md) con Microsoft Graph (o, para el Exchange Server propio de una organización, con Exchange Web Services) mediante su propio registro de aplicación, el mismo modelo "Bring Your Own App" que las credenciales de Google. Funciona con cuentas de Outlook.com, Hotmail y Live y con buzones de trabajo o escuela de Microsoft 365.
+
+### Configuración
+
+1. En el [Centro de administración de Microsoft Entra](https://entra.microsoft.com), **App registrations → New registration**. Elija los tipos de cuenta admitidos que coincidan con quién se conectará.
+2. Añada una URI de redirección **Web** `https://your-heym-domain/api/credentials/outlook/oauth/callback`.
+3. En **API permissions**, añada los permisos delegados de Microsoft Graph `Mail.ReadWrite`, `Mail.Send`, `User.Read` y `offline_access`. Conceda consentimiento de administrador cuando su organización lo requiera.
+4. En **Certificates & secrets**, cree un secreto de cliente y copie su **Value**.
+5. En Heym Dashboard, **Credentials → New → Outlook Mail (OAuth2)**, introduzca un nombre, el Application (client) ID, el secreto de cliente y el tenant; a continuación, haga clic en **Connect** e inicie sesión con el buzón que desea vigilar.
+
+### Notas
+
+- **Tenant** es `common` de forma predeterminada (cuentas de trabajo, escuela y personales). Utilice `organizations`, `consumers` o el id o dominio de tenant de su organización para restringir quién puede conectarse.
+- `Mail.ReadWrite` permite a Heym leer el correo, marcarlo como leído y moverlo entre carpetas. `Mail.Send` permite a Outlook Send enviar como la cuenta. Heym nunca elimina correo de forma permanente.
+- Una credencial conectada antes de Outlook Send solo contiene `Mail.ReadWrite`. Sus triggers siguen funcionando; para enviar, añada `Mail.Send` a la aplicación y vuelva a hacer clic en **Connect** en la credencial.
+- Tras conectarla, la credencial muestra la dirección conectada. Los tokens se cifran y se renuevan automáticamente; Microsoft rota los refresh tokens y Heym conserva el más reciente.
+- La conexión falla con "Allow Heym to read and organize your Outlook mail" cuando no se concedió `Mail.ReadWrite`. Las organizaciones que bloquean el consentimiento de usuario necesitan que un administrador conceda primero el consentimiento para la aplicación.
+- Para Microsoft 365, prefiera esta credencial a IMAP y SMTP: Exchange Online ya no acepta contraseñas por IMAP y las está retirando para SMTP.
+
+### Exchange Server (on-premises)
+
+Las organizaciones que ejecutan su propio Exchange Server (2013 o posterior) en lugar de Microsoft 365 inician sesión sin un registro de aplicación. En la credencial, elija **Sign in with → Exchange Server (on-premises)** e introduzca:
+
+- **Email Address**: el buzón desde el que Heym lee y envía.
+- **User Name** (opcional): si se deja en blanco, Heym inicia sesión con la dirección de correo electrónico, como hace Outlook en la web. Introduzca `CONTOSO\jane` solo si la organización inicia sesión con un nombre de usuario de dominio.
+- **Password**: la contraseña de Windows del usuario, la misma que se usa para Outlook.
+- **Server** (opcional): el host de Outlook en la web sin `/owa`, como `mail.contoso.com`. Si se deja en blanco, Heym lee el registro SRV `_autodiscover._tcp` del dominio.
+
+Haga clic en **Test Connection** para iniciar sesión y abrir la bandeja de entrada antes de guardar. Heym se conecta a `https://<server>/EWS/Exchange.asmx` (Exchange Web Services) con NTLM, o con Basic cuando es lo único que ofrece el servidor, a través de HTTPS con un certificado verificado. La dirección del servidor pasa la misma comprobación de red privada que el nodo HTTP.
+
+- La contraseña se almacena cifrada y no se vuelve a mostrar. Al editar la credencial, se conserva cuando el nombre de usuario y el servidor no cambian; si se cambia cualquiera de ellos, se solicita de nuevo.
+- Cuando Exchange rechaza la contraseña, un Outlook Trigger deja de sondear hasta que se actualiza la credencial, de modo que una contraseña cambiada nunca bloquea la cuenta de dominio.
+- Exchange Server no tiene Bandeja de entrada Prioritarios, por lo que no se ofrecen los buzones **Focused** y **Other** del trigger. **Move to Archive** utiliza la carpeta Archivo del buzón, que se localiza por nombre.
+- `$credentials.<name>` no tiene valor para un inicio de sesión de Exchange Server; no hay ningún token que entregar.
+- Los buzones de Microsoft 365 utilizan la opción de cuenta de Microsoft: Microsoft está desactivando Exchange Web Services en Exchange Online.
+
+### Utilizada por
+
+- [Nodo Outlook Trigger](../nodes/outlook-trigger-node.md)
+- [Nodo Outlook Send](../nodes/outlook-send-node.md)
+- [Nodo HTTP](../nodes/http-node.md) mediante `$credentials.<name>`, que se resuelve en un access token nuevo para las llamadas de correo a Microsoft Graph que los nodos no realizan
+
+## Outlook Calendar (OAuth2)
+
+La credencial de Outlook Calendar conecta el [nodo Outlook Calendar](../nodes/outlook-calendar-node.md) con Microsoft Graph mediante su propio registro de aplicación, o con un Exchange Server local. Funciona con cuentas de Outlook.com, Hotmail y Live y con calendarios de trabajo o escuela de Microsoft 365. Es una credencial independiente de Outlook Mail, pero el mismo registro de aplicación puede servir para ambas.
+
+### Configuración
+
+1. En el [Centro de administración de Microsoft Entra](https://entra.microsoft.com), abra **App registrations** y seleccione su aplicación de Outlook Mail o cree un nuevo registro.
+2. Añada una URI de redirección **Web** `https://your-heym-domain/api/credentials/outlook-calendar/oauth/callback`.
+3. En **API permissions**, añada los permisos delegados de Microsoft Graph `Calendars.ReadWrite`, `User.Read` y `offline_access`. Conceda consentimiento de administrador cuando su organización lo requiera.
+4. En **Certificates & secrets**, cree un secreto de cliente y copie su **Value**.
+5. En Heym Dashboard, **Credentials → New → Outlook Calendar (OAuth2)**, introduzca un nombre, el Application (client) ID, el secreto de cliente y el tenant; a continuación, haga clic en **Connect** e inicie sesión con la cuenta del calendario.
+
+### Notas
+
+- **Tenant** es `common` de forma predeterminada (cuentas de trabajo, escuela y personales). Utilice `organizations`, `consumers` o el id o dominio de tenant de su organización para restringir quién puede conectarse.
+- `Calendars.ReadWrite` permite a Heym leer sus calendarios, leer la disponibilidad de las personas con las que su organización lo comparte y crear, actualizar o eliminar eventos en sus propios calendarios. No accede al buzón ni a los calendarios de otras personas para escribir.
+- Los enlaces de Teams requieren una cuenta de trabajo o escuela; las cuentas personales crean eventos sin enlace.
+- La conexión falla con "Allow Heym to read and edit your Outlook calendar" cuando no se concedió `Calendars.ReadWrite`.
+- Tras conectarla, la credencial muestra la dirección conectada. Los tokens se cifran y se renuevan automáticamente; Microsoft rota los refresh tokens y Heym conserva el más reciente.
+
+### Exchange Server (on-premises)
+
+Elija **Sign in with → Exchange Server (on-premises)** e introduzca la dirección de correo del buzón, la contraseña de Windows y, de forma opcional, el nombre de usuario y el servidor, como se describe en [Outlook Mail](#exchange-server-on-premises). **Test Connection** abre el calendario. Todas las operaciones funcionan: el tiempo libre procede del calendario, la disponibilidad de un compañero de la disponibilidad de Exchange, y Exchange envía las invitaciones y cancelaciones. Exchange Server no admite reuniones de Teams, por lo que los eventos se crean sin enlace y `teams_status` es `unavailable` cuando **Add Teams meeting** está activado.
+
+### Utilizada por
+
+- [Nodo Outlook Calendar](../nodes/outlook-calendar-node.md)
+- [Nodo HTTP](../nodes/http-node.md) mediante `$credentials.<name>`, que se resuelve en un access token nuevo para las llamadas de calendario a Microsoft Graph que el nodo no realiza
+
 ## Google Meet
 
 Read availability and create, update or delete calendar meetings with Google Meet conferences through OAuth2. Tokens refresh automatically. See the [Google Meet node](../nodes/google-meet-node.md) for full configuration and calendar permission requirements.

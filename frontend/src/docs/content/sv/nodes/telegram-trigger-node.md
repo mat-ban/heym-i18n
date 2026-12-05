@@ -8,7 +8,7 @@ Noden **Telegram Trigger** är en ingångspunkt utan indata som startar ett work
 |----------|-------|
 | Indata | 0 |
 | Utdata | 1 |
-| Utdata | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Utdata | `$nodeLabel.update`, `$nodeLabel.message`, `$nodeLabel.callback_query`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Parametrar
 
@@ -63,8 +63,6 @@ När noden har triggats kan nedströms noder komma åt:
 | `$nodeLabel.message.from.id` | Telegram-användar-ID |
 | `$nodeLabel.callback_query` | Callback-payload när uppdateringen kom från ett inline-tangentbord |
 | `$nodeLabel.headers` | Sanerade webhook-headers |
-| `$nodeLabel.triggered_by` | Etikett för triggerkälla (`"telegram"`) |
-| `$nodeLabel.trigger_node_id` | Canvas-nod-ID som tog emot Telegram-uppdateringen |
 | `$nodeLabel.triggered_at` | ISO-tidsstämpel för denna workflow-körning |
 
 ## Exempel på workflow

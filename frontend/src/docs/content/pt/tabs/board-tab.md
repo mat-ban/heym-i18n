@@ -38,8 +38,15 @@ As definições do board também permitem partilhar o board com **utilizadores**
 - Apenas o **proprietário** vê a engrenagem e os botões de eliminação, e apenas o proprietário pode alterar
   as definições do board, o seu Agentic Kanban Model ou as suas partilhas.
 
-As cadeias num board partilhado são sempre executadas com as credenciais e o Agentic Kanban
-Model do **proprietário**, pelo que os colaboradores nunca precisam das suas próprias.
+### Que credenciais uma execução utiliza
+
+Uma cadeia é executada como o utilizador que a **iniciou**: quem moveu o cartão, premiu **Run** ou respondeu a um cartão em espera no passo de planeamento. Os seus workflows utilizam as credenciais e variáveis globais desse utilizador, tal como uma execução iniciada no editor, independentemente de quem é o proprietário do board ou de quem adicionou o workflow à coluna. As variáveis globais escritas por um workflow também são guardadas para esse utilizador.
+
+- O avanço automático mantém o mesmo utilizador: um cartão movido por uma pessoa executa a cadeia de cada coluna seguinte como essa pessoa.
+- Depois de uma [revisão ou pergunta Codex](#human-in-the-loop-and-codex-questions) ser respondida, o resto da cadeia continua a ser executado como o utilizador que a iniciou, não como quem respondeu.
+- Um workflow da cadeia tem de estar **partilhado com** o utilizador que iniciou a execução (ou pertencer-lhe). Caso contrário, esse passo não é executado: o cartão mostra «*Workflow* did not run: it is not shared with the user who started the run», fica vermelho e os passos restantes são ignorados.
+- Um workflow que lê `$credentials.<name>` ou utiliza uma credencial selecionada num nó só funciona para colaboradores que possam usar essa credencial: partilhe-a com eles, ou cada colaborador adiciona a sua própria credencial com o mesmo nome.
+- O Agentic Kanban Model continua a ser uma definição do board: o mapeamento de cartões e os resumos de saída utilizam o modelo do proprietário para todos.
 
 ## Anexos dos cartões
 
@@ -161,6 +168,8 @@ Se a execução retomada falhar, o cartão fica vermelho e as ligações restant
 ## Card details
 
 Card details open in a wide dialog on desktop and fit the viewport on phones.
+
+Abrir um cartão atualiza o endereço para `/b/<board-id>/cards/<card-id>`. Copie esse URL para voltar ao cartão ou partilhá-lo com alguém que tenha acesso ao board. O último segmento é o UUID que o [nó Heym](../nodes/heym-node.md#board-reads) usa em **Get Board Card by ID**.
 Use **Preview** beside **Description** to view Markdown formatting, including unsaved
 edits. Choose **Edit** to return to the source text, then **Save description** to keep
 your changes. Label chips use brighter text in dark mode; hover over a shortened label

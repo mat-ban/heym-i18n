@@ -38,8 +38,15 @@ behörigheten `read` eller `write`:
 - Endast **ägaren** ser kugghjulet och borttagningsknapparna, och endast ägaren kan ändra
   tavlans inställningar, dess Agentic Kanban Model eller dess delningar.
 
-Kedjor på en delad tavla körs alltid med **ägarens** credentials och Agentic Kanban
-Model, så medarbetare behöver aldrig sina egna.
+### Vems autentiseringsuppgifter en körning använder
+
+En kedja körs som den användare som **startade** den: den som flyttade kortet, tryckte på **Run** eller svarade på ett kort som väntade i planeringssteget. Dess workflow använder den användarens autentiseringsuppgifter och globala variabler, precis som en körning som startas från editorn, oavsett vem som äger tavlan eller vem som lade till workflowet i kolumnen. Globala variabler som ett workflow skriver sparas också för den användaren.
+
+- Automatisk vidarebefordran behåller samma användare: ett kort som en person flyttade kör varje senare kolumns kedja som den personen.
+- När en [granskning eller Codex-fråga](#human-in-the-loop-and-codex-questions) har besvarats körs resten av kedjan fortfarande som användaren som startade den, inte som den som svarade.
+- Ett workflow i kedjan måste vara **delat med** användaren som startade körningen (eller ägas av den). Om det inte är det körs inte det steget: kortet visar ”*Workflow* did not run: it is not shared with the user who started the run”, blir rött och de återstående stegen hoppas över.
+- Ett workflow som läser `$credentials.<name>` eller använder en autentiseringsuppgift som valts i en nod fungerar bara för medarbetare som får använda den autentiseringsuppgiften: dela den med dem, eller låt varje medarbetare lägga till en egen autentiseringsuppgift med samma namn.
+- Agentic Kanban Model är fortfarande en tavleinställning: kortmappning och utdatasammanfattningar använder ägarens modell för alla.
 
 ## Kortbilagor
 
@@ -161,6 +168,8 @@ Om den återupptagna körningen misslyckas blir kortet rött och återstående l
 ## Card details
 
 Card details open in a wide dialog on desktop and fit the viewport on phones.
+
+När du öppnar ett kort uppdateras adressen till `/b/<board-id>/cards/<card-id>`. Kopiera URL:en för att återvända till kortet eller dela det med någon som har åtkomst till tavlan. Det sista segmentet är det UUID som [Heym-noden](../nodes/heym-node.md#board-reads) tar emot i **Get Board Card by ID**.
 Use **Preview** beside **Description** to view Markdown formatting, including unsaved
 edits. Choose **Edit** to return to the source text, then **Save description** to keep
 your changes. Label chips use brighter text in dark mode; hover over a shortened label

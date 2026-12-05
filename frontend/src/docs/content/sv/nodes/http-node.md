@@ -47,11 +47,27 @@
 }
 ```
 
-Använd cURL-syntax med `-H` för huvuden, `-d` för POST-kropp, etc. Uttryck kan användas var som helst i curl-strängen, inklusive i URL:en, ett huvud eller en hel huvudrad. En [Header-autentiseringsuppgift](../reference/credentials.md) löses upp till `key: value`, så `-H "$credentials.MyApiKey"` skickar hela huvudet:
+Använd cURL-syntax med `-H` för huvuden, `-d` för POST-kropp, etc. Precis som i curl läses `-XDELETE` som `-X DELETE`, och korta alternativ kombineras: `-fsSL` följer omdirigeringar och `-sXPOST` är `-s -X POST`. En omdirigering som följs med `-L` till ett annat schema, en annan värd eller port bär bara kommandots `Accept`, `Content-Type` och `User-Agent`; rubriker från `-H`, `-b`, `-u` eller en autentiseringsuppgift stannar hos den första origin. En omdirigering till den första origin behåller dem alla, inklusive en uppgradering från http till https på samma värd och en omdirigering som kommer tillbaka efter att ha besökt en annan origin, och den skickar de cookies servern satte under körningen tillsammans med `-b`-cookien. `--location-trusted` följer omdirigeringar och skickar kommandots rubriker till varje värd, som curl gör; använd det bara för värdar som du litar på med dessa autentiseringsuppgifter. En 307- eller 308-omdirigering skickar samma metod och kropp till den nya platsen, även till en annan origin; 301, 302 och 303 ändrar en POST till GET utan kroppen. Uttryck kan användas var som helst i curl-strängen, inklusive i URL:en, ett huvud eller en hel huvudrad. En [Header-autentiseringsuppgift](../reference/credentials.md) löses upp till `key: value`, så `-H "$credentials.MyApiKey"` skickar hela huvudet:
 
 ```
 curl -X GET "https://api.example.com/search?q=$query.body.text.urlEncode()" -H "$credentials.MyApiKey"
 ```
+
+`-u user:password` (som Stripe, Twilio och Mailgun dokumenterar för sina API:er) skickar HTTP Basic-autentisering; en explicit `-H "Authorization: ..."` har företräde, och utdata visar en Basic-rubrik som `Basic **`. `--json '{...}'` skickar en JSON-kropp och ställer in `Content-Type` och `Accept` på `application/json` om inte kommandot ställer in dem. En JSON-kropp (`application/json` eller någon `application/*+json`-typ) renderar uttryck JSON-säkert, så ett värde med citattecken eller radbrytningar förblir giltig JSON. För `+json`-typerna infogas ett textvärde utanför citattecken som självt är JSON som det är, så `-d '$json'` kan fortfarande skicka ett färdigt JSON-dokument:
+
+```
+curl https://api.stripe.com/v1/customers -u "$credentials.Stripe:"
+curl https://api.example.com/users --json '{"name": "$input.body.name"}'
+```
+
+Upprepade `-d`-flaggor slås samman med `&`, som curl gör, så `-d name=$input.body.name -d email=$input.body.email` skickar båda fälten. `--data-urlencode "name=value"` procentkodar delen efter det första `=` när dess uttryck har fyllts i, så ett `+`, `&` eller `#` i ett värde stannar i det värdet. `-G` skickar data som URL:ens frågesträng för en GET i stället för en kropp, som Stripe dokumenterar sina list-endpoints; en explicit `-X` ställer fortfarande in metoden. `-A`, `-b 'name=value'` och `-e` ställer in `User-Agent`, `Cookie` och `Referer`, och samma rubrik som anges med `-H` har företräde:
+
+```
+curl -G https://api.stripe.com/v1/customers -u "$credentials.Stripe:" -d limit=3
+curl -G "https://quickbooks.api.intuit.com/v3/company/$input.body.realm/query" --data-urlencode "query=SELECT * FROM Customer WHERE PrimaryEmailAddr = '$input.body.email'"
+```
+
+`-I` (`--head`) skickar en `HEAD`-begäran om inte `-X` ställer in metoden; precis som curl vägrar den `-d`, `--data` eller `--json` (med `-G` går data in i frågesträngen). `-x` (`--proxy`, `--proxy1.0`) används inte: noden ansluter direkt till URL:en.
 
 Citattecken och mellanslag inuti ett uttryck tillhör uttrycket, inte cURL-kommandot, så metoder som tar strängargument fungerar direkt i raden:
 

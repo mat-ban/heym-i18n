@@ -33,6 +33,12 @@ Vozlišče **Izvajanje** pokliče drug workflow (pod-workflow) in mu posreduje v
 }
 ```
 
+## Obvladovanje napak
+
+Ko izvedeni sub-workflow spodleti, vozlišče Execute spodleti s sporočilom o napaki sub-workflowa in označi klicano izvajanje kot neuspešno (`status: "error"`). Če želite obravnavati napake sub-workflowa, ne da bi nadrejeni workflow spodletel, v nastavitvah vozlišča omogočite **On Error** (`onErrorEnabled`), da se izvajanje usmeri po veji napake.
+
+> **Opomba o ponovnih poskusih:** ko je na vozlišču Execute omogočen **Retry on failure**, vsak poskus znova izvede celoten sub-workflow od začetka. Koraki s stranskimi učinki (na primer ustvarjanje vrstic tabele, pisanje datotek ali pošiljanje zunanjih obvestil), izvedeni pred spodletetjem sub-workflowa, se bodo ob vsakem poskusu izvedli znova.
+
 ## Ne čakajte
 
 Ko je `executeDoNotWait: true`, vozlišče pošlje pod-workflow v ozadje in takoj vrne:

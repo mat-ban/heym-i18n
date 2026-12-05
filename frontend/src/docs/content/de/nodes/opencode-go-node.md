@@ -22,7 +22,7 @@ Der Knoten benötigt außerdem GitHub-Anmeldedaten für das Klonen privater Repo
 Die Ausführungsisolation wird durch `HEYM_OPENCODE_CLI_COMMAND` gewählt, genau wie beim Codex-Knoten:
 
 - **Lokale Entwicklung (`run.sh`)** belässt es beim Standard `opencode`, sodass OpenCode als Host-Subprozess gegen den geklonten Workspace läuft — kein Docker erforderlich, keine zusätzlichen Flags.
-- **Docker-Deployments (`deploy.sh` und das einzelne GHCR-Image)** setzen es auf `/usr/local/bin/heym-opencode-docker`, einen Wrapper, der `opencode run` in einem **gehärteten, wegwerfbaren Schwester-Container** ausführt, der das OpenCode-Workspace-named-volume teilt. On [Kubernetes](../getting-started/kubernetes.md) the same wrapper runs it as a restricted pod.
+- **Docker-Deployments (`deploy.sh` und das einzelne GHCR-Image)** setzen es auf `/usr/local/bin/heym-opencode-docker`, einen Wrapper, der `opencode run` in einem **gehärteten, wegwerfbaren Schwester-Container** ausführt, der das OpenCode-Workspace-named-volume teilt. Unter [Kubernetes](../getting-started/kubernetes.md) führt derselbe Wrapper ihn als eingeschränkten Pod aus. Aus dem OpenCode-Workspace-Volume werden nur der Workspace dieses Laufs und sein Verzeichnis `.oc-home` eingebunden.
 
 Der gehärtete Runner-Container entfernt alle Linux-Capabilities, setzt `no-new-privileges`, verwendet ein schreibgeschütztes Root mit einem tmpfs `/tmp` und wendet pid/memory/CPU-Limits an. Netzwerk-Egress ist erlaubt (OpenCode muss das Modell-Gateway erreichen). Der **GitHub-Token wird niemals im Container platziert** — alle git- und GitHub-Operationen laufen hostseitig, sodass sich nur der OpenCode-API-Schlüssel und Repository-Dateien jemals darin befinden.
 
@@ -41,7 +41,7 @@ Die Modellliste von OpenCode Go ändert sich häufig, daher wird das Feld **Mode
 | Repository URL | HTTPS-GitHub-Repository-URL; unterstützt Ausdrücke |
 | Base Branch | Branch, der vor der Ausführung von OpenCode geklont wird, Standard `main` |
 | Model | OpenCode Go-Modell (durchsuchbares Live-Dropdown, `opencode-go/<model>`); leer verwendet den Runner-Standard |
-| Reasoning Variant | Optional; wird auf `opencode run --variant` für Modelle abgebildet, die Reasoning-Aufwand unterstützen |
+| Reasoning Variant | Optional; wird als `--model provider/model#variant` gesendet. Ein Modell ohne diese Variante läuft mit seinem Standard |
 | Task Prompt | Coding-Aufgabe für OpenCode; unterstützt Ausdrücke wie `$input.text` |
 | Publish Mode | Wie Änderungen übermittelt werden (siehe Tabelle unten) |
 | Branch Name | Arbeitsbranch für PR/Commit-Modi, Standard `opencode/$executionId` |

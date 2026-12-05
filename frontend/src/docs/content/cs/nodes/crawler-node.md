@@ -8,7 +8,7 @@ Uzel **Crawler** provádí scraping webových stránek pomocí FlareSolverr s vo
 |----------|-------|
 | Vstupy | 1 |
 | Výstupy | 1 |
-| Výstup | `$nodeLabel.body` (HTML nebo extrahovaný obsah) |
+| Výstup | `$nodeLabel.html`, `$nodeLabel.url`, `$nodeLabel.status` a `$nodeLabel.extracted` v režimu `extract` |
 
 ## Parametry
 
@@ -18,8 +18,8 @@ Uzel **Crawler** provádí scraping webových stránek pomocí FlareSolverr s vo
 | `crawlerUrl` | expression | URL adresa pro scraping (podporuje výrazy) |
 | `crawlerWaitSeconds` | number | Počet sekund čekání před scrapingem (výchozí: 0) |
 | `crawlerMaxTimeout` | number | Maximální časový limit v ms (výchozí: 60000) |
-| `crawlerMode` | string | `"basic"` nebo jiné režimy |
-| `crawlerSelectors` | array | CSS selektory pro extrakci. Každý: `{ selector, attribute? }` |
+| `crawlerMode` | string | `"basic"` vrací HTML stránky; `"extract"` také spouští `crawlerSelectors` (výchozí: `"basic"`) |
+| `crawlerSelectors` | array | Pouze v režimu `extract`. Každý: `{ name, selector, attributes? }`; selektor bez `name` se přeskakuje |
 
 ## Příklad
 
@@ -31,13 +31,16 @@ Uzel **Crawler** provádí scraping webových stránek pomocí FlareSolverr s vo
     "credentialId": "flaresolverr-credential-uuid",
     "crawlerUrl": "$userInput.body.url",
     "crawlerWaitSeconds": 2,
+    "crawlerMode": "extract",
     "crawlerSelectors": [
-      { "selector": "h1" },
-      { "selector": ".content", "attribute": "innerHTML" }
+      { "name": "title", "selector": "h1" },
+      { "name": "links", "selector": "a.post-link", "attributes": ["href"] }
     ]
   }
 }
 ```
+
+`$scrapePage.extracted.title` je seznam s jedním objektem `{"text": ...}` pro každý odpovídající prvek a každá položka `$scrapePage.extracted.links` nese také svůj `href`. `$scrapePage.html` obsahuje HTML stránky v obou režimech.
 
 ## Bezpečnost odchozího provozu
 

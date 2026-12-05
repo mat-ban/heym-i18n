@@ -18,9 +18,9 @@
 | `dataTableOperation` | niz | Operacija: `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove`, `upsert` |
 | `dataTableRowId` | izraz | UUID vrstice (za getById, update, remove) |
 | `dataTableData` | JSON niz | Vrednosti stolpcev: `{"column_name": "value"}` |
-| `dataTableFilter` | JSON niz | Filter (find/upsert/count). `find` in `count` podpirata operatorje `{"age": {"$gt": 18}}`; `upsert` uporablja natančno ujemanje `{"column_name": "value"}` |
+| `dataTableFilter` | JSON niz | Filter (find/upsert/count). `find` in `count` podpirata operatorje `{"age": {"$gt": 18}}`; `upsert` uporablja natančno ujemanje `{"column_name": "value"}`. Logični stolpci uporabljajo vrednosti JSON brez narekovajev `true` in `false`. |
 | `dataTableSort` | niz | Stolpec za razvrščanje, predpona `-` za padajoče |
-| `dataTableLimit` | število | Maksimalno število vrstice, ki se vrnejo (privzeto: 100) |
+| `dataTableLimit` | število | Največje število vrnjenih vrstic. Vozlišče, dodano s platna, se začne pri `100`; prazno ali `0` vrne vsako ujemajočo vrstico |
 
 ## Operacije
 
@@ -34,6 +34,8 @@
 | `update` | dataTableId, dataTableRowId, dataTableData | Posodobite vrstico (združi podatke) |
 | `remove` | dataTableId, dataTableRowId | Izbrišite vrstico |
 | `upsert` | dataTableId, dataTableFilter, dataTableData | Posodobite, če je najdeno ujemanje, sicer vstavite |
+
+`insert` in `upsert`, ko vstavlja, zapolnita privzete vrednosti stolpcev tabele za stolpce, ki jih podatki izpustijo, kot to počne zavihek DataTable. Vozlišče ne zavrne vrstice zaradi manjkajočega obveznega stolpca, vrednosti druge vrste ali neznanega stolpca, zato se workflow, ki na primer zapiše izhod modela v številski stolpec, nadaljuje z izvajanjem. Edinstveni stolpci se uveljavljajo, `update` in `upsert` pa preverita samo vrednosti, ki jih spremenita.
 
 ## Primer - Najdi vrstice
 
@@ -95,7 +97,7 @@ V `find` ali `count` filtru, navadna vrednost pomeni enako; objektna vrednost up
 | `$contains` | Ujemanje podniza brez upoštevanja velikosti črk |
 | `$in` | Vrednost je v danem naboru |
 
-Primer kombiniranja več: `{"status": "active", "is_active": true, "age": {"$gte": 18}, "plan": {"$in": ["pro", "team"]}, "name": {"$contains": "jo"}}`. Neznani operatorji se ignorirajo. `upsert` filtri še vedno uporabljajo natančne vrednosti za iskanje vrstice za posodobitev.
+Primer kombiniranja več: `{"status": "active", "is_active": true, "age": {"$gte": 18}, "plan": {"$in": ["pro", "team"]}, "name": {"$contains": "jo"}}`. Vrednost `null` se ujema s celicami, ki so null ali manjkajo, `{"$ne": null}` pa se ujema s celicami, ki vsebujejo vrednost. Celica, izbrisana v mreži Data Tables, vsebuje prazen niz, s katerim se `null` ne ujema: zanjo uporabite `""`. V filtru `upsert` `{"email": null}` najde vrstico, katere e-pošta je null ali manjka, in jo posodobi, namesto da bi vstavil novo vrstico. Neznani operatorji se ignorirajo. `upsert` filtri še vedno uporabljajo natančne vrednosti za iskanje vrstice za posodobitev. Logični stolpci uporabljajo vrednosti JSON brez narekovajev `true` in `false`.
 
 Filtrirate lahko tudi po metapodatkih vrstice — `id`, `table_id`, `created_at`, `updated_at`, `created_by`, `updated_by` — ki so shranjeni kot pravi stolpci in ne znotraj vaših podatkov. Za datume posredujte polno vrednost za primerjave obsega (npr. `{"created_at": {"$gt": "2026-06-04"}}`) ali uporabite `$contains` za delno besedilno ujemanje (npr. `{"created_at": {"$contains": "2026-06-04"}}`). Če je eden od vaših stolpcev poimenovan enako kot metapodatkovno polje, ima prednost podatkovni stolpec.
 

@@ -20,7 +20,7 @@ HTTP/1.1 405 Method Not Allowed
 Allow: GET
 ```
 
-唯一的例外：帶有 `?test_run=true` 的請求會略過此檢查。這正是編輯器的 **Run** 按鈕與除錯面板所送出的內容，因此設定為 `GET` 的 workflow 仍可在產品內進行測試。
+唯一的例外：編輯器自身的測試執行會略過此檢查。**Run** 按鈕與除錯面板會從可開啟該 workflow 的已登入工作階段傳送 `?test_run=true`，因此設定為 `GET` 的 workflow 在產品內部仍可測試。對於任何其他呼叫方，`test_run=true` 會像一般呼叫一樣接受檢查。
 
 ### Bodyless methods
 
@@ -46,8 +46,10 @@ request body 會以 `body` 傳遞至 [Input](../nodes/input-node.md) 節點。He
 
 - **Raw JSON** – 例如 `{"userId": "123", "action": "create"}`
 - **Wrapped format** – `{"inputs": {...}, "test_run": false}`
+- **Form-encoded** – `application/x-www-form-urlencoded`，即 Twilio、Slack 斜線命令和 Mailgun 傳送的形式。欄位以物件形式抵達（`$input.body.From`、`$input.body.Body`）；多次傳送的欄位是清單。
 
-使用 wrapped format 時，`inputs` 會被擷取並以 `body` 傳遞。`test_run` 會略過速率限制與回應快取。您也可以在傳送 raw JSON 時，以 query parameter 的形式送出 `?test_run=true`。
+
+使用包裝格式時，`inputs` 會被擷取並作為 `body` 傳遞。`test_run` 標記編輯器自身的測試執行，它會略過速率限制和回應快取，並使用固定的節點輸出。只有在可開啟該 workflow 的已登入工作階段中傳送時才會生效；對於任何其他呼叫方，請求會作為一般正式環境呼叫執行。在傳送原始 JSON 時，也可以透過查詢參數傳送 `?test_run=true`。
 
 ## Request Body Modes
 
@@ -90,7 +92,7 @@ Headers 與 query params 可在運算式中以 `$input.headers` 與 `$input.quer
 | `cache_ttl_seconds` = 0 或 null | 停用快取 |
 | `cache_ttl_seconds` > 0 | 回應會快取此秒數 |
 
-`test_run` 請求會略過快取（不讀取、不寫入）。
+編輯器自身的測試執行會略過快取（不讀取，不寫入）。來自任何其他呼叫方的 `test_run=true` 會像一般呼叫一樣讀取和寫入快取。
 
 當 cURL 對話框中啟用 response caching 時，**Clear cache** 會立即清除目前 workflow 的快取回應。
 
@@ -107,13 +109,13 @@ Headers 與 query params 可在運算式中以 `$input.headers` 與 `$input.quer
 | `rate_limit_requests` | 視窗內允許的最大請求數 |
 | `rate_limit_window_seconds` | 視窗持續時間（秒） |
 
-`test_run` 請求會略過速率限制。
+編輯器自身的測試執行會略過速率限制。在沒有可開啟該 workflow 的已登入工作階段的情況下傳送的 `test_run=true`，會像任何其他呼叫一樣受到速率限制。
 
 <a id="concurrency-limit-and-queued-runs"></a>
 
 ## 並行限制與排隊執行
 
-Workflow 可以限制同時執行的正式環境執行數量。在 workflow 層級的 **Properties** 面板中開啟 **並行限制**，並設定 **最大並行執行數**。擁有者與具有編輯權限的協作者可以進行修改。此限制預設為關閉。
+Workflow 可以限制同時執行的正式環境執行數量。在 workflow 層級的 **Properties** 面板中開啟 **並行限制**，並設定 **最大並行執行數**。只有 workflow 擁有者可以修改它；協作者以唯讀方式檢視。此限制預設為關閉。
 
 達到限制時，新的執行會在先進先出 (FIFO) 佇列中等待。這涵蓋所有正式環境進入點：此 endpoint、[串流 endpoint](./sse-streaming.md)、[Portal](./portal.md)、[Quick Drawer](./quick-drawer.md)、[MCP](../tabs/mcp-tab.md) 以及每個 [trigger](./triggers.md)。編輯器本身的測試執行一律會立即啟動，不會佔用額度插槽。若未登入具有開啟 workflow 權限的作業階段而傳送 `test_run=true`，並不會略過佇列。
 
@@ -143,11 +145,13 @@ Workflow 可以限制同時執行的正式環境執行數量。在 workflow 層�
 | `queue.size` | 目前正在等待的執行數 |
 | `queue.running` | 目前佔用插槽的執行數 |
 | `queue.limit` | 該 workflow 的並行限制 |
-| `status_token` | 僅限匿名 workflow。在此回應中僅返回一次 |
+| `status_token` | 匿名 workflow 以及具有[加密執行歷程](./run-history-encryption.md)的 workflow。在此回應中傳回一次 |
 
 ### Status URL
 
 `GET /api/workflows/{workflow_id}/executions/{execution_id}/status` 會回應執行的狀態。請使用啟動執行的相同憑證來呼叫：工作階段或 JWT、[執行 token](./execution-tokens.md) 或 workflow 的自訂標頭。匿名 workflow 沒有需要驗證的憑證，因此請在 `X-Heym-Run-Token` 標頭中傳送來自 202 的 `status_token`。token 絕對不會從查詢字串讀取。錯誤或遺失的 token 會收到 `404`，與未知執行的結果相同。
+
+對於具有[加密執行歷程](./run-history-encryption.md)的 workflow，只有當請求同時在 `X-Heym-Run-Token` 中攜帶該執行的 `status_token` 時才會傳回輸出，無論使用何種憑證。否則，回應內文包含狀態、`encrypted: true` 和 `outputs: null`。
 
 ```json
 {

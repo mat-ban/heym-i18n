@@ -15,11 +15,13 @@
 
 ## Zaman Aralığı
 
-- **1h**, **3h**, **6h** – Son 1 saat, 3 saat veya 6 saat. Analitikler saatlik tutulur, bu nedenle pencerenin başladığı saati bütün olarak sayarlar: 15:20'de Son Saat, 14:00'ten şu ana kadar olan süreyi kapsar
+- **1h**, **3h**, **6h** – Son 1 saat, 3 saat veya 6 saat
 - **24h** – Son 24 saat
 - **7d** – Son 7 gün
 - **30d** – Son 30 gün
 - **All** – Mevcut tüm geçmiş
+
+Analitikler saatlik tutulur, bu nedenle her pencere başladığı saati bütün olarak sayar: 15:20'de Son Saat, 14:00'ten şu ana kadar olan süreyi kapsar; 15:20'de 24h ise önceki gün 15:00'ten şu ana kadar olan süreyi kapsar.
 
 ## Workflow Filtresi
 

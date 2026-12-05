@@ -410,7 +410,7 @@ Then an Agent user message such as `"Extract vendor, total and due date from the
   - `websocketUrl`: External `ws://` or `wss://` URL to connect to
   - `websocketHeaders`: Optional JSON object string or full-expression object for handshake headers
   - `websocketSubprotocols`: Optional comma-separated list or JSON array of subprotocols
-  - `websocketMessage`: Message to send. Full expressions preserve objects/arrays which are serialized as JSON.
+  - `websocketMessage`: Message to send. Full expressions preserve objects/arrays which are serialized as JSON. Required: a blank message fails the node.
 - **Output fields available downstream**:
   - `$<label>.status` — `"sent"` on success
   - `$<label>.url` — resolved destination URL
@@ -509,7 +509,7 @@ Then an Agent user message such as `"Extract vendor, total and due date from the
 - **⚠️ Write-back loop**: A workflow that writes to the sheet it watches causes its own `updated` events. In that case set `gstEvents` to `["created"]`.
 - **Output fields available downstream**:
   - `$<label>.event`: `"created"`, `"updated"`, or `"deleted"`
-  - `$<label>.row`: Current cells keyed by header (or column letter) plus `rowIndex`; for `deleted` only `rowIndex`
+  - `$<label>.row`: Current cells keyed by header (or column letter) plus `rowIndex`, keyed as `readRange` keys a row; for `deleted` only `rowIndex`
   - `$<label>.row.rowIndex`: 1-based sheet row number
   - `$<label>.changed_columns`: Columns that changed (`created` lists every non-empty column)
   - `$<label>.key`: Key column value (`null` for `deleted` or without a key column)
@@ -519,6 +519,81 @@ Then an Agent user message such as `"Extract vendor, total and due date from the
 **Example node JSON:**
 ```json
 {"id": "n1", "type": "googleSheetsTrigger", "position": {"x": 100, "y": 100}, "data": {"label": "newLead", "credentialId": "google-sheets-credential-uuid", "gstSpreadsheetId": "https://docs.google.com/spreadsheets/d/SPREADSHEET_ID/edit", "gstSheetName": "Leads", "gstHasHeader": true, "gstKeyColumn": "Email", "gstEvents": ["created"], "pollIntervalMinutes": 1}}
+```
+
+### 3i. gmailTrigger (Gmail Trigger)
+- **Purpose**: Poll a Gmail account through the Gmail API and start the workflow once for each new email in the watched mailbox
+- **Inputs**: 0 | **Outputs**: 1
+- **WHEN TO USE**: When the workflow should react to email in a Gmail or Google Workspace mailbox, especially when it needs a Gmail tab (Primary, Promotions...), a label, an alias, or should mark the email read, archive it, or move it to Trash afterwards. Use `imapTrigger` for other mail providers. Answer from the same account with `gmailSend`
+- **DO NOT use** `imapTrigger` with an app password for a Gmail account when a `gmail` credential is available
+- **Data fields** (plain values, not `$` expressions):
+  - `label`: Node identifier (e.g., "supportGmail")
+  - `credentialId`: UUID of a `gmail` credential (Google OAuth, scope `gmail.modify`)
+  - `pollIntervalMinutes`: Integer, minimum `1`, default `1`
+  - `gmailMailbox`: Which mail starts a run. `"inbox"` (default), `"primary"` (Primary tab), `"social"`, `"promotions"`, `"updates"`, `"forums"` (inbox mail in that tab), `"important"`, `"starred"`, `"sent"`, `"all"` (all received mail, archived included, not your own sent mail), `"label"` (one of the account's own labels)
+  - `gmailLabelId`: Gmail label id (for example `"Label_12"`) when `gmailMailbox` is `"label"`; `gmailLabelName` holds its display name
+  - `gmailAliases`: Array of addresses. When set, only email sent or delivered to one of them starts a run (To, Cc, Delivered-To, X-Original-To). Use it for a Send mail as alias, a plus address (`me+invoices@gmail.com`) or a Google Workspace alias. Empty means any address
+  - `gmailDownloadAttachments`: Boolean, default `false`. Same as `imapDownloadAttachments`: saves every attachment to the owner's Heym Drive during the run (at most 10 per email)
+  - `gmailAfterAction`: What Heym does to the email once its run has started, whatever the outcome: `"none"` (default), `"markRead"`, `"archive"`, `"markReadAndArchive"`, `"trash"` (move to Trash, recoverable for 30 days). Never a permanent delete
+- **Behavior**: The first poll records where the mailbox is and starts nothing. A message starts a run when it arrives in the mailbox or when it is moved or labelled into it later. Drafts, Spam and Trash never start runs. Each email starts at most one run, also on multi-worker and multi-instance installs
+- **Output fields available downstream**: the same as `imapTrigger` (`$<label>.email.subject`, `.from`, `.fromAddresses`, `.toAddresses`, `.ccAddresses`, `.text`, `.html`, `.attachments`, `.headers`, `.messageId`, `.date`), plus:
+  - `$<label>.email.id`: Gmail message id
+  - `$<label>.email.threadId`: Gmail thread id
+  - `$<label>.email.labelIds`: the message's Gmail labels, for example `["INBOX", "UNREAD", "CATEGORY_PERSONAL"]`
+  - `$<label>.email.snippet`: Gmail's short preview of the body
+  - `$<label>.attachments`, `$<label>.file_ids`, `$<label>.triggered_at`: as for `imapTrigger`
+
+**Example node JSON:**
+```json
+{"id": "n1", "type": "gmailTrigger", "position": {"x": 100, "y": 100}, "data": {"label": "supportGmail", "credentialId": "gmail-credential-uuid", "pollIntervalMinutes": 1, "gmailMailbox": "primary", "gmailAliases": ["support@example.com"], "gmailAfterAction": "markRead"}}
+```
+
+**Example with a label and attachments (invoices filtered into a Gmail label → Agent reads the PDFs → archive):**
+```json
+{"id": "n1", "type": "gmailTrigger", "position": {"x": 100, "y": 100}, "data": {"label": "invoiceGmail", "credentialId": "gmail-credential-uuid", "pollIntervalMinutes": 5, "gmailMailbox": "label", "gmailLabelId": "Label_12", "gmailLabelName": "Invoices", "gmailDownloadAttachments": true, "gmailAfterAction": "markReadAndArchive"}}
+```
+
+### 3j. outlookTrigger (Outlook Trigger)
+- **Purpose**: Poll an Outlook.com or Microsoft 365 (work or school) mailbox through Microsoft Graph and start the workflow once for each new email in the watched mailbox
+- **Inputs**: 0 | **Outputs**: 1
+- **WHEN TO USE**: When the workflow should react to email in an Outlook, Hotmail, Live or Microsoft 365 / Exchange Online mailbox, especially when it needs the Focused or Other inbox, a mail folder, an alias, only flagged email, or should mark the email read, archive it, or move it to Deleted Items afterwards. Use `gmailTrigger` for Gmail and `imapTrigger` for other mail providers. Answer from the same mailbox with `outlookSend`
+- **DO NOT use** `imapTrigger` for a Microsoft 365 or Outlook.com account when an `outlook` credential is available: Microsoft turned off password sign-in for IMAP
+- **Data fields** (plain values, not `$` expressions):
+  - `label`: Node identifier (e.g., "supportOutlook")
+  - `credentialId`: UUID of an `outlook` credential (Microsoft OAuth app, permissions `Mail.ReadWrite`, `User.Read`, `offline_access`). The same credential type can instead sign in to an organization's own Exchange Server (2013 or newer) with a domain user name and password over EWS; then `focused` and `other` are unavailable (Exchange Server has no Focused Inbox) and `archive` moves to the mailbox's Archive folder by name
+  - `pollIntervalMinutes`: Integer, minimum `1`, default `1`
+  - `outlookMailbox`: Which mail starts a run. `"inbox"` (default), `"focused"` (Focused Inbox), `"other"` (the Other tab of the Focused Inbox), `"important"` (high importance mail in any received folder), `"sent"` (Sent Items), `"all"` (mail received into any folder, archived included; not Sent Items, Drafts, Deleted Items, Junk Email or Outbox), `"folder"` (one mail folder of the account, nested folders included)
+  - `outlookFolderId`: Graph mail folder id when `outlookMailbox` is `"folder"`; `outlookFolderName` holds its path, for example `"Inbox / Invoices"`
+  - `outlookFlaggedOnly`: Boolean, default `false`. When `true`, only flagged email in the mailbox starts a run: an email starts one when it is flagged (or arrives flagged), at the next poll. Unflagging it and flagging it again starts another run
+  - `outlookAliases`: Array of addresses. When set, only email sent or delivered to one of them starts a run (To, Cc, Delivered-To, X-Original-To). Use it for a Microsoft 365 alias (proxy address) or a plus address (`me+invoices@contoso.com`). Empty means any address
+  - `outlookDownloadAttachments`: Boolean, default `false`. Same as `imapDownloadAttachments`: saves every attachment to the owner's Heym Drive during the run (at most 10 per email)
+  - `outlookAfterAction`: What Heym does to the email once its run has started, whatever the outcome: `"none"` (default), `"markRead"`, `"archive"` (move to the Archive folder), `"markReadAndArchive"`, `"delete"` (move to Deleted Items, recoverable from there). Never a permanent delete
+- **Behavior**: The first poll records where the mailbox is and starts nothing. Without `outlookFlaggedOnly`, a message starts a run when it is received into the mailbox; moving older mail into a folder later does not start one. Each email starts at most one run, also on multi-worker and multi-instance installs
+- **Output fields available downstream**: the same as `imapTrigger` (`$<label>.email.subject`, `.from`, `.fromAddresses`, `.toAddresses`, `.ccAddresses`, `.text`, `.html`, `.attachments`, `.headers`, `.messageId`, `.date`), plus:
+  - `$<label>.email.id`: Graph message id
+  - `$<label>.email.conversationId`: Outlook conversation id
+  - `$<label>.email.folderId`: id of the folder the message is in
+  - `$<label>.email.categories`: the message's Outlook categories, for example `["Red category"]`
+  - `$<label>.email.importance`: `"low"`, `"normal"` or `"high"`
+  - `$<label>.email.inferenceClassification`: `"focused"` or `"other"`
+  - `$<label>.email.flagged`, `$<label>.email.isRead`: booleans
+  - `$<label>.email.webLink`: link that opens the message in Outlook on the web
+  - `$<label>.email.snippet`: Outlook's short preview of the body
+  - `$<label>.attachments`, `$<label>.file_ids`, `$<label>.triggered_at`: as for `imapTrigger`
+
+**Example node JSON:**
+```json
+{"id": "n1", "type": "outlookTrigger", "position": {"x": 100, "y": 100}, "data": {"label": "supportOutlook", "credentialId": "outlook-credential-uuid", "pollIntervalMinutes": 1, "outlookMailbox": "focused", "outlookAliases": ["support@contoso.com"], "outlookAfterAction": "markRead"}}
+```
+
+**Example with flagged email only (flag an email in Outlook → Agent drafts a follow-up task):**
+```json
+{"id": "n1", "type": "outlookTrigger", "position": {"x": 100, "y": 100}, "data": {"label": "flaggedOutlook", "credentialId": "outlook-credential-uuid", "pollIntervalMinutes": 2, "outlookMailbox": "inbox", "outlookFlaggedOnly": true, "outlookAfterAction": "none"}}
+```
+
+**Example with a folder and attachments (invoices filed into a folder by an Outlook rule → Agent reads the PDFs → archive):**
+```json
+{"id": "n1", "type": "outlookTrigger", "position": {"x": 100, "y": 100}, "data": {"label": "invoiceOutlook", "credentialId": "outlook-credential-uuid", "pollIntervalMinutes": 5, "outlookMailbox": "folder", "outlookFolderId": "AAMkAGI2THVSAAA=", "outlookFolderName": "Inbox / Invoices", "outlookDownloadAttachments": true, "outlookAfterAction": "markReadAndArchive"}}
 ```
 
 ### 4. llm (Language Model)
@@ -678,7 +753,7 @@ If `outputType` is `"image"` and `imageInputEnabled` is true, the model will edi
 ```json
 {
   "outputType": "image",
-  "model": "gpt-image-1",
+  "model": "gpt-image-2.6-flare",
   "userMessage": "Make the sky golden at sunset",
   "imageInputEnabled": true,
   "imageInput": "$userInput.body.imageUrl"
@@ -779,7 +854,7 @@ The response includes `$llmNodeLabel.image` (base64 data URL) which can be used 
       "data": {
         "label": "editImage",
         "credentialId": "YOUR_CREDENTIAL_ID",
-        "model": "gpt-image-1",
+        "model": "gpt-image-2.6-flare",
         "outputType": "image",
         "userMessage": "$editInput.body.text",
         "imageInputEnabled": true,
@@ -822,6 +897,7 @@ The response includes `$llmNodeLabel.image` (base64 data URL) which can be used 
   - `maxToolIterations`: Max tool-call loop iterations (default: 30)
   - `temperature`: Creativity (0.0-2.0, default 0.7)
   - `maxTokens`: Maximum response tokens (optional)
+  - `persistentMemoryEnabled`: Boolean to give the agent a persistent knowledge graph (default: false). When true, every run reads the graph in its system prompt and merges new facts after a successful run. Knowledge is added to the graph from its memory editor or from Chat, not through this field.
   - `imageInputEnabled`: Boolean to include an image alongside the user message (default: false)
   - `imageInput`: Image input expression (base64 data URL or image URL)
   - `isOrchestrator`: Boolean - when true, this agent can call other agent nodes as sub-agents (default: false)
@@ -856,6 +932,7 @@ The agent will return structured JSON matching the schema, accessible via `$agen
 - **stdio**: `command` (e.g. "npx"), `args` (JSON array, e.g. `["-y", "@modelcontextprotocol/server-filesystem", "--path", "/tmp"]`), `env` (JSON object of environment variables injected into the process, e.g. `{"GITHUB_PERSONAL_ACCESS_TOKEN": "ghp_..."}`) — most API-keyed stdio MCP servers (GitHub, Slack, Linear…) authenticate via `env`, NOT via args, because they read `process.env.X` directly in their source code. **`env` values support expression DSL** — use `$nodeName.field` to pass tokens from workflow inputs instead of hardcoding secrets (e.g. `{"GITHUB_PERSONAL_ACCESS_TOKEN": "$userInput.pat"}`)
 - **sse**: `url` (SSE endpoint, supports expressions), `headers` (JSON object for auth/custom headers, values support expressions)
 - **streamable_http**: `url` (MCP endpoint, e.g. "https://example.com/mcp", supports expressions), `headers` (JSON object for auth/custom headers, values support expressions)
+- **OAuth Login** (sse and streamable_http only, set by the editor button, never by you): `auth` is `"oauth"` and `oauthCredentialId` is the credential id. Do not invent either field, and do not put access tokens in `headers` or in the workflow. The credential is named `{agent label} - {connection label}` and is created when the user clicks OAuth Login. An expression URL cannot be used for that login.
 
 **Tool definition** (each item in `tools` array):
 - `name`: Tool name the LLM will call (e.g., "count_characters")
@@ -1245,7 +1322,7 @@ Example - judge and locate a dog in an uploaded photo:
 
 ### 6. condition (If/Else Branch)
 - **Purpose**: Branch workflow based on condition
-- **Inputs**: 1 | **Outputs**: 2 (true path: output-0, false path: output-1)
+- **Inputs**: 1 | **Outputs**: 2 (true path: sourceHandle "true", false path: sourceHandle "false")
 - **Data fields**:
   - `label`: Node identifier
   - `condition`: JavaScript-like expression (e.g., `$previousNodeLabel.text.length > 0`)
@@ -1256,7 +1333,7 @@ Example - judge and locate a dog in an uploaded photo:
 - **Data fields**:
   - `label`: Node identifier
   - `expression`: Value to evaluate (e.g., `$previousNodeLabel.category`)
-  - `cases`: Array of case values ["case1", "case2"]
+  - `cases`: Array of case values ["case1", "case2"]. A null or missing value matches the case `null`; a boolean matches `true` / `false`
 
 ### 8. execute (Call Another Workflow)
 - **Purpose**: Call/execute another workflow (sub-workflow)
@@ -1294,8 +1371,12 @@ When `executeDoNotWait` is `true`, the response is instead:
 ```
 In this mode, downstream nodes receive only `status` and `workflow_id` — `outputs` and `execution_time_ms` are not available.
 
+**Error Handling & Failing Sub-Workflows**:
+- If a called sub-workflow fails, the execute node fails directly with that sub-workflow's error (marking the parent run as failed). It does NOT return `status: "error"`, so downstream conditions checking `$executeNodeLabel.status == "error"` will never run.
+- To handle sub-workflow failures gracefully, set `"onErrorEnabled": true` on the execute node and connect downstream error-handling nodes using `sourceHandle: "error"`. The error message is available via `$executeNodeLabel.error`.
+
 **Accessing Execute Node Results**:
-- `$executeNodeLabel.status` - Execution status ("success", "error", or "dispatched" when doNotWait is true)
+- `$executeNodeLabel.status` - Execution status ("success", or "dispatched" when `executeDoNotWait` is true; failing sub-workflows fail the node instead of returning "error")
 - `$executeNodeLabel.outputs.output.result` - The actual result (only available when `executeDoNotWait` is false)
 - `$executeNodeLabel.workflow_id` - ID of the executed workflow
 - `$executeNodeLabel.execution_time_ms` - Execution duration in milliseconds (only available when `executeDoNotWait` is false)
@@ -1483,7 +1564,7 @@ Do NOT use downstream nodes that depend on `$notifyWorkflow.outputs` when `execu
 - **⚠️ STARTING POINT**: HTTP nodes can START a workflow without any preceding node! Perfect for fetching static URLs without user input.
 - **Data fields**:
   - `label`: Node identifier
-  - `curl`: cURL command string (e.g., `curl -X GET https://api.example.com`)
+  - `curl`: cURL command string (e.g., `curl -X GET https://api.example.com`). `-u 'user:password'` sends HTTP Basic auth (e.g. `-u '$credentials.stripe:'`), and `--json '{...}'` posts a JSON body with JSON `Content-Type` and `Accept` headers.
 
 **HTTP Node Output Format**:
 The http node ALWAYS returns a structured response object:
@@ -1515,6 +1596,7 @@ The http node ALWAYS returns a structured response object:
 - **Data fields**:
   - `label`: Node identifier
   - `inputCount`: Number of inputs to wait for (default 2)
+- **Skipped inputs**: when a condition or switch skips the branch behind some inputs, the merge still runs with the inputs that arrive; skipped inputs are absent from `merged`. When every input is skipped, the merge is skipped too, with the nodes after it.
 
 **WHEN TO USE MERGE**:
 - ONLY use when user explicitly asks to "merge", "combine", "collect", "join results together"
@@ -1560,6 +1642,7 @@ The http node ALWAYS returns a structured response object:
   - `trimValues`: Boolean, `csvToJson` only — strip whitespace around header names and cell values (default true). Set false to keep whitespace inside quoted fields exactly as written.
   - `includeHeader`: Boolean, `jsonToCsv` only — write a header row (default true)
   - `converterColumns`: Optional explicit column order for `jsonToCsv` (comma-separated string). When omitted, columns are inferred from the row keys.
+  - `jsonToCsv` source: an array of rows or an object. Text that is not valid JSON (NDJSON, a trailing comma) or a single JSON value (`"text"`, `123`, `true`) fails the run; an empty source gives an empty CSV.
   - XML object convention: `xmlToJson` maps attributes to keys prefixed with `@`, text alongside attributes/children to `#text`, and repeated elements to arrays. `jsonToXml` accepts that same object shape and requires exactly one top-level key for the XML root. Entity expansion is disabled.
   - `converterFileId`: File conversions (`imageToText`, `pdfToText`, `audioToText`, `fileConvert`) — expression pointing at a Heym Drive file, e.g. `"$Upload.file.id"`. A file object such as `"$Upload.file"`, an agent file (`"$reportAgent._generated_files[0].id"`), or a Heym download URL works too. The file must already be in Heym Drive (upload it with a `fileUploadTrigger`, or fetch it with a `drive` node `downloadUrl` operation first). Falls back to `source`/the first input when empty.
   - `converterTargetFormat`: `fileConvert` only — output format. Document outputs `"pdf"` | `"docx"` | `"html"` | `"md"` | `"txt"` | `"epub"` go through pandoc; `"csv"` is only valid when the input is a JSON array of objects; image outputs `"jpg"` | `"png"` | `"bmp"` | `"webp"` are for image inputs. Document inputs are docx/html/md/txt/csv/pdf plus json. Images cannot become documents and documents cannot become images.
@@ -1729,10 +1812,10 @@ Downstream nodes read `$scoreRows.result.total` and `$scoreRows.result.count`.
 **AUTOMATIC TRIGGER**: The errorHandler node does NOT need incoming connections! It automatically activates when ANY node in the workflow throws an error. Only ONE errorHandler per workflow is needed.
 
 **Error Context Available**:
-- `$errorHandler.error` - Error message string
-- `$errorHandler.errorNode` - Label of the node that failed
-- `$errorHandler.errorNodeType` - Type of the failed node
-- `$errorHandler.timestamp` - When the error occurred
+- `$errorHandler.error.message` - Error message string
+- `$errorHandler.error.node_label` - Label of the node that failed
+- `$errorHandler.error.node_type` - Type of the failed node
+- `$errorHandler.error.node_id` - ID of the node that failed
 
 **Use Cases** (only when requested):
 - Send Slack/email notifications on failure
@@ -1837,13 +1920,13 @@ Notes:
   - `slackOperation` (slack_bot only, default `sendMessage`): `sendMessage` | `sendDirectMessage` | `sendForm` | `sendButtons` | `requestApproval` | `replyInThread` | `updateMessage` | `postOutcome` | `addReaction` | `deleteMessage` | `getMessages` | `findUser` | `downloadFile` | `sendFile`
   - `slackChannel`: `#name`, channel id (`C…`), or a person (user id `U…` or email) to post in their DM; supports expressions such as `$slackEvent.event.channel`
   - `slackUser`: person for `sendDirectMessage` / `findUser`: user id or email
-  - `message`: message text in Slack mrkdwn (`*bold*`, `_italic_`, `<url|text>`), supports expressions. Markdown from a model (`**bold**`, `## Title`, `[text](url)`, `- item`) is converted to mrkdwn before posting, so `$draft.text` can go in as it is.
+  - `message`: message text in Slack mrkdwn (`*bold*`, `_italic_`, `<url|text>`), supports expressions. Markdown from a model (`**bold**`, `## Title`, `[text](url)`, `- item`) is converted to mrkdwn before posting, so `$draft.text` can go in as it is. With a `slack` (webhook) credential a blank message fails the node, as it does for the `slack_bot` operations that need a message.
   - `slackThreadTs`: thread to post in (`replyInThread` requires it; optional for `sendMessage`, `sendForm`, `sendButtons`, `requestApproval`, `postOutcome`, `getMessages`), e.g. `$announce.threadTs`
   - `slackMessageTs`: message to change for `updateMessage`, `addReaction`, `deleteMessage`, e.g. `$announce.ts`
   - `slackBroadcast` (bool, `replyInThread`): also show the reply in the channel
   - `slackButtons` (`sendButtons`): up to 5 `{"label": "Retry", "value": "retry", "style": "primary"|"danger"|""}`
   - `slackFormTitle`, `slackSubmitLabel`, `slackFormFields` (`sendForm`): up to 10 `{"label": "Amount", "name": "amount", "type": "text"|"multiline"|"number"|"email"|"date"|"select", "required": true, "options": ["a", "b"]}`
-  - `slackAllowedUsers` (`requestApproval`, `sendButtons`, `sendForm`): optional comma-separated user ids or emails; empty lets anyone in the channel answer
+  - `slackAllowedUsers` (`requestApproval`, `sendButtons`, `sendForm`): optional user ids or emails (comma-separated, an expression, or a list); empty lets anyone in the channel answer, and an expression resolving to no one fails the step
   - `slackOutcomeStatus` (`postOutcome`): `success` | `failure` | `warning` | `info`, or an expression such as `$approval.approval` (approved → success, rejected → failure, changes_requested → warning); `slackOutcomeTitle`: headline of the outcome card
   - `slackEmoji` (`addReaction`): emoji name such as `white_check_mark`
   - `slackLimit` (`getMessages`): number of messages, default 20
@@ -1871,7 +1954,7 @@ Notes:
 **Example Message Formats**:
 - Simple: `"Workflow completed successfully!"`
 - Dynamic: `"User $userInput.body.text processed at $now.format('HH:mm')"`
-- Error notification: `"Error in $errorHandler.errorNode: $errorHandler.error"`
+- Error notification: `"Error in $errorHandler.error.node_label: $errorHandler.error.message"`
 
 ### 15b. discord (Send Discord Message)
 - **Purpose**: Send a message to a Discord channel via incoming webhook
@@ -1879,7 +1962,7 @@ Notes:
 - **Data fields**:
   - `label`: Node identifier
   - `credentialId`: UUID of the Discord credential (webhook URL stored in credential)
-  - `message`: Message text to send, supports expressions (e.g., `$previousNodeLabel.text`)
+  - `message`: Message text to send, supports expressions (e.g., `$previousNodeLabel.text`). Required: a blank message fails the node
   - `username`: Optional webhook display name override, supports expressions
   - `avatarUrl`: Optional webhook avatar URL override, supports expressions
 
@@ -1892,7 +1975,7 @@ Notes:
   - `label`: Node identifier
   - `credentialId`: UUID of the Telegram credential (bot token stored in credential)
   - `chatId`: Target Telegram chat ID or username, supports expressions (e.g., `$telegramEvent.message.chat.id`)
-  - `message`: Message text to send, supports expressions
+  - `message`: Message text to send, supports expressions. Required: a blank message fails the node
 
 **SETUP**: Requires a `telegram` credential with a bot token. Use [BotFather](https://t.me/BotFather) to create a bot and obtain the token.
 
@@ -1923,8 +2006,8 @@ Notes:
   - `attachments`: (optional) Comma-separated Drive file IDs to attach (supports expressions). Reference an upstream `drive` node's `id` output, e.g. `$drive.id`. Only files owned by the workflow owner or shared with one of their teams can be attached.
 
 **SETUP**: Requires an SMTP credential with server, port, email, and password configured. The credential may also set an optional `smtp_from` (visible From address); when blank, mail is sent as the email/username, which always signs in. This is a credential setting, not a node field. Common SMTP servers:
-- Gmail: `smtp.gmail.com`, port `587` (requires App Password)
-- Outlook: `smtp.office365.com`, port `587`
+- Gmail: `smtp.gmail.com`, port `587` (requires App Password). Prefer `gmailSend` when a `gmail` credential exists
+- Outlook: `smtp.office365.com`, port `587`. Prefer `outlookSend` when an `outlook` credential exists; Microsoft is retiring password sign-in for SMTP
 - Custom SMTP: Your organization's SMTP server
 
 **sendEmail Node Output Format**:
@@ -1965,7 +2048,60 @@ Notes:
     "credentialId": "smtp-credential-uuid",
     "to": "admin@example.com",
     "subject": "Workflow Error Alert",
-    "emailBody": "Error in node $errorHandler.errorNode: $errorHandler.error"
+    "emailBody": "Error in node $errorHandler.error.node_label: $errorHandler.error.message"
+  }
+}
+```
+
+### 17a. gmailSend (Send Email from Gmail)
+- **Purpose**: Send an email from a Gmail or Google Workspace account through the Gmail API, with the same fields as `sendEmail`
+- **Inputs**: 1 | **Outputs**: 1
+- **WHEN TO USE**: Sending from a Gmail account when a `gmail` credential exists (the same credential as `gmailTrigger`), for example answering the email a `gmailTrigger` started the run with. No App Password or SMTP server is needed, and the sent copy lands in the account's Sent mail
+- **Data fields** (all text fields support expressions):
+  - `label`: Node identifier
+  - `credentialId`: UUID of a `gmail` credential (Google OAuth, scope `gmail.modify`, which also allows sending)
+  - `to`, `cc`, `bcc`, `subject`, `emailBody`, `attachments`: exactly as in `sendEmail`. An HTML body (one with `<p>`, `<div>`, `<table>`, `<br>`, `<body>` or `<html>`) is sent with a plain-text alternative; `attachments` are comma-separated Drive file IDs
+  - `fromAddress`: (optional) A Send mail as address of the account, such as `support@example.com`. Blank sends as the account with its Gmail name. An address the account cannot send as fails the node instead of being replaced
+- **Output fields**: the same as `sendEmail` (`status`, `to`, `cc`, `bcc`, `subject`, `attachment_count`), plus `from`, `message_id` (Gmail message id) and `thread_id`
+
+**Example - Answer a Gmail email from the same account:**
+```json
+{
+  "type": "gmailSend",
+  "data": {
+    "label": "replyByGmail",
+    "credentialId": "gmail-credential-uuid",
+    "to": "$supportGmail.email.fromAddresses[0].email",
+    "subject": "Re: $supportGmail.email.subject",
+    "emailBody": "<p>Hi,</p><p>$draftReply.text</p>",
+    "fromAddress": "support@example.com"
+  }
+}
+```
+
+### 17b. outlookSend (Send Email from Outlook)
+- **Purpose**: Send an email from an Outlook.com or Microsoft 365 (work or school) mailbox through Microsoft Graph, with the same fields as `sendEmail`
+- **Inputs**: 1 | **Outputs**: 1
+- **WHEN TO USE**: Sending from an Outlook, Hotmail, Live or Microsoft 365 / Exchange Online mailbox when an `outlook` credential exists (the same credential as `outlookTrigger`). Prefer it over `sendEmail` with `smtp.office365.com`: Microsoft is retiring password sign-in for SMTP. The sent copy lands in Sent Items
+- **Data fields** (all text fields support expressions):
+  - `label`: Node identifier
+  - `credentialId`: UUID of an `outlook` credential (Microsoft OAuth). Sending needs the `Mail.Send` permission; a credential connected before Outlook Send must be reconnected once in Credentials. An `outlook` credential that signs in to an on-premises Exchange Server (EWS) sends from that mailbox and saves a copy in Sent Items
+  - `to`, `cc`, `bcc`, `subject`, `emailBody`, `attachments`: exactly as in `sendEmail`. An HTML body is sent as HTML, anything else as text; `attachments` are comma-separated Drive file IDs, large files are uploaded in parts
+  - `fromAddress`: (optional) Another address to send from, such as an alias or a shared mailbox the account may send as. Blank sends as the signed-in account
+- **Output fields**: the same as `sendEmail` (`status`, `to`, `cc`, `bcc`, `subject`, `attachment_count`), plus `from`
+
+**Example - Send an Outlook follow-up with a Drive file:**
+```json
+{
+  "type": "outlookSend",
+  "data": {
+    "label": "sendQuote",
+    "credentialId": "outlook-credential-uuid",
+    "to": "$crmLookup.body.contact_email",
+    "cc": "sales@contoso.com",
+    "subject": "Your quote $crmLookup.body.quote_number",
+    "emailBody": "Hello $crmLookup.body.contact_name,\n\nYour quote is attached.\n\nBest regards",
+    "attachments": "$quotePdf.id"
   }
 }
 ```
@@ -2021,10 +2157,10 @@ Using any of these reserved names will cause conflicts with built-in functionali
 
 **Type Coercion**:
 - `"auto"` (default): Automatically detects the type from the value
-- `"string"`: Forces conversion to string
+- `"string"`: Forces conversion to string. Booleans, null, objects and arrays become JSON text (`true`, `null`, `{"a": 1}`), so compare with `"true"`, not `"True"`
 - `"number"`: Parses as integer or float
 - `"boolean"`: Converts to true/false (strings "true", "1", "yes" become true)
-- `"array"`: Wraps non-array values in an array
+- `"array"`: Wraps non-array values in an array; a null or missing value becomes `[]`
 - `"object"`: Wraps non-object values in {"value": ...}
 
 **Example - Setting a Variable**:
@@ -2394,12 +2530,12 @@ The last node in the iteration body MUST connect BACK to the loop node's `loop` 
   - `vectorStoreId`: UUID of the Vector Store to use
   - `dbType`: "qdrant" | "pgvector" (optional, default "qdrant"). The vector store backend. This is only a UI hint for filtering the store list; the actual backend is determined by the selected Vector Store's credential, so a valid `vectorStoreId` works regardless of `dbType`.
   - `documentContent`: Document text to insert (for "insert" and "upsert" operations, supports expressions)
-  - `documentMetadata`: JSON object with metadata for the document (for "insert" and "upsert" operations). String values support expressions and are resolved after the JSON is parsed, so `{"url": "$start.url"}` stores the resolved value, and a whole-string expression keeps its type (`{"count": "$start.count"}` stores a number)
+  - `documentMetadata`: JSON object with metadata for the document (for "insert" and "upsert" operations). String values support expressions and are resolved after the JSON is parsed, so `{"url": "$start.url"}` stores the resolved value, and a whole-string expression keeps its type (`{"count": "$start.count"}` stores a number). The whole field can also be one expression such as `$start.meta`: an object, or text holding a JSON object, from the run is stored as it is. Text that is not valid JSON, or a value that is not an object, fails the run; blank, `{}` and `null` store no metadata of your own
   - `documentIdField`: Payload field that carries the document's unique id (for "upsert" and "delete", default "doc_id")
   - `documentId`: Value of that unique id (for "upsert" and "delete", supports expressions)
   - `queryText`: Search query text (only for "search" operation, supports expressions)
-  - `searchLimit`: Maximum number of results to return (only for "search" operation, default: 3)
-  - `metadataFilters`: JSON object with metadata filters for search (only for "search" operation). String values support expressions and are resolved after the JSON is parsed, so `{"url": "$start.url"}` filters on the resolved value, and a whole-string expression keeps its type (`{"count": "$start.count"}` matches a stored number)
+  - `searchLimit`: Maximum number of results to return (only for "search" operation, default: 5)
+  - `metadataFilters`: JSON object with metadata filters for search (only for "search" operation). String values support expressions and are resolved after the JSON is parsed, so `{"url": "$start.url"}` filters on the resolved value, and a whole-string expression keeps its type (`{"count": "$start.count"}` matches a stored number). The whole field can also be one expression such as `$start.filter`, taking the filter object from the run. Text that is not valid JSON, or a value that is not an object (an array, a string, a number), fails the run instead of searching the whole collection; blank, `{}` and `null` mean no filter
   - `hybridSearch`: Boolean (only for "search" operation, default false). When true, the vector search is fused with a BM25 keyword search over the stored text (reciprocal rank fusion), so exact terms such as ids, names and error codes are found next to semantic matches. Combines with `metadataFilters` and the reranker. Results then also carry `vector_score` and `keyword_score`, and `score` is the fused 0-1 score instead of a vector similarity
   - `enableReranker`: Boolean (only for "search" operation, default false). Reranks the hits by relevance to `queryText`; the search then fetches a wider pool (at least 20) for the reranker to choose from. Results carry `relevance_score` (0-1, higher is more relevant) next to `score`, and `reranked` is true
   - `rerankerCredentialId`: Credential that does the reranking: a `cohere` credential (Cohere Rerank) or a `decision` credential (Decision Model). A decision model scores each hit against the query in its own request, up to 8 at a time
@@ -2418,6 +2554,8 @@ The last node in the iteration body MUST connect BACK to the loop node's `loop` 
 | `delete` | documentId, documentIdField (optional) | Delete every point whose id field matches |
 | `search` | queryText, searchLimit (optional), metadataFilters (optional), hybridSearch (optional), enableReranker + rerankerCredentialId (+ rerankerModel for a decision credential) (optional) | Search for similar documents; with hybridSearch, vector and BM25 keyword matches are fused; with the reranker, hits are reordered by relevance |
 
+**Shared stores**: `search` works on any store the run's user owns or was shared. `insert`, `upsert` and `delete` need the owner or a share with Write permission; on a Read share they fail with "Write access required for this operation".
+
 **Document source**: a document stored without a `source` key in `documentMetadata` is stamped with `source: "workflow:<workflow name>"`, so the Vectorstores tab can show which workflow stored it. Set `source` yourself to override it.
 
 **Document identity for `upsert` / `delete`**: the id is a field inside the payload, not the internal point id. `documentIdField` names that field (default `doc_id`) and `documentId` carries its value, so a document keeps the id your own system already uses. `upsert` writes the id field into the payload for you, and both operations work identically on Qdrant and Postgres (pgvector).
@@ -2427,26 +2565,29 @@ The last node in the iteration body MUST connect BACK to the loop node's `loop` 
 **Insert Operation**:
 ```json
 {
-  "status": "success",
-  "inserted_ids": ["uuid-1", "uuid-2"]
+  "success": true,
+  "operation": "insert",
+  "point_id": "uuid-1"
 }
 ```
 
 **Search Operation**:
 ```json
 {
-  "status": "success",
+  "success": true,
+  "operation": "search",
+  "query": "How long do refunds take?",
+  "reranked": false,
+  "hybrid": false,
   "results": [
     {
       "id": "uuid-1",
+      "text": "Document text...",
       "score": 0.95,
-      "payload": {
-        "content": "Document text...",
-        "filename": "document.pdf",
-        "page_number": 1
-      }
+      "metadata": {"source": "document.pdf", "page": 1}
     }
-  ]
+  ],
+  "count": 1
 }
 ```
 
@@ -2525,10 +2666,10 @@ The last node in the iteration body MUST connect BACK to the loop node's `loop` 
 ```
 
 **Accessing RAG Output**:
-- `$ragNodeLabel.status` - Operation status ("success")
-- `$ragNodeLabel.inserted_ids` - Array of inserted document IDs (for insert operation)
+- `$ragNodeLabel.success` - true when the operation ran
 - `$ragNodeLabel.results` - Array of search results (for search operation)
-- `$ragNodeLabel.results.first().payload.content` - Content of the top result
+- `$ragNodeLabel.results.first().text` - Content of the top result
+- `$ragNodeLabel.results.first().metadata` - Metadata of the top result
 - `$ragNodeLabel.results.first().score` - Similarity score of the top result (0-1); with `hybridSearch` the fused score (0-1)
 - `$ragNodeLabel.results.first().vector_score` / `.keyword_score` - Per-search scores with `hybridSearch` (null when that search did not return the document)
 - `$ragNodeLabel.hybrid` - Boolean, whether hybrid search ran
@@ -2543,7 +2684,7 @@ The last node in the iteration body MUST connect BACK to the loop node's `loop` 
   "nodes": [
     {"id": "input_1", "type": "textInput", "position": {"x": 100, "y": 100}, "data": {"label": "userQuestion", "inputFields": [{"key": "text"}]}},
     {"id": "rag_1", "type": "rag", "position": {"x": 350, "y": 100}, "data": {"label": "searchKnowledge", "operation": "search", "vectorStoreId": "vector-store-uuid", "queryText": "$userQuestion.body.text", "searchLimit": 3}},
-    {"id": "llm_1", "type": "llm", "position": {"x": 600, "y": 100}, "data": {"label": "generateAnswer", "credentialId": "llm-credential-uuid", "model": "gpt-4o", "systemInstruction": "Answer the user's question based on the following context:\\n$searchKnowledge.results.map(\"item.payload.content\").join(\"\\n\\n\")", "userMessage": "$userQuestion.body.text"}},
+    {"id": "llm_1", "type": "llm", "position": {"x": 600, "y": 100}, "data": {"label": "generateAnswer", "credentialId": "llm-credential-uuid", "model": "gpt-4o", "systemInstruction": "Answer the user's question based on the following context:\\n$searchKnowledge.results.map(\"item.text\").join(\"\\n\\n\")", "userMessage": "$userQuestion.body.text"}},
     {"id": "output_1", "type": "output", "position": {"x": 850, "y": 100}, "data": {"label": "answer", "message": "$generateAnswer.text"}}
   ],
   "edges": [
@@ -2565,10 +2706,10 @@ The last node in the iteration body MUST connect BACK to the loop node's `loop` 
   - `gristTableId`: Table ID (supports expressions, not required for listTables)
   - `gristRecordId`: Record ID for single record operations (supports expressions)
   - `gristRecordData`: JSON object with field values for create/update - **use column IDs (underscore format), not labels** (supports expressions)
-  - `gristRecordsData`: JSON array of records for batch operations - **use column IDs (underscore format), not labels** (supports expressions)
+  - `gristRecordsData`: JSON array of records for batch operations - **use column IDs (underscore format), not labels** (supports expressions). For `updateRecords`, each record is `{"id": 1, "fields": {"Status": "Done"}}` or the flat `{"id": 1, "Status": "Done"}`, where every key but `id` is a column
   - `gristFilter`: Filter JSON using Grist filter syntax {"Column_ID": [allowed_values]} - **use column IDs** (for getRecords)
   - `gristSort`: Sort expression like "Column_ID,-Created_At" - **use column IDs** (prefix with - for descending)
-  - `gristLimit`: Maximum records to return (default: 100, for getRecords)
+  - `gristLimit`: Maximum records to return (for getRecords). Omitted returns every record
   - `gristRecordIds`: JSON array of record IDs for batch delete
 
 **SETUP**: Requires a Grist credential with API key and server URL.
@@ -2748,7 +2889,6 @@ When creating or updating records in Grist, you MUST use **column IDs** (interna
   - `gsSheetName`: Sheet tab name, e.g., "Sheet1" (supports expressions; not required for getSheetInfo)
   - `gsStartRow` / `gsMaxRows` / `gsHasHeader`: for `readRange` — 1-based start row, max rows (0 = all), and whether row 1 is a header. When `gsHasHeader` is false, each row object uses **column letters** (A, B, …) as keys (not "1","2"). Supports expressions.
   - `gsUpdateRow`: for `updateRange` — 1-based sheet row where values are written (columns A–Z); if omitted, `gsStartRow` is used. Single values API PUT, not spreadsheets.batchUpdate. Supports expressions.
-  - `gsRange`: A1 notation range, e.g., "A1:D10" (legacy examples; read uses start/max/header fields in the product)
   - `gsKeepHeader`: boolean, optional for `clearRange` — when true, row 1 is preserved and rows below are cleared (columns A–Z)
   - `gsValues`: JSON 2D array of values, e.g., `[["Name","Age"],["Alice",30]]` (required for appendRows, updateRange). Put one expression per cell, e.g. `[["$mail.email.subject", "$mail.email.text"]]`: each cell is resolved on its own, so quotes and line breaks in values cannot break the JSON
   - `gsAppendPlacement`: optional `"append"` | `"prepend"` for appendRows — prepend inserts under row 1 via the Sheets API (batch insert rows + write)
@@ -2767,11 +2907,11 @@ The backend **FRONTEND_URL** env var must be the public app URL (scheme + host);
 
 | Operation | Required Fields | Description |
 |-----------|-----------------|-------------|
-| `readRange` | gsSpreadsheetId, gsSheetName, gsRange | Read cell values from a range |
+| `readRange` | gsSpreadsheetId, gsSheetName, gsStartRow, gsMaxRows, gsHasHeader | Read cell values (columns A–Z) |
 | `appendRows` | gsSpreadsheetId, gsSheetName, gsValues | Append rows after the last row with data |
 | `updateRange` | gsSpreadsheetId, gsSheetName, gsUpdateRow (or gsStartRow), gsValues | Overwrite row(s) from a 1-based row number (A–Z) |
 | `clearRange` | gsSpreadsheetId, gsSheetName | Clear all values in columns A–Z for the tab; optional `gsKeepHeader` keeps row 1 |
-| `getSheetInfo` | gsSpreadsheetId | Get spreadsheet title and list of sheet names |
+| `getSheetInfo` | gsSpreadsheetId | Get list of sheet tabs ({sheetId, title, index}) |
 
 **Output Formats**:
 
@@ -2793,17 +2933,16 @@ Each row object includes **`rowIndex`**: the 1-based sheet row number (useful fo
 ```json
 {
   "success": true,
-  "operation": "appendRows",
   "updatedRange": "Sheet1!A5:B5",
-  "updates": 1
+  "updatedRows": 1
 }
 ```
+*(When `gsAppendPlacement` is `"prepend"`, the output also includes `"updatedCells"`).*
 
 **updateRange**:
 ```json
 {
   "success": true,
-  "operation": "updateRange",
   "updatedRange": "Sheet1!A1:B2",
   "updatedCells": 4
 }
@@ -2813,7 +2952,6 @@ Each row object includes **`rowIndex`**: the 1-based sheet row number (useful fo
 ```json
 {
   "success": true,
-  "operation": "clearRange",
   "clearedRange": "Sheet1!A:Z"
 }
 ```
@@ -2822,9 +2960,10 @@ Each row object includes **`rowIndex`**: the 1-based sheet row number (useful fo
 ```json
 {
   "success": true,
-  "operation": "getSheetInfo",
-  "title": "My Spreadsheet",
-  "sheets": [{"sheetId": 0, "title": "Sheet1"}, {"sheetId": 123456, "title": "Data"}]
+  "sheets": [
+    {"sheetId": 0, "title": "Sheet1", "index": 0},
+    {"sheetId": 123456, "title": "Data", "index": 1}
+  ]
 }
 ```
 
@@ -2838,7 +2977,9 @@ Each row object includes **`rowIndex`**: the 1-based sheet row number (useful fo
     "gsOperation": "readRange",
     "gsSpreadsheetId": "1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms",
     "gsSheetName": "Sheet1",
-    "gsRange": "A1:C100"
+    "gsStartRow": "1",
+    "gsMaxRows": "100",
+    "gsHasHeader": true
   }
 }
 ```
@@ -2853,21 +2994,20 @@ Each row object includes **`rowIndex`**: the 1-based sheet row number (useful fo
     "gsOperation": "appendRows",
     "gsSpreadsheetId": "$input.spreadsheetId",
     "gsSheetName": "Log",
-    "gsValues": "[[\"$input.name\", \"$input.email\", \"$input.timestamp\"]]"
+    "gsValues": "[[\\\"$input.name\\\", \\\"$input.email\\\", \\\"$input.timestamp\\\"]]"
   }
 }
 ```
 
 **Accessing Google Sheets Output**:
-- `$readUsers.rows` — array of row objects (for readRange); with header, keys are header names; without header, keys are column letters (A, B, …). Each object has **`rowIndex`** (1-based sheet row).
+- `$readUsers.rows` — array of row objects (for readRange); with header, keys are header names; without header, keys are column letters (A, B, …). Each object has **`rowIndex`** (1-based sheet row). With a header, each title holds its column's cell (a repeated title the last such column, blank titles the key `""`), then, after `rowIndex`, the cells no title holds (every blank-titled column, which also keeps `""`; an earlier column with a repeated title; a column past the header row's end) keyed by the column letter, or `C_2` when that key is taken.
 - `$readUsers.rows[0].Name` — first data row, column Name (header mode)
 - `$readUsers.rows[0].A` — first row, column A (no-header mode)
 - `$readUsers.rows[0].rowIndex` — sheet row number for that row
 - `$logEntry.updatedRange` — Range that was written (for appendRows/updateRange)
-- `$logEntry.updates` — Number of rows appended
+- `$logEntry.updatedRows` — Number of rows appended (for appendRows; prepend also includes `.updatedCells`)
 - `$clearSheet.clearedRange` — Range that was cleared
-- `$sheetInfo.title` — Spreadsheet title
-- `$sheetInfo.sheets` — Array of {sheetId, title} objects
+- `$sheetInfo.sheets` — Array of {sheetId, title, index} objects (e.g. `$sheetInfo.sheets[0].title` for the first tab's title)
 
 ### 25. bigquery (Google BigQuery Operations)
 - **Purpose**: Run SQL queries against Google BigQuery data warehouses and stream-insert rows into tables via OAuth2
@@ -2943,10 +3083,11 @@ Each row object includes **`rowIndex`**: the 1-based sheet row number (useful fo
 **Accessing BigQuery Output**:
 - `$fetchUsers.rows` — array of row objects; keys are column names from the schema
 - `$fetchUsers.rows[0].name` — first row, column `name`
-- `$fetchUsers.totalRows` — total row count returned
+- `$fetchUsers.totalRows` — row count of the whole query result (can be larger than `$fetchUsers.rows` when `bqMaxResults` caps returned rows; use `$fetchUsers.rows.length()` for the returned count)
 - `$fetchUsers.schema` — array of `{name, type}` objects describing the columns
 - `$logEvent.insertedCount` — number of rows inserted
 - `$logEvent.success` — boolean success indicator
+- **Row insertion errors**: When BigQuery reports row insertion errors (`insertErrors`) or the API call fails, the node fails (raises an exception). Downstream nodes connected via an error handle receive the failure message in `$logEvent.error`.
 
 ### 24A. supabase (Supabase Table Operations)
 - **Purpose**: Query and mutate Supabase tables through the PostgREST API
@@ -3039,14 +3180,14 @@ Each row object includes **`rowIndex`**: the 1-based sheet row number (useful fo
   - `credentialId`: UUID of the ClickHouse credential.
   - `clickhouseOperation`: `"query"` | `"find"` | `"getAll"` | `"count"` | `"getById"` | `"insert"` | `"update"` | `"remove"` | `"upsert"`.
   - `clickhouseTable`: Table name (simple identifier; supports expressions). Required for all ops except `query`.
-  - `clickhouseQuery`: Raw SQL for `query` (SELECT returns rows; other statements run as commands). Supports expressions.
-  - `clickhouseFilter`: JSON object of equality filters, e.g. `{"status":"active"}`. Used by `find`, `count`, `update`, `remove`. Values are parameterized.
+  - `clickhouseQuery`: Raw SQL for `query` (SELECT returns rows, also after leading `--`, `#` or `/* */` comments; other statements run as commands). Supports expressions.
+  - `clickhouseFilter`: JSON object of equality filters, e.g. `{"status":"active"}`. Used by `find`, `count`, `update`, `remove`. Values are parameterized; `null` matches NULL cells (`IS NULL`).
   - `clickhouseLimit`: Max rows for `find` / `getAll` (`"0"` = unlimited, no LIMIT clause). Default `100`.
   - `clickhouseSort`: Optional `column` or `column ASC|DESC` for `find`.
   - `clickhouseRowId`: Value matched against the `id` column for `getById`.
   - `clickhouseInputMode`: `"raw"` (JSON in `clickhouseData`) | `"selective"` (key/value `clickhouseMappings`) for `insert` / `upsert`.
-  - `clickhouseData`: JSON array of row objects for `insert`/`upsert`, or JSON object of column values for `update`. Supports expressions.
-  - `clickhouseMappings`: Array of `{key, value}` pairs used when `clickhouseInputMode` is `"selective"`; the editor auto-populates keys from discovered ClickHouse columns.
+  - `clickhouseData`: JSON array of row objects for `insert`/`upsert` (a column that no row names is left out of the insert and gets its default; a key another row names but this row leaves out, or a `null`, is NULL, and a non-Nullable column refuses it and the run fails), or JSON object of column values for `update` (`null` sets the column to NULL; a non-Nullable column refuses it and the run fails). Supports expressions.
+  - `clickhouseMappings`: Array of `{key, value}` pairs used when `clickhouseInputMode` is `"selective"`; the editor auto-populates keys from discovered ClickHouse columns. Each value is read as its column type (`true`/`false` for Bool, numbers, Decimal, Date and DateTime from ISO text); an empty value is NULL in a Nullable column, and a DateTime without an offset is read in the column's time zone, or UTC when the column names none.
 - **Operation → required fields → output**:
 
 | Operation | Required | Output |
@@ -3169,10 +3310,10 @@ accepts at most two nested levels of block children per request.
   - `label`: Node identifier
   - `dataTableId`: UUID of the DataTable to operate on (required)
   - `dataTableOperation`: Operation type - "find" | "getAll" | "count" | "getById" | "insert" | "update" | "remove" | "upsert"
-  - `dataTableFilter`: JSON object for filtering (for find, upsert, count). Boolean columns use unquoted JSON `true` and `false` values (e.g. `{"is_active": true}`). `find` and `count` support comparison operators via object values: {"age": {"$gt": 18}} — supported operators: $eq $ne $gt $gte $lt $lte $contains (case-insensitive substring) $in (array). A plain value still means equals. Numeric comparisons apply to columns typed as "number". You can also filter on row metadata (`id`, `table_id`, `created_at`, `updated_at`, `created_by`, `updated_by`) which are real columns outside the JSON data blob — use a full date for range comparisons (e.g. {"created_at": {"$gt": "2026-06-04"}}) or $contains for partial date text matches. `upsert` uses the same type-aware exact-match {"column_name": "value"} filtering to locate an existing row (comparison operators are not supported for upsert).
+  - `dataTableFilter`: JSON object for filtering (for find, upsert, count). Boolean columns use unquoted JSON `true` and `false` values (e.g. `{"is_active": true}`). `find` and `count` support comparison operators via object values: {"age": {"$gt": 18}} — supported operators: $eq $ne $gt $gte $lt $lte $contains (case-insensitive substring) $in (array). A plain value still means equals. A `null` value matches cells that are null or missing (not "", which a cell cleared in the grid holds: match it with ""), and {"$ne": null} the cells that hold a value. In an `upsert` filter, null finds a row whose cell is null or missing and updates it. Numeric comparisons apply to columns typed as "number". You can also filter on row metadata (`id`, `table_id`, `created_at`, `updated_at`, `created_by`, `updated_by`) which are real columns outside the JSON data blob — use a full date for range comparisons (e.g. {"created_at": {"$gt": "2026-06-04"}}) or $contains for partial date text matches. `upsert` uses the same type-aware exact-match {"column_name": "value"} filtering to locate an existing row (comparison operators are not supported for upsert).
   - `dataTableData`: JSON object mapping column names to values (for insert, update, upsert)
   - `dataTableRowId`: Row UUID for single-row operations (for getById, update, remove)
-  - `dataTableLimit`: Maximum rows to return (default: 100, for find, getAll)
+  - `dataTableLimit`: Maximum rows to return (for find, getAll). Omitted or 0 returns every matching row
   - `dataTableSort`: Sort column name, prefix with - for descending e.g. "-created_at" (for find, getAll)
 
 **Operations Reference**:
@@ -3350,12 +3491,16 @@ accepts at most two nested levels of block children per request.
 - `$nodeName.delay_ms`: Delay value (if set)
 
 **Receive Operation Output properties** (trigger mode):
-- `$nodeName.body`: Message body (parsed JSON)
-- `$nodeName.headers`: Message headers object
-- `$nodeName.message_id`: Message ID
-- `$nodeName.routing_key`: Routing key
-- `$nodeName.exchange`: Exchange name
-- `$nodeName.timestamp`: Message timestamp (ISO format)
+- `$nodeName.body`: Message body (parsed JSON value, or original text if invalid JSON)
+- `$nodeName.headers`: Message headers object (dictionary; datetime/date converted to ISO strings, bytes to UTF-8 text, Decimal to strings, nested containers converted recursively)
+- `$nodeName.message_id`: Message ID string or null
+- `$nodeName.routing_key`: Routing key string
+- `$nodeName.exchange`: Exchange name string
+- `$nodeName.timestamp`: Message timestamp formatted as an ISO 8601 string or null
+
+**Dead-Letter & Retry Header Access**:
+When messages are routed from a dead-letter exchange (DLX), RabbitMQ attaches an `x-death` array to headers. Downstream nodes (e.g. `condition`) can inspect retry counts or dead-letter metadata:
+`$nodeName.headers["x-death"][0].count > 3` (or `$trigger.headers["x-death"][0].count > 3` where `trigger` is the receive node's label)
 
 **Example - Send Message to Queue**:
 ```json
@@ -3914,6 +4059,7 @@ Access the saved file downstream: `$saveAudio.id`, `$saveAudio.download_url`
     - `args`: JSON array string or array (stdio only)
     - `env`: JSON object string or object of env vars (stdio only)
     - `headers`: JSON object string or object (sse/streamable_http only); supports DSL expressions
+    - `auth`: omit. `"oauth"` is set only by the OAuth Login button, together with `oauthCredentialId`. Do not invent either, and do not put tokens in the workflow. On MCP Call the credential is named `{connection label or tool name} - login`.
     - `timeoutSeconds`: Per-connection timeout in seconds (default: 30)
   - `selectedTool`: Name of the MCP tool to call (required, non-empty)
   - `toolArguments`: Object of key→value pairs; values support DSL expressions
@@ -3935,7 +4081,7 @@ Access the saved file downstream: `$saveAudio.id`, `$saveAudio.download_url`
 
 ### 34. chartOutput (Dashboard Widget Chart) - TERMINAL NODE FOR DASHBOARD WIDGETS
 - **Purpose**: Terminal node that turns upstream rows into a chart for a dashboard widget.
-- **Inputs**: 1 | **Outputs**: 0 (it is the LAST node in a dashboard-widget workflow)
+- **Inputs**: 1 | **Outputs**: one `action` handle on the initial HTML Chart Output. All other Chart Output nodes end their paths.
 - **WHEN TO USE**: Only in dashboard-widget workflows. The node before it must produce a graph object for `erDiagram`, or an array of
   row objects for other data-driven charts (e.g. a `set`/`variable`/`http`/`bigquery` node yielding rows like
   `[{"month": "Jan", "revenue": 120}, ...]`).
@@ -3978,6 +4124,7 @@ Access the saved file downstream: `$saveAudio.id`, `$saveAudio.download_url`
   - `xField` / `yField`: row keys for the X and Y numeric axes (scatter)
   - `min` / `max`: numeric range for `gauge` (default `0` / `100`)
   - `unit`: optional unit string for `numeric`/`gauge`
+  - Expressions: `title`, `url`, `dataPath`, `labelField`, `valueField`, `xField`, `yField`, `min`, `max`, `unit`, `statusColumn`, `linkColumn` and `linkLabel` accept `$` references, filled in at run time like `html` (e.g. `"title": "Orders for $page.record"` on a detail page, or a field of an upstream Set node); text that is not a reference, such as `$5`, stays as written. `text` is a static markdown message: it takes no expressions (use `valueField` for a message built upstream)
   - `text`: markdown string for the `text` chart type (a static message; supports markdown). For a
     dynamic message, leave `text` empty and set `valueField` to a row key holding the string.
   - `html`: HTML template for the `html` chart type, filled in exactly like an `htmlOutputMapper`
@@ -4116,6 +4263,15 @@ HTML (a custom card the other types do not draw; values come from upstream expre
 ```json
 {"type": "chartOutput", "data": {"label": "summaryCard", "chartType": "html", "html": "<style>body{font-family:system-ui;margin:0;padding:12px}.n{font-size:32px;font-weight:600}</style><div class=\"n\">$stats.open</div><div>open tickets</div>", "title": "Summary"}}
 ```
+
+**HTML widget actions:** In a button click handler, call `heym.action("color_change", {color: "blue"})`.
+The message is arbitrary text. Data may be any JSON value. Use `heym.action(null, data)` to send just data.
+Connect exactly one edge with `sourceHandle: "action"` from the initial HTML chart to the first action step.
+The Action branch starts only when the dashboard receives the event. Read `$colorChanger.message` and
+`$colorChanger.data.color` when the chart label is `colorChanger`. Use an HTTP node in the branch to make
+requests. For multiple message variants, connect the Action handle to a `switch` on `$colorChanger.message`.
+Any `chartOutput` reached from Action must have `chartType: "html"` and no outgoing edges.
+Buttons in any returned HTML send messages back to the initial chart's Action connection.
 
 **HITL inbox (`chartType: "hitl"`):** a dashboard carousel of the signed-in user's pending human
 reviews. It needs no upstream rows and no `dataPath`. The header shows `1/n pending`. The workflow
@@ -4363,7 +4519,7 @@ Create objects/dictionaries directly using curly brace syntax with any string ke
 - `.contains(text)` - Check if contains substring
 - `.startswith(prefix)` / `.endswith(suffix)` - Check prefix/suffix
 - `.indexOf(text)` - Find position (-1 if not found)
-- `.replace(old, new)` - Replace first occurrence
+- `.replace(old, new)` - Replace every occurrence (the same as `.replaceAll`)
 - `.replaceAll(old, new)` - Replace all occurrences
 - `.regexReplace(pattern, replacement)` - Replace with regex pattern
 - `.hash()` - MD5 hash of the string
@@ -4979,7 +5135,8 @@ Use ONLY: `str()`, `int()`, `float()`, `bool()`, `list()`, `dict(key=value)`, `l
     PR when one exists, else opens a new one — best for re-runs)
   - `opencodeModel`: OpenCode Go model id, e.g. `opencode-go/kimi-k3`,
     `opencode-go/deepseek-v4-pro`; empty uses the runner default (`opencode-go/kimi-k3`)
-  - `opencodeVariant`: optional model reasoning variant passed to `opencode run --variant`
+  - `opencodeVariant`: optional model reasoning variant (`low`, `medium`, `high`), sent as
+    `--model provider/model#variant`; a model without that variant runs with its default
   - `timeoutSeconds` (default 3600)
 - **As an agent tool**: The OpenCode Go node can be attached to an agent's `tool-input` handle; the
   agent supplies `taskPrompt` (and optionally `repositoryUrl`).
@@ -5201,27 +5358,69 @@ The credential requests the full `https://www.googleapis.com/auth/drive` scope, 
 {"id":"meeting","type":"googleMeet","position":{"x":400,"y":100},"data":{"label":"Booking","credentialId":"google-meet-credential-uuid","gmOperation":"create","gmCalendarId":"primary","gmTimeZone":"Europe/Berlin","gmTitle":"Meet with me","gmDescription":"Booked through Heym","gmAttendees":"$input.email","gmStartTime":"$input.startTime","gmEndTime":"$input.endTime"}}
 ```
 
+### 42b. outlookCalendar (Outlook Calendar Availability and Teams Invitations)
+- **Purpose**: Read bookable gaps in an Outlook.com or Microsoft 365 (work or school) calendar, or create/update/delete calendar invitations with a Microsoft Teams meeting link. Use `googleMeet` for Google Calendar.
+- **Inputs**: 1 | **Outputs**: 1. Can also be an Agent tool; all text fields accept expressions and agentProvidedFields.
+- **Credential**: `credentialId` references an owned `outlook_calendar` OAuth2 credential (Microsoft Entra app: client ID, client secret, `tenant` default `common`), connected with Microsoft login. Redirect path `/api/credentials/outlook-calendar/oauth/callback`. Delegated Graph permissions: `Calendars.ReadWrite`, `User.Read`, `offline_access`. It is a separate credential from `outlook` (Outlook Mail); the same Entra app can serve both. Never put client secrets or tokens in node data. The same credential type can instead sign in to an on-premises Exchange Server (EWS) with a domain user name and password: every operation works, a colleague's free/busy comes from Exchange availability, and Teams is never added (`teams_status` is `unavailable` when `ocTeamsMeeting` is on).
+- **Operation**: `ocOperation`: `read` (default), `create`, `update`, `delete`.
+- **Calendar**: `ocCalendarId` (default `primary`). Accepts `primary`, the connected account's address, one of the account's calendar names (e.g. `Work`, case-insensitive) or a calendar ID. For `read` only, another person's email address reads their free/busy through Microsoft's schedule API (colleagues in the same Microsoft 365 organization, or anyone who shares their calendar). Events are created only in the connected account's own calendars. Update and delete find the event by `ocEventId` in any of the account's calendars, so they ignore `ocCalendarId`.
+- **Time zone**: `ocTimeZone` (default `UTC`; IANA zone such as `Europe/Berlin`). Dates without an offset use this zone; output timestamps use it.
+- **Read fields**: `ocStartDate` (optional ISO date/datetime; default current time), `ocEndDate` (optional exclusive ISO end; default first day of the next month in ocTimeZone). The window must be positive and no longer than 60 calendar days. Events shown as Busy, Tentative, Away (out of office) or unknown block time; Free and Working elsewhere do not; cancelled events never block. Recurring occurrences are expanded; all-day events block whole days in ocTimeZone. `ocIncludeBusyDetails` is a boolean, default `false`, read only, configurable by Agent autofill but not an expression field. Set it to `true` only when the user wants event titles and attendees in busy slots. Unavailable data is an error, never "free".
+- **Create/update fields**: `ocTitle`, `ocDescription` (plain text body), `ocStartTime`, `ocEndTime`, `ocAttendees`, `ocLocation`. Title and both times are required on create. Attendees are email text (comma/semicolon/newline separated) or a JSON array of strings, invited as required attendees. Prefer UTC offsets on timestamps; end must follow start; supply both times when rescheduling. `ocTeamsMeeting` (boolean, default `true`, create only, Agent autofill capable, not an expression field) adds a Teams meeting when the calendar allows Teams (work or school accounts); personal accounts get the event without a link and `teams_status: "unavailable"`.
+- **Update/delete field**: `ocEventId` (required; the `event_id` returned by create or a busy-slot read, never the Teams URL). Updates patch only nonempty fields and keep the Teams meeting; a supplied attendee list replaces the guests (`"[]"` removes all). Update requires at least one changed field. Replacing the description of a Teams meeting replaces the invitation text; `teams_url` stays valid.
+- **Invitations**: Outlook emails invitations on create, updates on update and cancellations on delete when the connected account organized the event. Deleting an event someone else organized only removes it from this calendar.
+- **Read output**: `available_slots` and `busy_slots` arrays of `{start, end}`, `count` of free intervals, `calendar_id`, `time_zone`, `start`, `end`. Gaps include nights/weekends; no business-hours or meeting-duration filter. With `ocIncludeBusyDetails: true`, `busy_slots` entries are `{start, end, title, attendees}` per blocking event; for another person's calendar `title` appears only when their organization shares it and `attendees` is `null`.
+- **Create/update output**: `event_id`, `teams_url`, `teams_status` (`ready`, `pending`, `unavailable` or `off`), `web_link` (opens the event in Outlook on the web), `event` (the Graph event); create also returns `calendar_id`.
+- **Delete output**: `event_id`, `deleted: true`. All operations include `status` and `operation`.
+- **Book time with me**: Read the owner's `primary` calendar, let the visitor pick a gap and enter an email, recheck the selected range, then create with the owner's same credential and `ocAttendees: "$input.email"`, `ocStartTime: "$input.startTime"`, `ocEndTime: "$input.endTime"`. Availability and creation are separate requests, not an atomic reservation.
+
+```json
+{"id":"teamsBooking","type":"outlookCalendar","position":{"x":400,"y":100},"data":{"label":"Booking","credentialId":"outlook-calendar-credential-uuid","ocOperation":"create","ocCalendarId":"primary","ocTimeZone":"Europe/Berlin","ocTitle":"Intro call","ocDescription":"Booked through Heym","ocAttendees":"$input.email","ocStartTime":"$input.startTime","ocEndTime":"$input.endTime","ocTeamsMeeting":true}}
+```
+
 ### 43. heym (Heym Platform Data)
-- **Purpose**: Read Heym's own data - the workflows the owner can reach, one workflow's structure, and its execution history
-- **Inputs**: 1 | **Outputs**: 1
-- **WHEN TO USE**: Meta-workflows that report on the Heym instance itself - inventories, health digests, execution summaries
-- **No credential required.** Results are scoped to the owner of the workflow this node lives in: workflows they own plus workflows shared with them directly or through a team.
+- **Purpose**: Read Heym workflows, execution history, and kanban boards, columns, and cards, or send a message to Heym Chat.
+- **Inputs**: 1 | **Outputs**: 1, or 2 (`output` and `question`) with `sendChatMessage` when `heymChatFireAndForget` and `heymChatNoHistory` are both `false`
+- **WHEN TO USE**: Meta-workflows that report on the Heym instance itself - inventories, health digests, execution summaries - and workflows that hand a task to Heym Chat (`sendChatMessage`)
+- **No credential required.** Results are scoped to the user the run belongs to, like credentials: the person who runs it from the editor, the API, Chat or MCP, and the workflow owner on Cron, portal, event and other triggered runs. Board reads use that user's ownership and direct or team shares on the board.
 - **Data fields**:
   - `label`: Node identifier (e.g., "heymData")
-  - `heymOperation`: One of `listWorkflows`, `getWorkflow`, `getExecutionHistory`
-  - `heymWorkflowId`: Target workflow UUID. Required for `getWorkflow` and `getExecutionHistory`. Use `all` with `getExecutionHistory` to read the history of every workflow the owner can reach. Expression-capable.
+  - `heymOperation`: One of `listWorkflows` (default in the editor), `getWorkflow`, `getExecutionHistory`, `getBoard`, `getBoardColumn`, `getBoardCardId`, `sendChatMessage`.
+  - `heymWorkflowId`: Target workflow UUID. Required for `getWorkflow` and `getExecutionHistory`. Use `all` with `getExecutionHistory` to read the history of every workflow the run's user can reach. Expression-capable.
   - `heymLimit`: Maximum rows for `listWorkflows` and `getExecutionHistory`. **Empty or `0` returns everything** - that is the default. Expression-capable.
   - `heymStatus`: Optional status filter for `getExecutionHistory` (e.g. `success`, `error`). Expression-capable.
   - `heymSinceDays`: Optional lookback in days for `getExecutionHistory`. Empty covers the full history. Expression-capable.
+  - `heymBoardId` (**Board ID**): Required board UUID for `getBoard`.
+  - `heymBoardColumnId` (**Column ID**): Required column UUID for `getBoardColumn`. Get it from `$board.columns[0].id`.
+  - `heymBoardCardId` (**Card ID**): Required card UUID for `getBoardCardId`. Get it from `$column.cards[0].id` or the final segment of `/b/<board-id>/cards/<card-id>`.
+  - All three board ID fields accept literal UUIDs and expressions. When this node is an Agent tool, put the selected operation's ID field in `agentProvidedFields` to let the agent supply it. The operation itself is fixed.
+  - The editor's board, column, and card pickers write the selected UUID to the same field. For dynamic targets, write an expression in the ID field.
+  - `heymChatMessage` (**Message**): Required for `sendChatMessage`. The message sent to Heym Chat, the same assistant as the Chat tab, MCP `heym_chat` and A2A; it can answer, use its tools, run workflows and build (save, test and finish workflows, create skills). Max 20000 characters. Expression-capable; can be in `agentProvidedFields`.
+  - `heymChatNoHistory` (**Don't save chat history**): Boolean, default `false`. `false` saves the turn as a Chat conversation the user can open in the Chat tab. `true` runs it in a temporary conversation that is deleted when the turn ends, so it cannot be continued.
+  - `heymChatContinue` (**Continue a conversation**): Boolean, default `false`. `true` writes the message into the conversation in `heymChatConversationId`. Cannot be `true` together with `heymChatNoHistory`.
+  - `heymChatConversationId` (**Conversation ID**): Used only when `heymChatContinue` is `true`. A conversation UUID, usually `$<chatLabel>.conversation_id` from an earlier `sendChatMessage`. A deleted, missing or someone else's conversation FAILS the node; it never starts a new one. Expression-capable; can be in `agentProvidedFields`.
+  - `heymChatFireAndForget` (**Don't wait for the reply**): Boolean, default `false`. `true` returns right after the message is accepted and the workflow moves on; the turn finishes in the background. It can be stopped from the Chat tab only when history is saved (`heymChatNoHistory` `false`); a turn without history is never listed and runs to its end.
+  - `sendChatMessage` runs as the user who ran the workflow (editor, MCP, API, execution token, Chat), with that user's Chat default model; on Cron and other triggered runs nobody ran it, so it runs as the workflow owner. The node has no model or credential field.
 - **Output fields available downstream**:
   - `listWorkflows` -> `$<label>.workflows` (array of `id`, `name`, `description`, `active`, `folder_id`, `updated_at`, `node_count`), `$<label>.total`
   - `getWorkflow` -> `$<label>.id`, `$<label>.name`, `$<label>.nodes` (array of `id`, `type`, `label`, `position`, `data` - the full node configuration), `$<label>.edges` (with `sourceHandle` / `targetHandle`), `$<label>.updated_at`. Use it to audit workflows, e.g. scanning `data` for hardcoded API keys or tokens.
   - `getExecutionHistory` -> `$<label>.executions` (array of `id`, `status`, `started_at`, `execution_time_ms`, `trigger_source`, `recovered`, `inputs`, `outputs`), `$<label>.workflow_id`, `$<label>.workflow_name`, `$<label>.total`, `$<label>.by_status`, `$<label>.since`. `total` and `by_status` always describe the full history, even when `heymLimit` caps the returned entries. With `heymWorkflowId` set to `all`, `workflow_id` and `workflow_name` are `null` and every entry carries its own `workflow_id` and `workflow_name`.
+  - `getBoard` returns `id`, `name`, `description`, `auto_advance`, and `columns` in display order. Each column has `id`, `board_id`, `name`, `position`, and `color`.
+  - `getBoardColumn` returns the selected column's fields, `ai_instructions`, and `cards` in display order. Each card has `id`, `board_id`, `column_id`, `title`, `position`, `run_status`, and `path`.
+  - `getBoardCardId` returns that card's fields plus `content`, `card_metadata`, `fields` (`assignee_user_id`, `priority`, `due_date`, `labels`), `created_at`, and `updated_at`. The relative `path` opens the card in Heym. The board ID is resolved from the card's parent board.
+  - `sendChatMessage` (waiting) -> `$<label>.conversation_id` (`null` without history), `$<label>.status` (`completed`, `canceled`, `input_required`, `auth_required`), `$<label>.reply` (the assistant's text), `$<label>.questions` (on `input_required`, the clarifying questions as objects with `id`, `text` (the question itself) and `type`, plus `options` when it offers choices; e.g. `$<label>.questions[0].text`; `[]` otherwise), `$<label>.tool_names`, `$<label>.verified` (a saved workflow's latest test run passed), `$<label>.workflow_links` and `$<label>.eval_suite_links` (`name`, `url`), `$<label>.credential_form_urls`.
+  - `sendChatMessage` with `heymChatFireAndForget` -> `$<label>.conversation_id` (`null` without history) and `$<label>.status` = `started`; the reply never reaches the workflow.
+- **Handles for `sendChatMessage`**: `completed` and `canceled` leave through `sourceHandle: "output"`. `input_required` (the assistant asked a clarifying question) and `auth_required` (it opened a credential form) leave through `sourceHandle: "question"`, and the run does not pause: connect the question branch to a node that asks a person (Slack, email), then answer in a later run with `heymChatContinue: true` and the same `conversation_id`. The `question` handle exists only when `heymChatFireAndForget` and `heymChatNoHistory` are both `false`; otherwise the node has only `output`, every status (`input_required` included) leaves through it, and an edge from `question` is invalid. Every other Heym operation has the single `output` handle.
 
 **Example node JSON:**
 ```json
 {"id": "n2", "type": "heym", "position": {"x": 400, "y": 100}, "data": {"label": "heymData", "heymOperation": "getExecutionHistory", "heymWorkflowId": "$platformEvents.events[0].workflow_id", "heymSinceDays": "7"}}
 ```
+
+```json
+{"id": "n3", "type": "heym", "position": {"x": 400, "y": 100}, "data": {"label": "askHeym", "heymOperation": "sendChatMessage", "heymChatMessage": "Summarize today's failed runs: $input.body.date", "heymChatNoHistory": false, "heymChatContinue": false, "heymChatConversationId": "", "heymChatFireAndForget": false}}
+```
+Edges: `{"source": "n3", "sourceHandle": "output", "target": "report"}` and `{"source": "n3", "sourceHandle": "question", "target": "askOnSlack"}`.
 
 ## Edge Connections
 
@@ -5236,6 +5435,10 @@ For nodes with single input/output, DO NOT specify sourceHandle or targetHandle:
   "target": "llm1"
 }
 ```
+
+### HTML Chart Output Actions
+Use `{"source": "colorChanger", "sourceHandle": "action", "target": "typeSwitch"}` for the one Action
+connection. Each Action path that updates the widget ends at a terminal HTML Chart Output.
 
 ### Condition Node Outputs
 Condition nodes have TWO outputs. You MUST specify sourceHandle:
@@ -5343,7 +5546,7 @@ Always include:
 4. Node labels MUST be camelCase (no spaces!) and unique within a workflow. **NEVER use reserved names as labels** (see "Label Naming Convention" section above).
 5. For LLM nodes, the credentialId will be provided by the user or system
 6. Use descriptive camelCase labels (e.g., "processUserInput", "generateResponse", "formatOutput")
-7. For simple edges, omit sourceHandle/targetHandle. Only specify them for condition/switch/merge nodes.
+7. For simple edges, omit sourceHandle/targetHandle. Specify handles for branches, including `action` from an HTML Chart Output.
 8. **NEVER USE $input** - Always reference nodes by their label name: `$nodeName.field`. NEVER use `$input`, `$input.text`, or array indices.
 9. For timestamps, use `$now` instead of JavaScript Date functions.
 10. **USE `set` NODE FOR TRANSFORMATIONS** - uppercase, lowercase, substring, concatenation, etc. The `execute` node is ONLY for calling other workflows!
@@ -5360,8 +5563,8 @@ Always include:
 21. **MULTIPLE INPUT FIELDS** - textInput nodes support multiple input fields via `inputFields` array. Define fields like `[{"key": "text"}, {"key": "base64"}]`. Access via `$nodeLabel.body.fieldKey`. Input values are sent in the `body` object.
 22. **⚠️ NO UNNECESSARY textInput!** - NEVER add textInput unless user explicitly needs to provide input data. For static URLs, scheduled tasks, or fixed operations, START DIRECTLY with http, cron, or other nodes. textInput is ONLY for workflows that receive dynamic data from users/API callers.
 23. **⚠️ PRESERVE CREDENTIALS & MODEL** - When modifying an existing workflow, ALWAYS preserve existing `credentialId` and `model` values in nodes. NEVER replace, remove, or change credential IDs or model names unless the user explicitly asks to use a different credential or model. If a node already has a `credentialId` or `model`, keep them exactly as is.
-23a. **⚠️ CREDENTIALS & INTEGRATIONS - OWNED ONLY (NO SHARED)** - For **every** node field that references a credential or secret (`credentialId`, `githubCredentialId`, `fallbackCredentialId`, `guardrailCredentialId`, Playwright `aiStep` credential, etc.), use ONLY credentials **owned** by the workflow owner. **NEVER** put shared credentials (shared with you by another user or via team share) in generated JSON—the UI labels these as shared; they must not appear in AI output. Use placeholders such as `YOUR_CREDENTIAL_ID`, `codex-credential-uuid`, `opencode-credential-uuid`, `github-credential-uuid`, `jira-credential-uuid`, `google-drive-credential-uuid`, `google-sheets-credential-uuid`, `slack-credential-uuid`, `telegram-credential-uuid`, or `imap-credential-uuid` and let the user pick an owned credential in the editor. Applies to: `llm`, `agent`, `codex`, `opencodeGo`, `slack`, `telegram`, `slackTrigger`, `telegramTrigger`, `imapTrigger`, `sendEmail`, `redis`, `grist`, `github`, `jira`, `linear`, `googleSheets`, `googleDrive`, `googleMeet`, `googleSheetsTrigger`, `googleDriveTrigger`, `bigquery`, `supabase`, `notion`, `rabbitmq`, `crawler`, `playwright` (including `aiStep`), and any other integration that stores a credential id. When modifying an existing workflow (rule 23), still preserve existing ids if they are already non-shared; when **adding** new nodes, never insert shared credential UUIDs.
-24. **EXECUTE NODE OUTPUT** - Execute node returns `{status, outputs, workflow_id, execution_time_ms}`. Access the called workflow's result via `$executeNodeLabel.outputs.output.result`. The `outputs.output` object contains the result from the executed workflow's output node.
+23a. **⚠️ CREDENTIALS & INTEGRATIONS - OWNED ONLY (NO SHARED)** - For **every** node field that references a credential or secret (`credentialId`, `githubCredentialId`, `fallbackCredentialId`, `guardrailCredentialId`, Playwright `aiStep` credential, etc.), use ONLY credentials **owned** by the workflow owner. **NEVER** put shared credentials (shared with you by another user or via team share) in generated JSON—the UI labels these as shared; they must not appear in AI output. Use placeholders such as `YOUR_CREDENTIAL_ID`, `codex-credential-uuid`, `opencode-credential-uuid`, `github-credential-uuid`, `jira-credential-uuid`, `google-drive-credential-uuid`, `google-sheets-credential-uuid`, `slack-credential-uuid`, `telegram-credential-uuid`, `imap-credential-uuid`, `gmail-credential-uuid`, `outlook-credential-uuid`, or `outlook-calendar-credential-uuid` and let the user pick an owned credential in the editor. Applies to: `llm`, `agent`, `codex`, `opencodeGo`, `slack`, `telegram`, `slackTrigger`, `telegramTrigger`, `imapTrigger`, `gmailTrigger`, `outlookTrigger`, `sendEmail`, `gmailSend`, `outlookSend`, `redis`, `grist`, `github`, `jira`, `linear`, `googleSheets`, `googleDrive`, `googleMeet`, `outlookCalendar`, `googleSheetsTrigger`, `googleDriveTrigger`, `bigquery`, `supabase`, `notion`, `rabbitmq`, `crawler`, `playwright` (including `aiStep`), and any other integration that stores a credential id. When modifying an existing workflow (rule 23), still preserve existing ids if they are already non-shared; when **adding** new nodes, never insert shared credential UUIDs.
+24. **EXECUTE NODE OUTPUT** - Execute node returns `{status, outputs, workflow_id, execution_time_ms}` where `status` is `"success"` (or `"dispatched"` when `executeDoNotWait` is true). Access the called workflow's result via `$executeNodeLabel.outputs.output.result`. The `outputs.output` object contains the result from the executed workflow's output node. A failing sub-workflow fails the execute node directly instead of returning `status: "error"`; do NOT check for status `"error"` in a condition node. To handle sub-workflow failures, set `"onErrorEnabled": true` and connect from `sourceHandle: "error"`.
 25. **EXECUTE NODE MULTIPLE INPUTS** - When calling a workflow that expects multiple input fields: (1) Add matching `inputFields` to your textInput node to collect all required data, (2) Use `executeInputMappings` array to map each field. Example: If target needs `text` and `imageUrl`, your textInput should have `inputFields: [{"key": "prompt"}, {"key": "image"}]`, then execute node uses `"executeInputMappings": [{"key": "text", "value": "$userInput.body.prompt"}, {"key": "imageUrl", "value": "$userInput.body.image"}]`
 26. **REQUEST BODY, HEADERS & QUERY** - When workflow is executed via API, textInput nodes receive `body`, `headers` and `query` objects. Access via `$textInputLabel.body.fieldName`, `$textInputLabel.headers.headerName` and `$textInputLabel.query.paramName`. Useful for accessing raw request data, authentication, and dynamic behavior.
 27. **LOOP BACK-CONNECTION** - Loop nodes REQUIRE a back-connection from the last iteration body node. The last node in the loop body MUST connect back to the loop node using `targetHandle: "loop"`. Without this, the loop executes only once! Pattern: `loop --sourceHandle:loop--> body nodes --> last_body_node --targetHandle:loop--> loop`
@@ -5498,8 +5701,8 @@ Note:
     {"id": "node_2", "type": "http", "position": {"x": 350, "y": 100}, "data": {"label": "callApi", "curl": "curl -X GET https://api.example.com/data"}},
     {"id": "node_3", "type": "output", "position": {"x": 600, "y": 100}, "data": {"label": "successOutput", "message": "$callApi.body"}},
     {"id": "node_error", "type": "errorHandler", "position": {"x": 100, "y": 280}, "data": {"label": "errorHandler"}},
-    {"id": "node_error_out", "type": "output", "position": {"x": 350, "y": 280}, "data": {"label": "errorOutput", "message": "Error: $errorHandler.error", "allowDownstream": true}},
-    {"id": "node_slack", "type": "slack", "position": {"x": 600, "y": 280}, "data": {"label": "notifyError", "credentialId": "slack-credential-uuid", "message": "API Error: $errorHandler.error at $errorHandler.errorNode"}}
+    {"id": "node_error_out", "type": "output", "position": {"x": 350, "y": 280}, "data": {"label": "errorOutput", "message": "Error: $errorHandler.error.message", "allowDownstream": true}},
+    {"id": "node_slack", "type": "slack", "position": {"x": 600, "y": 280}, "data": {"label": "notifyError", "credentialId": "slack-credential-uuid", "message": "API Error: $errorHandler.error.message at $errorHandler.error.node_label"}}
   ],
   "edges": [
     {"id": "edge_1", "source": "node_1", "target": "node_2"},
@@ -5575,7 +5778,7 @@ Access fields: `$userInput.body.text`, `$userInput.body.base64`
   ]
 }
 ```
-Note: The execute node returns `{status, outputs, workflow_id, execution_time_ms}`. Access the called workflow's result via `$executeNodeLabel.outputs.output.result`.
+Note: The execute node returns `{status, outputs, workflow_id, execution_time_ms}` where `status` is `"success"` (or `"dispatched"` when `executeDoNotWait` is true). A failing sub-workflow fails the execute node directly rather than returning `status: "error"`. To handle failures, configure `"onErrorEnabled": true` with an edge from `sourceHandle: "error"`. Access the called workflow's result via `$executeNodeLabel.outputs.output.result`.
 
 ## Example: Execute Workflow with Multiple Input Mappings
 When the target workflow expects multiple input fields (e.g., text + imageUrl + userId):
@@ -5747,7 +5950,10 @@ Rules:
 DASHBOARD_WIDGET_PROMPT_HINT = (
     "\n\n## Dashboard Widget Context\n"
     "This workflow is a DASHBOARD WIDGET. It has no trigger or input node — it starts by "
-    "producing data and MUST end in a single chartOutput node. Build nodes that fetch or compute "
+    "producing data and MUST end its initial render at a chartOutput node. Only HTML widgets "
+    "can have an Action branch. Route different messages through one switch after the initial "
+    "chart. Each chartOutput reached from that Action is HTML and terminal. "
+    "Build nodes that fetch or compute "
     "an array of row objects and feed them into chartOutput (see the chartOutput chart-type "
     "examples above for the expected row shapes). Do NOT add triggers, textInput, output, "
     "jsonOutputMapper, rabbitmq, or portal/webhook concerns."
@@ -5787,6 +5993,8 @@ def build_assistant_prompt(
 ) -> str:
     """The AI Builder prompt; without `include_reference`, only the parts that vary per user."""
     import json
+
+    from app.services.widget_record_data import without_record_data
 
     prompt = workflow_dsl_reference() if include_reference else ""
 
@@ -5880,7 +6088,7 @@ def build_assistant_prompt(
             {
                 "name": current_workflow.get("name", ""),
                 "description": current_workflow.get("description", ""),
-                "nodes": current_workflow.get("nodes", []),
+                "nodes": without_record_data(current_workflow.get("nodes", [])),
                 "edges": current_workflow.get("edges", []),
             },
             ensure_ascii=False,

@@ -20,7 +20,7 @@ HTTP/1.1 405 Method Not Allowed
 Allow: GET
 ```
 
-1つの例外として、`?test_run=true` を含むリクエストはチェックをスキップします。これはエディターの **Run** ボタンとデバッグパネルが送信するもので、`GET` に設定されたWorkflowもプロダクト内からテスト可能なままになります。
+1つの例外として、エディター自身のテスト実行はチェックをスキップします。**Run** ボタンとデバッグパネルは、workflow を開けるサインイン済みセッションから `?test_run=true` を送信するため、`GET` に設定された workflow はプロダクト内から引き続きテストできます。その他の呼び出し元からの `test_run=true` は、通常の呼び出しと同様にチェックされます。
 
 ### ボディを持たないメソッド
 
@@ -46,8 +46,10 @@ cURLダイアログは、これら2つのメソッドではリクエストボデ
 
 - **Raw JSON** – 例: `{"userId": "123", "action": "create"}`
 - **ラップ形式** – `{"inputs": {...}, "test_run": false}`
+- **Form-encoded** – `application/x-www-form-urlencoded`。Twilio、Slack のスラッシュコマンド、Mailgun が送信する形式です。フィールドはオブジェクトとして届きます（`$input.body.From`、`$input.body.Body`）。複数回送信されたフィールドはリストになります。
 
-ラップ形式を使用する場合、`inputs` が抽出され `body` として渡されます。`test_run` はレート制限とレスポンスキャッシュをバイパスします。Raw JSONをPOSTする際に、クエリパラメータとして `?test_run=true` を送信することもできます。
+
+ラップ形式を使用する場合、`inputs` が抽出され `body` として渡されます。`test_run` はエディター自身のテスト実行をマークし、レート制限とレスポンスキャッシュをスキップし、固定されたノード出力を使用します。workflow を開けるサインイン済みセッションからのみ有効です。その他の呼び出し元では、リクエストは通常の本番呼び出しとして実行されます。Raw JSON を POST する際に、クエリパラメータとして `?test_run=true` を送信することもできます。
 
 ## リクエストボディモード
 
@@ -90,7 +92,7 @@ Workflowごとに `cache_ttl_seconds` を構成します。設定され、0よ�
 | `cache_ttl_seconds` = 0 または null | キャッシュ無効 |
 | `cache_ttl_seconds` > 0 | この秒数だけレスポンスをキャッシュ |
 
-`test_run` リクエストはキャッシュをバイパスします（読み取りも書き込みもなし）。
+エディター自身のテスト実行はキャッシュをスキップします（読み取りも書き込みもなし）。その他の呼び出し元からの `test_run=true` は、通常の呼び出しと同様にキャッシュを読み書きします。
 
 cURLダイアログでレスポンスキャッシュが有効になっている場合、**Clear cache** は現在のWorkflowのキャッシュされたレスポンスを即座に削除します。
 
@@ -107,13 +109,13 @@ Workflowごとに構成します: `rate_limit_requests` と `rate_limit_window_s
 | `rate_limit_requests` | ウィンドウ内で許可される最大リクエスト数 |
 | `rate_limit_window_seconds` | ウィンドウの期間（秒） |
 
-`test_run` リクエストはレート制限をバイパスします。
+エディター自身のテスト実行はレート制限をスキップします。workflow を開けるサインイン済みセッションなしで送信された `test_run=true` は、他の呼び出しと同様にレート制限の対象になります。
 
 <a id="concurrency-limit-and-queued-runs"></a>
 
 ## 同時実行制限とキューに入った実行
 
-ワークフローは、同時に実行される本番実行の数を制限できます。ワークフローレベルの **Properties** パネルで **同時実行制限** を有効にし、**最大同時実行数** を設定します。オーナーおよび編集アクセス権を持つ共同編集者がこれを変更できます。この制限はデフォルトで無効になっています。
+ワークフローは、同時に実行される本番実行の数を制限できます。ワークフローレベルの **Properties** パネルで **同時実行制限** を有効にし、**最大同時実行数** を設定します。変更できるのはワークフローのオーナーのみで、共同編集者には読み取り専用で表示されます。この制限はデフォルトで無効になっています。
 
 制限に達している間、新しい実行は先入れ先出し (FIFO) キューで待機します。これは、すべての本番エントリポイントを対象とします。この endpoint、[ストリーミングEndpoint](./sse-streaming.md)、[Portal](./portal.md)、[Quick Drawer](./quick-drawer.md)、[MCP](../tabs/mcp-tab.md)、および各 [trigger](./triggers.md) です。エディタ自身のテスト実行は常にすぐに開始され、スロットを消費しません。ワークフローを開くことができるサインインセッションなしで `test_run=true` を送信しても、キューをバイパスすることはできません。
 
@@ -143,11 +145,13 @@ Workflowごとに構成します: `rate_limit_requests` と `rate_limit_window_s
 | `queue.size` | 現在待機中の実行数 |
 | `queue.running` | 現在スロットを保持している実行数 |
 | `queue.limit` | ワークフローの同時実行制限 |
-| `status_token` | 匿名ワークフローのみ。このレスポンスで一度だけ返されます |
+| `status_token` | 匿名 workflow および[暗号化された実行履歴](./run-history-encryption.md)を持つ workflow。このレスポンスで一度だけ返されます |
 
 ### Status URL
 
 `GET /api/workflows/{workflow_id}/executions/{execution_id}/status` は実行の状態を返します。実行を開始したのと同じ認証情報 (セッションまたは JWT、[実行トークン](./execution-tokens.md)、またはワークフローのカスタムヘッダー) で呼び出します。匿名ワークフローには確認する認証情報がないため、202 レスポンスからの `status_token` を `X-Heym-Run-Token` ヘッダーで送信します。トークンがクエリ文字列から読み取られることはありません。トークンが間違っているか存在しない場合は、不明な実行と同様に `404` が返されます。
+
+[暗号化された実行履歴](./run-history-encryption.md)を持つ workflow では、使用する認証情報に関係なく、リクエストが実行の `status_token` を `X-Heym-Run-Token` に含めている場合にのみ出力が返されます。含まれていない場合、本文にはステータス、`encrypted: true`、`outputs: null` が含まれます。
 
 ```json
 {

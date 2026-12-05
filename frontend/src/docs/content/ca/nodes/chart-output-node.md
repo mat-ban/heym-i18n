@@ -26,24 +26,31 @@ Quan només disposeu de dades d'exemple (sense cap font real), produïu aquestes
 | Paràmetre | Tipus | Descripció |
 |-----------|------|-------------|
 | `label` | string | Identificador del node (camelCase) |
-| `chartType` | string | `pie`, `bar`, `line`, `area`, `table`, `numeric`, `gauge`, `scatter`, `proportion`, `barGauge`, `gantt`, `erDiagram`, `text` o `hitl` |
+| `chartType` | string | `pie`, `bar`, `line`, `area`, `table`, `numeric`, `gauge`, `scatter`, `proportion`, `barGauge`, `gantt`, `erDiagram`, `text`, `html` o `hitl` |
 | `orientation` | string | `vertical` o `horizontal` (només per a gràfics de barres) |
 | `dataPath` | string | Camí amb punts fins a l'array de files (o objecte graf per a `erDiagram`) dins de la sortida upstream (per exemple `data` o `result.items`). Deixeu-lo buit per detectar-lo automàticament. |
 | `labelField` | string | Clau de fila utilitzada com a etiqueta de categoria (pie/bar/line) |
 | `valueField` | string | Clau de fila utilitzada com a valor numèric (pie/bar/line/numeric/gauge) |
 | `series` | array | Definició opcional de múltiples sèries `[{ "name": "Sent", "field": "sent" }]` per a bar/line (substitueix `valueField`) |
 | `columns` | array | Llista opcional de columnes per a `table` (per defecte, les claus de la primera fila) |
-| `statusColumn` | string | Columna opcional de `table` renderitzada com a [xips d'estat](#status-chips) de colors. Ha de ser una de les columnes mostrades. |, i amb `linkColumn` inclou la columna d'enllaç i el text del botó.
+| `statusColumn` | string | Columna opcional de `table` renderitzada com a [xips d'estat](#status-chips) de colors. Ha de ser una de les columnes mostrades. |
 | `statusTones` | object | Mapa opcional d'un valor d'estat a un to (`success`, `attention`, `failure`, `waiting`, `neutral`) per als valors que els predeterminats no cobreixen |
 | `linkColumn` | string | Columna `table` opcional les cel·les de la qual contenen un URL, mostrat com a [botó d'enllaç](#link-buttons) que l'obre en una pestanya nova. Ha de ser una de les columnes mostrades. |
 | `linkLabel` | string | Text opcional del botó d'enllaç. Si es deixa buit, el botó només mostra una icona d'enllaç. |
 | `xField` / `yField` | string | Claus de fila per als eixos numèrics X i Y (scatter) |
 | `min` / `max` | number | Rang numèric per a `gauge` (per defecte `0` / `100`) |
 | `unit` | string | Unitat opcional mostrada al costat d'un valor `numeric` o `gauge` |
-| `text` | string | Missatge Markdown per al tipus de gràfic `text`. Deixeu-lo buit i establiu `valueField` per renderitzar un missatge dinàmic extret de les dades upstream. |
+| `text` | string | Missatge Markdown estàtic per al tipus de gràfic `text` (sense expressions). Deixeu-lo buit i establiu `valueField` per renderitzar un missatge dinàmic extret de les dades upstream. |
+| `html` | string | Plantilla HTML per al tipus de gràfic `html`. Les expressions `$nodeLabel.field` s'omplen com a [HTML output mapper](./html-output-mapper-node.md). Deixeu-la buida i establiu `valueField` per mostrar HTML produït upstream. |
 | `title` | string | Títol opcional del gràfic |
 | `hitlWorkflowId` | string | Només `hitl`. Mostra només les revisions d'aquest workflow. Si es deixa buit, el widget mostra totes les revisions. |
 | `hitlNodeId` | string | Només `hitl`. Limita `hitlWorkflowId` a un pas: un Agent amb revisió humana, o un pas de Slack d'aprovació, botons o formulari. |
+
+### Expressions a la configuració
+
+`title`, `url`, `dataPath`, `labelField`, `valueField`, `xField`, `yField`, `min`, `max`, `unit`, `statusColumn`, `linkColumn` i `linkLabel` accepten referències `$`, que s'omplen quan s'executa el giny, igual que `html`. Per exemple `"title": "Orders for $page.record"` en una pàgina de detall, o un `max` de gauge de `$stats.target` d'un node Set anomenat `stats`, que tot i així es llegeix com a número. El text que no és una referència, com ara `$5` o `$PATH`, es manté tal com s'escriu.
+
+`text` és l'excepció: és un missatge Markdown estàtic i no accepta expressions, perquè les caselles de selecció d'un giny de text l'editen. Per mostrar un missatge construït upstream, deixeu `text` buit i establiu `valueField`.
 
 ## Tipus de gràfic
 
@@ -57,7 +64,9 @@ Quan només disposeu de dades d'exemple (sense cap font real), produïu aquestes
 - **gantt** — cronogrames de tasques amb dates, progrés i dependències; vegeu [Cronogrames de Gantt](#gantt-schedules).
 - **erDiagram** — entitats de base de dades, camps, claus i relacions; vegeu [Entity relationships](#entity-relationships-db).
 - **text** — un missatge markdown (per exemple, una nota d'estat com "Last execution at 19:47"). Poseu el markdown a `text` per a un missatge estàtic, o deixeu `text` buit i establiu `valueField` per renderitzar una cadena produïda upstream. Admet encapçalaments, negreta/cursiva, [llistes](../nodes/chart-output-node.md#interactive-task-lists), enllaços i codi en línia.
+- **html**: el vostre propi HTML, CSS i JavaScript, renderitzat en un marc aïllat; vegeu [Ginys HTML](#html-widgets).
 - **hitl** — un carrusel de les vostres revisions humanes pendents. L'encapçalament mostra `1/n pending`; la fletxa esquerra està desactivada a la primera targeta i la fletxa dreta a l'última. El nom del workflow obre aquesta execució al canvas. **Approve**, **Request changes** i **Reject** la resolen, i la icona d'historial al costat del títol del giny obre aquesta execució al diàleg d'historial de la mateixa pàgina. Aquest tipus de gràfic ignora les files upstream, de manera que el workflow del giny és només el node Sortida de gràfic. Cada persona autenticada veu les revisions dels workflows que posseeix. Trieu un **Workflow** (i **Select agent** quan tingui diversos passos de revisió) a les propietats del node o a la configuració del widget per mostrar-hi, en lloc d'això, les revisions d'aquest workflow, a tothom qui el pugui obrir; vegeu [widgets HITL](../tabs/dashboard-tab.md#hitl-widgets).
+
 ### Cronogrames de Gantt
 
 Trieu **Gantt** (`gantt`) per a planificacions de projectes i cronologies de tasques. Establiu `dataPath` a l'array de tasques, com ara `tasks`. Les files utilitzen noms de camps fixos:
@@ -104,18 +113,22 @@ Tots dos tipus apareixen a **Afegeix un giny** amb una visualització prèvia i 
 Utilitzeu la sintaxi de llistes de tasques Markdown de GitHub al camp estàtic `text`:
 
 ```markdown
-- [x] Opció 1
-- [ ] Opció 2
-- [ ] Opció 3
+- [x] Option 1
+- [ ] Option 2
+- [ ] Option 3
 ```
 
-Al [Tauler](../tabs/dashboard-tab.md), les caselles de selecció es mostren com a controls clicables (compatibles amb mode fosc i clar). En activar o desactivar una casella, s'actualitza el camp `text` del workflow del widget i es conserva entre actualitzacions.
+Al [Tauler](../tabs/dashboard-tab.md), les caselles de selecció es mostren com a controls clicables (compatibles amb mode fosc i clar). En activar o desactivar una casella, s'actualitza el camp `text` del workflow del widget (en una pàgina de detall, la llista de verificació d'aquell registre) i es conserva entre actualitzacions.
 
 **Edició en línia:** feu doble clic a l'etiqueta d'un element de tasca per editar-lo in situ. Premeu Enter o feu clic fora per desar; premeu Escape per cancel·lar. Esborreu completament l'etiqueta per eliminar aquest element de la llista.
 
-**Enllaços als elements de tasca:** quan una etiqueta conté un enllaç Markdown (`[títol](url)`), fer clic a l'enllaç obre la URL sense activar o desactivar la casella de selecció. Feu clic a qualsevol altre lloc de la fila per activar-la o desactivar-la.
+**Enllaços als elements de tasca:** quan una etiqueta conté un enllaç Markdown (`[title](url)`), fer clic a l'enllaç obre la URL sense activar o desactivar la casella de selecció. Feu clic a qualsevol altre lloc de la fila per activar-la o desactivar-la.
 
-**Només text estàtic:** la interactivitat requereix la sintaxi de llistes de tasques GFM (`- [ ]` / `- [x]`). Els missatges d'estat dinàmics sense elements de tasca romanen de només lectura. Quan el Markdown prové de `valueField`, la primera activació o desactivació el copia al camp estàtic `text` perquè els canvis es conservin.
+**Només text estàtic:** la interactivitat requereix la sintaxi de llistes de tasques GFM (`- [ ]` / `- [x]`). Els missatges d'estat dinàmics sense elements de tasca romanen de només lectura. Al tauler obert sense cap registre, quan el Markdown prové de `valueField`, la primera activació o desactivació el copia al camp estàtic `text` perquè els canvis es conservin.
+
+**En una pàgina de detall:** en un tauler obert amb un registre (vegeu [Pàgines de detall](#detail-pages-pagerecord)), les marques i les edicions es desen només per a aquell registre. La primera marca d'un registre parteix del que mostra la seva pàgina, incloses les marques ja desades a `text`; després, el registre mostra la seva pròpia llista de verificació en lloc del Markdown calculat, tant si provenia de `text` com de `valueField`. Els camps `text` i `valueField` del workflow no canvien, de manera que el tauler sense registre i qualsevol altre registre mantenen el que mostren. Un registre que ningú encara no ha marcat mostra el mateix que abans.
+
+Heym desa aquestes llistes de verificació al node Sortida de gràfic com a `recordData`, una entrada per registre (`{"ACME-1": {"text": "- [x] Call"}}`). Només les marques de casella i les edicions l'escriuen: un desament des del llenç, un ajust fi de la IA, una reversió o l'Historial d'edicions conserven el valor desat, i el workflow que llegeix la IA l'omet.
 
 ### Llistes numerades
 
@@ -152,6 +165,73 @@ Markdown resultant:
 
 Per a una llista ascendent simple que comenci per 1, prefixeu cada línia (`1.`, `2.`, `3.`) o utilitzeu un bucle amb `$loop.index + 1`. Utilitzeu [llistes de pics](#interactive-task-lists) (`- item`) quan no necessiteu números.
 
+## Ginys HTML
+
+Trieu **HTML** (`html`) per a una targeta que cap altre tipus de gràfic no dibuixa. Poseu el marcatge a `html`. Les seves expressions `$nodeLabel.field` es resolen exactament com en un node [HTML output mapper](./html-output-mapper-node.md), de manera que una plantilla es trasllada entre una pàgina i un giny sense canvis. Per mostrar HTML construït upstream, com ara la resposta d'un node [LLM](./llm-node.md), deixeu `html` buit i establiu `valueField` (amb `dataPath` quan les files estiguin imbricades).
+
+```json
+{
+  "type": "chartOutput",
+  "data": {
+    "label": "summaryCard",
+    "chartType": "html",
+    "html": "<style>.n{font-size:32px;font-weight:600}</style><div class=\"n\">$stats.open</div><div>open tickets</div>",
+    "title": "Summary"
+  }
+}
+```
+
+### Sortida d'acció
+
+La Sortida de gràfic HTML inicial té una connexió **Action** a la dreta. Connecteu-la al primer pas que s'ha d'executar quan algú interactuï amb la targeta. Els nodes Sortida de gràfic arribats per aquesta branca han d'utilitzar el tipus HTML i acabar els seus camins.
+
+Per a una targeta etiquetada `colorChanger`, connecteu **Action → Switch**. Connecteu el cas `color_change` a **HTTP → Chart Output (HTML)** i el cas `redraw` directament a la seva pròpia Sortida de gràfic HTML. A la plantilla HTML, envieu l'esdeveniment des del gestor de clics del botó.
+
+```html
+<button id="change">Change color</button>
+<script>
+  const button = document.getElementById("change");
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    try {
+      await window.heym.action("color_change", { color: "blue", request: 1 });
+    } finally {
+      button.disabled = false;
+    }
+  });
+</script>
+```
+
+- `message` és el text que trieu, fins a 1.024 caràcters. Poseu un **Switch** immediatament després de la connexió Action i utilitzeu `$colorChanger.message` per encaminar missatges com `color_change` i `redraw` als seus propis camins.
+- `data` pot ser un objecte, un array, una cadena, un número, un booleà o `null`. Llegiu-lo com a `$colorChanger.data`, o utilitzeu `$colorChanger.data.color` per a una propietat. Crideu `window.heym.action(null, data)` per enviar només dades. El servidor accepta fins a 64 KiB de dades JSON.
+- El [node HTTP](./http-node.md) executa la petició al servidor amb les credencials del workflow. Una Sortida de gràfic HTML pot mostrar la resposta amb `$request.body` si el node HTTP es diu `request`. Els botons de l'HTML retornat envien esdeveniments de tornada a la connexió Action del gràfic inicial. Una branca que no retorna HTML deixa la targeta tal com era.
+
+Al JSON del workflow, establiu `sourceHandle` a l'aresta que surt del node HTML inicial.
+
+```json
+{
+  "id": "color-action",
+  "source": "colorChanger",
+  "sourceHandle": "action",
+  "target": "typeSwitch"
+}
+```
+
+La branca Action només s'inicia amb una acció. Obrir o actualitzar el tauler executa el renderitzat inicial. Cada acció inicia una execució nova amb l'accés al workflow del propietari del tauler. La resposta de l'acció es mostra al visualitzador que l'ha enviat. En una pàgina de detall, la branca també rep `$page.record`. Tracteu el missatge i les dades com a entrada del visualitzador.
+
+### Sandbox
+
+El tauler mostra l'HTML en un `<iframe sandbox="allow-scripts">` amb la seva pròpia Content Security Policy. El contingut del giny pot provenir de dades que controla una altra persona, com ara una fila de taula, una resposta HTTP o una resposta d'un LLM, de manera que el marc el manté allunyat de la persona que visualitza el tauler:
+
+| Funciona | Bloquejat |
+|-------|---------|
+| `<style>`, `<script>` i SVG en línia | Les galetes, el localStorage i la sessió de Heym: el marc té un origen opac |
+| Estils, scripts, imatges i tipografies mitjançant URL `https:` i `data:` | `fetch`, XHR, WebSocket, EventSource i beacons |
+| Enllaços, que s'obren en una pestanya nova (només URL http(s) i camins dins de Heym) | Formularis, finestres emergents, diàlegs, descàrregues i navegació a la pestanya de Heym |
+| Animacions i temporitzadors | Marcs imbricats, workers, connectors i `<base>` |
+
+El marc obté els seus valors inicials mitjançant expressions com `$stats.open`. Una [branca Action](#action-output) pot proporcionar HTML actualitzat després d'una interacció al tauler de Heym. El marc segueix el tema clar o fosc del tauler mitjançant `color-scheme`, té un fons transparent i es desplaça quan el contingut és més alt que el giny. Les mateixes regles de sandbox s'apliquen a les pàgines de [Heym Work](../reference/heym-work.md).
+
 ## Xips d'estat
 
 Una `table` pot mostrar una columna com a xips de colors. Establiu **Status column** a les propietats del node (o `statusColumn` al DSL) amb el nom d'una columna. Cada valor rep un dels cinc tons, i les paraules habituals en reben un sense configuració:
@@ -182,9 +262,36 @@ La coincidència ignora majúscules/minúscules, `_` i `-`, de manera que `IN_PR
 
 El servidor resol cada valor al seu to, de manera que Heym i Heym Work mostren els mateixos colors.
 
+## Botons d'enllaç
+
+Una `table` pot convertir una columna en botons que obren un enllaç. Definiu **Link column** a les propietats del node (o `linkColumn` al DSL) amb una columna les cel·les de la qual continguin un URL i, opcionalment, **Link button text** (`linkLabel`). Cada cel·la es converteix en un botó que obre el seu URL en una pestanya nova. Sense text de botó, aquest només mostra una icona d'enllaç:
+
+| Valor de la cel·la | Obre |
+|------------|-------|
+| `https://jira.example.com/browse/T-1` | Un altre lloc, en una pestanya nova |
+| `/dashboards` | Una pàgina dins de Heym, en una pestanya nova |
+
+Només les adreces `http://` i `https://` i els camins que comencen amb una sola `/` es converteixen en botons. Qualsevol altre valor, com `javascript:` o `//host`, es manté com a text pla, i una cel·la buida no mostra res.
+
+```json
+{
+  "type": "chartOutput",
+  "data": {
+    "label": "tickets",
+    "chartType": "table",
+    "dataPath": "rows",
+    "columns": ["ticket", "owner", "url"],
+    "linkColumn": "url",
+    "linkLabel": "Open ticket"
+  }
+}
+```
+
+El botó funciona al costat d'un [enllaç de fila](../tabs/dashboard-tab.md#detail-pages): en fer clic al botó s'obre el seu enllaç en una pestanya nova, i en fer clic en qualsevol altre punt de la fila continua obrint-se la pàgina de detall.
+
 ## Pàgines de detall: `$page.record`
 
-Un tauler obert amb `?record=<value>` executa cada Workflow de giny amb aquest valor com a `$page.record`. Un enllaç de fila de taula obre una pàgina d'aquest tipus; vegeu [Pàgines de detall](../tabs/dashboard-tab.md#detail-pages). Al tauler obert sense cap registre i al diàleg d'expressions, `$page.record` és `null`. Un node etiquetat com a `page` té prioritat sobre ell.
+Un tauler obert amb `?record=<value>` executa cada Workflow de giny amb aquest valor com a `$page.record`. Un enllaç de fila de taula obre una pàgina d'aquest tipus; vegeu [Pàgines de detall](../tabs/dashboard-tab.md#detail-pages). Al tauler obert sense cap registre i al diàleg d'expressions, `$page.record` és null. Un node etiquetat com a `page` té prioritat sobre ell.
 
 Utilitzeu-lo per obtenir l'únic registre sobre el qual tracta la pàgina, per exemple en un node [HTTP](./http-node.md):
 
@@ -201,10 +308,12 @@ El valor prové d'un URL que qualsevol pot editar. El tauler només accepta valo
 1. Si `dataPath` està definit, el node segueix aquest camí de punts dins la sortida ascendent.
 2. En cas contrari, busca una matriu: una llista de nivell superior, una matriu `data`, o el primer camp amb valor de llista.
 3. Les files que provenen directament d'un node [Data Table](./datatable-node.md) (`{id, data, created_at}`) es llegeixen amb les seves columnes al nivell superior al costat d'`id`, de manera que `labelField`, `valueField` i `columns` anomenen les pròpies columnes de la taula.
-4. Per a `table`, cada fila es converteix en una fila de taula utilitzant `columns` (o les claus de la primera fila). Amb `statusColumn`, el Payload també inclou el to de cada valor d'aquesta columna.
+4. Per a `table`, cada fila es converteix en una fila de taula utilitzant `columns` (o les claus de la primera fila). Amb `statusColumn`, el payload també inclou el to de cada valor d'aquesta columna, i amb `linkColumn` inclou la columna d'enllaç i el text del botó.
 5. Per a `numeric` i `gauge`, el valor prové de `valueField` a la primera fila (o del primer camp numèric).
 6. Per a `scatter`, cada fila es converteix en un punt `[xField, yField]`.
 7. Per a `text`, el missatge s'obté de `valueField` a la primera fila quan està definit; en cas contrari, de la configuració estàtica `text` (o, si no, del primer camp de cadena de la primera fila).
+8. Per a `html`, el marcatge és la plantilla `html` quan està definida; en cas contrari, `valueField` a la primera fila. A diferència de `text`, mai no recorre a un altre camp de cadena.
+
 ## Exemple
 
 ```json
@@ -334,6 +443,19 @@ Text (dinàmic — la cadena del missatge es genera aigües amunt i s'obté mitj
 }
 ```
 
+HTML (una targeta personalitzada; els valors provenen d'expressions upstream):
+
+```json
+{
+  "type": "chartOutput",
+  "data": {
+    "label": "releaseCard",
+    "chartType": "html",
+    "html": "<div style=\"padding:12px\"><h3 style=\"margin:0\">$release.name</h3><p>$release.passed of $release.total checks passed</p></div>"
+  }
+}
+```
+
 ## Exemples de prompts d'IA
 
 En generar un widget amb **IA**, prompts com aquests es corresponen clarament amb cada tipus:
@@ -348,26 +470,10 @@ En generar un widget amb **IA**, prompts com aquests es corresponen clarament am
 - **Scatter** — "Representa la latència de les peticions enfront de la mida del payload com un gràfic de dispersió amb dades d'exemple."
 - **Proportion** — "Mostra els meus llenguatges més utilitzats com una barra de proporció: Kotlin 49,64%, JavaScript 23,73%, TypeScript 11,64%, Java 8,92%, Python 6,06%. Utilitza dades d'exemple."
 - **Bar gauge** — "Mostra l'espai lliure de disc per volum (sda1 a sda7) com un bar gauge en GB. Utilitza dades d'exemple."
+- **HTML**: "Afegeix una targeta HTML amb un fons degradat que mostri la preparació per al llançament com a 86% amb una barra de progrés i 12 de 14 comprovacions superades. Utilitza dades d'exemple."
 - **Text** — "Afegeix un widget de text amb una llista de verificació markdown (un element marcat, dos sense marcar), o llista els 5 vídeos de tutorial més recents en ordre descendent (5. fins a 1.) amb enllaços de YouTube — prefixeu cada línia amb un número explícit (`5. Title`, `4. Title`, …)."
 
 ## Relacionat
 
 - [Dashboard tab](../tabs/dashboard-tab.md) — creeu i organitzeu widgets
 - [Output node](output-node.md) — node terminal per a workflows habituals
-
-
-## Botons d'enllaç
-
-Una `table` pot convertir una columna en botons que obren un enllaç. Definiu **Link column** a les propietats del node (o `linkColumn` al DSL) amb una columna les cel·les de la qual continguin un URL i, opcionalment, **Link button text** (`linkLabel`). Cada cel·la es converteix en un botó que obre el seu URL en una pestanya nova. Sense text de botó, aquest només mostra una icona d'enllaç:
-
-| Valor de la cel·la | Obre |
-| ------------------ | ---- |
-| `https://jira.example.com/browse/T-1` | Un altre lloc, en una pestanya nova |
-| `/dashboards` | Una pàgina dins de Heym, en una pestanya nova |
-
-Només les adreces `http://` i `https://` i els camins que comencen amb una sola `/` es converteixen en botons. Qualsevol altre valor, com `javascript:` o `//host`, es manté com a text pla, i una cel·la buida no mostra res.
-
-El botó funciona al costat d'un [enllaç de fila](../tabs/dashboard-tab.md#detail-pages): en fer clic al botó s'obre el seu enllaç en una pestanya nova, i en fer clic en qualsevol altre punt de la fila continua obrint-se la pàgina de detall.
-## HTML Widgets
-
-The **HTML** output format lets you render bespoke visualizations using HTML, CSS and JavaScript. The output is displayed in a sandboxed `<iframe>` on the Dashboard without access to parent storage, cookies, or the network.

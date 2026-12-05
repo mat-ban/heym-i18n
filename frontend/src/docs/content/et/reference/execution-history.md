@@ -15,6 +15,13 @@ Iga käivitus salvestab:
 | **Node results** | Sõlmede kaupa väljundid, olek ja täitmisaeg |
 | **Status** | `success`, `error`, `pending`, `skipped` või `failed` (vt [Crash Recovery](#crash-recovery)) |
 | **trigger_source** | Kuidas käivitus käivitati (vt [Triggers](./triggers.md)) |
+| **Käivitas** | Sisselogitud kasutaja, kes käivituse algatas, kuvatakse käivituste loendis avatarina ja nimena (vt [Kes käivituse algatas](#who-started-a-run)) |
+
+## Kes käivituse algatas
+
+Mõlemad ajaloodialoogid näitavad kasutaja **avatari ja nime** (tema Gravatar või initsiaal) sisselogitud kasutaja algatatud käivituse trigger-sildi kõrval: redaktorist, API kaudu sessiooni, API-võtme või [käivitustokeniga](./execution-tokens.md), [MCP](../tabs/mcp-tab.md)-tööriistadest, [Board](../tabs/board-tab.md)-kaardilt või Chatist. Ilma kasutajata triggeri algatatud käivitused (graafik, sessioonita webhook, Slack, Telegram ja teised sõnumitrigerid) näitavad ainult oma silti. Kogu ajaloo chat- ja assistendikäivitused näitavad teie enda nime.
+
+Midagi ei täideta tagasiulatuvalt: enne selle lisamist salvestatud käivitused ei näita nime. Kasutaja kustutamine eemaldab tema käivitustest nime ja säilitab käivitused.
 
 ## Ajaloo avamine
 
@@ -50,6 +57,14 @@ Dialoogi avamiseks klõpsake nuppu **History** (kella ikoon).
 ### Käivituse deep link
 
 Workflow' avamine aadressil `/workflows/{workflowId}/{executionId}` toob selle käivituse automaatselt lõuendile — sama, mis käivituse valimine ja **Bring to Canvas** valimine. See muudab konkreetse varasema käivituse URL-ina jagatavaks. Kui käivitust ei leita (vale või kustutatud id), laadib redaktor tavalise workflow' tagasilangusena.
+
+### Uuesti käivitamise riba Canvasel
+
+Pärast **Bring to Canvas** (või käivituse otselingi avamist) ilmub canvas'e **allossa keskele** sulgatav toiminguriba kahe kiirtoiminguga:
+
+- **Käivita uuesti** (oranž) – Käivitab workflow uuesti tuhatud ajalookäivituse sisenditega.
+- **Käivita uuesti andmetega** – Käivitab workflow tuhatud käivituse salvestatud sõlmede väljunditega, mis on **efemeerselt kinnitatud ainult selle käivituse jaoks** (ilma workflow'l salvestatud pinne muutmata või redigeerimisajalukku kirjeid lisamata). Pärast käivituse toomist redigeeritud sõlmed käivituvad värskelt, et teie muudatusi testitaks kinnitatud upstream-andmete vastu.
+  - Kui tuhatud käivitus sisaldab ebaõnnestunud sõlmi (`error`), avab **Käivita uuesti andmetega** klõpsamine menüü, kus saate valida **Käivita ebaõnnestunud sõlmed uuesti** (kinnita õnnestunud väljundid ja käivita ebaõnnestunud sõlmed uuesti) või **Ära käivita ebaõnnestunud sõlmi uuesti** (kinnita kõik salvestatud väljundid).
 
 ### Kasutusjuhud
 
@@ -155,6 +170,20 @@ See on eriti kasulik portaali käivituste ja pikaajaliste workflow'de jaoks, mis
 
 Kasutage **Copy** Inputs või Outputs kõrval, et kopeerida JSON lõikelauale.
 
+## Krüptitud käivitused
+
+Kui workflow'l on sees **Encrypt run history**, näitavad selle käivitused lukustusikooni ja avanevad **Krüptitud käivitusena** ilma sisendite, väljundite või sõlmetulemusteta. Klõpsake **Ava lukk** ja kinnitage, et käivitus serveris dekrüpteeritaks; avamine kirjutatakse auditi logisse. Lukustatud käivitust ei saa canvas'ele tuua ja käimasoleva käivituse puhul küsib **Open live** sama kinnitust. Vt [Käivitusajaloo krüpteerimine](./run-history-encryption.md).
+
+## Käivituse kustutamine
+
+Hõljutage kursorit käivituse kohal kummaski loendis ja klõpsake ilmuvat prügikasti ikooni, et kustutada ainult see käivitus. Kõigepealt küsitakse kinnitust ja kustutamist ei saa tagasi võtta.
+
+- Ainult workflow omanik saab workflow käivitust kustutada, nagu ka **Clear history** puhul. Teiega jagatud workflow käivitused ei näita prügikasti ikooni.
+- Kogu ajaloos saate kustutada ka oma chat- ja assistendikäivitusi.
+- [Krüptitud käivitust](./run-history-encryption.md) saab kustutada ilma seda avamata.
+- Selle käivituse alam-workflow käivitused on kirjed nende endi workflow'de ajalugudes ja jäävad alles.
+- Iga kustutamine kirjutatakse [auditi logisse](./audit.md) kui `workflow.history_delete` ja keeldutud katse kui `outcome=denied`.
+
 ## Ajaloo tühjendamine
 
 - **Workflow kaupa**: Redaktori ajaloo dialoogis klõpsake **Clear history**, et eemaldada praeguse workflow käivitused.
@@ -173,6 +202,7 @@ Lõuendi ja töölaua ajaloo dialoogid hoiavad oma käivitamise juhtelemente üh
 
 - [Triggerid](./triggers.md) – Kuidas workflow'sid käivitatakse; ajalugu salvestab `trigger_source` (sealhulgas `board` [Tahvli](../tabs/board-tab.md) kaardi liigutamise ja järeltegevuste käivituste jaoks)
 - [Human-in-the-Loop](./human-in-the-loop.md) – Ootel ülevaatamise URL-id ja jätkamise käitumine
+- [Käivitusajaloo krüpteerimine](./run-history-encryption.md): krüpteerige workflow käivitused ja avage need auditijäljega
 - [Muudatuste ajalugu](./edit-history.md) – Versioonihaldus workflow'de salvestamiseks (tagasivõtmine, diff)
 - [Kiire algus](../getting-started/quick-start.md) – Looge ja käivitage oma esimene workflow
 - [Workflows vahekaart](../tabs/workflows-tab.md) – Looge ja haldake workflow'sid

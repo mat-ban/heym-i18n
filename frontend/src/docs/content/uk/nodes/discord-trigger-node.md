@@ -8,7 +8,7 @@
 |----------|-------|
 | Входи | 0 |
 | Виходи | 1 |
-| Вихід | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Вихід | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Параметри
 
@@ -54,8 +54,6 @@
 | `$nodeLabel.data.name` | Назва slash-команди, якщо застосовно |
 | `$nodeLabel.data.options` | Масив опцій slash-команди |
 | `$nodeLabel.headers` | Очищені заголовки webhook |
-| `$nodeLabel.triggered_by` | Мітка джерела trigger (`"Discord"`) |
-| `$nodeLabel.trigger_node_id` | ID вузла на canvas, який отримав взаємодію Discord |
 | `$nodeLabel.triggered_at` | Мітка часу ISO для цього виконання workflow |
 
 ## Приклад workflow

@@ -215,6 +215,7 @@ Membuat objek/dictionary menggunakan sintaks kurung kurawal dengan kunci string 
 - `join(separator, list)` - Menggabungkan list
 - `replace(text, old, new)` - Mengganti teks
 - `regexReplace(text, pattern, replacement)` - Mengganti dengan pola regex
+- `hash(text)` - Hash MD5 dari teks
 - `base64Encode(text)` - Mengenkode teks UTF-8 sebagai Base64 standar
 - `base64Decode(text)` - Mendekode Base64 standar menjadi teks UTF-8
 - `toJson(text)` - Mengurai string JSON menjadi objek, array, atau nilai
@@ -230,7 +231,7 @@ Membuat objek/dictionary menggunakan sintaks kurung kurawal dengan kunci string 
 - `.contains(text)` - Memeriksa apakah mengandung substring
 - `.startswith(prefix)` / `.endswith(suffix)` - Memeriksa prefix/suffix
 - `.indexOf(text)` - Menemukan posisi (mengembalikan -1 jika tidak ditemukan)
-- `.replace(old, new)` - Mengganti kemunculan pertama
+- `.replace(old, new)` - Mengganti semua kemunculan (sama seperti `.replaceAll`)
 - `.replaceAll(old, new)` - Mengganti semua kemunculan
 - `.regexReplace(pattern, replacement)` - Mengganti dengan pola regex
 - `.hash()` - Hash MD5 dari string

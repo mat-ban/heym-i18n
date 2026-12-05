@@ -30,8 +30,7 @@ Vidin on üksik diagramm ruudustikul. Toetatud diagrammitüübid:
 - **Entity relationships (DB)** (tabelid, väljad, PK/FK võtmed ja seosed)
 - **Tulpmõõdik** (üks horisontaalne mõõdik rea kohta punasest roheliseks gradiendiga ja väärtusega, nt vaba kettaruum)
 - **Tekst** (markdown-sõnum, nt olekumärkus nagu "Viimane käivitus 19:47"; toetab [interaktiivseid märkeruute](../nodes/chart-output-node.md#interactive-task-lists), kui markdown on staatiline, ja [selgesõnalisi nummerdatud loendeid](../nodes/chart-output-node.md#numbered-lists) kohandatud või kahaneva nummerduse jaoks)
-- **HTML** (your own HTML, CSS and JavaScript, filled in like the [HTML output mapper](../nodes/html-output-mapper-node.md) node. It runs in a sandboxed frame without network access or your Heym session; see [HTML widgets](#html-widgets))
-
+- **HTML** (teie enda HTML, CSS ja JavaScript sandboxitud raamis. Kasutage [Action-väljundit](../nodes/chart-output-node.md#action-output), et saata nupuvajutus ja JSON-andmed workflow'le ning uuendada kaarti tulemusega.)
 - **HITL** (teie ootel inimülevaatused. Päis näitab `1/n pending`. Workflow nimi avab selle käivituse lõuendil. **Kinnita**, **Taotle muudatusi** ja **Lükka tagasi** lahendavad selle. Vidinа pealkirja kõrval olev ajaloo ikoon avab selle käivituse selle lehe ajaloo dialoogis. Vidin ei kasuta ülemvoo ridu ja iga inimene näeb oma järjekorda. See võib selle asemel kuvada ühe Workflow ülevaatusi kõigile, kes saavad seda Workflow'd avada; vaadake [HITL-vidinad](#hitl-vidinad))
 
 Lisaks diagrammidele käivitab vidin **Run a workflow** ühe teie workflow'dest otse töölaualt: lohistatud failiga, sisestusväljadega või nupuga Run; vt [Käivitusvidinad](#run-widgets).
@@ -77,6 +76,7 @@ Tabelividin saab siduda oma read teise töölauaga, mis toimib seejärel üksika
 - **Kirje vorming.** Kirje pärineb URL-ist, seega otsustab üksikasjade töölaud, mida see aktsepteerib. Selle seadetes on **Detail page records** üks järgmistest: ID-d (tähed, numbrid, `-`, `_` ja `.`, kuni 128 tähemärki; vaikimisi), arvud, UUID-d või e-posti aadressid. Mis tahes muu väärtus lükatakse tagasi enne vidina käivitamist ja vidinad kuvavad teate "This page does not accept that record".
 - **Endiselt omaniku käivitus.** Vidinad käivitatakse ka üksikasjade lehel töölaua omanikuna. Ehitajad peaksid edastama `$page.record` ainult sinna, kus sõlm seda varjestab (escape), mitte kunagi otse päringuteksti.
 - **Vahemällu salvestamine.** Iga vidin salvestab oma diagrammi kirje kaupa vahemällu sama elueaga (TTL) kui vidin ise ja säilitab 50 viimati kasutatud kirjet.
+- **Kontrollloendid.** Teksti-widgeti märkeruudu märkimine detaililehel salvestatakse ainult selle kirje jaoks; teised kirjed ja kirjeta armatuurlaud säilitavad omad (vt [Interaktiivsed ülesannete loendid](../nodes/chart-output-node.md#interactive-task-lists)).
 
 ## Käivitusvidinad
 

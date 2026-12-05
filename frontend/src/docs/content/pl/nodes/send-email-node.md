@@ -1,6 +1,6 @@
 # Wysyłanie e-maila
 
-Węzeł **Send Email** wysyła e-maile przez SMTP. Służy do powiadomień, alertów oraz e-maili transakcyjnych.
+Węzeł **Send Email** wysyła e-maile przez SMTP. Służy do powiadomień, alertów oraz e-maili transakcyjnych. Aby wysyłać z konta Gmail lub skrzynki Outlook albo Microsoft 365 bez hasła SMTP, użyj [Gmail Send](./gmail-send-node.md) lub [Outlook Send](./outlook-send-node.md): mają te same pola.
 
 ## Przegląd
 
@@ -34,8 +34,8 @@ zamiast wysłania częściowego e-maila.
 
 Należy dodać dane logowania SMTP wraz z serwerem, portem, adresem e-mail i hasłem. Widocznym nadawcą jest opcjonalne pole **From** w danych logowania; puste pole From powoduje wysyłkę jako nazwa użytkownika. Popularne serwery SMTP:
 
-- Gmail: `smtp.gmail.com`, port 587 (wymagane hasło aplikacji)
-- Outlook: `smtp.office365.com`, port 587
+- Gmail: `smtp.gmail.com`, port 587 (wymagane hasło aplikacji). [Gmail Send](./gmail-send-node.md) nie wymaga żadnego.
+- Outlook: `smtp.office365.com`, port 587. [Outlook Send](./outlook-send-node.md) loguje się zamiast tego przez OAuth.
 
 ## Przykład
 
@@ -61,6 +61,8 @@ oznaczonego etykietą `drive`, i załącza plik przez niego utworzony.
 ## Powiązane
 
 - [Typy węzłów](../reference/node-types.md) – Przegląd wszystkich typów węzłów
+- [Gmail Send](./gmail-send-node.md) – Wysyłanie z konta Gmail
+- [Outlook Send](./outlook-send-node.md) – Wysyłanie ze skrzynki Outlook lub Microsoft 365
 - [Error Handler](./error-handler-node.md) – Wysyłanie e-maila w przypadku błędu
 - [Zakładka Dane logowania](../tabs/credentials-tab.md) – Dodawanie danych logowania SMTP
 - [Integracje zewnętrzne](../reference/integrations.md#smtp-email) – Konfiguracja dostawców SMTP (Gmail, Outlook, Mailgun, SendGrid)

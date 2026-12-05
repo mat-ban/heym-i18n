@@ -65,11 +65,15 @@ Autentifikācija ir iemesls, kāpēc šis bloks ir pieejams tikai īpašniekam: 
 
 **On error, run workflow** (`error_workflow_id`) workflow līmeņa **Properties** panelī ir pieejams tikai īpašniekam tā paša iemesla dēļ: [error workflow](./features.md#error-workflow) darbojas ar neizdevušās palaišanas akreditācijas datiem un globālajiem mainīgajiem, kas triggered un anonīmām palaišanām pieder īpašniekam. Līdzstrādnieki šo iestatījumu redz tikai lasāmu, un tā pievienošana, aizstāšana vai notīrīšana, ja lietotājs nav īpašnieks, tiek noraidīta ar `403`.
 
+Pārējie izpildes iestatījumi šajā panelī arī ir tikai īpašniekam, jo tie veido katru produkcijas izpildi un īpašnieka analītiku: **Time saved per run** (`minutes_saved_per_run`), **Workflow timeout** (`workflow_timeout_seconds`), **Concurrency limit** (`concurrency_limit`, `concurrency_max_queue`, `concurrency_max_wait_seconds`), **Encrypt run history** un **Auto-recover runs** (`auto_recover_runs`). Līdzstrādnieki tos redz tikai lasīšanas režīmā, un API noraida personas, kas nav īpašnieks, veiktu izmaiņu ar `403`, neatkarīgi no tā, kurš klients to sūta. Pieprasījums, kas atkārto saglabātās vērtības, joprojām tiek saglabāts.
+
 Kanvas, nosaukuma un apraksta rediģēšana netiek ietekmēta.
 
 ### Izpildes token
 
 Līdzstrādnieks var izgūt izpildes token workflow, kas ar viņu koplietots. Palaišana tiek attiecināta uz **to, kurš izgūst token**, tāpēc tā izmanto šī lietotāja akreditācijas datus un globālos mainīgos, nevis īpašnieka. Tikai patiesi anonīms izsaukums — `auth_type: anonymous` bez izsaucēja — darbojas īpašnieka kontekstā.
+
+[Heym mezgls](../nodes/heym-node.md#access-scope) ievēro to pašu noteikumu. Kad līdzstrādnieks izpilda workflow, tas nolasa workflow un izpildes vēsturi, kuriem šis līdzstrādnieks var piekļūt. Cron vai citai aktivizētai izpildei nav zvanītāja, tāpēc tā nolasa ar īpašnieka tvērumu, un līdzstrādnieks ar **Write** var pievienot šādu trigger. Kopīgojiet **Read** ar cilvēkiem, kuriem nevajadzētu piekļūt tam, kam jūs varat piekļūt.
 
 ## Ieplānots dzēšanai
 

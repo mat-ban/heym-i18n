@@ -18,9 +18,9 @@
 | `dataTableOperation` | string | İşlem: `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove`, `upsert` |
 | `dataTableRowId` | expression | Satır UUID'si (getById, update, remove için) |
 | `dataTableData` | JSON string | Sütun değerleri: `{"column_name": "value"}` |
-| `dataTableFilter` | JSON string | Filtre (find/upsert/count). `find` ve `count`, `{"age": {"$gt": 18}}` operatörlerini destekler; `upsert` tam eşleşme `{"column_name": "value"}` kullanır |
+| `dataTableFilter` | JSON string | Filtre (find/upsert/count). `find` ve `count`, `{"age": {"$gt": 18}}` operatörlerini destekler; `upsert` tam eşleşme `{"column_name": "value"}` kullanır. Boolean sütunlar tırnaksız JSON değerlerini kullanır: `true` ve `false`. |
 | `dataTableSort` | string | Sıralama sütunu, azalan sıralama için `-` öneki |
-| `dataTableLimit` | number | Döndürülen maksimum satır sayısı (varsayılan: 100) |
+| `dataTableLimit` | number | Döndürülen maksimum satır sayısı. Canvas'tan eklenen bir düğüm `100` ile başlar; boş veya `0` eşleşen tüm satırları döndürür |
 
 ## İşlemler
 
@@ -34,6 +34,8 @@
 | `update` | dataTableId, dataTableRowId, dataTableData | Satırı günceller (verileri birleştirir) |
 | `remove` | dataTableId, dataTableRowId | Bir satırı siler |
 | `upsert` | dataTableId, dataTableFilter, dataTableData | Eşleşme bulunursa günceller, aksi halde ekler |
+
+`insert` ve `upsert` (ekleme yaptığında) verilerin atladığı sütunlar için tablonun sütun varsayılan değerlerini doldurur, tıpkı DataTable sekmesinin yaptığı gibi. Düğüm, eksik zorunlu sütun, başka türde bir değer veya bilinmeyen sütun nedeniyle bir satırı reddetmez; böylece örneğin model çıktısını sayı sütununa yazan bir workflow çalışmaya devam eder. Benzersiz sütunlar uygulanır ve `update` ile `upsert` yalnızca değiştirdikleri değerleri kontrol eder.
 
 ## Örnek - Satır Bulma
 
@@ -95,7 +97,7 @@ Bir `find` veya `count` filtresinde, düz bir değer eşittir anlamına gelir; b
 | `$contains` | Büyük/küçük harf duyarsız alt dize eşleşmesi |
 | `$in` | Değer verilen dizide bulunur |
 
-Birkaçını birleştiren örnek: `{"status": "active", "is_active": true, "age": {"$gte": 18}, "plan": {"$in": ["pro", "team"]}, "name": {"$contains": "jo"}}`. Bilinmeyen operatörler yok sayılır. `upsert` filtreleri, güncellenecek satırı bulmak için hâlâ tam eşleşme değerlerini kullanır.
+Birkaçını birleştiren örnek: `{"status": "active", "is_active": true, "age": {"$gte": 18}, "plan": {"$in": ["pro", "team"]}, "name": {"$contains": "jo"}}`. `null` değeri null olan veya eksik hücrelerle eşleşir; `{"$ne": null}` ise değer içeren hücrelerle eşleşir. Data Tables ızgarasında temizlenen bir hücre boş dize içerir; `null` bununla eşleşmez: bunun için `""` kullanın. Bir `upsert` filtresinde `{"email": null}`, e-postası null olan veya eksik olan bir satır bulur ve yeni bir satır eklemek yerine onu günceller. Bilinmeyen operatörler yok sayılır. `upsert` filtreleri, güncellenecek satırı bulmak için hâlâ tam eşleşme değerlerini kullanır. Boolean sütunlar tırnaksız JSON değerlerini kullanır: `true` ve `false`.
 
 Ayrıca satır meta verileri üzerinde de filtreleme yapabilirsiniz — `id`, `table_id`, `created_at`, `updated_at`, `created_by`, `updated_by` — bunlar verilerinizin içinde değil, gerçek sütunlar olarak saklanır. Tarihler için, aralık karşılaştırmaları için tam bir değer iletin (örn. `{"created_at": {"$gt": "2026-06-04"}}`) veya kısmi metin eşleşmesi için `$contains` kullanın (örn. `{"created_at": {"$contains": "2026-06-04"}}`). Kendi sütunlarınızdan biri bir meta veri alanıyla aynı ada sahipse, veri sütunu öncelik kazanır.
 

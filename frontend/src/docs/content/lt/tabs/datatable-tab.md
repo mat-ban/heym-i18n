@@ -20,11 +20,13 @@ Kiekvienas stulpelis turi:
 |---------|-----------|
 | Pavadinimas | Stulpelio rodymo pavadinimas |
 | Tipas | `string`, `number`, `boolean`, `date` arba `json` |
-| Privalomas | Ar naujos eilutės turi apimti šį stulpelį |
+| Privalomas | Ar naujose eilutėse šiame stulpelyje turi būti reikšmė. `null` ir tuščias tekstas laikomi trūkstamais; `0` ir `false` yra reikšmės |
 | Unikalus | Ar reikšmės turi būti unikalios tarp eilučių |
-| Numatytoji reikšmė | Automatiškai užpildoma, kai eilutė praleidžia šį stulpelį |
+| Numatytoji reikšmė | Užpildoma automatiškai, kai eilutė praleidžia šį stulpelį arba palieka privalomą stulpelį tuščią |
 
 Pridėkite, redaguokite arba pašalinkite stulpelius iš lentelės detalių peržiūros antraštės.
+
+Taisyklės taikomos pridedant eilutes, importuojant iš CSV arba kuriant masiniu būdu. Redaguojant eilutę tikrinamos tik redagavimo pakeistos reikšmės, todėl eilutė, kuri jau pažeidžia taisyklę (pavyzdžiui, įrašyta prieš įjungiant taisyklę), lieka redaguojama. Įjungti **Unique** stulpeliui arba pakeisti unikalaus stulpelio tipą atsisakoma, kol dvi eilutės tame stulpelyje turi tą pačią reikšmę, o pranešime nurodoma viena tokia reikšmė. Palyginimas yra toks pat kaip eilučių: `1` ir `1.0` yra vienas skaičius, o tuščios reikšmės ir loginiai stulpeliai praleidžiami.
 
 ## Stulpelių generavimas naudojant AI
 

@@ -21,7 +21,7 @@
 | `fallbackCredentialId` | UUID (neobligāts) | Rezerves akreditācijas dati, ja primārie neizdodas |
 | `fallbackModel` | string (neobligāts) | Rezerves modelis, ja primārais neizdodas |
 
-Pievienojiet akreditācijas datus cilnē [Akreditācijas dati](../tabs/credentials-tab.md). Modeļu saraksts tiek ielādēts no atlasītajiem akreditācijas datiem. Ja primārie akreditācijas dati vai modelis atgriež kļūdu, mezgls automātiski mēģina vēlreiz ar rezerves akreditācijas datiem un modeli pirms kļūmes.
+Pievienojiet akreditācijas datus cilnē [Akreditācijas dati](../tabs/credentials-tab.md). Modeļu saraksts tiek ielādēts no atlasītajiem akreditācijas datiem. Ja primārie akreditācijas dati vai modelis atgriež kļūdu, mezgls automātiski mēģina vēlreiz ar rezerves akreditācijas datiem un modeli pirms kļūmes. Ja kļūda rodas pēc tam, kad aģents jau ir izsaucis rīkus, rezerves modelis turpina no šī punkta ar to pašu sarunu, tāpēc šie rīki netiek palaisti vēlreiz. Rezerves risinājums, kas izmanto citu API formātu (piemēram, Chat Completions un Responses API), sāk no jauna no prompta.
 
 ### Prompt
 
@@ -115,9 +115,6 @@ Izvēlieties workflow sadaļā Sub-Workflows aģenta konfigurācijā. Aģents to
 ## Kanvas mezglu rīki
 
 Varat savienot atbalstītu workflow mezglu ar aģenta **tools** rokturi, lai aģents izpildes laikā varētu izsaukt šo mezglu. Tas pārvērš esošās kanvas darbības un transformācijas izsaucamos rīkos, nerakstot Python kodu.
-
-
-> **Sandbox.** Python tools run as untrusted code in a hardened, isolated sandbox by default (a Docker container, or a restricted pod on Kubernetes) (no network, no Docker socket, read-only filesystem, non-root). Imports are limited to an allowlist of safe standard-library modules. See [Security → Python Tool Sandbox](../reference/security.md#python-tool-sandbox) for configuration (`HEYM_PYTHON_TOOL_SANDBOX`).
 
 
 Izmantojiet kanvas mezglu rīkus, kad vēlaties, lai aģents izlemtu, kad palaist konfigurētu mezglu, vienlaikus saglabājot akreditācijas datus, statiskos laukus un workflow specifiskos iestatījumus mezgla UI.
@@ -257,6 +254,7 @@ Piemērs — Slack MCP:
 |-------|-------------|
 | `url` | SSE endpoint URL. Atbalsta izteiksmes (piem., `$userInput.serverUrl`). |
 | `headers` | JSON objekts autentifikācijas/pielāgotiem headers. Vērtības atbalsta izteiksmes. |
+| OAuth Login | Konkrētam `http` vai `https` URL **OAuth Login** blakus **Fetch tools** pieraksta jūs. Heym saglabā token kā akreditācijas datus ar nosaukumu `{agent name} - {MCP name}`. Workflow saglabā tikai akreditācijas datu id. |
 
 **Streamable HTTP** (attālināts serveris):
 
@@ -264,6 +262,7 @@ Piemērs — Slack MCP:
 |-------|-------------|
 | `url` | MCP endpoint URL (piem., `https://example.com/mcp`). Atbalsta izteiksmes. |
 | `headers` | JSON objekts autentifikācijas/pielāgotiem headers. Vērtības atbalsta izteiksmes. |
+| OAuth Login | Tā pati **OAuth Login** poga kā SSE. Saglabātos akreditācijas datus var kopīgot ar citu lietotāju vai komandu. |
 
 ## Skills
 
@@ -280,6 +279,8 @@ Skills ir SKILL.md instrukcijas kopā ar neobligātiem Python failiem un pievien
 Skills var pievienot, nometot `.zip` vai `.md` failu uz Skills apgabala.
 Pēc skill kartītes izvēršanas nometiet jebkuru failu uz šī skill, lai pievienotu vai aizstātu pievienoto failu, tostarp bināros resursus, piemēram, PDF un attēlus.
 Izmantojiet lejupielādes pogu skill kartītē, lai eksportētu šo skill kā `.zip` arhīvu dublējumkopijai vai atkārtotai izmantošanai citā workflow.
+
+Skill ar Python failiem agentam dod vienu rīku, `skill_<name>`. Agents to izsauc ar `script` (jebkurš Skill `.py` fails, pēc tā ceļa), `args` (komandrindas argumenti kā atsevišķas virknes) un `input` (skripta standarta ievade). Bez `script` rīks izpilda `main.py` vai `run.py`, citādi pirmo Python failu. Sandbox nav shell, Node.js, npm vai LibreOffice, tāpēc shell rakstīts Skill (`python scripts/fill.py form.pdf out/`) tiek izpildīts caur rīku: agents nodod šo skriptu un šos argumentus. Faili, ko skripts ieraksta mapē, kuru norāda vides mainīgais `_OUTPUT_DIR`, vai `{output_dir}`, kas izmantots `args`, tiek saglabāti Drive, kā sadaļā [File Generation](../reference/file-generation.md). Viena agenta izpildījuma Skill izsaukumi koplieto darbvietu: iepriekšējā izsaukuma ierakstīts fails paliek `{output_dir}` vēlākiem izsaukumiem, tāpēc Skill var izveidot dokumentu un pēc tam to pārbaudīt vai konvertēt, un atkārtoti tiek saglabāti tikai jauni vai mainīti faili. Darbvieta tiek noņemta, kad agenta mezgls beidzas. Skripts, kas beidzas ar kodu, kas nav nulle, agentam tiek ziņots kā kļūda kopā ar tā stderr beigām.
 
 Iespējojiet **Drive files** skill tikai tad, ja tā Python kodam ir nepieciešams lasīt failus no Heym Drive. Iespējotie skills izpildes laikā saņem ģenerētu `heym_drive.py` palīgrīku un var izsaukt `list_drive_files`, `get_drive_file`, `get_drive_file_path`, `read_drive_file`, `read_drive_text` vai `read_drive_base64` ar Drive faila id vai precīzu faila nosaukumu. Faila nosaukuma meklēšana izmanto jaunāko pieejamo atbilstību. Neiespējotie skills nesaņem palīgrīku.
 
@@ -412,6 +413,8 @@ Saspiešana ir automātiska un vienmēr aktīva Agent node. Tā **neattiecas** u
 - [Ātrā sākšana](../getting-started/quick-start.md) – Pamata darbplūsma ar LLM un izteiksmēm
 - [Akreditācijas datu cilne](../tabs/credentials-tab.md) – API atslēgu pievienošana aģentam
 - [MCP cilne](../tabs/mcp-tab.md) – MCP konfigurēšana darbplūsmas rīkiem
-## File analysis
+## Failu analīze
 
-File analysis turns on by itself. When the agent's input or its resolved message carries a file of the run (a PDF, spreadsheet, CSV, DOCX, JSON or text file uploaded through the workflow's File Upload trigger or written by one of its nodes), the agent opens it in an isolated Python sandbox with no network. It gets `list_files`, `inspect_file` and `run_python` tools to explore large files without loading entire documents into context. See [File Analysis](../reference/file-analysis.md).
+Failu analīze ieslēdzas pati. Kad aģenta ievade vai tā atrisinātais ziņojums satur izpildes failu (PDF, izklājlapu, CSV, DOCX, JSON vai teksta failu, kas augšupielādēts ar workflow File upload trigger vai rakstīts ar kādu no tā mezgliem), aģents to atver izolētā Python sandbox bez tīkla. Šiem failiem šajā izpildē tas saņem `list_files`, `inspect_file` un `run_python`: vispirms pārbauda failu un pēc tam nolasa tikai to, kas nepieciešams uzdevumam, nevis saņem visu failu. Faili, ko tas raksta uz `heym_files.out_dir()`, tiek saglabāti Drive un uzskaitīti aģenta `_generated_files`.
+
+Nododiet failu ziņojumā, piemēram, `Summarize the risks in $Upload.file.id`. Aģents atver tikai tos failus, ko atnesa tā ievade; citi Drive faili tam paliek slēgti neatkarīgi no tā, kādu id satur ziņojums. Skatiet [Failu analīze](../reference/file-analysis.md), lai uzzinātu par rīkiem, ierobežojumiem un drošības modeli.

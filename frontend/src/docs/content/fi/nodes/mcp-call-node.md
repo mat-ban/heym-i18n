@@ -32,6 +32,7 @@ Solmu muodostaa yhteyden yhteen MCP-palvelimeen. Valitse kuljetusmuoto ja t채yt�
 | `transport` | `sse` tai `streamable_http` |
 | `url` | MCP-palvelimen t채ydellinen URL-osoite (esim. `https://mcp.example.com/sse`). Tukee DSL-lausekkeita. |
 | `headers` | JSON-objekti HTTP-otsikoista (esim. `{"Authorization": "Bearer ..."}`) |
+| OAuth Login | **OAuth Login** **Fetch tools** -painikkeen vieress채 kirjaa sinut sis채채n, kun URL on konkreettinen `http`- tai `https`-osoite. Tunnistetieto on nimelt채채n `{MCP name} - login`. Lauseke-URL on ratkaistava todelliseksi osoitteeksi ennen kirjautumista. |
 | `timeoutSeconds` | Yhteyden aikakatkaisu sekunteina (oletus: 30) |
 
 ### stdio

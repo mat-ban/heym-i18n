@@ -3,9 +3,6 @@
 Node **Agen AI** adalah node LLM dengan pemanggilan tool. Node ini dapat menjalankan tool Python, memanggil node canvas yang terhubung sebagai tool, terhubung ke server MCP, menggunakan skill, secara opsional bertindak sebagai orkestrator yang mendelegasikan ke node agen lain, memanggil workflow lain sebagai tool, dan berhenti sejenak untuk [tinjauan manusia](../reference/human-in-the-loop.md).
 
 
-> **Sandbox.** Python tools run as untrusted code in a hardened, isolated sandbox by default (a Docker container, or a restricted pod on Kubernetes) (no network, no Docker socket, read-only filesystem, non-root). Imports are limited to an allowlist of safe standard-library modules. See [Security → Python Tool Sandbox](../reference/security.md#python-tool-sandbox) for configuration (`HEYM_PYTHON_TOOL_SANDBOX`).
-
-
 ## Ikhtisar
 
 | Properti | Nilai |
@@ -25,7 +22,7 @@ Node **Agen AI** adalah node LLM dengan pemanggilan tool. Node ini dapat menjala
 | `fallbackCredentialId` | UUID (opsional) | Kredensial cadangan saat kredensial utama gagal |
 | `fallbackModel` | string (opsional) | Model cadangan saat model utama gagal |
 
-Tambahkan kredensial di tab [Kredensial](../tabs/credentials-tab.md). Daftar model dimuat dari kredensial yang dipilih. Jika kredensial atau model utama mengembalikan error, node secara otomatis mencoba ulang dengan kredensial dan model cadangan sebelum gagal.
+Tambahkan kredensial di tab [Kredensial](../tabs/credentials-tab.md). Daftar model dimuat dari kredensial yang dipilih. Jika kredensial atau model utama mengembalikan error, node secara otomatis mencoba ulang dengan kredensial dan model cadangan sebelum gagal. Jika error terjadi setelah agent sudah memanggil tools, model fallback melanjutkan dari titik itu dengan percakapan yang sama, sehingga tools tersebut tidak dijalankan lagi. Fallback yang menggunakan format API berbeda (misalnya Chat Completions dan Responses API) dimulai ulang dari prompt.
 
 ### Prompt
 
@@ -258,6 +255,7 @@ Contoh — Slack MCP:
 |-------|-------------|
 | `url` | URL endpoint SSE. Mendukung ekspresi (misalnya `$userInput.serverUrl`). |
 | `headers` | JSON object untuk header autentikasi/kustom. Nilainya mendukung ekspresi. |
+| OAuth Login | Untuk URL `http` atau `https` yang konkret, **OAuth Login** di samping **Fetch tools** membuat Anda masuk. Heym menyimpan token sebagai credential bernama `{agent name} - {MCP name}`. Workflow hanya menyimpan id credential. |
 
 **Streamable HTTP** (server remote):
 
@@ -265,6 +263,7 @@ Contoh — Slack MCP:
 |-------|-------------|
 | `url` | URL endpoint MCP (misalnya `https://example.com/mcp`). Mendukung ekspresi. |
 | `headers` | JSON object untuk header autentikasi/kustom. Nilainya mendukung ekspresi. |
+| OAuth Login | Tombol **OAuth Login** yang sama seperti SSE. Credential yang disimpan dapat dibagikan kepada pengguna lain atau tim. |
 
 ## Skills
 
@@ -281,6 +280,8 @@ Skills adalah instruksi SKILL.md ditambah file Python opsional dan aset yang dib
 Skills dapat ditambahkan dengan meletakkan file `.zip` atau `.md` ke area Skills.
 Setelah memperluas kartu skill, letakkan file apa pun ke skill tersebut untuk melampirkan atau mengganti file yang dibundel, termasuk aset biner seperti PDF dan gambar.
 Gunakan tombol unduh pada kartu skill untuk mengekspor skill tersebut sebagai arsip `.zip` untuk pencadangan atau penggunaan ulang di workflow lain.
+
+Skill dengan file Python memberi agent satu tool, `skill_<name>`. Agent memanggilnya dengan `script` (file `.py` mana pun milik Skill, berdasarkan path-nya), `args` (argumen baris perintah, sebagai string terpisah) dan `input` (input standar skrip). Tanpa `script`, tool menjalankan `main.py` atau `run.py`, jika tidak ada file Python pertama. Sandbox tidak memiliki shell, Node.js, npm, atau LibreOffice, sehingga Skill yang ditulis untuk shell (`python scripts/fill.py form.pdf out/`) dijalankan melalui tool: agent meneruskan skrip dan argumen tersebut. File yang ditulis skrip ke folder yang dinamai variabel lingkungan `_OUTPUT_DIR`, atau ke `{output_dir}` yang digunakan di `args`, disimpan ke Drive, seperti di [File Generation](../reference/file-generation.md). Pemanggilan Skill dalam satu eksekusi agent berbagi workspace: file yang ditulis pemanggilan sebelumnya tetap ada di `{output_dir}` untuk pemanggilan berikutnya, sehingga Skill dapat membuat dokumen lalu memeriksa atau mengonversinya, dan hanya file baru atau yang berubah yang disimpan lagi. Workspace dihapus saat node agent berakhir. Skrip yang keluar dengan kode bukan nol dilaporkan ke agent sebagai error, bersama akhir stderr-nya.
 
 Aktifkan **Drive files** pada skill hanya ketika kode Python-nya perlu membaca file dari Heym Drive. Skill yang diaktifkan akan menerima helper `heym_drive.py` yang dihasilkan saat runtime dan dapat memanggil `list_drive_files`, `get_drive_file`, `get_drive_file_path`, `read_drive_file`, `read_drive_text`, atau `read_drive_base64` dengan id file Drive atau nama file yang persis. Pencarian nama file menggunakan kecocokan terbaru yang dapat diakses. Skill yang dinonaktifkan tidak menerima helper tersebut.
 
@@ -397,6 +398,8 @@ Kompresi bersifat otomatis dan selalu aktif untuk node Agent. Fitur ini **tidak*
 - [Quick Start](../getting-started/quick-start.md) – Workflow dasar dengan LLM dan ekspresi
 - [Credentials Tab](../tabs/credentials-tab.md) – Menambahkan API key untuk agen
 - [MCP Tab](../tabs/mcp-tab.md) – Mengonfigurasi MCP untuk tool workflow
-## File analysis
+## Analisis File
 
-File analysis turns on by itself. When the agent's input or its resolved message carries a file of the run (a PDF, spreadsheet, CSV, DOCX, JSON or text file uploaded through the workflow's File Upload trigger or written by one of its nodes), the agent opens it in an isolated Python sandbox with no network. It gets `list_files`, `inspect_file` and `run_python` tools to explore large files without loading entire documents into context. See [File Analysis](../reference/file-analysis.md).
+Analisis file aktif dengan sendirinya. Saat input agent atau pesan yang telah diresolusikannya membawa file dari eksekusi (PDF, spreadsheet, CSV, DOCX, JSON, atau file teks yang diunggah melalui File upload trigger workflow atau ditulis oleh salah satu node-nya), agent membukanya di sandbox Python terisolasi tanpa jaringan. Agent menerima `list_files`, `inspect_file`, dan `run_python` untuk file-file tersebut dalam eksekusi itu: ia memeriksa file terlebih dahulu lalu hanya membaca apa yang dibutuhkan tugas, alih-alih menerima seluruh file. File yang ditulisnya ke `heym_files.out_dir()` disimpan ke Drive dan dicantumkan di `_generated_files` milik agent.
+
+Teruskan file dalam pesan, misalnya `Summarize the risks in $Upload.file.id`. Agent hanya membuka file yang dibawa oleh input-nya; file Drive lainnya tetap tertutup baginya, apa pun id yang terkandung dalam pesan. Lihat [Analisis File](../reference/file-analysis.md) untuk alat, batasan, dan model keamanannya.

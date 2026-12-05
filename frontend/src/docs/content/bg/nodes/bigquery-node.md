@@ -9,7 +9,7 @@
 | Входове | 1 |
 | Изходи | 1 |
 | Удостоверение | BigQuery (OAuth2) |
-| Изход | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.errors` |
+| Изход | `$nodeLabel.rows`, `$nodeLabel.totalRows`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.success` |
 
 ## Параметри
 
@@ -53,10 +53,15 @@ Token-ите се обновяват автоматично на заден пл
 | Операция | Поле на изхода | Тип | Описание |
 |-----------|-------------|------|-------------|
 | `query` | `.rows` | array | Масив от обекти-редове (име на колона → стойност) |
-| `query` | `.total` | number | Брой върнати редове |
-| `query` | `.schema` | array | Полета на схемата на таблицата |
+| `query` | `.totalRows` | number | Брой редове на целия резултат от заявката. Може да е по-голям от `.rows`, когато `bqMaxResults` ограничава върнатите редове. Използвайте `.rows.length()` за броя на върнатите редове. |
+| `query` | `.schema` | array | Полета на схемата на таблицата (`name`, `type`) |
 | `insertRows` | `.insertedCount` | number | Брой успешно вмъкнати редове |
-| `insertRows` | `.errors` | array | Грешки при вмъкване за всеки ред (празно при пълен успех) |
+
+Всички операции връщат `success: true` при успех.
+
+### Обработка на грешки
+
+Грешките при вмъкване в BigQuery (като `insertErrors`, върнати от streaming API) водят до неуспешно изпълнение на възела вместо връщане на масив от грешки в изхода. Когато възел се провали, следващите възли, свързани чрез error handle на възела, получават съобщението за грешка в `$nodeLabel.error`.
 
 ## Пример – Изпълнение на заявка
 
@@ -74,7 +79,7 @@ Token-ите се обновяват автоматично на заден пл
 }
 ```
 
-Достъп до изхода: `$getUsers.rows` (масив от обекти-редове), `$getUsers.rows[0].email`, `$getUsers.total`.
+Достъп до изхода: `$getUsers.rows` (масив от обекти на редове), `$getUsers.rows[0].email`, `$getUsers.totalRows` (общ брой редове на заявката), `$getUsers.rows.length()` (брой върнати редове).
 
 ## Пример – Вмъкване на ред
 
@@ -97,6 +102,8 @@ Token-ите се обновяват автоматично на заден пл
   }
 }
 ```
+
+Достъп до изхода: `$logEvent.insertedCount` (брой вмъкнати редове), `$logEvent.success`.
 
 ## Свързани
 

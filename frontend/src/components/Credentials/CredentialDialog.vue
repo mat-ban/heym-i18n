@@ -30,6 +30,7 @@ import {
   type JiraCredentialForm,
 } from "@/components/Credentials/jira/jiraCredentialConfig";
 import OAuthAuthorizeLink from "@/components/Credentials/OAuthAuthorizeLink.vue";
+import OutlookExchangeFields from "@/components/Credentials/OutlookExchangeFields.vue";
 import SlackBotCredentialFields from "@/components/Credentials/SlackBotCredentialFields.vue";
 import { useOAuthPopup } from "@/components/Credentials/useOAuthPopup";
 import Button from "@/components/ui/Button.vue";
@@ -171,6 +172,29 @@ const gmClientSecret = ref("");
 const gmOAuthConnected = ref(false);
 const gmOAuthConnecting = ref(false);
 const gmConnectedCredential = ref<import("@/types/credential").Credential | null>(null);
+const gmailClientId = ref("");
+const gmailClientSecret = ref("");
+const gmailOAuthConnected = ref(false);
+const gmailOAuthConnecting = ref(false);
+const gmailConnectedCredential = ref<import("@/types/credential").Credential | null>(null);
+const outlookClientId = ref("");
+const outlookClientSecret = ref("");
+const outlookTenant = ref("common");
+const outlookOAuthConnected = ref(false);
+const outlookOAuthConnecting = ref(false);
+const outlookConnectedCredential = ref<import("@/types/credential").Credential | null>(null);
+/** Outlook Mail and Outlook Calendar share one Entra app form; only the permission differs. */
+const isOutlookType = (value: string | undefined): boolean => value === "outlook" || value === "outlook_calendar";
+/** Microsoft account (OAuth, default) or an on-premises Exchange Server (EWS). */
+const outlookAuthMode = ref<"oauth" | "ews">("oauth");
+const outlookEwsEmail = ref("");
+const outlookEwsUsername = ref("");
+const outlookEwsPassword = ref("");
+const outlookEwsServer = ref("");
+const OUTLOOK_AUTH_MODE_OPTIONS = [
+  { value: "oauth", label: "Microsoft account (Outlook.com, Hotmail, Microsoft 365)" },
+  { value: "ews", label: "Exchange Server (on-premises)" },
+];
 const bqClientId = ref("");
 const bqClientSecret = ref("");
 const bqOAuthConnected = ref(false);
@@ -253,6 +277,24 @@ const gmOAuth = useOAuthPopup(
   },
   { ...googleFlowConfig, windowName: "google-oauth" },
 );
+const gmailOAuth = useOAuthPopup(
+  {
+    connecting: gmailOAuthConnecting,
+    connected: gmailOAuthConnected,
+    connectedCredential: gmailConnectedCredential,
+    error,
+  },
+  { ...googleFlowConfig, windowName: "google-oauth" },
+);
+const outlookOAuth = useOAuthPopup(
+  {
+    connecting: outlookOAuthConnecting,
+    connected: outlookOAuthConnected,
+    connectedCredential: outlookConnectedCredential,
+    error,
+  },
+  { ...googleFlowConfig, windowName: "microsoft-oauth" },
+);
 const bqOAuth = useOAuthPopup(
   {
     connecting: bqOAuthConnecting,
@@ -296,7 +338,9 @@ const notionOAuth = useOAuthPopup(
 );
 
 function resetOAuthFlows(): void {
-  for (const flow of [gsOAuth, gdOAuth, gmOAuth, bqOAuth, linearOAuth, notionOAuth]) flow.reset();
+  for (const flow of [gsOAuth, gdOAuth, gmOAuth, gmailOAuth, outlookOAuth, bqOAuth, linearOAuth, notionOAuth]) {
+    flow.reset();
+  }
 }
 
 // Reuse the credential an earlier attempt in this dialog created: a second create fails
@@ -398,6 +442,9 @@ const typeOptions = [
   { value: "google_sheets", label: CREDENTIAL_TYPE_LABELS.google_sheets },
   { value: "google_drive", label: CREDENTIAL_TYPE_LABELS.google_drive },
   { value: "google_meet", label: CREDENTIAL_TYPE_LABELS.google_meet },
+  { value: "gmail", label: CREDENTIAL_TYPE_LABELS.gmail },
+  { value: "outlook", label: CREDENTIAL_TYPE_LABELS.outlook },
+  { value: "outlook_calendar", label: CREDENTIAL_TYPE_LABELS.outlook_calendar },
   { value: "bigquery", label: CREDENTIAL_TYPE_LABELS.bigquery },
   { value: "supabase", label: CREDENTIAL_TYPE_LABELS.supabase },
   { value: "clickhouse", label: CREDENTIAL_TYPE_LABELS.clickhouse },
@@ -638,6 +685,24 @@ watch(
         gmClientSecret.value = "";
         gmOAuthConnected.value = props.credential.masked_value === "connected" && props.credential.type === "google_meet";
         gmConnectedCredential.value = null;
+        gmailClientId.value = "";
+        gmailClientSecret.value = "";
+        gmailOAuthConnected.value =
+          props.credential.type === "gmail" && !!props.credential.masked_value?.startsWith("connected");
+        gmailConnectedCredential.value = null;
+        outlookClientId.value = "";
+        outlookClientSecret.value = "";
+        outlookTenant.value =
+          (isOutlookType(props.credential.type) && props.credential.public_fields?.tenant) || "common";
+        outlookOAuthConnected.value =
+          isOutlookType(props.credential.type) && !!props.credential.masked_value?.startsWith("connected");
+        outlookConnectedCredential.value = null;
+        const outlookFields = isOutlookType(props.credential.type) ? props.credential.public_fields : undefined;
+        outlookAuthMode.value = outlookFields?.auth_mode === "ews" ? "ews" : "oauth";
+        outlookEwsEmail.value = outlookFields?.ews_email ?? "";
+        outlookEwsUsername.value = outlookFields?.ews_username ?? "";
+        outlookEwsPassword.value = "";
+        outlookEwsServer.value = outlookFields?.ews_server ?? "";
         bqClientId.value = "";
         bqClientSecret.value = "";
         bqOAuthConnected.value = props.credential.masked_value === "connected" && props.credential.type === "bigquery";
@@ -763,6 +828,20 @@ watch(
         gmClientSecret.value = "";
         gmOAuthConnected.value = false;
         gmConnectedCredential.value = null;
+        gmailClientId.value = "";
+        gmailClientSecret.value = "";
+        gmailOAuthConnected.value = false;
+        gmailConnectedCredential.value = null;
+        outlookClientId.value = "";
+        outlookClientSecret.value = "";
+        outlookTenant.value = "common";
+        outlookAuthMode.value = "oauth";
+        outlookEwsEmail.value = "";
+        outlookEwsUsername.value = "";
+        outlookEwsPassword.value = "";
+        outlookEwsServer.value = "";
+        outlookOAuthConnected.value = false;
+        outlookConnectedCredential.value = null;
         bqClientId.value = "";
         bqClientSecret.value = "";
         bqOAuthConnected.value = false;
@@ -810,6 +889,14 @@ watch(
     }
   }
 );
+
+const outlookHasStoredPassword = computed(
+  (): boolean =>
+    isEditing.value &&
+    isOutlookType(props.credential?.type) &&
+    props.credential?.public_fields?.auth_mode === "ews",
+);
+const outlookEwsMode = computed((): boolean => isOutlookType(type.value) && outlookAuthMode.value === "ews");
 
 const isValid = computed(() => {
   if (!name.value.trim()) return false;
@@ -926,6 +1013,13 @@ const isValid = computed(() => {
     return gsOAuthConnected.value || isEditing.value;
   } else if (type.value === "google_meet") {
     return gmOAuthConnected.value || isEditing.value;
+  } else if (type.value === "gmail") {
+    return gmailOAuthConnected.value || isEditing.value;
+  } else if (isOutlookType(type.value)) {
+    if (outlookAuthMode.value === "ews") {
+      return !!outlookEwsEmail.value.trim() && (!!outlookEwsPassword.value || outlookHasStoredPassword.value);
+    }
+    return outlookOAuthConnected.value || isEditing.value;
   } else if (type.value === "google_drive") {
     return gdOAuthConnected.value || isEditing.value;
   } else if (type.value === "bigquery") {
@@ -1163,6 +1257,25 @@ function buildConfig(): CredentialConfig {
       client_id: gmClientId.value.trim(),
       client_secret: gmClientSecret.value.trim(),
     };
+  } else if (type.value === "gmail") {
+    return {
+      client_id: gmailClientId.value.trim(),
+      client_secret: gmailClientSecret.value.trim(),
+    };
+  } else if (isOutlookType(type.value) && outlookAuthMode.value === "ews") {
+    return {
+      auth_mode: "ews",
+      ews_email: outlookEwsEmail.value.trim(),
+      ews_username: outlookEwsUsername.value.trim(),
+      ews_password: outlookEwsPassword.value,
+      ews_server: outlookEwsServer.value.trim(),
+    };
+  } else if (isOutlookType(type.value)) {
+    return {
+      client_id: outlookClientId.value.trim(),
+      client_secret: outlookClientSecret.value.trim(),
+      tenant: outlookTenant.value.trim() || "common",
+    };
   } else if (type.value === "bigquery") {
     return {
       client_id: bqClientId.value.trim(),
@@ -1233,6 +1346,45 @@ async function startGoogleMeetOAuth(): Promise<void> {
     () => saveOAuthCredential("google_meet", gmOAuth),
     authorize,
   );
+}
+
+async function startGmailOAuth(): Promise<void> {
+  if (!gmailClientId.value.trim() || !gmailClientSecret.value.trim()) {
+    error.value = "Enter Client ID and Client Secret before connecting.";
+    return;
+  }
+  if (!name.value.trim()) {
+    error.value = "Enter a name for this credential before connecting.";
+    return;
+  }
+
+  const authorize = credentialsApi.gmailOAuthAuthorize;
+  if (!authorize) {
+    error.value = "Open Heym to connect a Gmail credential.";
+    return;
+  }
+  await gmailOAuth.start(() => saveOAuthCredential("gmail", gmailOAuth), authorize);
+}
+
+async function startOutlookOAuth(): Promise<void> {
+  if (!outlookClientId.value.trim() || !outlookClientSecret.value.trim()) {
+    error.value = "Enter Client ID and Client Secret before connecting.";
+    return;
+  }
+  if (!name.value.trim()) {
+    error.value = "Enter a name for this credential before connecting.";
+    return;
+  }
+
+  const outlookType = type.value === "outlook_calendar" ? "outlook_calendar" : "outlook";
+  const authorize = outlookType === "outlook_calendar"
+    ? credentialsApi.outlookCalendarOAuthAuthorize
+    : credentialsApi.outlookOAuthAuthorize;
+  if (!authorize) {
+    error.value = "Open Heym to connect an Outlook credential.";
+    return;
+  }
+  await outlookOAuth.start(() => saveOAuthCredential(outlookType, outlookOAuth), authorize);
 }
 
 async function startGoogleSheetsOAuth(): Promise<void> {
@@ -1616,10 +1768,13 @@ async function handleSave(): Promise<void> {
         type.value !== "google_sheets" &&
         type.value !== "google_drive" &&
         type.value !== "google_meet" &&
+        type.value !== "gmail" &&
+        !(isOutlookType(type.value) && !outlookEwsMode.value) &&
         type.value !== "bigquery" &&
         !(type.value === "linear" && linearAuthMode.value === "oauth") &&
         !(type.value === "notion" && notionAuthMode.value === "oauth") &&
-        (apiKey.value.trim() ||
+        (outlookEwsMode.value ||
+          apiKey.value.trim() ||
           codexAccessToken.value.trim() ||
           !!codexOAuthConfig.value ||
           baseUrl.value.trim() ||
@@ -1694,6 +1849,10 @@ async function handleSave(): Promise<void> {
     } else if (type.value === "google_meet" && gmConnectedCredential.value) {
       // Credential was already created and tokens stored by the OAuth callback
       saved = gmConnectedCredential.value;
+    } else if (type.value === "gmail" && gmailConnectedCredential.value) {
+      saved = gmailConnectedCredential.value;
+    } else if (isOutlookType(type.value) && !outlookEwsMode.value && outlookConnectedCredential.value) {
+      saved = outlookConnectedCredential.value;
     } else if (type.value === "bigquery" && bqConnectedCredential.value) {
       saved = bqConnectedCredential.value;
     } else if (type.value === "notion" && notionConnectedCredential.value) {
@@ -3535,6 +3694,244 @@ async function handleSave(): Promise<void> {
         </div>
       </template>
 
+      <template v-if="type === 'gmail'">
+        <div class="space-y-2">
+          <Label for="cred-gmail-client-id">Google Client ID</Label>
+          <Input
+            id="cred-gmail-client-id"
+            v-model="gmailClientId"
+            :placeholder="isEditing ? '(re-enter to update)' : '1234567890-abc.apps.googleusercontent.com'"
+            :disabled="saving || gmailOAuthConnecting"
+          />
+          <p class="text-xs text-muted-foreground">
+            OAuth2 Client ID from your Google Cloud Console project (Gmail scope).
+          </p>
+        </div>
+
+        <div class="space-y-2">
+          <Label for="cred-gmail-client-secret">Google Client Secret</Label>
+          <div class="relative">
+            <Input
+              id="cred-gmail-client-secret"
+              v-model="gmailClientSecret"
+              :type="showApiKey ? 'text' : 'password'"
+              :placeholder="isEditing ? '••••••• (re-enter to update)' : 'GOCSPX-...'"
+              :disabled="saving || gmailOAuthConnecting"
+              class="pr-10"
+            />
+            <button
+              type="button"
+              class="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              @click="showApiKey = !showApiKey"
+            >
+              <EyeOff
+                v-if="showApiKey"
+                class="w-4 h-4"
+              />
+              <Eye
+                v-else
+                class="w-4 h-4"
+              />
+            </button>
+          </div>
+          <p class="text-xs text-muted-foreground">
+            OAuth2 Client Secret from your Google Cloud Console project.
+          </p>
+        </div>
+
+        <p class="text-xs text-muted-foreground">
+          Enable the Gmail API in your Google Cloud project. Add
+          <code>{{ appOrigin }}/api/credentials/gmail/oauth/callback</code>
+          as an authorized redirect URI. Heym asks to read, send and organize mail (gmail.modify),
+          so a Gmail Trigger can mark email as read, archive it or move it to Trash and Gmail Send
+          can send from the account. It never deletes mail permanently.
+        </p>
+
+        <div class="rounded-md border p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-sm font-medium">
+                Gmail Account
+              </p>
+              <p
+                v-if="gmailOAuthConnected"
+                class="text-xs text-green-600 dark:text-green-400"
+              >
+                Connected
+              </p>
+              <p
+                v-else
+                class="text-xs text-muted-foreground"
+              >
+                Not connected. Click Connect to authorize.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              :loading="gmailOAuthConnecting"
+              :disabled="saving || gmailOAuthConnecting || !gmailClientId.trim() || !gmailClientSecret.trim() || (gmailOAuthConnected && !isEditing)"
+              @click="startGmailOAuth"
+            >
+              {{ gmailOAuthConnected ? (isEditing ? 'Reconnect' : 'Connected') : 'Connect' }}
+            </Button>
+          </div>
+          <OAuthAuthorizeLink
+            v-if="gmailOAuth.authUrl.value && !gmailOAuthConnected"
+            :auth-url="gmailOAuth.authUrl.value"
+            @open="gmailOAuth.openAuthPage()"
+          />
+        </div>
+      </template>
+
+      <template v-if="isOutlookType(type)">
+        <div class="space-y-2">
+          <Label>Sign in with</Label>
+          <Select
+            :model-value="outlookAuthMode"
+            :options="OUTLOOK_AUTH_MODE_OPTIONS"
+            :disabled="saving || outlookOAuthConnecting"
+            @update:model-value="outlookAuthMode = $event === 'ews' ? 'ews' : 'oauth'"
+          />
+        </div>
+
+        <OutlookExchangeFields
+          v-if="outlookAuthMode === 'ews'"
+          v-model:email="outlookEwsEmail"
+          v-model:username="outlookEwsUsername"
+          v-model:password="outlookEwsPassword"
+          v-model:server="outlookEwsServer"
+          :credential-type="type"
+          :credential-id="isEditing ? props.credential?.id : undefined"
+          :has-stored-password="outlookHasStoredPassword"
+          :disabled="saving"
+        />
+      </template>
+
+      <template v-if="isOutlookType(type) && outlookAuthMode === 'oauth'">
+        <div class="space-y-2">
+          <Label for="cred-outlook-client-id">Application (client) ID</Label>
+          <Input
+            id="cred-outlook-client-id"
+            v-model="outlookClientId"
+            :placeholder="isEditing ? '(re-enter to update)' : '00000000-0000-0000-0000-000000000000'"
+            :disabled="saving || outlookOAuthConnecting"
+          />
+          <p class="text-xs text-muted-foreground">
+            From your app registration in Microsoft Entra ID (App registrations).
+          </p>
+        </div>
+
+        <div class="space-y-2">
+          <Label for="cred-outlook-client-secret">Client Secret</Label>
+          <div class="relative">
+            <Input
+              id="cred-outlook-client-secret"
+              v-model="outlookClientSecret"
+              :type="showApiKey ? 'text' : 'password'"
+              :placeholder="isEditing ? '••••••• (re-enter to update)' : 'Client secret value'"
+              :disabled="saving || outlookOAuthConnecting"
+              class="pr-10"
+            />
+            <button
+              type="button"
+              class="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              @click="showApiKey = !showApiKey"
+            >
+              <EyeOff
+                v-if="showApiKey"
+                class="w-4 h-4"
+              />
+              <Eye
+                v-else
+                class="w-4 h-4"
+              />
+            </button>
+          </div>
+          <p class="text-xs text-muted-foreground">
+            The secret's Value from Certificates &amp; secrets, not its ID.
+          </p>
+        </div>
+
+        <div class="space-y-2">
+          <Label for="cred-outlook-tenant">Tenant</Label>
+          <Input
+            id="cred-outlook-tenant"
+            v-model="outlookTenant"
+            placeholder="common"
+            :disabled="saving || outlookOAuthConnecting"
+          />
+          <p class="text-xs text-muted-foreground">
+            <code>common</code> accepts work, school and personal accounts. For one organization's
+            mailboxes, enter its tenant ID or domain (for example <code>contoso.com</code>);
+            <code>consumers</code> allows only Outlook.com accounts.
+          </p>
+        </div>
+
+        <p
+          v-if="type === 'outlook_calendar'"
+          class="text-xs text-muted-foreground"
+        >
+          Add
+          <code>{{ appOrigin }}/api/credentials/outlook-calendar/oauth/callback</code>
+          as a Web redirect URI and grant the Microsoft Graph delegated permissions
+          <code>Calendars.ReadWrite</code>, <code>User.Read</code> and <code>offline_access</code>.
+          The Entra app you use for Outlook Mail works too; add this redirect URI to it. Heym
+          reads free time and creates, updates or deletes events with Teams links in your own
+          calendars. Some organizations require an administrator to consent first.
+        </p>
+        <p
+          v-else
+          class="text-xs text-muted-foreground"
+        >
+          Add
+          <code>{{ appOrigin }}/api/credentials/outlook/oauth/callback</code>
+          as a Web redirect URI and grant the Microsoft Graph delegated permissions
+          <code>Mail.ReadWrite</code>, <code>Mail.Send</code>, <code>User.Read</code> and
+          <code>offline_access</code>. Heym can then mark email as read, move it to Archive or
+          Deleted Items, and send email from Outlook Send. It never deletes mail permanently.
+          Some organizations require an administrator to consent first.
+        </p>
+
+        <div class="rounded-md border p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-sm font-medium">
+                {{ type === 'outlook_calendar' ? 'Outlook Calendar Account' : 'Outlook Mail Account' }}
+              </p>
+              <p
+                v-if="outlookOAuthConnected"
+                class="text-xs text-green-600 dark:text-green-400"
+              >
+                Connected
+              </p>
+              <p
+                v-else
+                class="text-xs text-muted-foreground"
+              >
+                Not connected. Click Connect to authorize.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              :loading="outlookOAuthConnecting"
+              :disabled="saving || outlookOAuthConnecting || !outlookClientId.trim() || !outlookClientSecret.trim() || (outlookOAuthConnected && !isEditing)"
+              @click="startOutlookOAuth"
+            >
+              {{ outlookOAuthConnected ? (isEditing ? 'Reconnect' : 'Connected') : 'Connect' }}
+            </Button>
+          </div>
+          <OAuthAuthorizeLink
+            v-if="outlookOAuth.authUrl.value && !outlookOAuthConnected"
+            :auth-url="outlookOAuth.authUrl.value"
+            @open="outlookOAuth.openAuthPage()"
+          />
+        </div>
+      </template>
+
       <template v-if="type === 'bigquery'">
         <div class="space-y-2">
           <Label for="cred-bq-client-id">Google Client ID</Label>
@@ -3923,7 +4320,7 @@ async function handleSave(): Promise<void> {
           :loading="saving"
           :disabled="!isValid"
         >
-          {{ isEditing ? $t('common.saveChanges') : ((type === 'google_sheets' && gsOAuthConnected) || (type === 'google_drive' && gdOAuthConnected) || (type === 'google_meet' && gmOAuthConnected) || (type === 'bigquery' && bqOAuthConnected) ? $t('common.done') : $t('common.create')) }}
+          {{ isEditing ? $t('common.saveChanges') : ((type === 'google_sheets' && gsOAuthConnected) || (type === 'google_drive' && gdOAuthConnected) || (type === 'google_meet' && gmOAuthConnected) || (type === 'gmail' && gmailOAuthConnected) || (isOutlookType(type) && outlookOAuthConnected) || (type === 'bigquery' && bqOAuthConnected) ? $t('common.done') : $t('common.create')) }}
         </Button>
       </div>
     </form>

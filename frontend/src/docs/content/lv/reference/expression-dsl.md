@@ -215,6 +215,7 @@ Izveidojiet objektus/dictionaries, izmantojot krokainās iekavas sintaksi ar jeb
 - `join(separator, list)` - Savienot list
 - `replace(text, old, new)` - Aizstāt tekstu
 - `regexReplace(text, pattern, replacement)` - Aizstāt ar regex pattern
+- `hash(text)` - Teksta MD5 hash
 - `base64Encode(text)` - Kodēt UTF-8 tekstu kā standarta Base64
 - `base64Decode(text)` - Dekodēt standarta Base64 UTF-8 tekstā
 - `toJson(text)` - Parsēt JSON string objektā, masīvā vai vērtībā
@@ -230,7 +231,7 @@ Izveidojiet objektus/dictionaries, izmantojot krokainās iekavas sintaksi ar jeb
 - `.contains(text)` - Pārbaudīt, vai satur apakšstring
 - `.startswith(prefix)` / `.endswith(suffix)` - Pārbaudīt prefiksu/sufiksu
 - `.indexOf(text)` - Atrast pozīciju (atgriež -1, ja nav atrasts)
-- `.replace(old, new)` - Aizstāt pirmo gadījumu
+- `.replace(old, new)` - Aizstāt visus gadījumus (tāpat kā `.replaceAll`)
 - `.replaceAll(old, new)` - Aizstāt visus gadījumus
 - `.regexReplace(pattern, replacement)` - Aizstāt ar regex pattern
 - `.hash()` - String MD5 hash

@@ -21,7 +21,7 @@
 
 ## Правила за сериализация на съобщения
 
-- Ако `websocketMessage` се resolve-не до **string**, Heym изпраща текстов frame.
+- Ако `websocketMessage` се resolve-не до **string**, Heym изпраща текстов frame. Задължително: празно съобщение води до грешка във възела.
 - Ако се resolve-не до **object**, **array**, **number**, **boolean** или `null`, Heym го сериализира като JSON текст.
 - Ако се resolve-не до **bytes**, Heym изпраща бинарен frame.
 - Пълни изрази като `$input` запазват native типовете преди сериализация.

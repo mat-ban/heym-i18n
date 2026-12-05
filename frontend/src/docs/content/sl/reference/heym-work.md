@@ -22,17 +22,17 @@ Heym Work deluje kot samostojen vsebnik ob Heymu z ločeno licenco ekipe Heym. I
 
 | Del | Izbire |
 |---|---|
-| **Kaj ga zažene** | Na zahtevo, po urniku, ob sporočilu v Slacku, ko se spremeni zavihek Google Sheets (vrstice dodane, spremenjene ali izbrisane) ali ko e-pošta doseže nabiralnik. Sprožilci za preglednice in e-pošto preverjajo vsakih 1, 5, 15 ali 60 minut. |
+| **Kaj ga zažene** | Na zahtevo, po urniku, ob sporočilu v Slacku, ko se spremeni zavihek Google Sheets (vrstice dodane, spremenjene ali izbrisane) ali ko e-pošta doseže račun Gmail, nabiralnik Outlook ali Microsoft 365 ali nabiralnik IMAP. Gmail trigger lahko spremlja nabiralnik, en zavihek, na primer Primary, Important, Starred, Sent, all mail ali oznako, se odziva samo na izbrane naslove in ob začetku izvajanja e-pošto označi kot prebrano, jo arhivira ali premakne v Smeti. Outlook trigger lahko spremlja nabiralnik, Focused ali Other, high importance, Sent Items, all mail ali mapo, se odziva samo na označeno e-pošto ali izbrane naslove in ob začetku izvajanja e-pošto označi kot prebrano, jo premakne v Archive ali premakne v Deleted Items. Povezava **Email inbox** skupaj navaja račune Gmail, nabiralnike Outlook in nabiralnike IMAP, izbrana pa določi, kateri trigger flow uporablja. Flowi, shranjeni pred Gmailom, obdržijo svoj nabiralnik IMAP. Sprožilci za preglednice in e-pošto preverjajo vsakih 1, 5, 15 ali 60 minut. |
 | **Osnutek AI** (neobvezno) | Model in navodila pretvorijo to, kar je zagnalo flow, v besedilo za naslednje korake. Flow, ki se ne začne iz preglednice ali e-pošte, lahko najprej prebere nedavna sporočila Slack iz kanala ali niti. |
-| **Kaj se zgodi potem** | Dejanja po vrstnem redu v katerem koli od treh orodij, ne glede na to, kaj je zagnalo flow. **Slack:** sporočilo v kanalu, neposredno sporočilo, obrazec, sporočilo z gumbi, odobritev, odgovor v niti, posodobitev sporočila in končni izid. **Google Sheets:** dodajte vrstico ali posodobite spremenjeno vrstico. **E-pošta:** pošljite e-pošto. |
+| **Kaj se zgodi potem** | Dejanja po vrstnem redu v katerem koli od treh orodij, ne glede na to, kaj je zagnalo flow. **Slack:** sporočilo v kanalu, neposredno sporočilo, obrazec, sporočilo z gumbi, odobritev, odgovor v niti, posodobitev sporočila in končni izid. **Google Sheets:** dodajte vrstico ali posodobite spremenjeno vrstico. **E-pošta:** pošljite e-pošto z računa Gmail, nabiralnika Outlook ali Microsoft 365 ali strežnika SMTP. Povezava **Email sending** navaja vse tri skupaj, izbrana pa določi, katero vozlišče pošilja. |
 
 - **Odgovori nadaljujejo zagon.** Odobritev, gumbi ali obrazec začasno ustavijo zagon, dokler nekdo ne odgovori v Slacku. Odobritev čaka tudi v Dejavnosti, odločitev na katerem koli mestu pa odstrani gumbe iz sporočila Slack. Kasnejši koraki Slacka ostanejo v niti prvega sporočila.
-- **Ena sama kartica Povezave.** Vsak flow prikazuje delovni prostor Slacka, račun Google Sheets in poštne predale, iz katerih bere in s katerimi pošilja. To so poverilnice Heyma: **Slack Bot** (žeton bota, `xoxb-…`), **Google Sheets**, **IMAP** in **SMTP**; manjkajočo poverilnico lahko dodate neposredno iz samega flowa.
+- **Ena sama kartica Povezave.** Vsak flow prikazuje delovni prostor Slacka, račun Google Sheets in poštne predale, iz katerih bere in s katerimi pošilja. To so poverilnice Heyma: **Slack Bot** (žeton bota, `xoxb-…`), **Google Sheets**, **Gmail**, **Outlook**, **IMAP** in **SMTP**; manjkajočo poverilnico lahko dodate neposredno iz samega flowa.
 - **Ena aplikacija Slack za vsak flow.** V aplikaciji Slack nastavite URL zahteve za interaktivnost na `https://<vaš Heym>/api/slack/interactions/<id poverilnice>` in URL zahteve za naročnino na dogodke na `https://<vaš Heym>/api/slack/events/<id poverilnice>`. Heym Work prikazuje oba za izbrano povezavo. Vsi flowi na tej poverilnici si ju delijo.
 - **Sprožilci Slacka izberejo, kaj poslušajo:** sporočila v kanalih in neposrednih sporočilih, neposredna sporočila botu, omembe bota ali sporočila v enem samem kanalu. Lastne objave bota nikoli ne zaženejo flowa.
 - **Zahteve.** Flows zahtevajo Heym 0.0.131 ali novejši.
 
-Koraki, ki jih zgradi flow, so ista vozlišča, ki jih lahko uporabite na canvasu: [Slack](../nodes/slack-node.md), [Slack Trigger](../nodes/slack-trigger-node.md), [Google Sheets](../nodes/google-sheets-node.md), [Google Sheets Trigger](../nodes/google-sheets-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Send Email](../nodes/send-email-node.md) in [Cron](../nodes/cron-node.md).
+Koraki, ki jih zgradi flow, so ista vozlišča, ki jih lahko uporabite na canvasu: [Slack](../nodes/slack-node.md), [Slack Trigger](../nodes/slack-trigger-node.md), [Google Sheets](../nodes/google-sheets-node.md), [Google Sheets Trigger](../nodes/google-sheets-trigger-node.md), [Gmail Trigger](../nodes/gmail-trigger-node.md), [Outlook Trigger](../nodes/outlook-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md), [Outlook Send](../nodes/outlook-send-node.md), [Send Email](../nodes/send-email-node.md) in [Cron](../nodes/cron-node.md).
 
 ## Povezovanje Heym Work
 
@@ -62,6 +62,16 @@ Možnost **Zamenjaj ključ** zamenja integracijski ključ. Heym Work preneha del
 ### Onemogočanje povezave
 
 Izklopite stikalo **Omogoči Heym Work**, da prekinete povezavo. Heym Work bo v tem primeru znova zahteval ključ Heyma. Heym v vsakem primeru nemoteno nadaljuje z izvajanjem vseh delovnih tokov, urnikov in spletnih kljuk (webhook).
+
+## Chat in MCP
+
+Heymov [zavihek Chat](../tabs/chat-tab.md#asking-about-heym-work), [`heym_chat` prek MCP](../tabs/mcp-tab.md#heym-agent) in [agent A2A](./a2a.md) lahko odgovarjajo na vprašanja o Heym Worku: svet, flowi, skills, Discover in dokumentacija Heym Worka. Heym Workov lastni Chat izvaja svoje poteze v Heymu in prejema enake odgovore.
+
+- **Heym vpraša Heym Work.** V vsakem chat potezu Heym vpraša Heym Work, katere pripomočke sme uporabljati prijavljena oseba, nato pa vsak klic posreduje. Heym Work odloči, kaj sme videti posamezna vloga, kot na njegovih zaslonih.
+- **Heym mora doseči naslov Heym Work.** Heym kliče **Naslov Heym Work** iz Nastavitve → Heym Work. Ko ga Heym ne more doseči, chat sporoči, da Heym Work ne odgovarja, in nadaljuje brez njega.
+- **Vsak klic nosi kratkotrajni token.** Heym podpiše token za osebo, vezan na integracijski ključ, veljaven pet minut (35 minut za začetek iskanja Discover), in ga pošlje v glavi. Heym ga ne shranjuje in brez integracijskega ključa ne deluje. Heym z njim ne sledi preusmeritvam.
+- **Skills Heym Worka lahko berejo Drive.** Skill, ki ga Heym Work pošlje s sporočilom Chat ali ga doda agentu z **Use in Workflow**, dobi vklopljene **Drive files**, zato lahko njegov Python bere Drive datoteke osebe, na primer tiste, priložene v Chatu Heym Worka. Bere samo tisto, kar ta oseba lahko odpre.
+- **Vsak klic je revidiran.** Heym za vsak klic zapiše vrstico `work.assistant_call` v svoj [revizijski dnevnik](./audit.md), Heym Work pa klic zabeleži v svoj dnevnik.
 
 ## Varnostni model
 

@@ -20,11 +20,13 @@ Każda kolumna posiada:
 |----------|-------------|
 | Nazwa | Nazwa wyświetlana kolumny |
 | Typ | `string`, `number`, `boolean`, `date` lub `json` |
-| Wymagana | Czy nowe wiersze muszą zawierać tę kolumnę |
+| Wymagana | Czy nowe wiersze muszą mieć wartość w tej kolumnie. `null` i pusty tekst liczą się jako brak; `0` i `false` są wartościami |
 | Unikalna | Czy wartości muszą być unikalne w obrębie wierszy |
-| Wartość domyślna | Automatycznie wypełniana, gdy wiersz pomija tę kolumnę |
+| Wartość domyślna | Wypełniane automatycznie, gdy wiersz pomija tę kolumnę lub pozostawia pustą kolumnę wymaganą |
 
 Kolumny można dodawać, edytować lub usuwać z nagłówka widoku szczegółów tabeli.
+
+Reguły obowiązują przy dodawaniu wierszy, imporcie z CSV lub tworzeniu zbiorczym. Edycja wiersza sprawdza tylko wartości zmieniane przez edycję, więc wiersz, który już narusza regułę (np. zapisany przed włączeniem reguły), pozostaje edytowalny. Włączenie **Unique** dla kolumny lub zmiana typu kolumny unikalnej jest odrzucana, dopóki dwa wiersze mają w niej tę samą wartość, a komunikat wskazuje jedną z nich. Porównanie jest takie jak w wierszach: `1` i `1.0` to jedna liczba, a puste wartości i kolumny logiczne są pomijane.
 
 ## Generowanie kolumn za pomocą AI
 

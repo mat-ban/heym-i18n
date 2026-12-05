@@ -20,7 +20,7 @@ HTTP/1.1 405 Method Not Allowed
 Allow: GET
 ```
 
-Jedna výjimka: požadavky nesoucí `?test_run=true` kontrolu přeskakují. To je to, co odesílá tlačítko **Run** v editoru a panel ladění, takže workflow nastavené na `GET` zůstává testovatelné zevnitř produktu.
+Jedna výjimka: vlastní testovací běhy editoru kontrolu přeskakují. Tlačítko **Run** a ladicí panel odesílají `?test_run=true` z přihlášené relace, která může workflow otevřít, takže workflow nastavený na `GET` zůstává testovatelný z produktu. U jakéhokoli jiného volajícího se `test_run=true` kontroluje jako běžné volání.
 
 ### Metody bez těla
 
@@ -46,8 +46,10 @@ Tělo požadavku se předává jako `body` do uzlů [Input](../nodes/input-node.
 
 - **Raw JSON** – např. `{"userId": "123", "action": "create"}`
 - **Zabalený formát** – `{"inputs": {...}, "test_run": false}`
+- **Form-encoded** – `application/x-www-form-urlencoded`, jak to odesílají Twilio, slash příkazy Slacku a Mailgun. Pole přicházejí jako objekt (`$input.body.From`, `$input.body.Body`); pole odeslané vícekrát je seznam.
 
-Při použití zabaleného formátu se `inputs` extrahuje a předá jako `body`. `test_run` obchází rate limiting a cache odpovědí. Při odesílání raw JSON můžete také poslat `?test_run=true` jako query parametr.
+
+Při použití zabaleného formátu se `inputs` extrahuje a předá jako `body`. `test_run` označuje vlastní testovací běh editoru, který přeskakuje omezení rychlosti a ukládání odpovědí do mezipaměti a používá připnuté výstupy uzlů. Počítá se pouze z přihlášené relace, která může workflow otevřít; u jakéhokoli jiného volajícího se požadavek spustí jako běžné produkční volání. `?test_run=true` můžete také odeslat jako parametr dotazu při odesílání surového JSON.
 
 ## Režimy těla požadavku
 
@@ -90,7 +92,7 @@ Konfigurujte `cache_ttl_seconds` pro každé workflow. Je-li nastaveno a větš�
 | `cache_ttl_seconds` = 0 nebo null | Cachování vypnuto |
 | `cache_ttl_seconds` > 0 | Odpovědi cachovány po tento počet sekund |
 
-Požadavky `test_run` obcházejí cache (žádné čtení, žádný zápis).
+Vlastní testovací běhy editoru přeskakují mezipaměť (bez čtení i zápisu). `test_run=true` od jakéhokoli jiného volajícího ji čte a zapisuje jako běžné volání.
 
 Je-li v dialogu cURL povoleno cachování odpovědí, **Clear cache** okamžitě odstraní cachované odpovědi aktuálního workflow.
 
@@ -107,12 +109,12 @@ Konfigurujte pro každé workflow: `rate_limit_requests` a `rate_limit_window_se
 | `rate_limit_requests` | Maximální počet požadavků povolených v okně |
 | `rate_limit_window_seconds` | Délka okna v sekundách |
 
-Požadavky `test_run` obcházejí rate limiting.
+Vlastní testovací běhy editoru přeskakují omezení rychlosti. `test_run=true` odeslané bez přihlášené relace, která může workflow otevřít, podléhá omezení rychlosti jako každé jiné volání.
 <a id="concurrency-limit-and-queued-runs"></a>
 
 ## Limit souběhu a zařazené běhy
 
-Workflow může omezit, kolik produkčních běhů se provádí současně. Zapněte **Limit souběhu** v panelu **Properties** na úrovni workflow a nastavte **Maximální počet souběžných běhů**. Vlastníci a spolupracovníci s právy k úpravám jej mohou měnit. Ve výchozím stavu je limit vypnutý.
+Workflow může omezit, kolik produkčních běhů se provádí současně. Zapněte **Limit souběhu** v panelu **Properties** na úrovni workflow a nastavte **Maximální počet souběžných běhů**. Měnit jej může pouze vlastník workflow; spolupracovníci jej vidí jen pro čtení. Ve výchozím stavu je limit vypnutý.
 
 Jakmile je limitu dosaženo, nové běhy čekají ve frontě FIFO (první dovnitř, první ven). To pokrývá každý produkční vstupní bod: tento endpoint, [streamovací endpoint](./sse-streaming.md), [Portal](./portal.md), [Quick Drawer](./quick-drawer.md), [MCP](../tabs/mcp-tab.md) a každý [trigger](./triggers.md). Vlastní testovací běhy editoru se vždy spouštějí okamžitě a nezabírají slot. Odeslání `test_run=true` bez přihlášené relace s oprávněním otevřít workflow frontu neobejde.
 
@@ -142,11 +144,13 @@ Volání, které začne okamžitě, se chová přesně podle popisu v části Fo
 | `queue.size` | Běhy aktuálně čekající ve frontě |
 | `queue.running` | Běhy aktuálně obsazující slot |
 | `queue.limit` | Limit souběhu daného workflow |
-| `status_token` | Pouze anonymní workflow. Vráceno pouze jednou v této odpovědi |
+| `status_token` | Anonymní workflow a workflow s [šifrovanou historií spuštění](./run-history-encryption.md). Vráceno jednou, v této odpovědi |
 
 ### Status URL
 
 `GET /api/workflows/{workflow_id}/executions/{execution_id}/status` odpovídá stavem běhu. Volejte jej se stejnými přihlašovacími údaji, které běh spustily: relací nebo JWT, [spouštěcím tokenem](./execution-tokens.md) nebo vlastní hlavičkou workflow. Anonymní workflow neověřuje pověření, proto odešlete `status_token` z odpovědi 202 v hlavičce `X-Heym-Run-Token`. Token se nikdy nečte z query stringu. Chybný nebo chybějící token obdrží `404`, stejně jako neznámé provedení.
+
+U workflow se [šifrovanou historií spuštění](./run-history-encryption.md) se výstupy vracejí pouze tehdy, když požadavek nese také `status_token` běhu v `X-Heym-Run-Token`, bez ohledu na použité přihlašovací údaje. Bez něj tělo obsahuje stav, `encrypted: true` a `outputs: null`.
 
 ```json
 {

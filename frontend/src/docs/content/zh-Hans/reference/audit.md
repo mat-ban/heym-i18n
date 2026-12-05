@@ -80,7 +80,7 @@ docker logs heym-backend 2>&1 | grep 'target=credential:3a91d7e2-55c8-4b19-b0a1-
 
 ### Workflows
 
-`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_clear` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
+`workflow.create` · `workflow.update` · `workflow.delete` · `workflow.version_revert` · `workflow.run` · `workflow.history_view` · `workflow.history_unlock` · `workflow.live_run_unlock` · `workflow.history_clear` · `workflow.history_delete` · `workflow.run_history_encryption` · `workflow.share_add` · `workflow.share_remove` · `workflow.team_share_add` · `workflow.team_share_remove` · `workflow.execution_token_create` · `workflow.execution_token_revoke`
 
 通过 API 启动运行（编辑器的“运行”按钮、携带会话、API 密钥或 Webhook 的 execute 端点、聊天门户以及 MCP 工具）时，会记录 `workflow.run`。它记录了启动者、方式以及结束结果：
 
@@ -92,10 +92,16 @@ docker logs heym-backend 2>&1 | grep 'target=credential:3a91d7e2-55c8-4b19-b0a1-
 
 通过定时计划、触发器节点、队列或事件启动的运行不是审计行。它们在认领它们的实例上执行，并记录在运行历史中，包含其触发来源和运行它们的实例。
 
+当有人从历史记录中删除一次运行时，会写入 `workflow.history_delete`。它包含 `execution_id`，对于 Workflow 运行还包含 `encrypted`；尝试操作的协作者会收到 `outcome=denied` 和 `reason=not_owner`。删除自己的 Chat 运行会以 `run_type=chat` 写入。
+
 当有人打开 workflow 的运行历史时，会记录 `workflow.history_view`。在画布或列表中显示 workflow 最新运行的小型查询不会进行审计。
 
 
 当协作者读取他人的运行历史时，`workflow.history_view` 记录 `owned=false`。当协作者尝试删除时，`workflow.delete` 记录 `outcome=denied` 且 `reason=not_owner`。
+
+每当有人解锁[加密运行](./run-history-encryption.md)时，都会写入 `workflow.history_unlock`，无论其身份是所有者、协作者还是实例管理员。它包含 `execution_id`、`owned`、`permission`（`write` 或 `read`）和 `admin`。无权访问该 Workflow 的用户会收到 `outcome=denied`，而无法再解密的运行会收到 `outcome=failure` 和 `reason=undecryptable`。当有人确认在 Canvas 上观看仍在运行的加密运行时，会以相同字段写入 `workflow.live_run_unlock`。当所有者开启或关闭加密时，会以 `enabled` 和 `previous` 写入 `workflow.run_history_encryption`；尝试操作的协作者会收到 `outcome=denied` 和 `reason=not_owner`。
+
+[winston.audit] audit action=workflow.history_unlock outcome=success actor_id=8f2c1b04-3d5a-4f21-9c7e-1a2b3c4d5e6f actor_email=alex@example.com target=workflow:3a91d7e2-55c8-4b19-b0a1-9e8d7c6b5a43 target_name="Payroll intake" execution_id=c1d2e3f4-0a1b-4c2d-8e3f-5a6b7c8d9e0f owned=false permission=read admin=false
 
 ### Credentials
 
@@ -107,7 +113,7 @@ docker logs heym-backend 2>&1 | grep 'target=credential:3a91d7e2-55c8-4b19-b0a1-
 | 资源 | 操作 |
 |----------|---------|
 | Variables | `variable.create` · `update` · `delete` · `bulk_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
-| Vector stores | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
+| Vector stores | `vector_store.create` · `update` · `delete` · `clone` · `upload` · `item_delete` · `items_delete_by_source` · `share_add` · `share_update` · `share_remove` · `team_share_add` · `team_share_update` · `team_share_remove` |
 | Alerts | `alert.create` · `update` · `delete` · `event_acknowledge` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` · `disable_on_access_revoke` |
 | Data tables | `data_table.create` · `update` · `delete` · `clone` · `row_create` · `row_update` · `row_delete` · `rows_clear` · `rows_bulk_create` · `import_csv` · `export_csv` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |
 | Dashboards | `dashboard.create` · `update` · `delete` · `widget_create` · `widget_delete` · `share_add` · `share_remove` · `team_share_add` · `team_share_remove` |

@@ -8,7 +8,7 @@
 |----------|-------|
 | 輸入 | 1 |
 | 輸出 | 2（true、false） |
-| 輸出 | 將輸入傳遞至所選分支 |
+| 輸出 | `$nodeLabel.branch`（`"true"` 或 `"false"`）。輸入不會傳遞至下游：請依 label 讀取先前節點的欄位，例如 `$userInput.body.text` |
 
 ## 參數
 

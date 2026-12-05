@@ -44,7 +44,7 @@ Om een eerdere versie te herstellen:
 3. Bevestig de actie
 4. De huidige workflow wordt vervangen door de geselecteerde versie; de pagina wordt opnieuw geladen
 
-Terugdraaien maakt een nieuwe "huidige" status aan—u kunt indien nodig opnieuw terugdraaien.
+Terugdraaien is een opslag: de status die het vervangt, blijft bewaard als de nieuwste versie, zodat u erop kunt terugdraaien om het terugdraaien ongedaan te maken. Triggers worden opnieuw gesynchroniseerd zoals bij elke opslag.
 
 ## Geschiedenis wissen
 

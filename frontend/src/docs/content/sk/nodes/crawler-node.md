@@ -8,7 +8,7 @@ Uzol **Crawler** scrapuje webové stránky pomocou FlareSolverr s voliteľnou ex
 |----------|-------|
 | Vstupy | 1 |
 | Výstupy | 1 |
-| Výstup | `$nodeLabel.body` (HTML alebo extrahovaný obsah) |
+| Výstup | `$nodeLabel.html`, `$nodeLabel.url`, `$nodeLabel.status` a `$nodeLabel.extracted` v režime `extract` |
 
 ## Parametre
 
@@ -18,8 +18,8 @@ Uzol **Crawler** scrapuje webové stránky pomocou FlareSolverr s voliteľnou ex
 | `crawlerUrl` | expression | URL na scrapovanie (podporuje výrazy) |
 | `crawlerWaitSeconds` | number | Počet sekúnd čakania pred scrapovaním (predvolené: 0) |
 | `crawlerMaxTimeout` | number | Maximálny časový limit v ms (predvolené: 60000) |
-| `crawlerMode` | string | `"basic"` alebo iné režimy |
-| `crawlerSelectors` | array | CSS selektory na extrakciu. Každý: `{ selector, attribute? }` |
+| `crawlerMode` | string | `"basic"` vracia HTML stránky; `"extract"` tiež spúšťa `crawlerSelectors` (predvolené: `"basic"`) |
+| `crawlerSelectors` | array | Iba v režime `extract`. Každý: `{ name, selector, attributes? }`; selektor bez `name` sa preskočí |
 
 ## Príklad
 
@@ -31,13 +31,16 @@ Uzol **Crawler** scrapuje webové stránky pomocou FlareSolverr s voliteľnou ex
     "credentialId": "flaresolverr-credential-uuid",
     "crawlerUrl": "$userInput.body.url",
     "crawlerWaitSeconds": 2,
+    "crawlerMode": "extract",
     "crawlerSelectors": [
-      { "selector": "h1" },
-      { "selector": ".content", "attribute": "innerHTML" }
+      { "name": "title", "selector": "h1" },
+      { "name": "links", "selector": "a.post-link", "attributes": ["href"] }
     ]
   }
 }
 ```
+
+`$scrapePage.extracted.title` je zoznam s jedným objektom `{"text": ...}` pre každý zodpovedajúci prvok a každá položka `$scrapePage.extracted.links` nesie aj svoj `href`. `$scrapePage.html` obsahuje HTML stránky v oboch režimoch.
 
 ## Bezpečnosť odchádzajúcich požiadaviek
 

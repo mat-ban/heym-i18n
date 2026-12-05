@@ -35,7 +35,7 @@ O nó **Merge** aguarda múltiplas entradas paralelas e as combina em uma única
 }
 ```
 
-Conecte múltiplas ramificações ao nó merge. O nó aguarda todas as entradas antes de produzir a saída.
+Conecte múltiplas ramificações ao nó merge. O nó aguarda todas as entradas antes de produzir a saída. Quando um Condition ou Switch ignora o ramo atrás de algumas entradas, o nó Merge é executado com as entradas que chegam, e as ignoradas ficam ausentes de `merged`. Quando todas as entradas são ignoradas, o Merge e os nós seguintes também são ignorados.
 
 ## Relacionados
 

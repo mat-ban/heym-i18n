@@ -21,7 +21,7 @@ Vozlišče **WebSocket Pošiljanje** odpre izhodno odjemalsko povezavo do zunanj
 
 ## Pravila za serializacijo sporočil
 
-- Če `websocketMessage` razreši na **niz**, Heym pošlje besedilni okvir.
+- Če `websocketMessage` razreši na **niz**, Heym pošlje besedilni okvir. Obvezno: prazno sporočilo povzroči napako vozlišča.
 - Če se razreši na **objekt**, **seznam**, **število**, **boolean** ali `null`, Heym to serializira kot JSON besedilo.
 - Če se razreši na **bajte**, Heym pošlje binarni okvir.
 - Polni izrazi, kot je `$input`, ohranijo naravne tipe pred serializacijo.

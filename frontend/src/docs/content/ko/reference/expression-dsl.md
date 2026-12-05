@@ -216,6 +216,7 @@ Workflow가 HTTP API를 통해 실행되면, 입력 노드는 추가적인 요�
 - `join(separator, list)` - 리스트를 결합합니다
 - `replace(text, old, new)` - 텍스트를 대체합니다
 - `regexReplace(text, pattern, replacement)` - 정규식 패턴으로 대체합니다
+- `hash(text)` - 텍스트의 MD5 해시
 - `base64Encode(text)` - UTF-8 텍스트를 표준 Base64로 인코딩합니다
 - `base64Decode(text)` - 표준 Base64를 UTF-8 텍스트로 디코딩합니다
 - `toJson(text)` - JSON 문자열을 객체, 배열 또는 값으로 파싱합니다
@@ -231,7 +232,7 @@ Workflow가 HTTP API를 통해 실행되면, 입력 노드는 추가적인 요�
 - `.contains(text)` - 부분 문자열을 포함하는지 확인합니다
 - `.startswith(prefix)` / `.endswith(suffix)` - 접두사/접미사를 확인합니다
 - `.indexOf(text)` - 위치를 찾습니다 (찾지 못하면 -1을 반환합니다)
-- `.replace(old, new)` - 첫 번째 항목을 대체합니다
+- `.replace(old, new)` - 모든 항목을 대체합니다 (`.replaceAll`과 동일)
 - `.replaceAll(old, new)` - 모든 항목을 대체합니다
 - `.regexReplace(pattern, replacement)` - 정규식 패턴으로 대체합니다
 - `.hash()` - 문자열의 MD5 해시

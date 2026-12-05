@@ -35,6 +35,14 @@ import {
   type DecisionExpressionField,
 } from "@/lib/decisionExpressionFields";
 import { getGitHubExpressionFields, type GitHubExpressionFieldKey } from "@/lib/githubExpressionFields";
+import { getGristExpressionFieldCount } from "@/lib/gristExpressionFields";
+import {
+  getHeymBoardOperation,
+  heymChatExpressionFields,
+  isHeymChatOperation,
+  type HeymBoardFieldKey,
+  type HeymChatFieldKey,
+} from "@/lib/heymOperations";
 import { getJiraExpressionFields, type JiraExpressionFieldKey } from "@/lib/jiraExpressionFields";
 import { getLinearExpressionFields, type LinearExpressionFieldKey } from "@/lib/linearExpressionFields";
 import { getNotionExpressionFields, type NotionExpressionFieldKey } from "@/lib/notionExpressionFields";
@@ -42,7 +50,7 @@ import { getSentryExpressionFields, type SentryExpressionFieldKey } from "@/lib/
 import { nodeIcons } from "@/lib/nodeIcons";
 import { WAIT_MAX_DURATION_MS } from "@/lib/waitNode";
 import { parseWebhookJson, stringifyWebhookJson } from "@/lib/webhookBody";
-import { configApi, credentialsApi, dataTablesApi, filesApi, gristApi, mcpApi, workflowApi } from "@/services/api";
+import { configApi, credentialsApi, dataTablesApi, filesApi, mcpApi, workflowApi } from "@/services/api";
 import type { MCPFetchToolItem } from "@/services/api";
 import { onDismissOverlays } from "@/composables/useOverlayBackHandler";
 import { useToast } from "@/composables/useToast";
@@ -87,8 +95,11 @@ import {
   supabaseOperationOptions,
 } from "./operationOptions";
 import { useGoogleMeetExpressionFields } from "./nodes/googleMeetExpressionFields";
+import { useGristColumns } from "./nodes/useGristColumns";
+import { useOutlookCalendarExpressionFields } from "./nodes/outlookCalendarExpressionFields";
 import { useCodeExpressionFields } from "./nodes/codeExpressionFields";
 import { randomUUID } from "@/lib/uuid";
+import { emailSendHasFromField, isEmailSendNodeType } from "@/lib/emailSendNodes";
 
 interface ExpandableFieldRef {
   openExpandDialog(localIndex?: number): void;
@@ -138,6 +149,11 @@ export function usePropertiesPanelController() {
     discord: "node-discord",
     discordTrigger: "node-discord",
     imapTrigger: "node-email",
+    gmailTrigger: "node-gmail",
+    outlookTrigger: "node-outlook",
+    outlookCalendar: "node-outlook",
+    gmailSend: "node-gmail",
+    outlookSend: "node-outlook",
     googleDriveTrigger: "node-google-drive",
     googleSheetsTrigger: "node-google-sheets",
     heym: "node-heym",
@@ -450,6 +466,7 @@ export function usePropertiesPanelController() {
   const sendEmailSubjectInputRef = ref<ExpandableFieldRef | null>(null);
   const sendEmailBodyInputRef = ref<ExpandableFieldRef | null>(null);
   const sendEmailAttachmentsInputRef = ref<ExpandableFieldRef | null>(null);
+  const sendEmailFromInputRef = ref<ExpandableFieldRef | null>(null);
   const currentSendEmailExpressionFieldIndex = ref(0);
   const conditionInputRef = ref<ExpandableFieldRef | null>(null);
   const redisKeyInputRef = ref<ExpandableFieldRef | null>(null);
@@ -555,7 +572,6 @@ export function usePropertiesPanelController() {
   const dataTableSelectiveExpressionInputRefs = ref<
     Map<string, ExpandableFieldRef>
   >(new Map());
-  const gristColumns = ref<{ id: string; name: string; type: string }[]>([]);
   const vectorStores = ref<{ id: string; name: string; backend: string }[]>([]);
   type RagExpressionFieldKey =
     | "documentId"
@@ -604,6 +620,7 @@ export function usePropertiesPanelController() {
   const crawlerUrlInputRef = ref<ExpandableFieldRef | null>(null);
   const consoleLogMessageInputRef = ref<ExpandableFieldRef | null>(null);
   const googleMeetExpressionFields = useGoogleMeetExpressionFields(computed(() => workflowStore.selectedNode));
+  const outlookCalendarExpressionFields = useOutlookCalendarExpressionFields(computed(() => workflowStore.selectedNode));
   const codeParametersInputRef = ref<ExpandableFieldRef | null>(null);
   const codeExpressionFields = useCodeExpressionFields(codeParametersInputRef);
   const codeFilesInputRef = codeExpressionFields.filesRef;
@@ -618,7 +635,13 @@ export function usePropertiesPanelController() {
     new Map(),
   );
   const currentConverterExpressionFieldIndex = ref(0);
-  type HeymExpressionFieldKey = "heymWorkflowId" | "heymLimit" | "heymStatus" | "heymSinceDays";
+  type HeymExpressionFieldKey =
+    | "heymWorkflowId"
+    | "heymLimit"
+    | "heymStatus"
+    | "heymSinceDays"
+    | HeymBoardFieldKey
+    | HeymChatFieldKey;
 
   interface HeymExpressionField {
     key: HeymExpressionFieldKey;
@@ -1542,37 +1565,6 @@ export function usePropertiesPanelController() {
     }
   );
 
-  async function fetchGristColumns(): Promise<void> {
-    const node = workflowStore.selectedNode;
-    if (!node || node.type !== "grist") return;
-
-    const docId = node.data.gristDocId;
-    const tableId = node.data.gristTableId;
-
-    if (!docId || !tableId) {
-      gristColumns.value = [];
-      return;
-    }
-
-    try {
-      const columns = await gristApi.getColumns(docId, tableId);
-      gristColumns.value = columns;
-    } catch {
-      gristColumns.value = [];
-    }
-  }
-
-  watch(
-    () => [
-      workflowStore.selectedNode?.data.gristDocId,
-      workflowStore.selectedNode?.data.gristTableId,
-    ],
-    () => {
-      fetchGristColumns();
-    },
-    { immediate: true },
-  );
-
   const targetWorkflowInputFields = ref<{ key: string; defaultValue?: string }[]>([]);
   const loadingTargetInputs = ref(false);
 
@@ -1881,6 +1873,7 @@ export function usePropertiesPanelController() {
   }
 
   const selectedNode = computed(() => workflowStore.selectedNode);
+  const { gristColumns } = useGristColumns(selectedNode);
   const workflowName = computed(() => workflowStore.currentWorkflow?.name ?? "Workflow");
 
 
@@ -2183,6 +2176,7 @@ export function usePropertiesPanelController() {
     sendEmailSubjectInputRef.value?.closeExpandDialog();
     sendEmailBodyInputRef.value?.closeExpandDialog();
     sendEmailAttachmentsInputRef.value?.closeExpandDialog();
+    sendEmailFromInputRef.value?.closeExpandDialog();
     conditionInputRef.value?.closeExpandDialog();
     redisKeyInputRef.value?.closeExpandDialog();
     variableValueInputRef.value?.closeExpandDialog();
@@ -2195,6 +2189,7 @@ export function usePropertiesPanelController() {
     crawlerUrlInputRef.value?.closeExpandDialog();
     consoleLogMessageInputRef.value?.closeExpandDialog();
     googleMeetExpressionFields.closeAll();
+    outlookCalendarExpressionFields.closeAll();
     codeExpressionFields.closeAll();
     closeConverterExpressionDialogs();
     closeHeymExpressionDialogs();
@@ -2553,11 +2548,11 @@ export function usePropertiesPanelController() {
         }
       };
       nextTick(() => tryOpenDialog());
-    } else if (nodeType === "sendEmail") {
+    } else if (isEmailSendNodeType(nodeType)) {
       currentSendEmailExpressionFieldIndex.value = 0;
       const tryOpenDialog = (attempts = 0): void => {
         if (attempts > 20) return;
-        if (sendEmailToInputRef.value) {
+        if (sendEmailExpressionFieldRefs.value[0]) {
           nextTick(() => openSendEmailExpressionFieldAtIndex(0));
         } else {
           setTimeout(() => tryOpenDialog(attempts + 1), 100);
@@ -2850,6 +2845,14 @@ export function usePropertiesPanelController() {
         if (!googleMeetExpressionFields.openAt(index)) setTimeout(() => tryOpenDialog(attempts + 1), 100);
       };
       nextTick(() => tryOpenDialog());
+    } else if (nodeType === "outlookCalendar") {
+      const tryOpenDialog = (attempts = 0): void => {
+        if (attempts > 20 || workflowStore.selectedNode?.type !== "outlookCalendar") return;
+        const focus = workflowStore.focusField;
+        const index = Math.max(0, outlookCalendarExpressionFields.fields.value.findIndex((field) => field.key === focus));
+        if (!outlookCalendarExpressionFields.openAt(index)) setTimeout(() => tryOpenDialog(attempts + 1), 100);
+      };
+      nextTick(() => tryOpenDialog());
     } else if (nodeType === "code") {
       const tryOpenDialog = (attempts = 0): void => {
         if (attempts > 20) return;
@@ -3134,6 +3137,8 @@ export function usePropertiesPanelController() {
       case "slack":
       case "discord":
       case "sendEmail":
+      case "gmailSend":
+      case "outlookSend":
       case "condition":
       case "execute": {
         const wfId =
@@ -3316,22 +3321,24 @@ export function usePropertiesPanelController() {
     });
   }
 
-  const sendEmailExpressionFieldRefs = computed(
-    (): (ExpandableFieldRef | null)[] => [
-      sendEmailToInputRef.value,
-      sendEmailCcInputRef.value,
-      sendEmailBccInputRef.value,
-      sendEmailSubjectInputRef.value,
-      sendEmailBodyInputRef.value,
-      sendEmailAttachmentsInputRef.value,
-    ],
-  );
+  /** Gmail Send and Outlook Send show From above the fields they share with Send Email. */
+  const sendEmailExpressionFieldRefs = computed((): (ExpandableFieldRef | null)[] => [
+    ...(emailSendHasFromField(selectedNode.value?.type) ? [sendEmailFromInputRef.value] : []),
+    sendEmailToInputRef.value,
+    sendEmailCcInputRef.value,
+    sendEmailBccInputRef.value,
+    sendEmailSubjectInputRef.value,
+    sendEmailBodyInputRef.value,
+    sendEmailAttachmentsInputRef.value,
+  ]);
 
-  const sendEmailExpressionFieldCount = computed((): number => 6);
+  const sendEmailExpressionFieldCount = computed(
+    (): number => sendEmailExpressionFieldRefs.value.length,
+  );
 
   function openSendEmailExpressionFieldAtIndex(index: number): void {
     const n = selectedNode.value;
-    if (!n || n.type !== "sendEmail") {
+    if (!n || !isEmailSendNodeType(n.type)) {
       return;
     }
     currentSendEmailExpressionFieldIndex.value = index;
@@ -3340,7 +3347,7 @@ export function usePropertiesPanelController() {
 
   function handleSendEmailExpressionFieldNavigate(direction: "prev" | "next"): void {
     const n = selectedNode.value;
-    if (!n || n.type !== "sendEmail") {
+    if (!n || !isEmailSendNodeType(n.type)) {
       return;
     }
     const total = sendEmailExpressionFieldCount.value;
@@ -3525,38 +3532,12 @@ export function usePropertiesPanelController() {
     if (!n || n.type !== "grist") {
       return 1;
     }
-    const op = (n.data.gristOperation as string | undefined) || "";
-    const recordRaw = (n.data.gristRecordDataInputMode || "raw") === "raw";
-    const filterRaw = (n.data.gristFilterInputMode || "raw") === "raw";
-    const ncol = gristColumns.value.length;
-    const selectiveRecordSlots = 1 + ncol;
-    const selectiveFilterSlots = 1 + ncol;
-
-    if (!op || op === "listTables") {
-      return 1;
-    }
-    if (op === "listColumns") {
-      return 2;
-    }
-    if (op === "getRecord") {
-      return 3;
-    }
-    if (op === "updateRecord") {
-      return recordRaw ? 4 : 3 + selectiveRecordSlots;
-    }
-    if (op === "createRecord") {
-      return recordRaw ? 3 : 2 + selectiveRecordSlots;
-    }
-    if (op === "createRecords" || op === "updateRecords") {
-      return 3;
-    }
-    if (op === "deleteRecord") {
-      return 4;
-    }
-    if (op === "getRecords") {
-      return filterRaw ? 4 : 2 + selectiveFilterSlots + 1;
-    }
-    return 1;
+    return getGristExpressionFieldCount({
+      operation: (n.data.gristOperation as string | undefined) || "",
+      recordDataInputMode: n.data.gristRecordDataInputMode || "raw",
+      filterInputMode: n.data.gristFilterInputMode || "raw",
+      columnCount: gristColumns.value.length,
+    });
   });
 
   function openGristExpressionFieldAtIndex(index: number): void {
@@ -5996,6 +5977,9 @@ export function usePropertiesPanelController() {
       return [];
     }
     const operation = n.data.heymOperation || "listWorkflows";
+    if (isHeymChatOperation(operation)) return heymChatExpressionFields(n.data);
+    const boardField = getHeymBoardOperation(operation)?.field;
+    if (boardField) return [boardField];
     if (operation === "listWorkflows") {
       return [{ key: "heymLimit", label: "Limit" }];
     }
@@ -8353,6 +8337,8 @@ export function usePropertiesPanelController() {
       env: conn.env,
       url: conn.url,
       headers: conn.headers,
+      auth: conn.auth,
+      oauthCredentialId: conn.oauthCredentialId,
     };
 
     try {
@@ -8409,6 +8395,8 @@ export function usePropertiesPanelController() {
       env: conn?.env,
       url: conn?.url,
       headers: conn?.headers,
+      auth: conn?.auth,
+      oauthCredentialId: conn?.oauthCredentialId,
     };
     try {
       const res = await mcpApi.fetchTools(connection);
@@ -9223,6 +9211,7 @@ export function usePropertiesPanelController() {
     sendEmailSubjectInputRef,
     sendEmailBodyInputRef,
     sendEmailAttachmentsInputRef,
+    sendEmailFromInputRef,
     conditionInputRef,
     redisKeyInputRef,
     llmSystemInstructionInputRef,
@@ -9291,6 +9280,7 @@ export function usePropertiesPanelController() {
     codeFilesInputRef,
     codeExpressionFields,
     googleMeetExpressionFields,
+    outlookCalendarExpressionFields,
     converterExpressionFieldCount,
     converterExpressionFieldIndex,
     setConverterExpressionInputRef,

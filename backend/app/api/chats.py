@@ -25,13 +25,14 @@ from app.api.ai_assistant import (
     FileAttachment,
     _build_user_message,
     _format_workflows_for_prompt,
-    _load_agents_md_content,
     get_workflows_for_user_with_inputs,
     resolve_model_binding,
     stream_dashboard_chat,
 )
 from app.api.chat_build import ChatBuildSession
 from app.api.chat_files import ChatFileTools
+from app.api.chat_knowledge_bases import knowledge_bases_prompt_block
+from app.api.chat_work import ChatWorkTools
 from app.api.deps import get_current_user, get_current_user_id, get_db
 from app.api.workflows import get_workflow_for_user
 from app.db.models import (
@@ -70,6 +71,7 @@ from app.services.chat_message_edit import (
     carried_attachments,
     messages_from_edit,
 )
+from app.services.chat_skill_turn import conversation_skill_names
 from app.services.credential_access import get_accessible_credential
 from app.services.credential_catalog import CredentialPromptMode, build_credentials_prompt
 from app.services.credential_setup import CredentialFormTool
@@ -88,6 +90,7 @@ from app.services.heym_agent.links import (
     workflow_link,
 )
 from app.services.heym_agent.turn import AgentOutcome, AgentTurnResult, outcome_of
+from app.services.heym_chat_node import TEMPORARY_CONVERSATION_SOURCE
 from app.services.hitl_service import build_public_base_url
 from app.services.llm_trace import LLMTraceContext, record_llm_trace
 from app.services.mcp_elicitation import MCPClientChannel
@@ -99,6 +102,7 @@ router = APIRouter()
 logger = logging.getLogger(__name__)
 
 DEFAULT_CONVERSATION_TITLE = "New Chat"
+_TITLE_COLUMN_CHARS = 255
 DEFAULT_QUICK_PROMPTS: list[str] = [
     "List my workflows",
     "Show recent runs",
@@ -258,6 +262,11 @@ async def _publish_payload_with_message_id(
     await registry.publish(conv_id, payload)
 
 
+def _saved_at_field(saved_at: datetime | None) -> dict[str, str]:
+    """The saved reply's time for `assistant_done`, so the live view shows the stored time."""
+    return {"created_at": saved_at.isoformat()} if saved_at is not None else {}
+
+
 async def _clear_queue_items(
     db: AsyncSession,
     conversation_id: uuid.UUID,
@@ -273,13 +282,13 @@ async def _clear_queue_items(
 class SystemPromptParts:
     full_system_prompt: str
     base_system_prompt: str
-    agents_md: str
     workflows_block: str
     user_rules: str
     credentials_block: str = ""
     build_block: str = ""
     build_reference: str = ""
     workflows: tuple[dict[str, Any], ...] = ()
+    knowledge_bases_block: str = ""
 
 
 async def _assemble_system_prompt_parts(
@@ -294,7 +303,7 @@ async def _assemble_system_prompt_parts(
     """The turn's system prompt, fixed parts first so providers can cache the longest prefix."""
     workflows = await get_workflows_for_user_with_inputs(db, user.id)
     workflows_block = _format_workflows_for_prompt(workflows)
-    agents_md = _load_agents_md_content() or ""
+    knowledge_bases_block = await knowledge_bases_prompt_block(db, user.id)
     user_rules = (user.user_rules or "").strip()
     credentials_block = (
         ""
@@ -303,14 +312,6 @@ async def _assemble_system_prompt_parts(
     )
 
     system_prompt = DASHBOARD_CHAT_SYSTEM_PROMPT
-    if agents_md:
-        system_prompt = (
-            "## Heym Platform Context\n\n"
-            "Use the following Heym platform documentation to answer questions about the platform, structure, commands, code style, and conventions:\n\n"
-            + agents_md
-            + "\n\n---\n\n"
-            + system_prompt
-        )
     system_prompt += build_reference + file_rules
     if workflows_block:
         system_prompt = (
@@ -318,6 +319,7 @@ async def _assemble_system_prompt_parts(
             + "\n\nAvailable workflows (always check these first when user asks for information):\n"
             + workflows_block
         )
+    system_prompt += knowledge_bases_block
     system_prompt += credentials_block
     if user_rules:
         system_prompt = (
@@ -331,12 +333,12 @@ async def _assemble_system_prompt_parts(
     return SystemPromptParts(
         full_system_prompt=system_prompt,
         base_system_prompt=DASHBOARD_CHAT_SYSTEM_PROMPT,
-        agents_md=agents_md,
         workflows_block=workflows_block,
         user_rules=user_rules,
         credentials_block=credentials_block,
         build_reference=build_reference,
         workflows=tuple(workflows),
+        knowledge_bases_block=knowledge_bases_block,
     )
 
 
@@ -479,8 +481,15 @@ async def _run_chat_turn(
                     attachments=attachments,
                     credential_form=turn.credential_form,
                     conversation_id=conv_uuid,
+                    earlier_skill_names=conversation_skill_names(
+                        message.content for message in all_messages if message.role == "user"
+                    ),
                 )
-            files = ChatFileTools(user=user, conversation_id=conv_uuid)
+            files = ChatFileTools(
+                user=user,
+                conversation_id=conv_uuid,
+                allow_python=build is None or build.python_allowed,
+            )
             parts = await _assemble_system_prompt_parts(
                 user,
                 db,
@@ -503,6 +512,11 @@ async def _run_chat_turn(
             if workspace_block:
                 parts = replace(
                     parts, full_system_prompt=parts.full_system_prompt + workspace_block
+                )
+            work = await ChatWorkTools.load(db, user)
+            if work is not None:
+                parts = replace(
+                    parts, full_system_prompt=parts.full_system_prompt + work.prompt_block()
                 )
 
             if turn.interrupted:
@@ -540,6 +554,7 @@ async def _run_chat_turn(
                 credential_mode=turn.credential_mode,
                 build=build,
                 files=files,
+                work=work,
             ):
                 if chunk.startswith("data: "):
                     try:
@@ -580,13 +595,17 @@ async def _run_chat_turn(
                     assistant_content += marker
 
             paused_for_clarification = _has_clarify_block(assistant_content)
+            saved_at: datetime | None = None
             if assistant_content or tool_calls_for_message:
+                # Explicit: the column default is the transaction start, i.e. the turn start.
+                saved_at = datetime.now(timezone.utc)
                 db.add(
                     DashboardMessage(
                         id=assistant_message_id,
                         conversation_id=conv_uuid,
                         role="assistant",
                         content=assistant_content,
+                        created_at=saved_at,
                         tool_calls=tool_calls_for_message or None,
                         a2a_task_id=turn.a2a_task_id,
                     )
@@ -614,6 +633,7 @@ async def _run_chat_turn(
                     "type": "assistant_done",
                     "message_id": str(assistant_message_id),
                     "paused_for_clarification": paused_for_clarification,
+                    **_saved_at_field(saved_at),
                 },
             )
             return ChatTurnResult(
@@ -656,14 +676,17 @@ async def _run_chat_turn(
                 entry["status"] = "cancelled"
                 if not entry.get("response_summary"):
                     entry["response_summary"] = "Cancelled"
+        cancelled_saved_at: datetime | None = None
         async with async_session_maker() as cancel_db:
             if assistant_content or tool_calls_for_message:
+                cancelled_saved_at = datetime.now(timezone.utc)
                 cancel_db.add(
                     DashboardMessage(
                         id=assistant_message_id,
                         conversation_id=conv_uuid,
                         role="assistant",
                         content=assistant_content,
+                        created_at=cancelled_saved_at,
                         tool_calls=tool_calls_for_message or None,
                         a2a_task_id=turn.a2a_task_id,
                     )
@@ -687,6 +710,7 @@ async def _run_chat_turn(
                 "type": "assistant_done",
                 "message_id": str(assistant_message_id),
                 "cancelled": True,
+                **_saved_at_field(cancelled_saved_at),
             },
         )
         raise
@@ -1186,6 +1210,8 @@ async def list_conversations(
     result = await db.execute(
         select(DashboardConversation)
         .where(DashboardConversation.user_id == current_user.id)
+        # A Heym node's chat without history is deleted when its turn ends; never list it.
+        .where(DashboardConversation.source != TEMPORARY_CONVERSATION_SOURCE)
         .order_by(
             DashboardConversation.is_pinned.desc(),
             DashboardConversation.updated_at.desc(),
@@ -1359,6 +1385,11 @@ def _fallback_title_from_content(content: str) -> str:
     title_source = cleaned.strip("\"'`“”‘’")
     if len(title_source) > 50:
         word_boundary = title_source.find(" ", 50)
+        # dashboard_conversations.title is VARCHAR(255), "..." included. A long unbroken word
+        # (a signed link, a token) can put the next space past that, so cut at 50 as when
+        # there is no space at all.
+        if word_boundary > _TITLE_COLUMN_CHARS - len("..."):
+            word_boundary = -1
         title_source = title_source[: word_boundary if word_boundary != -1 else 50]
     title = title_source.rstrip(".,:;!?")
     return f"{title}..." if title else DEFAULT_CONVERSATION_TITLE
@@ -1635,8 +1666,15 @@ async def send_message(
     conversation.queue_paused_by_message_id = None
     conversation.last_credential_id = credential.id
     conversation.last_model = body.model
+    # Name a new chat before the model runs, so the list shows the title while it answers.
+    named_now = len(existing_messages) == 0 and conversation.title == DEFAULT_CONVERSATION_TITLE
+    if named_now:
+        conversation.title = _fallback_title_from_content(content)
+        named_now = conversation.title != DEFAULT_CONVERSATION_TITLE
     await db.commit()
     await db.refresh(message)
+    if named_now:
+        await registry.publish(conv_id_str, {"type": "title", "title": conversation.title})
 
     should_generate_title = (
         len(existing_messages) == 0 and conversation.title == DEFAULT_CONVERSATION_TITLE
@@ -1905,8 +1943,9 @@ async def get_context_summary(
         current_user, db, include_attachment_instructions=False
     )
     breakdown = _context_breakdown(
-        base_system_prompt=parts.base_system_prompt + parts.credentials_block,
-        agents_md=parts.agents_md,
+        base_system_prompt=parts.base_system_prompt
+        + parts.credentials_block
+        + parts.knowledge_bases_block,
         workflows_block=parts.workflows_block,
         user_rules=parts.user_rules,
         history=history,

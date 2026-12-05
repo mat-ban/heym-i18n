@@ -15,7 +15,8 @@ Le nœud **Slack** envoie un message vers un canal Slack via un Incoming Webhook
 | Paramètre | Type | Description |
 |-----------|------|-------------|
 | `credentialId` | UUID | Identifiant Slack (URL du webhook) issu de l'onglet [Identifiants](../tabs/credentials-tab.md) |
-| `message` | expression | Texte du message. Prend en charge les [expressions](../reference/expression-dsl.md). |
+| `message` | expression | Texte du message. Prend en charge les [expressions](../reference/expression-dsl.md). Avec des identifiants Webhook, un message vide fait échouer le nœud, comme pour les opérations Bot qui nécessitent un message. |
+| `slackAllowedUsers` | expression | Qui peut répondre à une approbation, à des boutons ou à un formulaire : identifiants d'utilisateur ou e-mails (séparés par des virgules, une expression ou une liste). Vide laisse toute personne du canal répondre ; une expression qui ne correspond à personne fait échouer l'étape. |
 
 ## Configuration
 
@@ -38,7 +39,7 @@ Le nœud **Slack** envoie un message vers un canal Slack via un Incoming Webhook
 
 À utiliser avec le [Error Handler](./error-handler-node.md) pour les notifications d'échec :
 ```json
-"message": "Error in $errorHandler.errorNode: $errorHandler.error"
+"message": "Error in $errorHandler.error.node_label: $errorHandler.error.message"
 ```
 
 ## Sécurité des sorties

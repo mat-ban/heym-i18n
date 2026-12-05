@@ -20,10 +20,10 @@
 | `gristTableId` | expression | 테이블 ID |
 | `gristRecordId` | expression | 레코드 ID (단일 레코드 작업) |
 | `gristRecordData` | JSON string | create/update용 필드 값. 레이블이 아닌 **컬럼 ID**(예: `User_Name`)를 사용하십시오. |
-| `gristRecordsData` | JSON string | 배치 작업용 레코드 배열 |
+| `gristRecordsData` | JSON string | 일괄 작업용 레코드 배열입니다. `updateRecords`의 경우 각 레코드는 `{"id": 1, "fields": {"Status": "Done"}}` 또는 평면 형식 `{"id": 1, "Status": "Done"}`이며, `id`를 제외한 모든 키가 열입니다 |
 | `gristFilter` | JSON string | 필터: `{"Column_ID": [values]}` |
 | `gristSort` | string | 정렬: `Column_ID` 또는 `-Column_ID` (내림차순) |
-| `gristLimit` | number | 최대 레코드 수 (기본값: 100) |
+| `gristLimit` | number | 최대 레코드 수입니다. 캔버스에서 추가한 노드는 `100`에서 시작하며, 비워 두면 모든 레코드를 반환합니다 |
 
 ## 컬럼 ID vs 레이블
 

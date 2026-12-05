@@ -8,7 +8,7 @@
 |----------|-------|
 | Inputs | 0 |
 | Outputs | 1 |
-| Output | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id`, `$nodeLabel.triggered_at` |
+| Output | `$nodeLabel.interaction`, `$nodeLabel.type`, `$nodeLabel.data`, `$nodeLabel.headers`, `$nodeLabel.triggered_at` |
 
 ## Parametre
 
@@ -54,8 +54,6 @@ Når noden aktiveres, kan efterfølgende noder tilgå:
 | `$nodeLabel.data.name` | Slash-kommandoens navn, hvor relevant |
 | `$nodeLabel.data.options` | Array med slash-kommandoens tilvalg |
 | `$nodeLabel.headers` | Rensede webhook-headers |
-| `$nodeLabel.triggered_by` | Triggerkilde (`"Discord"`) |
-| `$nodeLabel.trigger_node_id` | Canvas-node-ID, der modtog Discord-interaktionen |
 | `$nodeLabel.triggered_at` | ISO-tidsstempel for workflowkørslen |
 
 ## Eksempel på workflow
@@ -67,7 +65,7 @@ discordTrigger → llm → output
 ```
 
 - **Discord Trigger**-label: `discordEvent`
-- **LLM**-brugermeddelelse: `"Svar på denne Discord-kommando: $discordEvent.data.name"`
+- **LLM**-brugermeddelelse: `"Reply to this Discord command: $discordEvent.data.name"`
 - **Output**-meddelelse: `$llm.text`
 
 ## Sikkerhed

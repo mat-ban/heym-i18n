@@ -15,7 +15,8 @@ Node **Slack** gửi tin nhắn đến một kênh Slack thông qua Incoming Web
 | Tham số | Kiểu | Mô tả |
 |-----------|------|-------------|
 | `credentialId` | UUID | Thông tin xác thực Slack (webhook URL) từ [Credentials](../tabs/credentials-tab.md) |
-| `message` | expression | Nội dung tin nhắn. Hỗ trợ [expressions](../reference/expression-dsl.md). |
+| `message` | expression | Nội dung tin nhắn. Hỗ trợ [expressions](../reference/expression-dsl.md). Với thông tin xác thực Webhook, tin nhắn trống khiến node thất bại, giống như các thao tác Bot cần tin nhắn. |
+| `slackAllowedUsers` | expression | Ai có thể trả lời phê duyệt, nút hoặc biểu mẫu: ID người dùng hoặc email (phân tách bằng dấu phẩy, một biểu thức hoặc danh sách). Để trống cho phép bất kỳ ai trong kênh trả lời; biểu thức không xác định được ai sẽ khiến bước thất bại. |
 
 ## Thiết lập
 
@@ -38,7 +39,7 @@ Node **Slack** gửi tin nhắn đến một kênh Slack thông qua Incoming Web
 
 Sử dụng với [Error Handler](./error-handler-node.md) để thông báo khi thất bại:
 ```json
-"message": "Error in $errorHandler.errorNode: $errorHandler.error"
+"message": "Error in $errorHandler.error.node_label: $errorHandler.error.message"
 ```
 
 ## An toàn Egress

@@ -89,7 +89,7 @@ data: {"type":"execution_complete","status":"success","outputs":{"LLM":{"text":"
 - `anonymous`、`jwt`、`header_auth` の workflow は、通常の webhook Endpoint と同じように動作します
 - `cache_ttl_seconds` が設定されている場合、レスポンスキャッシュは引き続き適用されます
 - `rate_limit_requests` と `rate_limit_window_seconds` が設定されている場合、workflow のレート制限は引き続き適用されます
-- `test_run` は、`/execute` の場合と同様に、キャッシュとレート制限の両方をバイパスします
+- エディター自身のテスト実行は、`/execute` の場合と同様に、キャッシュとレート制限の両方をバイパスします。それ以外の呼び出し元からの `test_run=true` は通常の呼び出しとして実行されます
 
 ## 関連項目
 

@@ -8,7 +8,7 @@
 |----------|-------|
 | Sisendid | 1 |
 | Väljundid | 1 |
-| Väljund | `$nodeLabel.body` (HTML või ekstraktitud sisu) |
+| Väljund | `$nodeLabel.html`, `$nodeLabel.url`, `$nodeLabel.status` ja `$nodeLabel.extracted` režiimis `extract` |
 
 ## Parameetrid
 
@@ -18,8 +18,8 @@
 | `crawlerUrl` | expression | Kraabitav URL (toetab avaldisi) |
 | `crawlerWaitSeconds` | number | Ootamise aeg sekundites enne kraapimist (vaikeväärtus: 0) |
 | `crawlerMaxTimeout` | number | Maksimaalne ajalõpp millisekundites (vaikeväärtus: 60000) |
-| `crawlerMode` | string | `"basic"` või muud režiimid |
-| `crawlerSelectors` | array | CSS-selektorid ekstraktimiseks. Igaüks: `{ selector, attribute? }` |
+| `crawlerMode` | string | `"basic"` tagastab lehe HTML-i; `"extract"` käivitab ka `crawlerSelectors` (vaikeväärtus: `"basic"`) |
+| `crawlerSelectors` | array | Ainult režiimis `extract`. Iga: `{ name, selector, attributes? }`; `name`-väljata selektor jäetakse vahele |
 
 ## Näide
 
@@ -31,13 +31,16 @@
     "credentialId": "flaresolverr-credential-uuid",
     "crawlerUrl": "$userInput.body.url",
     "crawlerWaitSeconds": 2,
+    "crawlerMode": "extract",
     "crawlerSelectors": [
-      { "selector": "h1" },
-      { "selector": ".content", "attribute": "innerHTML" }
+      { "name": "title", "selector": "h1" },
+      { "name": "links", "selector": "a.post-link", "attributes": ["href"] }
     ]
   }
 }
 ```
+
+`$scrapePage.extracted.title` on loend, milles on iga sobiva elemendi kohta üks `{"text": ...}` objekt, ja iga `$scrapePage.extracted.links` üksus kannab ka oma `href` väärtust. `$scrapePage.html` sisaldab lehe HTML-i mõlemas režiimis.
 
 ## Väljuvliikluse turvalisus
 

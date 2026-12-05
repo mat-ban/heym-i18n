@@ -13,6 +13,13 @@ Mỗi lần thực thi lưu trữ:
 | **Node results** | Outputs, trạng thái và thời gian thực thi của từng node |
 | **Status** | `success`, `error`, `pending`, `skipped` hoặc `failed` (xem [Crash Recovery](#crash-recovery)) |
 | **trigger_source** | Cách lần chạy được kích hoạt (xem [Triggers](./triggers.md)) |
+| **Bắt đầu bởi** | Người dùng đã đăng nhập đã bắt đầu lần chạy, được hiển thị dưới dạng ảnh đại diện và tên trong danh sách lần chạy (xem [Ai đã bắt đầu một lần chạy](#who-started-a-run)) |
+
+## Ai đã bắt đầu một lần chạy
+
+Cả hai hộp thoại lịch sử đều hiển thị **ảnh đại diện và tên** của người dùng (Gravatar hoặc chữ cái đầu của họ) bên cạnh thẻ trigger của một lần chạy do người dùng đã đăng nhập bắt đầu: từ trình soạn thảo, qua API với phiên, khóa API hoặc [token thực thi](./execution-tokens.md), từ các công cụ [MCP](../tabs/mcp-tab.md), từ thẻ [Board](../tabs/board-tab.md) hoặc từ Chat. Các lần chạy do trigger không có người dùng bắt đầu (lịch trình, webhook không có phiên, Slack, Telegram và các trigger nhắn tin khác) chỉ hiển thị thẻ của chúng. Các lần chạy chat và trợ lý trong Toàn bộ Lịch sử hiển thị tên của chính bạn.
+
+Không có gì được điền bổ sung: các lần chạy được ghi lại trước khi tính năng này được thêm sẽ không hiển thị tên. Xóa người dùng sẽ xóa tên khỏi các lần chạy của họ và giữ lại các lần chạy.
 
 ## Truy cập Lịch sử
 
@@ -48,6 +55,14 @@ Nhấp vào nút **History** (biểu tượng đồng hồ) để mở hộp tho
 ### Deep link thực thi
 
 Mở một workflow tại `/workflows/{workflowId}/{executionId}` sẽ tự động đưa lần thực thi đó lên canvas — giống như chọn lần chạy và chọn **Bring to Canvas**. Điều này giúp một lần chạy cụ thể trong quá khứ có thể chia sẻ được dưới dạng URL. Nếu không tìm thấy lần thực thi (id sai hoặc đã bị xóa), editor sẽ quay về tải workflow thông thường.
+
+### Thanh chạy lại trên Canvas
+
+Sau **Bring to Canvas** (hoặc mở liên kết trực tiếp đến lần chạy), một thanh hành động có thể đóng xuất hiện ở **phía dưới, chính giữa** canvas với hai hành động nhanh:
+
+- **Chạy lại** (cam) – Chạy lại workflow bằng các đầu vào từ lần chạy lịch sử được đưa vào.
+- **Chạy lại với Dữ liệu** – Chạy workflow với các đầu ra nút đã ghi của lần chạy được đưa vào **được ghim tạm thời chỉ cho lần chạy đó** (không sửa đổi các pin đã lưu trên workflow hoặc thêm mục vào Lịch sử Chỉnh sửa). Các nút bạn đã chỉnh sửa sau khi đưa lần chạy vào sẽ chạy mới, để các thay đổi của bạn được kiểm tra với dữ liệu upstream đã ghim.
+  - Khi lần chạy được đưa vào có các nút thất bại (`error`), nhấp **Chạy lại với Dữ liệu** sẽ mở menu để chọn **Chạy lại các nút thất bại** (ghim các đầu ra thành công và chạy lại các nút thất bại) hoặc **Không chạy lại các nút thất bại** (ghim tất cả các đầu ra đã ghi).
 
 ### Các trường hợp sử dụng
 
@@ -154,6 +169,20 @@ Các lần chạy tạm dừng để chờ phê duyệt [Human-in-the-Loop](./hu
 
 Dùng **Copy** bên cạnh Inputs hoặc Outputs để sao chép JSON vào clipboard.
 
+## Các lần chạy được mã hóa
+
+Khi workflow bật **Encrypt run history**, các lần chạy của nó hiển thị biểu tượng ổ khóa và mở dưới dạng **Lần chạy được mã hóa** không có đầu vào, đầu ra hoặc kết quả nút. Nhấp **Mở khóa** và xác nhận để giải mã lần chạy trên máy chủ; việc mở khóa được ghi vào nhật ký kiểm tra. Không thể đưa một lần chạy bị khóa vào canvas, và **Open live** trên một lần chạy đang chạy yêu cầu xác nhận tương tự. Xem [Mã hóa Lịch sử Chạy](./run-history-encryption.md).
+
+## Xóa một lần chạy
+
+Di chuột qua một lần chạy trong một trong hai danh sách và nhấp vào biểu tượng thùng rác xuất hiện để chỉ xóa lần chạy đó. Hệ thống hỏi xác nhận trước và không thể hoàn tác việc xóa.
+
+- Chỉ chủ sở hữu workflow mới có thể xóa một lần chạy của workflow, như với **Clear history**. Các lần chạy của workflow được chia sẻ với bạn không hiển thị biểu tượng thùng rác.
+- Trong Toàn bộ Lịch sử, bạn cũng có thể xóa các lần chạy chat và trợ lý của chính mình.
+- Một [lần chạy được mã hóa](./run-history-encryption.md) có thể bị xóa mà không cần mở khóa.
+- Các lần chạy workflow con của lần chạy đó là các mục trong lịch sử của workflow riêng của chúng và vẫn được giữ lại.
+- Mỗi lần xóa được ghi vào [nhật ký kiểm tra](./audit.md) dưới dạng `workflow.history_delete`, và một lần thử bị từ chối dưới dạng `outcome=denied`.
+
 ## Xóa lịch sử
 
 - **Theo workflow**: Trong hộp thoại lịch sử của Editor, nhấp vào **Clear history** để xóa các lần chạy của workflow hiện tại.
@@ -173,6 +202,7 @@ Canvas và các hộp thoại lịch sử trên dashboard giữ các điều khi
 
 - [Triggers](./triggers.md) – Cách workflow được khởi động; lịch sử ghi lại `trigger_source` (bao gồm `board` cho các lần chạy được khởi động bởi thao tác di chuyển thẻ trên [Board](../tabs/board-tab.md) và các follow-up)
 - [Human-in-the-Loop](./human-in-the-loop.md) – URL đang chờ review và hành vi tiếp tục
+- [Mã hóa Lịch sử Chạy](./run-history-encryption.md): mã hóa các lần chạy của workflow và mở khóa chúng với dấu vết kiểm tra
 - [Edit History](./edit-history.md) – Kiểm soát phiên bản cho các lần lưu workflow (khôi phục, so sánh)
 - [Quick Start](../getting-started/quick-start.md) – Tạo và chạy workflow đầu tiên của bạn
 - [Workflows Tab](../tabs/workflows-tab.md) – Tạo và quản lý workflow

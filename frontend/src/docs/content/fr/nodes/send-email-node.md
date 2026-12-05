@@ -1,6 +1,6 @@
 # Envoyer un Email
 
-Le nœud **Envoyer un Email** envoie des emails via SMTP. Utilisez-le pour les notifications, les alertes et les emails transactionnels.
+Le nœud **Envoyer un Email** envoie des emails via SMTP. Utilisez-le pour les notifications, les alertes et les emails transactionnels. Pour envoyer depuis un compte Gmail ou une boîte aux lettres Outlook ou Microsoft 365 sans mot de passe SMTP, utilisez [Gmail Send](./gmail-send-node.md) ou [Outlook Send](./outlook-send-node.md) : ils ont les mêmes champs.
 
 ## Aperçu
 
@@ -30,8 +30,8 @@ Joignez des fichiers depuis votre [Drive](./drive-node.md) en transmettant un ou
 
 Ajoutez un identifiant SMTP avec le serveur, le port, l'email et le mot de passe. L'expéditeur visible correspond au champ facultatif **From** de l'identifiant ; si From est vide, l'envoi se fait avec le nom d'utilisateur. Serveurs SMTP courants :
 
-- Gmail : `smtp.gmail.com`, port 587 (mot de passe d'application requis)
-- Outlook : `smtp.office365.com`, port 587
+- Gmail : `smtp.gmail.com`, port 587 (mot de passe d'application requis). [Gmail Send](./gmail-send-node.md) n'en a pas besoin.
+- Outlook : `smtp.office365.com`, port 587. [Outlook Send](./outlook-send-node.md) se connecte plutôt avec OAuth.
 
 ## Exemple
 
@@ -56,6 +56,8 @@ La valeur `attachments` ci-dessus référence un nœud [Drive](./drive-node.md) 
 ## Voir aussi
 
 - [Types de nœuds](../reference/node-types.md) – Aperçu de tous les types de nœuds
+- [Gmail Send](./gmail-send-node.md) – Envoyer depuis un compte Gmail
+- [Outlook Send](./outlook-send-node.md) – Envoyer depuis une boîte aux lettres Outlook ou Microsoft 365
 - [Gestionnaire d'erreurs](./error-handler-node.md) – Envoyer un email en cas d'échec
 - [Onglet Identifiants](../tabs/credentials-tab.md) – Ajouter des identifiants SMTP
 - [Intégrations tierces](../reference/integrations.md#smtp-email) – Configuration des fournisseurs SMTP (Gmail, Outlook, Mailgun, SendGrid)

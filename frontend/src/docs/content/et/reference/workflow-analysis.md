@@ -43,7 +43,7 @@ Mõlemad toimingud **käivitavad esmalt workflow** (kui see on kehtiv ja käivit
 
 Genereeritud aruanne hõlmab kolme jaotist järgmises järjekorras: **Improvement areas** (konkreetsed soovitused, sealhulgas **turvalisuse** vaatenurk alati, kui workflow puudutab mandaate, kasutaja sisendit, väliseid päringuid või andmete avalikustamist), workflow **Purpose** ja **What it does** (samm-sammuline ülevaade sõlmedest).
 
-Jaotis **Improvement areas** teostab alati neli selgesõnalist kontrolli:
+Jaotis **Improvement areas** teostab alati kuus selgesõnalist kontrolli:
 
 1. **Error coverage** — kui lõuendil pole [Error Handler](../nodes/error-handler-node.md) sõlme ja ühtegi error workflow'd pole konfigureeritud, toob aruanne selle esile ja soovitab lisada veakäsitluse.
 2. **Time saved** — kui ühe käivituse kohta hinnangulist säästetud aega pole määratud, soovitab aruanne selle konfigureerida, et [Analytics](../tabs/analytics-tab.md) **Time Saved** mõõdik saaks täituda.
@@ -51,6 +51,7 @@ Jaotis **Improvement areas** teostab alati neli selgesõnalist kontrolli:
 4. **Alerts** — kui workflow'le pole [alerts](../tabs/alerts-tab.md) konfigureeritud, soovitab aruanne seadistada alerts enne prod keskkonda minekut.
 
 5. **Evals**: kui workflow'l on [Agent](../nodes/agent-node.md) sõlm ilma agendikomplektita, soovitab aruanne luua **Agent Suite** (või **Prompt Suite**) jaotises [Evals](../tabs/evals-tab.md#agent-suites); kui sellel on [LLM](../nodes/llm-node.md) sõlm, soovitab see **Prompt Suite**'i selle prompti testimiseks mudelite lõikes.
+6. **Run history encryption**: kui workflow näib töötlevat isikuandmeid või on teistega jagatud ja [käivitusajaloo krüpteerimine](./run-history-encryption.md) on väljas, soovitab aruanne selle sisse lülitada, et tootmiskäivitusi hoitakse krüpteeritult ja avatakse ainult auditeeritud avamise kaudu.
 
 ### Run Analyzer from Properties
 

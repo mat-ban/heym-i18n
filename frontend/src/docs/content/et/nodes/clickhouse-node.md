@@ -18,13 +18,13 @@
 | `credentialId` | UUID | ClickHouse'i mandaat jaotisest [Mandaadid](../tabs/credentials-tab.md) |
 | `clickhouseOperation` | string | Operatsioon: `query`, `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove` või `upsert` |
 | `clickhouseTable` | expression | Lihtne tabeli nimi. Nõutav iga operatsiooni jaoks, välja arvatud `query`. |
-| `clickhouseQuery` | expression | Toor-SQL operatsiooni `query` jaoks. `SELECT`/`SHOW`/`DESCRIBE` tagastavad read; muud laused käivitatakse käskudena. |
+| `clickhouseQuery` | expression | Toor-SQL `query` jaoks. `SELECT`/`WITH`/`SHOW`/`DESCRIBE`/`EXPLAIN` tagastavad ridu ka pärast algseid kommentaare; muud laused käivitatakse käskudena. |
 | `clickhouseFilter` | expression | Võrdsusfiltrite JSON-objekt, nt `{"status":"active"}`. Kasutavad `find`, `count`, `update` ja `remove`. Väärtused on parameteriseeritud. |
 | `clickhouseLimit` | string | Maksimaalne ridade arv operatsioonidele `find` / `getAll` (`0` = piiramatu, ilma LIMIT-lauseta). Vaikeväärtus `100`. |
 | `clickhouseSort` | expression | Valikuline `column` või `column ASC\|DESC` operatsiooni `find` jaoks |
 | `clickhouseRowId` | expression | Väärtus, mida võrreldakse tabeli `id` veeruga operatsiooni `getById` jaoks |
 | `clickhouseInputMode` | string | Operatsioonidele `insert`/`upsert`: `raw` JSON-massiivi režiim või `selective` võti/väärtus väljarežiim |
-| `clickhouseData` | expression | Reaobjektide JSON-massiiv operatsioonidele `insert`/`upsert` või veeruväärtuste JSON-objekt operatsioonile `update` |
+| `clickhouseData` | expression | JSON-massiiv reaobjektidega `insert`/`upsert` jaoks (veerg, mida ükski rida ei nimeta, jäetakse lisamisest välja ja saab vaikeväärtuse; võti, mille mõni teine rida nimetab, kuid see rida jätab välja, või `null`, on NULL, ning non-Nullable veerg keeldub sellest ja käivitus nurjub), või JSON-objekt veeruväärtustega `update` jaoks (`null` seab veeru NULL-iks; non-Nullable veerg keeldub sellest ja käivitus nurjub) |
 | `clickhouseMappings` | array | `{key, value}` paarid, mida kasutatakse, kui `clickhouseInputMode` on `selective` |
 
 ## Mandaadi seadistamine
@@ -55,7 +55,7 @@ Node ühendub ametliku `clickhouse-connect` HTTP-kliendi kaudu. Kasutage mandaad
 
 ## Filtrite süntaks
 
-`clickhouseFilter` on lame JSON-objekt veergude võrdsuskontrollidega. Väärtused saadetakse seotud päringuparameetritena, seega on need kaitstud süstimise vastu.
+`clickhouseFilter` on lame JSON-objekt veergude võrdsuskontrollidega. Väärtused saadetakse seotud päringuparameetritena, seega on need injection'i vastu turvalised. `null` väärtus vastab ridadele, kus veerg on NULL (`{"note": null}` kompileerub kujule `note IS NULL`). Filtri koostaja toetab ainult võrdsust — vahemike, liitmiste või agregeerimiste jaoks kasutage `query` toimingut toor-SQL-iga.
 
 ```json
 { "status": "active", "tenant_id": 42 }
@@ -65,8 +65,8 @@ See koostatakse kujule `WHERE status = {…:String} AND tenant_id = {…:Int64}`
 
 ## Sisendrežiimid (insert / upsert)
 
-- **JSON-massiiv** (`raw`): esitage reaobjektide JSON-massiiv väljal `clickhouseData`. Puuduvad võtmed antud real sisestatakse kui `NULL`. Veergude hulk on kõigi ridade võtmete ühend.
-- **Võti-väärtus** (`selective`): pärast mandaadi ja tabeli valimist avastab redaktor tabeli veerud ja loob iga veeru jaoks ühe väärtusevälja. Üks rida sisestatakse käivituse kohta; iga väärtus toetab avaldisi.
+- **JSON-massiiv** (`raw`): esitage `clickhouseData` väljas reaobjektide JSON-massiiv. Veergude hulk on kõigi ridade võtmete ühend. Veerg, mida ükski rida ei nimeta, jäetakse lisamisest välja ja saab vaikeväärtuse. Võti, mille mõni teine rida nimetab, kuid antud rida jätab välja, lisatakse selles reas `NULL`-ina, nagu ka `null` väärtus; non-Nullable veerg keeldub sellest ja käivitus nurjub, ilma et partii ükski rida lisataks, nagu `update` puhul.
+- **Võti-väärtus** (`selective`): pärast credential'i ja tabeli valimist tuvastab redaktor tabeli veerud ja loob iga veeru kohta ühe väärtusevälja. Ühe käivituse kohta lisatakse üks rida; iga väärtus toetab avaldisi. Iga väärtust loetakse selle veeru tüübina: `true`/`false` Booli jaoks, arvud, Decimal, Date ja DateTime ISO-tekstist ning tühi väärtus on NULL Nullable veerus. Ilma nihketa DateTime loetakse veeru ajavööndis (`DateTime('Asia/Tokyo')`) või UTC-s, kui veerg ühtegi ei nimeta.
 
 ## Mutatsioonid ja ClickHouse'i semantika
 

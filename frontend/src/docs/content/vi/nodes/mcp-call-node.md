@@ -32,6 +32,7 @@ Node kết nối với một MCP server duy nhất. Chọn một transport và �
 | `transport` | `sse` hoặc `streamable_http` |
 | `url` | URL đầy đủ của MCP server (ví dụ: `https://mcp.example.com/sse`). Hỗ trợ biểu thức DSL. |
 | `headers` | Đối tượng JSON chứa các HTTP header (ví dụ: `{"Authorization": "Bearer ..."}`) |
+| OAuth Login | **OAuth Login** bên cạnh **Fetch tools** đăng nhập cho bạn khi URL là địa chỉ `http` hoặc `https` cụ thể. Thông tin xác thực có tên `{MCP name} - login`. URL dạng biểu thức phải được phân giải thành địa chỉ thực trước khi đăng nhập. |
 | `timeoutSeconds` | Thời gian chờ cho mỗi kết nối tính bằng giây (mặc định: 30) |
 
 ### stdio

@@ -102,7 +102,7 @@ Skills 會擴充 agent 的系統上下文，並可加入 Python 工具。
 - **結構**：`AgentSkill` = `{ id, name, content, files?, timeoutSeconds? }`
 - **內容**：會前置加入系統指令（以 `---` 串接）
 - **Python 工具**：對於每個含有 `.py` 檔案的 skill，會新增一個 `skill_{skill_name}` 工具
-- **執行**：`skill_python_executor.py` 會在暫存目錄中以 `uv run python` 執行腳本；args 以 JSON 格式從 stdin 傳入，結果以 JSON 格式從 stdout 輸出
+- **執行**：`skill_python_executor.py` 在 sandbox 中執行 skill。此工具接受 `script`（skill 自有的 `.py` 檔案之一；預設為 `main.py`、`run.py` 或第一個）、`args`（argv，絕不經過 shell；`{output_dir}` 是其檔案會進入 Drive 的資料夾）與 `input`（stdin）。僅傳入 `input` 的呼叫保留舊形式：輸入或引數以 JSON 格式傳入 stdin。結果為腳本的 stdout，若為 JSON 則以 JSON 讀取
 
 您可以將 `.zip` 或 `.md` 檔案拖放到 [Agent Node](../nodes/agent-node.md) 設定中的 Skills 區域來新增 Skills。
 

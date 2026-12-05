@@ -9,7 +9,7 @@
 | Είσοδοι | 1 |
 | Έξοδοι | 1 |
 | Διαπιστευτήριο | Google Sheets (OAuth2) |
-| Έξοδος | `$nodeLabel.values`, `$nodeLabel.updatedRange`, `$nodeLabel.sheets`, `$nodeLabel.success` |
+| Έξοδος | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.updatedRange`, `$nodeLabel.updatedRows`, `$nodeLabel.sheets`, `$nodeLabel.success` |
 
 ## Παράμετροι
 
@@ -23,12 +23,11 @@
 | `gsMaxRows` | expression | Για `readRange`: μέγιστος αριθμός γραμμών δεδομένων (0 = όλες). |
 | `gsHasHeader` | boolean | Για `readRange`: όταν είναι true, η γραμμή 1 αντιμετωπίζεται ως ονόματα στηλών. |
 | `gsUpdateRow` | expression | Μόνο για `updateRange`: αριθμός γραμμής φύλλου με βάση το 1 προς ενημέρωση (στήλες A–Z)· αν δεν οριστεί, χρησιμοποιείται το `gsStartRow`. Δεν είναι batchUpdate — ένα PUT του values API. |
-| `gsRange` | expression | Εύρος σε σημειογραφία A1 (π.χ. `A1:D100`). Παλαιότερα παραδείγματα· ο επεξεργαστής χρησιμοποιεί πεδία γραμμών για ανάγνωση/ενημέρωση. |
 | `gsKeepHeader` | boolean | Μόνο για `clearRange`: όταν είναι true, η γραμμή 1 διατηρείται και οι γραμμές δεδομένων από κάτω εκκαθαρίζονται (στήλες A–Z). |
 | `gsAppendPlacement` | `append` \| `prepend` | Μόνο για `appendRows`: **Bottom** προσθέτει μετά την τελευταία γραμμή με δεδομένα· **Top** εισάγει νέες γραμμές ακριβώς κάτω από τη γραμμή 1 (μετατοπίζει τα δεδομένα προς τα κάτω). |
 | `gsValuesInputMode` | `raw` \| `selective` | Για `appendRows` / `updateRange`: **Raw** = πλήρης συστοιχία JSON· **Selective** = μία γραμμή φύλλου, μόνο πεδία στηλών (χωρίς ετικέτες A1). |
 | `gsValuesSelectiveCols` | string | Λειτουργία Selective: αριθμός στηλών (A–Z). |
-| `gsValues` | expression | Δισδιάστατη συστοιχία JSON τιμών (π.χ. `[["Name","Age"],["Alice",30]]`). Απαιτείται για `appendRows`, `updateRange`. |
+| `gsValues` | expression | Δισδιάστατη συστοιχία JSON τιμών (π.χ. `[["Name","Age"],["Alice",30]]`). Απαιτείται για `appendRows`, `updateRange`. Κάθε κελί επιλύεται χωριστά, ώστε μια τιμή με εισαγωγικά ή αλλαγές γραμμής, όπως το σώμα ενός email, να γράφεται ως έχει. |
 
 ## ID Υπολογιστικού Φύλλου
 
@@ -53,27 +52,28 @@
 
 | Λειτουργία | Απαιτούμενα Πεδία | Περιγραφή |
 |-----------|-----------------|-------------|
-| `readRange` | gsSpreadsheetId, gsSheetName, gsStartRow, gsMaxRows, gsHasHeader | Ανάγνωση τιμών κελιών (A–Z)· προαιρετικό `gsRange` σε παλαιότερες ροές εργασίας |
+| `readRange` | gsSpreadsheetId, gsSheetName, gsStartRow, gsMaxRows, gsHasHeader | Ανάγνωση τιμών κελιών (A–Z) |
 | `appendRows` | gsSpreadsheetId, gsSheetName, gsValues | Προσθήκη γραμμών στο κάτω μέρος (`gsAppendPlacement` append) ή κάτω από τη γραμμή 1 (`prepend`) |
 | `updateRange` | gsSpreadsheetId, gsSheetName, gsUpdateRow, gsValues | Αντικατάσταση γραμμής(-ών) ξεκινώντας από το `gsUpdateRow` (A–Z)· η πολυγραμμική JSON εγγράφει διαδοχικές γραμμές |
 | `clearRange` | gsSpreadsheetId, gsSheetName | Εκκαθάριση όλων των τιμών στις στήλες A–Z για την καρτέλα· το προαιρετικό `gsKeepHeader` διατηρεί την πρώτη γραμμή |
-| `getSheetInfo` | gsSpreadsheetId | Λήψη τίτλου υπολογιστικού φύλλου και λίστας καρτελών φύλλου |
+| `getSheetInfo` | gsSpreadsheetId | Λήψη λίστας καρτελών φύλλου |
 
 ## Αναφορά Εξόδου
 
 | Λειτουργία | Πεδίο εξόδου | Τύπος | Περιγραφή |
 |-----------|-------------|------|-------------|
-| `readRange` | `.rows` | array | Αντικείμενα γραμμών: κλειδιά στηλών (ονόματα κεφαλίδων ή A, B, …) συν **`rowIndex`** (γραμμή φύλλου με βάση το 1) |
+| `readRange` | `.rows` | array | Αντικείμενα γραμμών: κλειδιά στηλών (ονόματα κεφαλίδων ή A, B, …) συν **`rowIndex`** (γραμμή φύλλου με βάση το 1). Με γραμμή κεφαλίδας, κάθε τίτλος κρατά το κελί της στήλης του (σε επαναλαμβανόμενο τίτλο, την τελευταία τέτοια στήλη· οι κενοί τίτλοι το κλειδί `""`), έπειτα, μετά το `rowIndex`, τα κελιά που δεν κρατά κανένας τίτλος (κάθε στήλη με κενό τίτλο, που διατηρεί επίσης `""`· μια προγενέστερη στήλη με επαναλαμβανόμενο τίτλο· μια στήλη πέρα από το τέλος της γραμμής κεφαλίδας) με κλειδί το γράμμα της στήλης, ή `C_2` όταν αυτό το κλειδί είναι κατειλημμένο |
 | `readRange` | `.total` | number | Αριθμός γραμμών δεδομένων που επιστράφηκαν |
 | `appendRows` | `.updatedRange` | string | Εύρος που γράφτηκε |
-| `appendRows` | `.updates` | number | Αριθμός γραμμών που προστέθηκαν |
+| `appendRows` | `.updatedRows` | number | Αριθμός γραμμών που προστέθηκαν |
+| `appendRows` | `.updatedCells` | number | Αριθμός κελιών που ενημερώθηκαν (όταν το `gsAppendPlacement` είναι `prepend`) |
 | `updateRange` | `.updatedRange` | string | Εύρος που γράφτηκε |
 | `updateRange` | `.updatedCells` | number | Αριθμός κελιών που ενημερώθηκαν |
 | `clearRange` | `.clearedRange` | string | Εύρος που εκκαθαρίστηκε |
-| `getSheetInfo` | `.title` | string | Τίτλος υπολογιστικού φύλλου |
-| `getSheetInfo` | `.sheets` | array | Λίστα αντικειμένων `{sheetId, title}` |
+| `getSheetInfo` | `.sheets` | array | Λίστα αντικειμένων καρτελών φύλλου: `{title, sheetId, index}` (πρόσβαση στον τίτλο μιας καρτέλας μέσω `.sheets[i].title`) |
 
-Όλες οι λειτουργίες περιλαμβάνουν `success: true` και `operation: "<name>"` στην έξοδο.
+Όλες οι λειτουργίες περιλαμβάνουν `success: true` στην έξοδο.
+
 ## Παράδειγμα – Ανάγνωση ενός εύρους
 
 ```json
@@ -85,7 +85,9 @@
     "gsOperation": "readRange",
     "gsSpreadsheetId": "1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms",
     "gsSheetName": "Sheet1",
-    "gsRange": "A1:D100"
+    "gsStartRow": "1",
+    "gsMaxRows": "100",
+    "gsHasHeader": true
   }
 }
 ```
@@ -108,8 +110,11 @@
 }
 ```
 
+Πρόσβαση στην έξοδο: `$logEntry.updatedRange` (εύρος που γράφτηκε), `$logEntry.updatedRows` (αριθμός γραμμών που προστέθηκαν).
+
 ## Σχετικά
 
-- [Node Types](../reference/node-types.md) – Επισκόπηση όλων των τύπων κόμβων
-- [Credentials Tab](../tabs/credentials-tab.md) – Προσθήκη διαπιστευτηρίου Google Sheets OAuth2
-- [Third-Party Integrations](../reference/integrations.md#google-sheets-oauth2) – Ρύθμιση διαπιστευτηρίου Google Sheets
+- [Τύποι κόμβων](../reference/node-types.md) – Επισκόπηση όλων των τύπων κόμβων
+- [Καρτέλα Διαπιστευτηρίων](../tabs/credentials-tab.md) – Προσθήκη διαπιστευτηρίου Google Sheets OAuth2
+- [Ενσωματώσεις τρίτων](../reference/integrations.md#google-sheets-oauth2) – Ρύθμιση διαπιστευτηρίου Google Sheets
+- [Google Sheets Trigger](./google-sheets-trigger-node.md): ξεκινήστε ένα workflow όταν αλλάζει μια γραμμή

@@ -28,10 +28,13 @@ Konverzáciu môžete začať aj z chatového poľa na karte [Workflowy](./workf
 - **Prihlasovacie údaje** – Keď workflow, ktorý Chat vytvára alebo upravuje, potrebuje prihlasovacie údaje, Chat sa opýta, ktoré použiť, ponúkne vytvorenie nových v konverzácii alebo vám umožní pokračovať bez nich. Môžete tiež požiadať Chat o vytvorenie prihlasovacích údajov alebo o aktualizáciu tých, ktoré vlastníte; otvorí formulár prihlasovacích údajov v konverzácii. Model vidí názov a typ prihlasovacích údajov, nikdy nie ich hodnoty, a to pre prihlasovacie údaje, ktoré vlastníte, aj pre tie, ktoré s vami niekto zdieľa. Uzly LLM a Agent pridané Chatom bežia na prihlasovacích údajoch a modeli vybranom pre chat vrátane zdieľaných údajov; keď Chat upravuje workflow, existujúce uzly LLM a Agent si svoje prihlasovacie údaje a model ponechajú. Pozrite si [AI Assistant › Prihlasovacie údaje](../reference/ai-assistant.md#credentials)
 - **Dashboards** – Opýtajte sa, aké [dashboards](./dashboard-tab.md) máte, čo sa na niektorom z nich nachádza alebo na ktorom dashboarde je workflow. Požiadajte Chat o pridanie nového widgetu na dashboard (umiestni tam prázdny widget, potom zostaví a otestuje jeho workflow), umiestnenie existujúceho workflow na dashboard ako widgetu, premenovanie alebo odstránenie widgetu či usporiadanie rozloženia dashboardu. Heym Work zobrazuje tieto dashboardy ako svoje stránky. Pozrite si [Dashboard › Z Chatu a MCP](./dashboard-tab.md#z-chatu-a-mcp)
 - **Dátové tabuľky** – Keď workflow vytváraný alebo upravovaný Chatom ukladá záznamy, Chat sa opýta, akú [dátovú tabuľku](./datatable-tab.md) použiť, alebo ponúkne vytvorenie novej so stĺpcami, ktoré workflow potrebuje. Môže tiež kontrolovať riadky, pridávať alebo odstraňovať stĺpce a priamo vkladať, aktualizovať alebo mazať riadky v tabuľkách, ktoré vlastníte alebo k nim máte prístup na zápis. Zadajte názov tabuľky alebo odkaz DataTable. Odstránenie stĺpcov a vymazanie všetkých riadkov vyžaduje potvrdenie; pridanie stĺpcov zachová existujúce údaje. Pozrite si [AI asistent › Dátové tabuľky](../reference/ai-assistant.md#data-tables)
+- **Pamäť agenta** – Požiadajte Chat, aby do pamäte agenta pridal poznámky, fakty alebo dokument, napríklad „pridaj tieto produktové fakty do pamäte agenta podpory”. Model agenta extrahuje entity a vzťahy do svojho [trvalého grafu pamäte](../reference/agent-persistent-memory.md#z-chatu-a-mcp), najviac 24 000 znakov na vloženie. Ak požiadate bez zadania textu, Chat sa naň spýta v otázke s voľným textom. Ak je trvalá pamäť agenta vypnutá, vloženie ju zapne ako bežné uloženie
+- **Znalostné bázy** – Položte otázku, na ktorú odpovedajú vaše dokumenty, napríklad „čo naše zásady vrátenia tovaru hovoria o digitálnom tovare?”, a Chat pred spustením workflow prehľadá [vector stores](./vectorstores-tab.md#z-chatu-a-mcp), ktorých názov alebo popis zodpovedá, a odpovie z odpovedajúcich pasáží s uvedením použitých dokumentov. Prehľadáva úložiská, ktoré vlastníte, a tie zdieľané s vami priamo alebo prostredníctvom tímu, rovnako ako vyhľadávanie na karte Vector Stores. Môžete sa tiež spýtať, aké znalostné bázy máte alebo aké dokumenty sú v niektorej z nich. Dobrý popis pri každom úložisku pomáha Chatu vybrať správne. Pozri [Vector Stores › Z Chatu a MCP](./vectorstores-tab.md#z-chatu-a-mcp)
 - **Streamované odpovede** – Sledujte výstup modelu počas streamovania
 - **Zastavenie odpovede** – Kedykoľvek prerušte aktuálnu streamovanú odpoveď; zastavenie tiež vymaže zaradené správy pre danú konverzáciu
 - **Vykresľovanie Markdownu** – Odpovede podporujú formátovanie markdownu vrátane inline obrázkov
 - **Zobrazenie obrázkov** – Obrázky vložené v odpovediach (napr. z generovania obrázkov LLM) sa zobrazujú inline; kliknutím na ľubovoľný obrázok ho zobrazíte na celú obrazovku. Stlačením **Esc** alebo tlačidla späť (mobil) zatvoríte zobrazenie na celú obrazovku
+- **Časy správ** – Pod každou správou je čas, kedy ste ju odoslali alebo kedy dorazila odpoveď, v časovom pásme a jazyku vášho prehliadača, napríklad `14:32`, `Včera 14:32` alebo `27. lis 14:32`. Odpoveď tiež ukazuje, ako dlho po vašej správe trvala, napríklad `14:33 · 48s`. Prejdením myšou nad časom zobrazíte celý dátum so sekundami a časovým pásmom. Chat v Heym Work zobrazuje rovnaké časy
 - **Kopírovanie správ** – Skopírujte ľubovoľnú správu do schránky
 - **Vymazanie chatu** – Začnite novú konverzáciu
 - **Hlasový vstup** – Použite tlačidlo mikrofónu na prevod reči na text (podporované prehliadačom). Po zastavení nahrávania môže Heym mierne vyčistiť prepis pred jeho odoslaním
@@ -41,13 +44,17 @@ Konverzáciu môžete začať aj z chatového poľa na karte [Workflowy](./workf
 - **Živý stav spustení** – Opýtajte sa, čo práve beží, a Chat odpovie s počtom, názvami workflowov, ako dlho každé spustenie prebieha, na ktorom uzle sa nachádza a s priamym odkazom na živé spustenie
 ## Používanie Chatu z MCP klienta
 
-Engine Chatu je možné používať aj mimo prehliadača. Zapnite **Heym Agent** na [karte MCP / A2A](./mcp-tab.md) a klienti MCP (Claude, Cursor a akékoľvek iné nástroje podporujúce MCP) získajú jediný nástroj `heym_chat`, ktorý spúšťa tento istý engine so všetkými jeho schopnosťami. Začiarknite tiež **Povoliť A2A** a ďalší agenti mu môžu posielať úlohy cez [A2A](../reference/a2a.md); tieto konverzácie zobrazujú v zozname ikonu siete.
+Engine Chatu je možné používať aj mimo prehliadača. Zapnite **Heym Agent** na [karte MCP / A2A](./mcp-tab.md) a klienti MCP (Claude, Cursor a akékoľvek iné nástroje podporujúce MCP) získajú jediný nástroj `heym_chat`, ktorý spúšťa tento istý engine so všetkými jeho schopnosťami. Začiarknite tiež **Povoliť A2A** a ďalší agenti mu môžu posielať úlohy cez [A2A](../reference/a2a.md); tieto konverzácie zobrazujú v zozname ikonu siete. Workflow môže tomuto enginu poslať správu aj prostredníctvom operácie **Send Chat Message** [uzla Heym](../nodes/heym-node.md); tieto konverzácie zobrazujú ikonu workflow.
 
 Tieto konverzácie sa ukladajú do histórie tejto karty a v zozname konverzácií sú označené ikonou zástrčky. Otvorte jednu z nich, aby ste si prečítali, na čo sa klient pýtal, pozrite si karty nástrojov, ktoré spustil, a pokračujte vo vlákne sami. Odpovedanie na doplňujúcu otázku funguje rovnako, či už turn začal tu alebo z MCP klienta.
 
 Cez MCP Chat nezobrazuje, nevyberá ani nevytvára prihlasovacie údaje. Workflowy, ktoré zostaví, ponechávajú polia prihlasovacích údajov prázdne a odpoveď uvádza uzly, ktoré vyžadujú prihlasovacie údaje, aby ste ich mohli nastaviť v editore.
 
 Dátové tabuľky fungujú aj cez MCP: Chat môže priamo upravovať stĺpce a riadky, vytvárať tabuľky a prepájať ich do workflow. Otázky k tabuľkám a potvrdenia o vymazaní prichádzajú ako text vo výsledku; odpovedzte s rovnakým `conversation_id`.
+
+Znalostné bázy fungujú aj cez MCP: položte `heym_chat` otázku, na ktorú odpovedajú vaše dokumenty, a prehľadá zodpovedajúce znalostné bázy a odpovie s odpoveďou a zdrojovými dokumentmi.
+
+Pamäť agenta funguje aj cez MCP. Keď chýba text na vloženie, klient podporujúci elicitáciu formulárov MCP sa naň spýta v poli voľného textu; ostatní klienti dostanú otázku vo výsledku. Pozri [Karta MCP › Pamäť agenta](./mcp-tab.md#pamäť-agenta).
 
 ## Limit kontextu
 
@@ -69,6 +76,20 @@ Požiadajte Chat bežným jazykom, napríklad „Pridaj úlohu s názvom Opravi�
 Ak má váš pracovný priestor niekoľko násteniek a žiadnu neidentifikujete, Chat sa pozastaví s
 výberom nástenky s jednou voľbou. Vyberte nástenku a dokončite vytvorenie karty. Nevyžaduje sa žiadny slash príkaz
 ani špeciálny formát správy.
+
+## Otázky o Heym Work
+
+Keď je [Heym Work](../reference/heym-work.md) pripojený, Chat môže odpovedať z neho ako vy. Pýtajte sa bežným jazykom, napríklad „koľko mám flowov a ako naposledy bežali?”, „čo je v rohu Orders môjho sveta?”, „koľko mám skillov a ktoré sú so mnou zdieľané?”, „čo našlo moje posledné hľadanie Discover?” alebo „spusti hľadanie Discover pre skill, ktorý číta faktúry”.
+
+| Na čo sa pýtate | Chat odpovedá |
+|---------------|-------------------|
+| **World** | Rohy vášho odborového sveta spolu s dátovou tabuľkou alebo workflows, ktoré za nimi stoja. Pre riadky tabuľky rohu Chat číta túto [dátovú tabuľku](./datatable-tab.md) v Heym, takže Heym znova skontroluje váš prístup. |
+| **Flows** | Koľko máte flowov (všetky sa počítajú ako aktívne, pretože trigger každého je aktívny), trigger, kroky a posledný beh každého flowu. Pri flowe, ktorý práve beží, sa Chat pýta [čo beží](#pýtanie-sa-čo-beží). |
+| **Skills** | Koľko máte skillov, koľko je vašich a koľko je zdieľaných s vami, počet podľa priečinkov a podrobnosti jedného skillu: jeho `SKILL.md`, súbory a čo o ňom povedal Discover. |
+| **Discover** | Vaše nedávne hľadania a čo každé našlo, a nové hľadanie z odkazu alebo popisu. Hľadanie beží na pozadí v Heym Work; spýtajte sa znova, aby ste prečítali výsledky, a importujte výsledok na obrazovke Discover v Heym Work. |
+| **Documentation** | Vlastné články Heym Work s odkazmi do Heym Work. |
+
+Heym Work uplatňuje vašu rolu v Heym Work, rovnako ako na svojich obrazovkách: Viewer sa môže pýtať na svet a dokumentáciu a Flows, Skills a Discover vyžadujú Editora alebo Ownera. Kto nie je členom Heym Work, alebo inštalácia s neaktívnou licenciou môže prehľadávať iba dokumentáciu Heym Work. Deaktivovaný účet Heym nedostane nič. Ak Heym Work neodpovie, Chat to povie, namiesto hádania.
 
 ## Pýtanie sa, čo beží
 

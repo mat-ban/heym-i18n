@@ -1,16 +1,16 @@
-# Diagramos Išvestis
+# Diagramos išvestis
 
-**Diagramos Išvestis** mazgas yra terminalinis mazgas [informacijos suvestinės valdiklio](../tabs/dashboard-tab.md) workflow. Jis priima eiles, kurias sukuria aukščiau esantys mazgai, ir paverčia jas į standartizuotą diagramos payload, kurį atvaizduoja informacijos suvestinė.
+**Diagramos išvestis** (Chart Output) mazgas yra galinis [valdymo pulto valdiklio](../tabs/dashboard-tab.md) workflow mazgas. Jis paima priešingų mazgų sukurtas eilutes ir paverčia jas standartizuotu diagramos payload, kurį atvaizduoja valdymo pultas.
 
 ## Apžvalga
 
 | Ypatybė | Vertė |
-|---------|-------|
+|----------|-------|
 | Įvestys | 1 |
-| Išvestys | 0 (terminalinis) |
+| Išvestys | 0 (galinis) |
 | Išvestis | Standartizuotas diagramos payload |
 
-Šį mazgą įdėkite **paskutinį** informacijos suvestinės valdiklio workflow. Esybių ryšiams mazgas prieš jį sukuria grafo objektą (žr. [Entity relationships](#entity-relationships-db)). Kitos duomenimis pagrįstos diagramos naudoja eilučių objektų masyvą, pavyzdžiui:
+Padėkite šį mazgą **paskutinį** valdymo pulto valdiklio workflow. Objektų ryšiams prieš jį esantis mazgas sukuria grafų objektą (žr. [Objekto ryšiai](#entity-relationships-db)). Kitos duomenimis pagrįstos diagramos naudoja eilučių objektų masyvą, pavyzdžiui:
 
 ```json
 [
@@ -19,49 +19,57 @@
 ]
 ```
 
-Kai turite tik pavyzdinius/samples duomenis (be tikro šaltinio), sukurkite šias eiles naudodami **Set** mazgą su `$array(dict(...), dict(...))` — pavyzdžiui, `$array(dict(month="Jan", revenue=120), dict(month="Feb", revenue=150))`. **Nenaudokite** `${...}` arba nuogų `{...}` objektų literalių; Heym kuria objektus tik su `dict(key=value)`.
+Kai turite tik pavyzdinius duomenis (be tikro šaltinio), sukurkite šias eilutes su **Set** mazgu, naudodami `$array(dict(...), dict(...))` — pavyzdžiui `$array(dict(month="Jan", revenue=120), dict(month="Feb", revenue=150))`. **Nenaudokite** `${...}` ar vienkartinių `{...}` objektų literalų; Heym kuria objektus tik su `dict(key=value)`.
 
 ## Parametrai
 
 | Parametras | Tipas | Aprašymas |
-|------------|-------|-----------|
+|-----------|------|-------------|
 | `label` | string | Mazgo identifikatorius (camelCase) |
-| `chartType` | string | `pie`, `bar`, `line`, `area`, `table`, `numeric`, `gauge`, `scatter`, `proportion`, `barGauge`, `gantt`, `erDiagram`, `text`, arba `hitl` |
+| `chartType` | string | `pie`, `bar`, `line`, `area`, `table`, `numeric`, `gauge`, `scatter`, `proportion`, `barGauge`, `gantt`, `erDiagram`, `text`, `html` arba `hitl` |
 | `orientation` | string | `vertical` arba `horizontal` (tik juostinėms diagramoms) |
-| `dataPath` | string | Taško kelias į eilučių masyvą (arba grafo objektą `erDiagram`) aukščiau esančioje išvestyje (pvz., `data` arba `result.items`). Palikite tuščią, kad automatiškai nustatytų. |
-| `labelField` | string | Eilutės raktas, naudojamas kaip kategorijos etiketė (pyrago/juostinės/linijinės) |
-| `valueField` | string | Eilutės raktas, naudojamas kaip skaitinė vertė (pyrago/juostinės/linijinės/skaitinės/indikatoriaus) |
-| `series` | array | Pasirinktinė daugiasekvenčių apibrėžtis `[{ "name": "Sent", "field": "sent" }]` juostinėms/linijinėms (perrašoma `valueField`) |
-| `columns` | array | Pasirinktinė stulpelių sąrašas `table` (numatyta pagal pirmos eilutės raktus) |
-| `statusColumn` | string | Pasirenkamas `table` stulpelis, atvaizduojamas kaip spalvoti [būsenos žetonai](#status-chips). Turi būti vienas iš rodomų stulpelių. |, o su `linkColumn` joje yra ir nuorodos stulpelis, ir mygtuko tekstas.
-| `statusTones` | object | Pasirenkamas būsenos reikšmės susiejimas su atspalviu (`success`, `attention`, `failure`, `waiting`, `neutral`) reikšmėms, kurių numatytieji nustatymai neapima |
-| `linkColumn` | string | Pasirenkamas `table` stulpelis, kurio langeliuose yra URL ir kuris rodomas kaip [nuorodos mygtukas](#link-buttons), atidarantis jį naujame skirtuke. Tai turi būti vienas iš rodomų stulpelių. |
-| `linkLabel` | string | Pasirenkamas nuorodos mygtuko tekstas. Palikus tuščią, mygtukas rodo tik nuorodos piktogramą. |
-| `xField` / `yField` | string | Eilutės raktai X ir Y skaitmeniniams ašims (sklaidos) |
-| `min` / `max` | number | Skaitmeninis diapazonas `gauge` (numatyta `0` / `100`) |
-| `unit` | string | Pasirinktinė vienetų reikšmė, rodoma šalia `numeric` arba `gauge` vertės |
-| `text` | string | Markdown žinutė `text` diagramos tipui. Palikite tuščią ir nustatykite `valueField`, kad atvaizduotumėte dinaminę žinutę, gautą iš aukščiau esančių duomenų. |
-| `title` | string | Pasirinktinis diagramos pavadinimas |
-| `hitlWorkflowId` | string | Tik `hitl`. Rodo tik šio Workflow peržiūras. Palikus tuščią, valdiklis rodo visas peržiūras. |
-| `hitlNodeId` | string | Tik `hitl`. Susiaurina `hitlWorkflowId` iki vieno žingsnio: Agent su žmogaus peržiūra arba Slack patvirtinimo, mygtukų ar formos žingsnis. |
+| `dataPath` | string | Taškinis kelias į eilučių masyvą (arba grafų objektą `erDiagram`) priešingo mazgo išvestyje (pvz., `data` arba `result.items`). Palikite tuščią, kad būtų aptikta automatiškai. |
+| `labelField` | string | Eilutės raktas, naudojamas kaip kategorijos žymė (pie/bar/line) |
+| `valueField` | string | Eilutės raktas, naudojamas kaip skaitinė reikšmė (pie/bar/line/numeric/gauge) |
+| `series` | array | Pasirinktinis kelių serijų aprašas `[{ "name": "Sent", "field": "sent" }]` bar/line (pakeičia `valueField`) |
+| `columns` | array | Pasirinktinis `table` stulpelių sąrašas (pagal numatytuosius nustatymus — pirmosios eilutės raktai) |
+| `statusColumn` | string | Pasirinktinis `table` stulpelis, atvaizduojamas kaip spalvoti [būsenos žetonai](#status-chips). Jis turi būti vienas iš rodomų stulpelių. |
+| `statusTones` | object | Pasirinktinis atvaizdavimas nuo statuso reikšmės iki tono (`success`, `attention`, `failure`, `waiting`, `neutral`) reikšmėms, kurių neapima numatytieji nustatymai |
+| `linkColumn` | string | Pasirinktinis `table` stulpelis, kurio langeliuose yra URL, rodomas kaip [nuorodos mygtukas](#link-buttons), atidarantis jį naujame skirtuke. Jis turi būti vienas iš rodomų stulpelių. |
+| `linkLabel` | string | Pasirinktinis nuorodos mygtuko tekstas. Paliktas tuščias, mygtukas rodo tik nuorodos piktogramą. |
+| `xField` / `yField` | string | Eilučių raktai X ir Y skaitinėms ašims (scatter) |
+| `min` / `max` | number | Skaitinis diapazonas `gauge` (numatytasis `0` / `100`) |
+| `unit` | string | Pasirinktinis vienetas, rodomas prie `numeric` arba `gauge` reikšmės |
+| `text` | string | Statinis markdown pranešimas `text` diagramos tipui (be išraiškų). Palikite tuščią ir nustatykite `valueField`, kad būtų atvaizduotas dinaminis pranešimas, paimtas iš priešingų duomenų. |
+| `html` | string | HTML šablonas `html` diagramos tipui. `$nodeLabel.field` išraiškos užpildomos kaip [HTML išvesties atvaizdavimo](./html-output-mapper-node.md) mazge. Palikite tuščią ir nustatykite `valueField`, kad būtų rodomas prieš srovę sukurtas HTML. |
+| `title` | string | Pasirinktinė diagramos antraštė |
+| `hitlWorkflowId` | string | Tik `hitl`. Rodyti tik šio workflow peržiūras. Palikta tuščia, valdiklis rodo visas peržiūras. |
+| `hitlNodeId` | string | Tik `hitl`. Susiaurinti `hitlWorkflowId` iki vieno veiksmo: Agent su žmogaus peržiūra arba Slack patvirtinimo, mygtukų ar formos veiksmo. |
 
-## Diagramos tipai
+### Išraiškos nustatymuose
 
-- **juostinė / linijinė / plotinė / pyrago** — kategorinės diagramos, valdomos `labelField` + `valueField` (arba `series` daugiasekvenčių juostinėms/linijinėms/plotinėms). `area` yra užpildyta tendencijų diagrama.
-- **lentelė** — žali eilučių duomenys, atvaizduojami kaip slenkama lentelė naudojant `columns`. Vienas stulpelis gali būti atvaizduojamas kaip [būsenos žetonai](#status-chips), o eilutės gali atverti [išsamios informacijos puslapį](../tabs/dashboard-tab.md#detail-pages).
-- **skaitinė** — vienas KPI vertė iš pirmos eilutės, su pasirinktiniais `unit`.
-- **indikatorius** — viena vertė, rodoma prieš `min`–`max` diapazoną (pvz., procentas). Naudoja `valueField`.
-- **sklaida** — X/Y taškai iš `xField` ir `yField` koreliacijos diagramoms.
-- **proporcija** — viena horizontalioji juosta, padalinta į dalis su procentų legenda (pvz., kalbos pasiskirstymas). Naudoja `labelField` + `valueField`.
-- **juostos indikatorius** — viena horizontalioji juosta kiekvienai eilutei su raudona→žalia gradientu ir verte (pvz., laisvos disko vietos). Naudoja `labelField` + `valueField`, pasirinktinį `unit` ir `max` (numatyta pagal didžiausią eilutės vertę).
-- **gantt** — užduočių tvarkaraščiai su datomis, eiga ir priklausomybėmis; žr. [Gantt schedules](#gantt-schedules).
-- **erDiagram** — duomenų bazės esybės, laukai, raktai ir ryšiai; žr. [Entity relationships](#entity-relationships-db).
-- **tekstas** — markdown žinutė (pvz., statuso užrašas, pvz., "Paskutinis vykdymas 19:47"). Įdėkite markdown į `text` statinei žinutei, arba palikite `text` tuščią ir nustatykite `valueField`, kad atvaizduotumėte iš aukščiau gautą eilutę. Palaiko antraštes, paryškintą/italiką, [sąrašus](../nodes/chart-output-node.md#interactive-task-lists), nuorodas ir įterptą kodą.
-- **hitl** — karuselė laukiančių žmogaus atsiliepimų. Antraštėje rodomas `1/n laukia`; kairysis rodyklė yra neaktyvi pirmame kortelėje, o dešinysis rodyklė paskutinėje. Workflow pavadinimas atidaro tą vykdymą drobėje. **Patvirtinti**, **Prašyti pakeitimų** ir **Atmesti** išsprendžia tai, o istorijos piktograma šalia valdiklio pavadinimo atidaro tą vykdymą istorijos dialoge toje pačioje pusėje. Šis diagramos tipas ignoruoja aukščiau esančias eiles, todėl valdiklio workflow yra tik Diagramos Išvestis mazgas. Kiekvienas prisijungęs asmuo mato atsiliepimus apie workflows, kuriuos jie valdo. Mazgo savybėse arba valdiklio nustatymuose pasirinkite **Workflow** (ir **Select agent**, kai jis turi kelis peržiūros žingsnius), kad vietoj to būtų rodomos to Workflow peržiūros visiems, kurie gali jį atidaryti; žr. [HITL valdikliai](../tabs/dashboard-tab.md#hitl-widgets).
+`title`, `url`, `dataPath`, `labelField`, `valueField`, `xField`, `yField`, `min`, `max`, `unit`, `statusColumn`, `linkColumn` ir `linkLabel` priima `$` nuorodas, užpildomas valdikliui veikiant, kaip ir `html`. Pavyzdžiui, `"title": "Orders for $page.record"` išsamiajame puslapyje arba gauge `max`, lygus `$stats.target` iš priešingo Set mazgo, pavadinto `stats`, kuris vis tiek skaitomas kaip skaičius. Tekstas, kuris nėra nuoroda, pvz., `$5` ar `$PATH`, lieka toks, koks parašytas.
 
-### Gantt schedules
+`text` yra išimtis: tai statinis markdown pranešimas, nepriimantis išraiškų, nes tekstinio valdiklio žymės langeliai jį redaguoja. Norėdami rodyti pranešimą, sukurtą prieš srovę, palikite `text` tuščią ir nustatykite `valueField`.
 
-Pasirinkite **Gantt** (`gantt`) projektų grafikams ir užduočių laiko juostoms. Nustatykite `dataPath` į užduočių masyvą, pvz., `tasks`. Eilutėse naudojami fiksuoti laukų pavadinimai:
+## Diagramų tipai
+
+- **bar / line / area / pie** — kategorinės diagramos, valdomos `labelField` + `valueField` (arba `series` kelių serijų bar/line/area). `area` yra užpildyta tendencijų diagrama.
+- **table** — neapdorotos eilutės atvaizduojamos kaip slenkama lentelė pagal `columns`. Vienas stulpelis gali būti atvaizduotas kaip [būsenos žetonai](#status-chips), o eilutės gali atidaryti [išsamios informacijos puslapį](../tabs/dashboard-tab.md#detail-pages).
+- **numeric** — viena KPI reikšmė iš pirmosios eilutės su pasirinktiniu `unit`.
+- **gauge** — viena reikšmė, rodoma `min`–`max` diapazone (pvz., procentas). Naudoja `valueField`.
+- **scatter** — X/Y taškai iš `xField` ir `yField` koreliacijos grafikams.
+- **proportion** — viena horizontali juosta, padalyta į dalis su procentų legenda (pvz., kalbų pasiskirstymas). Naudoja `labelField` + `valueField`.
+- **barGauge** — vienas horizontalus matuoklis kiekvienai eilutei su raudonai→žaliai gradientu ir reikšme (pvz., laisva vieta diske). Naudoja `labelField` + `valueField`, pasirinktinius `unit` ir `max` (pagal numatytuosius nustatymus didžiausia eilutės reikšmė).
+- **gantt** — užduočių grafikai su datomis, eiga ir priklausomybėmis; žr. [Ganto grafikai](#gantt-schedules).
+- **erDiagram** — duomenų bazės objektai, laukai, raktai ir ryšiai; žr. [Objekto ryšiai](#entity-relationships-db).
+- **text** — markdown pranešimas (pvz., statuso pastaba kaip „Paskutinis vykdymas 19:47“). Įdėkite markdown į `text`, kad pranešimas būtų statinis, arba palikite `text` tuščią ir nustatykite `valueField`, kad būtų atvaizduota prieš srovę sukurta eilutė. Palaiko antraštes, paryškinimą/kursyvą, [sąrašus](../nodes/chart-output-node.md#interactive-task-lists), nuorodas ir tiesioginį kodą.
+- **html**: jūsų pačių HTML, CSS ir JavaScript, atvaizduojami smėlio dėžės rėmelyje; žr. [HTML valdikliai](#html-widgets).
+- **hitl** — jūsų laukiančių žmogaus peržiūrų karuselė. Antraštė rodo `1/n pending`; kairioji rodyklė išjungta pirmoje kortelėje, o dešinioji — paskutinėje. Workflow pavadinimas atidaro tą vykdymą drobėje. **Approve**, **Request changes** ir **Reject** išsprendžia peržiūrą, o istorijos piktograma šalia valdiklio pavadinimo atidaro tą vykdymą istorijos dialoge tame pačiame puslapyje. Šis diagramos tipas nepaiso priešingų eilučių, todėl valdiklio workflow yra tik Diagramos išvesties mazgas. Kiekvienas prisijungęs asmuo mato peržiūras workflow, kuriuos valdo. Pasirinkite **Workflow** (ir **Select agent**, kai jame yra keli peržiūros veiksmai) mazgo ypatybėse arba valdiklio nustatymuose, kad būtų rodomos to workflow peržiūros, visiems, kas gali jį atidaryti; žr. [HITL valdikliai](../tabs/dashboard-tab.md#hitl-widgets).
+
+### Ganto grafikai
+
+Pasirinkite **Gantt** (`gantt`) projektų grafikams ir užduočių laiko juostoms. Nustatykite `dataPath` į užduočių masyvą, pvz., `tasks`. Eilutės naudoja fiksuotus laukų pavadinimus:
 
 ```json
 {
@@ -72,13 +80,13 @@ Pasirinkite **Gantt** (`gantt`) projektų grafikams ir užduočių laiko juostom
 }
 ```
 
-`start` ir `end` priima ISO datas arba datos ir laiko reikšmes. Reikšmės be laiko juostos naudoja UTC; laiko juostų poslinkiai konvertuojami į UTC. `end` turi sutapti su `start` arba būti vėlesnė. `progress` yra neprivalomas (0–100, numatytoji reikšmė 0); `dependencies` pateikia esamų užduočių ID. ID turi būti unikalūs. Užveskite pelės žymeklį virš užduoties, kad pamatytumėte visas datas, eigą ir priklausomybes. Didelės diagramos slenkamos valdiklio viduje. Priimama ne daugiau kaip 500 užduočių.
+`start` ir `end` priima ISO datas arba datas su laiku. Reikšmės be laiko juostos naudoja UTC; laiko juostų poslinkiai konvertuojami į UTC. `end` turi būti tą pačią ar vėlesnę dieną nei `start`. `progress` yra pasirinktinis (0–100, numatytasis 0); `dependencies` turi esamų užduočių ID. ID turi būti unikalūs. Užveskite pelę ant užduoties, kad pamatytumėte visas jos datas, eigą ir priklausomybes. Didelės diagramos slenkamos valdiklio viduje. Priimama ne daugiau kaip 500 užduočių.
 
-Pavyzdiniams duomenims Set susiejimas pavadinimu `tasks` gali naudoti `$array(dict(id="design", label="Design", start="2026-10-01", end="2026-10-05", progress=60))`. Prijunkite jį prie Chart Output naudodami `chartType: "gantt"` ir `dataPath: "tasks"`. Šaltinio stulpelius susiekite su šiais fiksuotais pavadinimais per Set mazgą; `labelField` ir `valueField` nenaudojami.
+Pavyzdiniams duomenims Set atvaizdavimas, pavadintas `tasks`, gali naudoti `$array(dict(id="design", label="Design", start="2026-10-01", end="2026-10-05", progress=60))`. Prijunkite jį prie Diagramos išvesties su `chartType: "gantt"` ir `dataPath: "tasks"`. Susiekite šaltinio stulpelius su šiais fiksuotais pavadinimais naudodami Set mazgą; `labelField` ir `valueField` nenaudojami.
 
-### Entity relationships (DB)
+### Objekto ryšiai (DB)
 
-Pasirinkite **Entity relationships (DB)** (`erDiagram`) duomenų bazių schemoms ir esybių ryšiams. Nustatykite `dataPath` į grafo **objektą**, pvz., `graph`, kuriame yra abu masyvai:
+Pasirinkite **Entity relationships (DB)** (`erDiagram`) duomenų bazių schemoms ir objektų ryšiams. Nustatykite `dataPath` į grafų **objektą**, pvz., `graph`, kuriame yra abu masyvai:
 
 ```json
 {
@@ -94,49 +102,54 @@ Pasirinkite **Entity relationships (DB)** (`erDiagram`) duomenų bazių schemoms
 }
 ```
 
-Laukai turi `name`, neprivalomą `type` ir neprivalomą `key` (`PK`, `FK`, `PK/FK` arba tuščias). Ryšiai nurodo esamų esybių ID; neprivalomi laukai `sourceField` ir `targetField` susieja ryšį su nurodytais laukais. `cardinality` priima `one-to-one`, `one-to-many` (numatytasis), `many-to-one` arba `many-to-many`. Esybių ID ir laukų pavadinimai kiekvienoje esybėje turi būti unikalūs. Priimama ne daugiau kaip 100 esybių, 100 laukų vienai esybei ir 500 ryšių.
+Laukai turi `name`, pasirinktinį `type` ir pasirinktinį `key` (`PK`, `FK`, `PK/FK` arba tuščią). Ryšiai nurodo esamų objektų ID; pasirinktiniai `sourceField` ir `targetField` pritvirtina ryšį prie įvardytų laukų. `cardinality` priima `one-to-one`, `one-to-many` (numatytasis), `many-to-one` arba `many-to-many`. Objektų ID ir laukų pavadinimai kiekviename objekte turi būti unikalūs. Priimama ne daugiau kaip 100 objektų, 100 laukų vienam objektui ir 500 ryšių.
 
-Naudodami Set mazgą sukonstruokite `graph` per `$dict(entities=array(dict(...)), relations=array(dict(...)))`; naudokite `chartType: "erDiagram"` ir `dataPath: "graph"`. Tai pateiktos schemos vizualizacija; ji automatiškai netikrina veikiančios duomenų bazės.
+Su Set mazgu sukurkite `graph` naudodami `$dict(entities=array(dict(...)), relations=array(dict(...)))`; naudokite `chartType: "erDiagram"` ir `dataPath: "graph"`. Tai pateiktos schemos vizualizacija; ji automatiškai neapžiūri veikiančios duomenų bazės.
 
-Abu tipai rodomi skiltyje **Pridėti valdiklį** su peržiūra ir mazgo diagramos tipo pasirinkime drobėje. Heym Work gali siūlyti šiuos tipus aprašant grafiką ar duomenų bazės schemą, nubraižydama siūlomų užduočių ar esybių peržiūras prieš sukuriant puslapį.
+Abu tipai rodomi **Add widget** su peržiūra ir drobės mazgo diagramos tipo selektoriuje. Heym Work gali pasiūlyti šiuos tipus, kai aprašote grafiką ar duomenų bazės schemą, nubraižydamas siūlomas užduotis ar objektus prieš kuriant puslapį.
 
 ### Interaktyvūs užduočių sąrašai
 
 Naudokite GitHub stiliaus markdown užduočių sąrašo sintaksę statiniame `text` lauke:
 
 ```markdown
-- [x] Pasirinkimas 1
-- [ ] Pasirinkimas 2
-- [ ] Pasirinkimas 3
+- [x] Option 1
+- [ ] Option 2
+- [ ] Option 3
 ```
 
-Informacijos suvestinėje [Dashboard](../tabs/dashboard-tab.md) žymekliai atvaizduojami kaip spustelėjami valdikliai (tinka tamsiam ir šviesiam režimui). Žymeklio perjungimas atnaujina valdiklio workflow `text` lauką ir išlieka po atnaujinimų.
+[Valdymo pulte](../tabs/dashboard-tab.md) žymės langeliai atvaizduojami kaip spaudžiami valdikliai (tinka tamsiam ir šviesiam režimui). Perjungus žymės langelį atnaujinamas valdiklio workflow `text` laukas (išsamiajame puslapyje — to įrašo kontrolinis sąrašas) ir išsaugomas po atnaujinimų.
 
-**Inline redagavimas:** dukart spustelėkite užduoties elemento etiketę, kad redaguotumėte ją vietoje. Paspauskite Enter arba spustelėkite kitur, kad išsaugotumėte; paspauskite Escape, kad atšauktumėte. Išvalykite etiketę visiškai, kad pašalintumėte tą elementą iš sąrašo.
+**Tiesioginis redagavimas:** dukart spustelėkite užduoties elemento žymę, kad redaguotumėte vietoje. Paspauskite Enter arba spustelėkite kitur, kad išsaugotumėte; paspauskite Escape, kad atšauktumėte. Visiškai išvalykite žymę, kad pašalintumėte tą elementą iš sąrašo.
 
-**Nuorodos užduočių elementuose:** kai etiketėje yra markdown nuoroda (`[title](url)`), spustelėjus nuorodą atsidaro URL, nesukeliant žymeklio perjungimo. Spustelėkite kitur eilutėje, kad perjungtumėte.
+**Nuorodos užduočių elementuose:** kai žymėje yra markdown nuoroda (`[title](url)`), spustelėjus nuorodą atidaromas URL neperjungiant žymės langelio. Norėdami perjungti, spustelėkite kitur eilutėje.
 
-**Tik statinis tekstas:** interaktyvumas reikalauja GFM užduočių sąrašo sintaksės (`- [ ]` / `- [x]`). Paprastos dinaminės statuso žinutės be užduočių elementų lieka tik skaitymo režimu. Kai markdown gaunamas iš `valueField`, pirmas perjungimas kopijuoja jį į statinį `text` lauką, kad pakeitimai išliktų.
+**Tik statinis tekstas:** interaktyvumas reikalauja GFM užduočių sąrašo sintaksės (`- [ ]` / `- [x]`). Paprasti dinaminiai statuso pranešimai be užduočių elementų lieka tik skaitomi. Valdymo pulte, atidarytame be įrašo, kai markdown ateina iš `valueField`, pirmas perjungimas nukopijuoja jį į statinį `text` lauką, kad pakeitimai išliktų.
+
+**Išsamiajame puslapyje:** valdymo pulte, atidarytame su įrašu (žr. [Išsamios informacijos puslapiai](#detail-pages-pagerecord)), žymės ir pakeitimai išsaugomi tik tam įrašui. Pirmas žymėjimas įraše pradedamas nuo to, ką rodo jo puslapis, įskaitant `text` jau išsaugotus žymėjimus; po to įrašas rodo savo kontrolinį sąrašą, o ne apskaičiuotą markdown, nesvarbu, ar jis atėjo iš `text`, ar `valueField`. Workflow `text` ir `valueField` nesikeičia, todėl valdymo pultas be įrašo ir visi kiti įrašai rodo tai, ką rodė. Įrašas, kurio niekas dar nepažymėjo, rodo tą patį, ką anksčiau.
+
+Heym saugo šiuos kontrolinius sąrašus Diagramos išvesties mazge kaip `recordData`, po vieną įrašą kiekvienam įrašui (`{"ACME-1": {"text": "- [x] Call"}}`). Jį rašo tik žymės langelių žymėjimai ir pakeitimai: išsaugojimas iš drobės, AI patikslinimas, atšaukimas ar redagavimo istorija išsaugo išsaugotą reikšmę, o workflow, kurį skaito AI, jo neįtraukia.
+
 ### Numeruoti sąrašai
 
-Teksto valdikliai renderina markdown su **išsaugotais aiškiais linijų numeriais**. Prie kiekvienos eilutės pridėkite norimą rodyti numerį (pvz., `9.`, `8.`, `7.`). Heym nepernumeruoja eilučių už Jus.
+Tekstiniai valdikliai atvaizduoja markdown **išsaugodami aiškius eilučių numerius**. Prieš kiekvieną eilutę įrašykite norimą rodyti numerį (pvz., `9.`, `8.`, `7.`). Heym nepernumeruoja eilučių už jus.
 
-**Kodėl aiškūs numeriai?** Standartiniai markdown numeruoti sąrašai (`1.`, `2.`, `3.`) tampa HTML `<ol>` sąrašais, kurie skaičiuoja **tik** nuo pirmo numerio. Sąrašas, parašytas kaip `9.` / `8.` / `7.`, normalioje markdown renderinimo programoje būtų rodomas kaip `9`, `10`, `11`. Pridėjus kiekvienai eilutei numatytą numerį, to išvengiama.
+**Kodėl aiškūs numeriai?** Standartiniai markdown tvarkomieji sąrašai (`1.`, `2.`, `3.`) tampa HTML `<ol>` sąrašais, kurie skaičiuoja tik **aukštyn** nuo pirmo numerio. Sąrašas, parašytas kaip `9.` / `8.` / `7.`, įprastame markdown atvaizdavime būtų rodomas kaip `9`, `10`, `11`. Kiekvienos eilutės pradėjimas numatytu numeriu to išvengia.
 
-**Mažėjantys sąrašai (pvz., naujausi pirmiausia):** sukurkite markdown workflow cikle ir apskaičiuokite rodomą numerį kiekvienam elementui:
+**Mažėjantys sąrašai (pvz., naujausi pirmi):** sukurkite markdown workflow cikle ir apskaičiuokite rodomą numerį kiekvienam elementui:
 
 ```
 ${loop.total - loop.index}. [${item.title}](https://example.com/watch?v=${item.id})
 ```
 
-Tipiškas modelis:
+Įprastas šablonas:
 
 1. Gaukite arba sukurkite elementų masyvą (pvz., HTTP → `body.videos`).
-2. [Ciklas](./loop-node.md) per masyvą; kūno viduje naudokite [Kintamąjį](./variable-node.md) su `.add()`, kad pridėtumėte po vieną numeruotą eilutę kiekvienai iteracijai.
-3. Po ciklo **pabaigos** šakos, [Nustatykite](./set-node.md) `join("\n")` sukauptam masyvui (arba ekvivalentui) į vieną markdown eilutę.
-4. Nurodykite **Chart Output** `valueField` į tą eilutę (arba nustatykite statinį `text`).
+2. [Loop](./loop-node.md) per masyvą; kūne naudokite [Variable](./variable-node.md) su `.add()`, kad kiekvienoje iteracijoje pridėtumėte vieną numeruotą eilutę.
+3. Po ciklo **done** šakos [Set](./set-node.md) pritaikykite `join("\n")` sukauptam masyvui (arba atitikmenį) į vieną markdown eilutę.
+4. Nukreipkite **Chart Output** `valueField` į tą eilutę (arba nustatykite statinį `text`).
 
-Pavyzdinė eilutės išraiška ciklo viduje (etiketė `processVideos`, elementai su `title` ir `id`):
+Eilutės išraiškos pavyzdys ciklo viduje (žymė `processVideos`, elementai su `title` ir `id`):
 
 ```
 $processVideos.total - $processVideos.index + ". [" + $processVideos.item.title + "](https://www.youtube.com/watch?v=" + $processVideos.item.id + ")"
@@ -145,26 +158,93 @@ $processVideos.total - $processVideos.index + ". [" + $processVideos.item.title 
 Gautas markdown:
 
 ```markdown
-9. [Naujausias vaizdo įrašas](https://www.youtube.com/watch?v=abc)
-8. [Ankstesnis vaizdo įrašas](https://www.youtube.com/watch?v=def)
-1. [Seniausias vaizdo įrašas](https://www.youtube.com/watch?v=xyz)
+9. [Latest video](https://www.youtube.com/watch?v=abc)
+8. [Previous video](https://www.youtube.com/watch?v=def)
+1. [Oldest video](https://www.youtube.com/watch?v=xyz)
 ```
 
-Norint sukurti paprastą didėjantį sąrašą, pradedant nuo 1, arba pridėkite prie kiekvienos eilutės (`1.`, `2.`, `3.`), arba naudokite ciklą su `$loop.index + 1`. Naudokite [bulinius sąrašus](#interactive-task-lists) (`- item`), kai nereikia numerių.
+Paprastam didėjančiam sąrašui nuo 1 arba prieš kiekvieną eilutę įrašykite numerį (`1.`, `2.`, `3.`), arba naudokite ciklą su `$loop.index + 1`. Naudokite [punktų sąrašus](#interactive-task-lists) (`- item`), kai numerių nereikia.
+
+## HTML valdikliai
+
+Pasirinkite **HTML** (`html`) kortelei, kurios nepiešia joks kitas diagramos tipas. Įdėkite žymėjimą į `html`. Jo `$nodeLabel.field` išraiškos sprendžiamos lygiai taip pat kaip [HTML išvesties atvaizdavimo](./html-output-mapper-node.md) mazge, todėl šablonas perkeliamas tarp puslapio ir valdiklio nepakitęs. Norėdami rodyti prieš srovę sukurtą HTML, pavyzdžiui, [LLM](./llm-node.md) mazgo atsakymą, palikite `html` tuščią ir nustatykite `valueField` (ir `dataPath`, kai eilutės įdėtos).
+
+```json
+{
+  "type": "chartOutput",
+  "data": {
+    "label": "summaryCard",
+    "chartType": "html",
+    "html": "<style>.n{font-size:32px;font-weight:600}</style><div class=\"n\">$stats.open</div><div>open tickets</div>",
+    "title": "Summary"
+  }
+}
+```
+
+### Veiksmo išvestis
+
+Pradinė HTML Diagramos išvestis turi vieną **Action** ryšį dešinėje. Prijunkite jį prie pirmo veiksmo, kuris turi vykti, kai kas nors sąveikauja su kortele. Diagramos išvesties mazgai, pasiekti per tą šaką, turi naudoti HTML tipą ir užbaigti savo kelius.
+
+Kortelei su žyme `colorChanger` sujunkite **Action → Switch**. Prijunkite atvejį `color_change` prie **HTTP → Chart Output (HTML)**, o atvejį `redraw` tiesiogiai prie jo paties HTML Diagramos išvesties. HTML šablone siųskite įvykį iš savo mygtuko paspaudimo apdorojimo.
+
+```html
+<button id="change">Change color</button>
+<script>
+  const button = document.getElementById("change");
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    try {
+      await window.heym.action("color_change", { color: "blue", request: 1 });
+    } finally {
+      button.disabled = false;
+    }
+  });
+</script>
+```
+
+- `message` yra jūsų pasirinktas tekstas, iki 1 024 simbolių. Įdėkite **Switch** iš karto po Action ryšio ir naudokite `$colorChanger.message`, kad nukreiptumėte pranešimus, tokius kaip `color_change` ir `redraw`, į jų pačių kelius.
+- `data` gali būti objektas, masyvas, eilutė, skaičius, loginė reikšmė arba `null`. Skaitykite jį kaip `$colorChanger.data` arba naudokite `$colorChanger.data.color` ypatybei. Iškvieskite `window.heym.action(null, data)`, kad siųstumėte tik duomenis. Serveris priima iki 64 KiB JSON duomenų.
+- [HTTP mazgas](./http-node.md) vykdo užklausą serveryje su workflow kredencialais. HTML Diagramos išvestis gali parodyti atsakymą naudodama `$request.body`, jei HTTP mazgas pavadintas `request`. Grąžintame HTML esantys mygtukai siunčia įvykius atgal į pradinės diagramos Action ryšį. Šaka, kuri negrąžina HTML, kortelę palieka tokią, kokia buvo.
+
+Workflow JSON nustatykite `sourceHandle` briaunoje, kylančioje iš pradinio HTML mazgo.
+
+```json
+{
+  "id": "color-action",
+  "source": "colorChanger",
+  "sourceHandle": "action",
+  "target": "typeSwitch"
+}
+```
+
+Action šaka pradedama tik veiksmo metu. Atidarius ar atnaujinus valdymo pultą, vykdomas pradinis atvaizdavimas. Kiekvienas veiksmas pradeda naują vykdymą, naudodamas valdymo pulto savininko workflow prieigą. Veiksmo atsakymas rodomas jį išsiuntusiam žiūrovui. Išsamiajame puslapyje šaka taip pat gauna `$page.record`. Traktuokite pranešimą ir duomenis kaip žiūrovo įvestį.
+
+### Smėlio dėžė
+
+Valdymo pultas rodo HTML `<iframe sandbox="allow-scripts">` su sava turinio saugos politika. Valdiklio turinys gali ateiti iš duomenų, kuriuos valdo kiti, pavyzdžiui, lentelės eilutės, HTTP atsakymo ar LLM atsakymo, todėl rėmelis laiko jį atokiai nuo valdymo pultą peržiūrinčio asmens:
+
+| Veikia | Blokuojama |
+|-------|---------|
+| Tiesioginis `<style>`, `<script>` ir SVG | Heym slapukai, localStorage ir sesija: rėmelis turi nepermatomą kilmę |
+| Stiliai, scenarijai, vaizdai ir šriftai per `https:` ir `data:` URL | `fetch`, XHR, WebSocket, EventSource ir beaconai |
+| Nuorodos, atsidarančios naujame skirtuke (tik http(s) URL ir keliai Heym viduje) | Formos, iššokantys langai, dialogai, atsisiuntimai ir naršymas Heym skirtuke |
+| Animacijos ir laikmačiai | Įdėti rėmeliai, worker'iai, papildiniai ir `<base>` |
+
+Rėmelis gauna pradines reikšmes per išraiškas, tokias kaip `$stats.open`. [Action šaka](#action-output) gali pateikti atnaujintą HTML po sąveikos Heym valdymo pulte. Rėmelis seka valdymo pulto šviesią ar tamsią temą per `color-scheme`, turi permatomą foną ir slenkasi, kai turinys aukštesnis už valdiklį. Tos pačios smėlio dėžės taisyklės taikomos [Heym Work](../reference/heym-work.md) puslapiuose.
 
 ## Būsenos žetonai
 
-`table` gali rodyti vieną stulpelį kaip spalvotus žetonus (chips). Mazgo savybėse nustatykite **Status column** (arba `statusColumn` DSL) į stulpelio pavadinimą. Kiekviena reikšmė gauna vieną iš penkių atspalvių, o įprasti žodžiai jį gauna automatiškai be konfigūravimo:
+`table` gali rodyti vieną stulpelį kaip spalvotus žetonus. Nustatykite **Status column** mazgo ypatybėse (arba `statusColumn` DSL) į stulpelio pavadinimą. Kiekviena reikšmė gauna vieną iš penkių tonų, o įprasti žodžiai gauna jį be konfigūracijos:
 
-| Atspalvis | Numatytieji žodžiai |
+| Tonas | Numatytieji žodžiai |
 |------|---------------|
 | `success` | success, successful, succeeded, done, complete, completed, approved, active, ok, paid, passed, healthy, resolved, won, delivered, published |
 | `attention` | warning, attention, review, needs review, at risk, partial, degraded, overdue, unpaid, expiring |
 | `failure` | failed, failure, error, errored, rejected, declined, blocked, lost, expired |
 | `waiting` | pending, waiting, queued, running, in progress, processing, scheduled, draft, new, open |
-| `neutral` | visa kita |
+| `neutral` | viskas kita |
 
-Atitikimas ignoruoja raidžių dydį, `_` ir `-`, todėl `IN_PROGRESS` ir `in-progress` abu tampa `waiting`. Kitoms reikšmėms pridėkite **Status tones**; įrašas pakeičia numatytąjį tos reikšmės atspalvį:
+Atitikimas nepaiso didžiųjų/mažųjų raidžių, `_` ir `-`, todėl `IN_PROGRESS` ir `in-progress` abu yra `waiting`. Pridėkite **Status tones** kitoms reikšmėms; įrašas pakeičia numatytąjį tos reikšmės toną:
 
 ```json
 {
@@ -180,31 +260,59 @@ Atitikimas ignoruoja raidžių dydį, `_` ir `-`, todėl `IN_PROGRESS` ir `in-pr
 }
 ```
 
-Serveris kiekvieną reikšmę susieja su jos atspalviu, todėl Heym ir Heym Work rodo tas pačias spalvas.
+Serveris kiekvieną reikšmę paverčia jos tonu, todėl Heym ir Heym Work rodo tas pačias spalvas.
+
+## Nuorodų mygtukai
+
+`table` gali paversti vieną stulpelį mygtukais, atidarančiais nuorodą. Nustatykite **Link column** mazgo ypatybėse (arba `linkColumn` DSL) į stulpelį, kurio langeliuose yra URL, ir pasirinktinai **Link button text** (`linkLabel`). Kiekvienas langelis tampa mygtuku, kuris atidaro jo URL naujame skirtuke. Be mygtuko teksto mygtukas rodo tik nuorodos piktogramą:
+
+| Langelio reikšmė | Atidaroma |
+|------------|-------|
+| `https://jira.example.com/browse/T-1` | Kita svetainė naujame skirtuke |
+| `/dashboards` | Puslapis Heym viduje naujame skirtuke |
+
+Tik `http://` ir `https://` adresai bei keliai, prasidedantys vienu `/`, tampa mygtukais. Bet kuri kita reikšmė, pvz., `javascript:` ar `//host`, lieka paprastu tekstu, o tuščias langelis nieko nerodo.
+
+```json
+{
+  "type": "chartOutput",
+  "data": {
+    "label": "tickets",
+    "chartType": "table",
+    "dataPath": "rows",
+    "columns": ["ticket", "owner", "url"],
+    "linkColumn": "url",
+    "linkLabel": "Open ticket"
+  }
+}
+```
+
+Mygtukas veikia šalia [eilutės nuorodos](../tabs/dashboard-tab.md#detail-pages): spustelėjus mygtuką, jo nuoroda atidaroma naujame skirtuke, o spustelėjus bet kur kitur eilutėje vis tiek atidaromas išsamios informacijos puslapis.
 
 ## Išsamios informacijos puslapiai: `$page.record`
 
-Prietaisų skydelis, atidarytas su `?record=<value>`, paleidžia kiekvieno valdiklio Workflow su ta reikšme kaip `$page.record`. Lentelės eilutės nuoroda atveria tokį puslapį; žr. [Išsamios informacijos puslapiai](../tabs/dashboard-tab.md#detail-pages). Prietaisų skydelyje, atidarytame be įrašo, ir išraiškų dialoge `$page.record` yra `null`. Mazgas su žyma `page` turi pirmenybę prieš jį.
+Valdymo pultas, atidarytas su `?record=<value>`, vykdo kiekvieną valdiklio workflow su ta reikšme kaip `$page.record`. Lentelės eilutės nuoroda atidaro tokį puslapį; žr. [Išsamios informacijos puslapiai](../tabs/dashboard-tab.md#detail-pages). Valdymo pulte, atidarytame be įrašo, ir išraiškos dialoge `$page.record` yra null. Mazgas su žyme `page` turi pirmenybę prieš jį.
 
-Naudokite jį norėdami gauti konkretų įrašą, apie kurį yra puslapis, pavyzdžiui, [HTTP](./http-node.md) mazge:
+Naudokite jį vienam įrašui, apie kurį yra puslapis, gauti, pavyzdžiui, [HTTP](./http-node.md) mazge:
 
 ```
 https://crm.example.com/api/customers?id=$page.record
 ```
 
-`$page.record` yra paties spustelėto eilutės elemento reikšmė, pvz., `V-1002`, o ne objektas su laukais. Norėdami rasti tą įrašą [DataTable](./datatable-node.md) mazge, filtruokite jo įrašo stulpelį pagal reikšmę: operacija `find` su filtru `{"vendor_id": "$page.record"}`. Toks kelias kaip `$page.record.id` nieko negrąžina, todėl AI sukurtas ar patobulintas valdiklis tuos laukus pašalina ir vietoj jų skaito `$page.record`.
+`$page.record` yra paties spustelėtos eilutės reikšmė, pvz., `V-1002`, o ne objektas su laukais. Norėdami rasti tą įrašą [DataTable](./datatable-node.md), filtruokite jo įrašo stulpelį pagal reikšmę: operacija `find` su filtru `{"vendor_id": "$page.record"}`. Kelias, pvz., `$page.record.id`, nieko neišsprendžia, todėl valdiklyje, kurį AI kuria ar tikslina, tie laukai pašalinami ir vietoj jų skaitomas `$page.record`.
 
-Reikšmė gaunama iš URL, kurį bet kas gali redaguoti. Prietaisų skydelis priima tik jo įrašo formatą atitinkančias reikšmes (pagal numatytuosius nustatymus raides, skaitmenis, `-`, `_` ir `.`), tačiau vis tiek vertinkite ją kaip nepatikimą įvestį: perduokite ją ten, kur mazgas ekranuoja reikšmes, pavyzdžiui, kaip HTTP užklausos parametrą arba [DataTable](./datatable-node.md) ar ClickHouse filtro reikšmę, ir niekada nekonstravokite užklausos teksto jungdami eilutes su ja. Valdikliai vis tiek vykdomi prietaisų skydelio savininko vardu, kad ir kas atidarytų puslapį.
+Reikšmė ateina iš URL, kurį gali redaguoti kiekvienas. Valdymo pultas priima tik jo įrašo formato reikšmes (pagal numatytuosius nustatymus raidės, skaitmenys, `-`, `_` ir `.`), bet vis tiek traktuokite ją kaip nepatikimą įvestį: perduokite ją ten, kur mazgas išvengia verčių įterpimo, pvz., HTTP užklausos parametrui ar [DataTable](./datatable-node.md) bei ClickHouse filtro reikšmei, ir niekada nekurkite užklausos teksto jungdami eilutes su ja. Valdikliai vis tiek veikia kaip valdymo pulto savininkas, kas bebūtų atidaręs puslapį.
 
-## Kaip duomenys yra sprendžiami
+## Kaip sprendžiami duomenys
 
-1. Jei nustatytas `dataPath`, mazgas seka tą taško kelią į aukščiau esančią išvestį.
-2. Priešingu atveju jis ieško masyvo: viršutinio lygio sąrašo, `data` masyvo arba pirmo sąrašo lauko.
-3. Eilutės tiesiai iš [Data Table](./datatable-node.md) mazgo (`{id, data, created_at}`) skaitomos su jų stulpeliais aukščiausiame lygyje šalia `id`, todėl `labelField`, `valueField` ir `columns` įvardija pačios lentelės stulpelius.
-4. `table` atveju kiekviena eilutė tampa lentelės eile naudojant `columns` (arba pirmos eilutės raktus). Naudojant `statusColumn`, Payload taip pat perduoda kiekvienos to stulpelio reikšmės atspalvį.
-5. `numeric` ir `gauge` atveju vertė gaunama iš `valueField` pirmoje eilutėje (arba pirmo numerinio lauko).
+1. Jei `dataPath` nustatytas, mazgas seka tą taškinį kelią į priešingo mazgo išvestį.
+2. Kitu atveju jis ieško masyvo: viršutinio lygio sąrašo, `data` masyvo ar pirmo sąrašo tipo lauko.
+3. Eilutės tiesiai iš [Data Table](./datatable-node.md) mazgo (`{id, data, created_at}`) skaitomos su jų stulpeliais viršutiniame lygyje šalia `id`, todėl `labelField`, `valueField` ir `columns` įvardija pačios lentelės stulpelius.
+4. `table` atveju kiekviena eilutė tampa lentelės eilute pagal `columns` (arba pirmosios eilutės raktus). Su `statusColumn` payload taip pat perduoda kiekvienos to stulpelio reikšmės toną, o su `linkColumn` — nuorodos stulpelį ir mygtuko tekstą.
+5. `numeric` ir `gauge` atveju reikšmė imama iš `valueField` pirmoje eilutėje (arba pirmo skaitinio lauko).
 6. `scatter` atveju kiekviena eilutė tampa `[xField, yField]` tašku.
-7. `text` atveju žinutė imama iš `valueField` pirmoje eilutėje, kai nustatyta, priešingu atveju iš statinio `text` konfigūracijos (arba pirmo lauko pirmoje eilutėje).
+7. `text` atveju pranešimas imamas iš `valueField` pirmoje eilutėje, kai nustatytas, kitu atveju iš statinės `text` konfigūracijos (kitu atveju iš pirmos pirmosios eilutės eilutės tipo lauko).
+8. `html` atveju žymėjimas yra `html` šablonas, kai nustatytas, kitu atveju `valueField` pirmoje eilutėje. Skirtingai nuo `text`, jis niekada neatsarginėja į kitą eilutės tipo lauką.
 
 ## Pavyzdys
 
@@ -218,12 +326,12 @@ Reikšmė gaunama iš URL, kurį bet kas gali redaguoti. Prietaisų skydelis pri
     "dataPath": "data",
     "labelField": "month",
     "valueField": "revenue",
-    "title": "Mėnesinės pajamos"
+    "title": "Monthly revenue"
   }
 }
 ```
 
-Gauges (viena vertė prieš intervalą):
+Matuoklis (viena reikšmė prieš diapazoną):
 
 ```json
 {
@@ -240,7 +348,7 @@ Gauges (viena vertė prieš intervalą):
 }
 ```
 
-Scatter (X/Y taškai):
+Sklaida (X/Y taškai):
 
 ```json
 {
@@ -255,7 +363,7 @@ Scatter (X/Y taškai):
 }
 ```
 
-Proporcija (vienas stulpelis padalintas pagal dalį + procentinė legenda):
+Proporcija (viena juosta, padalyta pagal dalį + procentų legenda):
 
 ```json
 {
@@ -266,12 +374,12 @@ Proporcija (vienas stulpelis padalintas pagal dalį + procentinė legenda):
     "dataPath": "rows",
     "labelField": "name",
     "valueField": "value",
-    "title": "Dažniausiai naudojamos kalbos"
+    "title": "Most Used Languages"
   }
 }
 ```
 
-Plotas (užpildyta daugiaserijinė tendencija):
+Plotas (užpildyta kelių serijų tendencija):
 
 ```json
 {
@@ -282,15 +390,15 @@ Plotas (užpildyta daugiaserijinė tendencija):
     "dataPath": "rows",
     "labelField": "time",
     "series": [
-      { "name": "Atmintis", "field": "memory" },
+      { "name": "Memory", "field": "memory" },
       { "name": "CPU", "field": "cpu" }
     ],
-    "title": "Atmintis / CPU"
+    "title": "Memory / CPU"
   }
 }
 ```
 
-Baro gauge (kiekvienai eilei gradientinis gauge su vertėmis):
+Juostinis matuoklis (kiekvienai eilutei gradientinis matuoklis su reikšmėmis):
 
 ```json
 {
@@ -302,12 +410,12 @@ Baro gauge (kiekvienai eilei gradientinis gauge su vertėmis):
     "labelField": "name",
     "valueField": "value",
     "unit": "GB",
-    "title": "Laisva disko vieta"
+    "title": "Free disk space"
   }
 }
 ```
 
-Tekstas (statinė markdown žinutė — nereikia aukščiau esančių eilučių):
+Tekstas (statinis markdown pranešimas — priešingų eilučių nereikia):
 
 ```json
 {
@@ -315,13 +423,13 @@ Tekstas (statinė markdown žinutė — nereikia aukščiau esančių eilučių)
   "data": {
     "label": "statusNote",
     "chartType": "text",
-    "text": "**Paskutinis vykdymas** `19:47` — visi patikrinimai praėjo ✅",
-    "title": "Būsena"
+    "text": "**Last execution** at `19:47` — all checks passed ✅",
+    "title": "Status"
   }
 }
 ```
 
-Tekstas (dinaminis — žinutės eilutė generuojama aukščiau ir traukiama per `valueField`):
+Tekstas (dinaminis — pranešimo eilutė sukuriama prieš srovę ir paimama per `valueField`):
 
 ```json
 {
@@ -334,40 +442,38 @@ Tekstas (dinaminis — žinutės eilutė generuojama aukščiau ir traukiama per
   }
 }
 ```
+
+HTML (pasirinktinė kortelė; reikšmės ateina iš priešingų išraiškų):
+
+```json
+{
+  "type": "chartOutput",
+  "data": {
+    "label": "releaseCard",
+    "chartType": "html",
+    "html": "<div style=\"padding:12px\"><h3 style=\"margin:0\">$release.name</h3><p>$release.passed of $release.total checks passed</p></div>"
+  }
+}
+```
+
 ## Pavyzdiniai AI promptai
 
-Kuriant valdiklį su **AI**, tokie promptai aiškiai atitinka kiekvieną tipą:
+Generuojant valdiklį su **AI**, tokie promptai aiškiai atvaizduojami į kiekvieną tipą:
 
-- **Bar** — "Rodyti mėnesines pajamas už paskutinius 6 mėnesius kaip vertikalų stulpelinį diagramą su pavyzdiniais duomenimis."
-- **Line** — "Pavaizduoti kasdienių aktyvių vartotojų skaičių per paskutines 14 dienų kaip linijinę diagramą."
-- **Area** — "Rodyti atminties ir CPU naudojimą per paskutines 24 valandas kaip plotinę diagramą su dviem serijomis. Naudoti pavyzdinius duomenis."
-- **Pie** — "Išskaidyti vykdymo būseną (sėkminga, klaida, atšaukta) kaip pyrago diagramą."
-- **Table** — "Rodyti 10 geriausių workflows pagal vykdymo skaičių kaip slenkamąją lentelę su pavadinimo ir vykdymų stulpeliais. Naudoti pavyzdinius duomenis."
-- **Numeric** — "Rodyti šiandienos bendrą workflow vykdymų skaičių kaip vieną KPI su vienetu 'vykdymai'. Naudoti pavyzdinius duomenis."
-- **Gauge** — "Rodyti dabartinį CPU naudojimą kaip matuoklį nuo 0 iki 100 procentų."
-- **Scatter** — "Pavaizduoti užklausų delsą prieš payload dydį kaip taškų diagramą su pavyzdiniais duomenimis."
-- **Proportion** — "Rodyti mano dažniausiai naudojamas kalbas kaip proporcijų stulpelį: Kotlin 49.64%, JavaScript 23.73%, TypeScript 11.64%, Java 8.92%, Python 6.06%. Naudoti pavyzdinius duomenis."
-- **Bar gauge** — "Rodyti laisvą disko vietą pagal kiekvieną tūrį (sda1 iki sda7) kaip stulpelinį matuoklį GB. Naudoti pavyzdinius duomenis."
-- **Text** — "Pridėti teksto valdiklį su markdown kontroliniu sąrašu (vienas pažymėtas elementas, du nepažymėti), arba išvardinti 5 naujausius mokomųjų vaizdo įrašų pavadinimus mažėjančia tvarka (5. iki 1.) su YouTube nuorodomis — kiekvieną eilutę pradėti su aiškiu numeriu (`5. Pavadinimas`, `4. Pavadinimas`, …)."
+- **Bar** — „Rodykite mėnesio pajamas per pastaruosius 6 mėnesius kaip vertikalią juostinę diagramą su pavyzdiniais duomenimis.“
+- **Line** — „Nubraižykite dienos aktyvių vartotojų skaičių per pastarąsias 14 dienų kaip linijinę diagramą.“
+- **Area** — „Rodykite atminties ir CPU naudojimą per pastarąsias 24 valandas kaip ploto diagramą su dviem serijomis. Naudokite pavyzdinius duomenis.“
+- **Pie** — „Išskaidykite vykdymo statusą (success, error, cancelled) kaip skritulinę diagramą.“
+- **Table** — „Rodykite 10 dažniausiai vykdomų workflow kaip slenkamą lentelę su stulpeliais name ir runs. Naudokite pavyzdinius duomenis.“
+- **Numeric** — „Rodykite šiandienos bendrą workflow vykdymų skaičių kaip vieną KPI su vienetu 'runs'. Naudokite pavyzdinius duomenis.“
+- **Gauge** — „Rodykite dabartinį CPU naudojimą kaip matuoklį nuo 0 iki 100 procentų.“
+- **Scatter** — „Nubraižykite užklausos delsą pagal payload dydį kaip sklaidos diagramą su pavyzdiniais duomenimis.“
+- **Proportion** — „Rodykite mano dažniausiai naudojamas kalbas kaip proporcijų juostą: Kotlin 49,64 %, JavaScript 23,73 %, TypeScript 11,64 %, Java 8,92 %, Python 6,06 %. Naudokite pavyzdinius duomenis.“
+- **Bar gauge** — „Rodykite laisvą disko vietą kiekvienam tomui (sda1–sda7) kaip juostinį matuoklį GB. Naudokite pavyzdinius duomenis.“
+- **HTML**: „Pridėkite HTML kortelę su gradientiniu fonu, kuri rodo leidimo pasirengimą kaip 86 % su eigos juosta ir 12 iš 14 sėkmingų patikrinimų. Naudokite pavyzdinius duomenis.“
+- **Text** — „Pridėkite tekstinį valdiklį su markdown kontroliniu sąrašu (vienas pažymėtas elementas, du nepažymėti) arba išvardykite 5 naujausius mokomuosius vaizdo įrašus mažėjimo tvarka (5. iki 1.) su YouTube nuorodomis — prieš kiekvieną eilutę įrašykite aiškų numerį (`5. Title`, `4. Title`, …).“
 
 ## Susiję
 
-- [Dashboard tab](../tabs/dashboard-tab.md) — kurti ir išdėstyti valdiklius
-- [Output node](output-node.md) — terminalo mazgas įprastiems workflows
-
-
-## Nuorodų mygtukai
-
-`table` gali paversti vieną stulpelį mygtukais, atidarančiais nuorodą. Mazgo savybėse nustatykite **Link column** (arba `linkColumn` DSL) į stulpelį, kurio langeliuose yra URL, ir, jei norite, **Link button text** (`linkLabel`). Kiekvienas langelis tampa mygtuku, atidarančiu savo URL naujame skirtuke. Be mygtuko teksto mygtukas rodo tik nuorodos piktogramą:
-
-| Langelio reikšmė | Atidaro |
-| ---------------- | ------- |
-| `https://jira.example.com/browse/T-1` | Kitą svetainę naujame skirtuke |
-| `/dashboards` | Puslapį Heym viduje naujame skirtuke |
-
-Mygtukais tampa tik `http://` ir `https://` adresai bei keliai, prasidedantys vienu `/`. Bet kuri kita reikšmė, pavyzdžiui, `javascript:` ar `//host`, lieka paprastu tekstu, o tuščias langelis nieko nerodo.
-
-Mygtukas veikia šalia [eilutės nuorodos](../tabs/dashboard-tab.md#detail-pages): spustelėjus mygtuką jo nuoroda atidaroma naujame skirtuke, o spustelėjus bet kur kitur eilutėje vis tiek atidaromas išsamios informacijos puslapis.
-## HTML Widgets
-
-The **HTML** output format lets you render bespoke visualizations using HTML, CSS and JavaScript. The output is displayed in a sandboxed `<iframe>` on the Dashboard without access to parent storage, cookies, or the network.
+- [Valdymo pulto skirtukas](../tabs/dashboard-tab.md) — kurkite ir išdėstykite valdiklius
+- [Išvesties mazgas](output-node.md) — galinis mazgas įprastiems workflow

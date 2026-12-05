@@ -15,11 +15,13 @@ Záložka **Analytics** zobrazuje metriky provádění a trendy pro vaše workfl
 
 ## Časové rozmezí
 
-- **1h**, **3h**, **6h** – Poslední hodina, 3 hodiny nebo 6 hodin. Analytika se uchovává po hodinách, takže tyto volby počítají počáteční hodinu okna jako celou: Poslední hodina v 15:20 pokrývá čas od 14:00 do teď
+- **1h**, **3h**, **6h** – Poslední hodina, 3 hodiny nebo 6 hodin
 - **24h** – Posledních 24 hodin
 - **7d** – Posledních 7 dní
 - **30d** – Posledních 30 dní
 - **All** – Celá dostupná historie
+
+Analytika se uchovává po hodinách, takže každé okno počítá celou hodinu, ve které začíná: Poslední hodina v 15:20 pokrývá od 14:00 do teď a 24h v 15:20 pokrývá od 15:00 předchozího dne do teď.
 
 ## Filtr workflow
 

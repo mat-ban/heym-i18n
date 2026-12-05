@@ -20,10 +20,10 @@
 | `gristTableId` | expression | Tabulas ID |
 | `gristRecordId` | expression | Ieraksta ID (viena ieraksta operācijām) |
 | `gristRecordData` | JSON string | Lauku vērtības izveidei/atjaunināšanai. Izmantojiet **kolonnu ID** (piem., `User_Name`), nevis nosaukumus. |
-| `gristRecordsData` | JSON string | Ierakstu masīvs batch operācijām |
+| `gristRecordsData` | JSON string | Ierakstu masīvs pakešoperācijām. `updateRecords` gadījumā katrs ieraksts ir `{"id": 1, "fields": {"Status": "Done"}}` vai plakanā forma `{"id": 1, "Status": "Done"}`, kur katra atslēga, izņemot `id`, ir kolonna |
 | `gristFilter` | JSON string | Filtrs: `{"Column_ID": [values]}` |
 | `gristSort` | string | Kārtošana: `Column_ID` vai `-Column_ID` (dilstošā secībā) |
-| `gristLimit` | number | Maksimālais ierakstu skaits (noklusējums: 100) |
+| `gristLimit` | number | Maksimālais ierakstu skaits. No audekla pievienots mezgls sākas ar `100`; tukšs atgriež visus ierakstus |
 
 ## Kolonnu ID pret nosaukumiem
 

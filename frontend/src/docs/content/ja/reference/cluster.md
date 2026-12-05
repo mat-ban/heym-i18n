@@ -29,6 +29,11 @@ main ロールは leader election とは別のものです。Heym はすでに�
 | File Upload trigger | アップロードが main のディスクに着地します |
 | Send Email | 企業の SMTP リレーは通常、1 つの送信元アドレスを allowlist に登録します |
 | プラグインノード | プラグインは 1 つのインスタンスのディスクにインストールされます |
+| Slack ファイル操作 | ダウンロードおよび送信されたファイルは Heym Drive に保存されます |
+| **Download attachments to Drive** をオンにした IMAP Trigger | 添付ファイルは実行中に Heym Drive に保存されます |
+| **Download attachments to Drive** をオンにした Gmail Trigger | 添付ファイルは実行中に Heym Drive に保存されます |
+| **Download attachments to Drive** をオンにした Outlook Trigger | 添付ファイルは実行中に Heym Drive に保存されます |
+| **Attachments** を設定した（または Agent に任せた）Gmail Send または Outlook Send | 添付ファイルは main のディスク上の Heym Drive から読み取られます |
 
 **それ以外はすべて分散されます** — Code ノード、Playwright、Agent Python ツールを含みます。すべてのインスタンスはそれぞれ自身の Docker ソケットを備えた同一のイメージを実行するため、サンドボックスは実行を main に留めておく理由にはならず、これらは製品内で最も CPU を消費するノードです。
 

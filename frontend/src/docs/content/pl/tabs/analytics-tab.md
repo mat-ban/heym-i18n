@@ -15,11 +15,13 @@ Karta **Analityka** prezentuje metryki wykonań oraz trendy dla workflow. Umożl
 
 ## Zakres czasu
 
-- **1h**, **3h**, **6h** – Ostatnia godzina, 3 godziny lub 6 godzin. Analityka prowadzona jest w ujęciu godzinnym, więc zliczana jest pełna godzina początkowa okna: Ostatnia godzina o 15:20 obejmuje czas od 14:00 do teraz
+- **1h**, **3h**, **6h** – Ostatnia godzina, 3 godziny lub 6 godzin
 - **24h** – Ostatnie 24 godziny
 - **7d** – Ostatnie 7 dni
 - **30d** – Ostatnie 30 dni
 - **Wszystko** – Cała dostępna historia
+
+Analityka jest prowadzona w ujęciu godzinnym, więc każde okno wlicza w całości godzinę, w której się zaczyna: Ostatnia godzina o 15:20 obejmuje od 14:00 do teraz, a 24h o 15:20 obejmuje od 15:00 poprzedniego dnia do teraz.
 
 ## Filtr workflow
 

@@ -18,6 +18,7 @@ Akreditācijas dati glabā API atslēgas un noslēpumus, ko izmanto workflow mez
 | [Codex](../nodes/codex-node.md) | OpenAI Codex + GitHub | ChatGPT abonementa pierakstīšanās (OAuth) vai Codex piekļuves token runner, kā arī GitHub PAT repozitoriju darbībām |
 | [OpenCode Go](../nodes/opencode-go-node.md) | OpenCode Go + GitHub | OpenCode Go gateway API atslēga (neobligāts bāzes URL) runner, kā arī GitHub PAT repozitoriju darbībām |
 | [Agent](../nodes/agent-node.md), [HTTP](../nodes/http-node.md), [GitHub](../nodes/github-node.md) | GitHub | GitHub personīgās piekļuves token (PAT) GitHub API izsaukumiem, GitHub mezgla darbībām un MCP integrācijām |
+| [Agent](../nodes/agent-node.md), [MCP Call](../nodes/mcp-call-node.md) | MCP OAuth Login | Izveido **OAuth Login** vienam attālinātam MCP serverim. Agentā tiek nosaukts `{agent} - {mcp}`, MCP Call gadījumā — `{mcp} - login`. Netiek veidots manuāli, tiek koplietots kā jebkurš cits credential un nav pieejams kā `$credentials`. |
 | [Jira](../nodes/jira-node.md) | Jira | Cloud e-pasts/API token, Data Center lietotājvārds/parole vai personīgās piekļuves tokens, Jira vietnes bāzes URL, izvietošanas režīms un neobligāta REST API versija |
 | [Linear](../nodes/linear-node.md) | Linear | Personīgā API atslēga vai OAuth2 komandām, projektiem, uzdevumiem un komentāriem |
 | [HTTP](../nodes/http-node.md) | Bearer, Header | Autentifikācija pieprasījumiem |
@@ -27,12 +28,15 @@ Akreditācijas dati glabā API atslēgas un noslēpumus, ko izmanto workflow mez
 | [RAG](../nodes/rag-node.md) | RAG: Qdrant + OpenAI, RAG: Psql + OpenAI, RAG: Custom Embeddings | Vektoru krātuves savienojums (ārējais Qdrant vai Heym paša Postgres ar pgvector), ar OpenAI vai jebkuru OpenAI saderīgu embedding endpoint |
 | [Slack](../nodes/slack-node.md) | Slack | Webhook vai API token |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | IMAP | Ienākošās pastkastes savienojums |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md) | Gmail (OAuth2) | Client ID + Client Secret + OAuth2 piekrišana |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md), [Outlook Send](../nodes/outlook-send-node.md) | Outlook Mail (OAuth2) | Lietotnes (klienta) ID + Client Secret + Tenant + OAuth2 piekrišana (`Mail.Send` nosūtīšanai) vai [Exchange Server pieteikšanās](./integrations.md#exchange-server-on-premises): e-pasts, `DOMAIN\user` un parole |
 | [Send Email](../nodes/send-email-node.md) | SMTP | Pasta serveris |
 | [Redis](../nodes/redis-node.md) | Redis | Savienojums |
 | [Grist](../nodes/grist-node.md) | Grist | API atslēga + servera URL |
 | [Google Sheets](../nodes/google-sheets-node.md) | Google Sheets (OAuth2) | Client ID + Client Secret + OAuth2 piekrišana |
 | [Google Drive](../nodes/google-drive-node.md) | Google Drive (OAuth2) | Client ID + Client Secret + OAuth2 piekrišana |
 | [Google Meet](../nodes/google-meet-node.md) | `google_meet` | OAuth2 (`client_id`, `client_secret`) |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Outlook Calendar (OAuth2) | Exchange Server pieteikšanās (e-pasts, `DOMAIN\user`, parole) vai lietotnes (klienta) ID + Client Secret + Tenant + OAuth2 piekrišana |
 | [BigQuery](../nodes/bigquery-node.md) | BigQuery (OAuth2) | Client ID + Client Secret + OAuth2 piekrišana |
 | [Supabase](../nodes/supabase-node.md) | Supabase | Projekta URL + API atslēga (+ neobligāta noklusējuma shēma) |
 | [ClickHouse](../nodes/clickhouse-node.md) | ClickHouse | Host + port + lietotājvārds/parole + datubāze (+ secure) |

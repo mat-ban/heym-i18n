@@ -18,13 +18,13 @@ Le nœud **ClickHouse** exécute des opérations CRUD, de comptage et de SQL bru
 | `credentialId` | UUID | Identifiant ClickHouse depuis [Identifiants](../tabs/credentials-tab.md) |
 | `clickhouseOperation` | string | Opération : `query`, `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove` ou `upsert` |
 | `clickhouseTable` | expression | Nom de table simple. Requis pour toutes les opérations sauf `query`. |
-| `clickhouseQuery` | expression | SQL brut pour `query`. `SELECT`/`SHOW`/`DESCRIBE` renvoient des lignes ; les autres instructions s'exécutent comme des commandes. |
+| `clickhouseQuery` | expression | SQL brut pour `query`. `SELECT`/`WITH`/`SHOW`/`DESCRIBE`/`EXPLAIN` renvoient des lignes, y compris après des commentaires en tête ; les autres instructions sont exécutées comme des commandes. |
 | `clickhouseFilter` | expression | Objet JSON de filtres d'égalité, par exemple `{"status":"active"}`. Utilisé par `find`, `count`, `update` et `remove`. Les valeurs sont paramétrées. |
 | `clickhouseLimit` | string | Nombre maximum de lignes pour `find` / `getAll` (`0` = illimité, aucune clause LIMIT). Valeur par défaut `100`. |
 | `clickhouseSort` | expression | `column` ou `column ASC\|DESC` facultatif pour `find` |
 | `clickhouseRowId` | expression | Valeur comparée à la colonne `id` de la table pour `getById` |
 | `clickhouseInputMode` | string | Pour `insert`/`upsert` : mode `raw` (tableau JSON) ou mode `selective` (champs clé/valeur) |
-| `clickhouseData` | expression | Tableau JSON d'objets de ligne pour `insert`/`upsert`, ou objet JSON de valeurs de colonnes pour `update` |
+| `clickhouseData` | expression | Tableau JSON d'objets ligne pour `insert`/`upsert` (une colonne qu'aucune ligne ne nomme est omise de l'insertion et reçoit sa valeur par défaut ; une clé qu'une autre ligne nomme mais que cette ligne omet, ou un `null`, vaut NULL, et une colonne non-Nullable la refuse et l'exécution échoue), ou objet JSON de valeurs de colonnes pour `update` (`null` met la colonne à NULL ; une colonne non-Nullable la refuse et l'exécution échoue) |
 | `clickhouseMappings` | array | Paires `{key, value}` utilisées lorsque `clickhouseInputMode` vaut `selective` |
 
 ## Configuration de l'identifiant
@@ -55,7 +55,7 @@ Le nœud se connecte via le client HTTP officiel `clickhouse-connect`. Utilisez 
 
 ## Syntaxe des filtres
 
-`clickhouseFilter` est un objet JSON plat de vérifications d'égalité sur les colonnes. Les valeurs sont envoyées comme paramètres de requête liés, ce qui les protège contre l'injection.
+`clickhouseFilter` est un objet JSON plat de contrôles d'égalité sur les colonnes. Les valeurs sont envoyées comme paramètres de requête liés, elles sont donc sûres contre l'injection. Une valeur `null` correspond aux lignes où la colonne est NULL (`{"note": null}` se compile en `note IS NULL`). Seule l'égalité est prise en charge dans le générateur de filtres — pour les plages, les jointures ou les agrégations, utilisez l'opération `query` avec du SQL brut.
 
 ```json
 { "status": "active", "tenant_id": 42 }
@@ -65,8 +65,8 @@ Cela se compile en `WHERE status = {…:String} AND tenant_id = {…:Int64}`. Se
 
 ## Modes de saisie (insert / upsert)
 
-- **Tableau JSON** (`raw`) : fournissez un tableau JSON d'objets de ligne dans `clickhouseData`. Les clés absentes d'une ligne donnée sont insérées comme `NULL`. L'ensemble des colonnes est l'union des clés de toutes les lignes.
-- **Clé-valeur** (`selective`) : après avoir sélectionné un identifiant et une table, l'éditeur découvre les colonnes de la table et crée un champ de valeur par colonne. Une ligne est insérée par exécution ; chaque valeur prend en charge les expressions.
+- **Tableau JSON** (`raw`) : fournissez un tableau JSON d'objets ligne dans `clickhouseData`. L'ensemble des colonnes est l'union des clés de toutes les lignes. Une colonne qu'aucune ligne ne nomme est omise de l'insertion et reçoit sa valeur par défaut. Une clé qu'une autre ligne nomme mais qu'une ligne donnée omet est insérée comme `NULL` dans cette ligne, tout comme une valeur `null` ; une colonne non-Nullable la refuse et l'exécution échoue, sans qu'aucune ligne du lot ne soit insérée, comme pour `update`.
+- **Clé-valeur** (`selective`) : après avoir sélectionné un identifiant et une table, l'éditeur découvre les colonnes de la table et crée un champ de valeur par colonne. Une ligne est insérée par exécution ; chaque valeur prend en charge les expressions. Chaque valeur est lue selon le type de sa colonne : `true`/`false` pour Bool, nombres, Decimal, Date et DateTime à partir de texte ISO, et une valeur vide vaut NULL dans une colonne Nullable. Une DateTime sans décalage est lue dans le fuseau horaire de la colonne (`DateTime('Asia/Tokyo')`), ou en UTC lorsque la colonne n'en indique aucun.
 ## Mutations et sémantique ClickHouse
 
 ClickHouse est une base de données OLAP, de sorte que les écritures au niveau des lignes se comportent différemment d'un stockage OLTP :

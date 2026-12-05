@@ -47,11 +47,27 @@ The **HTTP** node makes HTTP requests using cURL syntax. It can be a workflow st
 }
 ```
 
-Use cURL syntax with `-H` for headers, `-d` for POST body, etc. Expressions can be used anywhere in the curl string, including the URL, a header, or a whole header line. A [Header credential](../reference/credentials.md) resolves to `key: value`, so `-H "$credentials.MyApiKey"` sends the complete header:
+Use cURL syntax with `-H` for headers, `-d` for POST body, etc. As in curl, `-XDELETE` is read as `-X DELETE`, and short options combine: `-fsSL` follows redirects and `-sXPOST` is `-s -X POST`. A redirect followed with `-L` to another scheme, host or port carries only the command's `Accept`, `Content-Type` and `User-Agent`; headers from `-H`, `-b`, `-u` or a credential stay with the first origin. A redirect to the first origin keeps them all, including an http to https upgrade on the same host and a redirect that comes back after visiting another origin, and it sends the cookies the server set during the run together with the `-b` cookie. `--location-trusted` follows redirects and sends the command's headers to every host, as curl does; use it only for hosts you trust with those credentials. A 307 or 308 redirect sends the same method and body to the new location, including another origin; 301, 302 and 303 switch a POST to GET without the body. Expressions can be used anywhere in the curl string, including the URL, a header, or a whole header line. A [Header credential](../reference/credentials.md) resolves to `key: value`, so `-H "$credentials.MyApiKey"` sends the complete header:
 
 ```
 curl -X GET "https://api.example.com/search?q=$query.body.text.urlEncode()" -H "$credentials.MyApiKey"
 ```
+
+`-u user:password` (as Stripe, Twilio and Mailgun document their APIs) sends HTTP Basic auth; an explicit `-H "Authorization: ..."` takes precedence, and the output shows a Basic header as `Basic **`. `--json '{...}'` posts a JSON body and sets `Content-Type` and `Accept` to `application/json` unless the command sets them. A JSON body (`application/json` or any `application/*+json` type) renders expressions JSON-safely, so a value with quotes or line breaks stays valid JSON. For the `+json` types, a text value outside quotes that is itself JSON goes in as it is, so `-d '$json'` can still pass a ready-made JSON document:
+
+```
+curl https://api.stripe.com/v1/customers -u "$credentials.Stripe:"
+curl https://api.example.com/users --json '{"name": "$input.body.name"}'
+```
+
+Repeated `-d` options are joined with `&`, as curl does, so `-d name=$input.body.name -d email=$input.body.email` sends both fields. `--data-urlencode "name=value"` percent-encodes the part after the first `=` once its expressions are filled in, so a `+`, `&` or `#` in a value stays in that value. `-G` sends the data as the URL's query string of a GET instead of a body, the way Stripe documents its list endpoints; an explicit `-X` still sets the method. `-A`, `-b 'name=value'` and `-e` set `User-Agent`, `Cookie` and `Referer`, and the same header given with `-H` wins:
+
+```
+curl -G https://api.stripe.com/v1/customers -u "$credentials.Stripe:" -d limit=3
+curl -G "https://quickbooks.api.intuit.com/v3/company/$input.body.realm/query" --data-urlencode "query=SELECT * FROM Customer WHERE PrimaryEmailAddr = '$input.body.email'"
+```
+
+`-I` (`--head`) sends a `HEAD` request unless `-X` sets the method; like curl, it refuses `-d`, `--data` or `--json` (with `-G` the data goes into the query). `-x` (`--proxy`, `--proxy1.0`) is not used: the node connects to the URL directly.
 
 Quotes and spaces inside an expression belong to the expression, not to the cURL command, so methods that take string arguments work inline:
 

@@ -15,7 +15,8 @@
 | Parametar | Tip | Opis |
 |-----------|------|-------------|
 | `credentialId` | UUID | Slack vjerodajnica (webhook URL) iz [Vjerodajnice](../tabs/credentials-tab.md) |
-| `message` | expression | Tekst poruke. Podržava [izraze](../reference/expression-dsl.md). |
+| `message` | expression | Tekst poruke. Podržava [izraze](../reference/expression-dsl.md). S Webhook vjerodajnicama prazna poruka uzrokuje neuspjeh čvora, kao i kod Bot operacija kojima je potrebna poruka. |
+| `slackAllowedUsers` | expression | Tko može odgovoriti na odobrenje, gumbe ili obrazac: korisnički ID-jevi ili e-adrese (odvojeni zarezima, izraz ili popis). Prazno dopušta odgovor bilo kome na kanalu; izraz koji nikoga ne razriješi uzrokuje neuspjeh koraka. |
 
 ## Postavljanje
 
@@ -38,7 +39,7 @@
 
 Koristite s [Error Handler](./error-handler-node.md) za obavijesti o pogreškama:
 ```json
-"message": "Error in $errorHandler.errorNode: $errorHandler.error"
+"message": "Error in $errorHandler.error.node_label: $errorHandler.error.message"
 ```
 
 ## Sigurnost izlaznog prometa

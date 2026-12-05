@@ -24,7 +24,7 @@
 | `heym.started` | Platforma Heym se zažene | Na ravni instance: vsak naročnik ga prejme |
 | `workflow.created` | Workflow je ustvarjen | Le naročniki lastnika workflowa |
 | `workflow.updated` | Workflow je shranjen | Le naročniki lastnika workflowa |
-| `workflow.deleted` | Workflow je izbrisan | Le naročniki lastnika workflowa |
+| `workflow.deleted` | Workflow je izbrisan takoj ali ob izvedbi načrtovanega izbrisa | Le naročniki lastnika workflowa |
 
 Orodja nadzorne plošče so shranjena kot workflows interno, vendar nikoli ne proizvedejo `workflow.*` dogodkov.
 
@@ -82,7 +82,7 @@ Dogodki se hranijo **7 dni** in nato izbrišejo.
 { "version": "1.4.2", "started_at": "2026-08-11T09:30:00+00:00" }
 ```
 
-`workflow.deleted` nosi ime, zajeto tik pred izbrisom, saj je vrstica workflowa izbrisana, preden preberete dogodek.
+`workflow.deleted` nosi ime, zajeto tik pred izbrisom, saj je vrstica workflowa izbrisana, preden preberete dogodek. Ko je izbris načrtovan in ga izvede nočno čiščenje namesto oseba, je `actor_user_id` `null`; uporabite `owner_id`, da vidite, čigav je bil workflow.
 
 ## Primer Workflowa
 
@@ -94,7 +94,7 @@ heymTrigger → heym (getWorkflow) → slack
 
 - **Heym Trigger** oznaka `platformEvents`, naročena na `workflow.created`, `workflow.updated`, `workflow.deleted`
 - **Heym** vozlišče z `getWorkflow` in `heymWorkflowId` nastavljeno na `$platformEvents.events[0].workflow_id`
-- **Slack** sporočilo: `"$platformEvents.count sprememb workflowa, najnovejši: $platformEvents.events[0].name"`
+- **Slack** sporočilo: `"$platformEvents.count workflow change(s), latest: $platformEvents.events[0].name"`
 
 ## Opombe
 

@@ -22,17 +22,17 @@ Heym Work hoạt động dưới dạng container độc lập bên cạnh Heym,
 
 | Phần | Lựa chọn |
 |---|---|
-| **Điều gì bắt đầu nó** | Theo yêu cầu, theo lịch biểu, khi có tin nhắn Slack, khi tab Google Sheets thay đổi (các hàng được thêm, thay đổi hoặc xóa) hoặc khi email đến hộp thư đến. Trigger trang tính và email kiểm tra mỗi 1, 5, 15 hoặc 60 phút một lần. |
+| **Điều gì bắt đầu nó** | Theo yêu cầu, theo lịch biểu, khi có tin nhắn Slack, khi tab Google Sheets thay đổi (các hàng được thêm, thay đổi hoặc xóa) hoặc khi email đến hộp thư Gmail, hộp thư Outlook hoặc Microsoft 365, hay hộp thư IMAP. Gmail trigger có thể theo dõi hộp thư đến, một tab, chẳng hạn Primary, Important, Starred, Sent, all mail hoặc một nhãn, chỉ phản ứng với các địa chỉ được chọn và đánh dấu email là đã đọc, lưu trữ hoặc chuyển vào Thùng rác khi quá trình chạy bắt đầu. Outlook trigger có thể theo dõi hộp thư đến, Focused hoặc Other, high importance, Sent Items, all mail hoặc một thư mục, chỉ phản ứng với email được gắn cờ hoặc các địa chỉ được chọn và đánh dấu email là đã đọc, chuyển vào Archive hoặc chuyển vào Deleted Items khi quá trình chạy bắt đầu. Kết nối **Email inbox** liệt kê cùng nhau các tài khoản Gmail, hộp thư Outlook và hộp thư IMAP, và kết nối được chọn quyết định trigger nào flow sử dụng. Các flow được lưu trước Gmail giữ hộp thư IMAP của chúng. Trigger trang tính và email kiểm tra mỗi 1, 5, 15 hoặc 60 phút một lần. |
 | **Bản nháp AI** (tùy chọn) | Mô hình và hướng dẫn sẽ chuyển đổi những gì đã bắt đầu flow thành văn bản cho các bước sau đó. Một flow không bắt đầu từ trang tính hoặc email có thể đọc các tin nhắn Slack gần đây từ kênh hoặc chuỗi tin nhắn trước. |
-| **Điều gì xảy ra tiếp theo** | Các hành động theo thứ tự, trong bất kỳ công cụ nào trong số ba công cụ, bất kể điều gì đã bắt đầu flow. **Slack:** tin nhắn kênh, tin nhắn trực tiếp, biểu mẫu, tin nhắn có nút, phê duyệt, trả lời chuỗi, cập nhật tin nhắn và kết quả cuối cùng. **Google Sheets:** thêm một hàng hoặc cập nhật hàng đã thay đổi. **Email:** gửi email. |
+| **Điều gì xảy ra tiếp theo** | Các hành động theo thứ tự, trong bất kỳ công cụ nào trong số ba công cụ, bất kể điều gì đã bắt đầu flow. **Slack:** tin nhắn kênh, tin nhắn trực tiếp, biểu mẫu, tin nhắn có nút, phê duyệt, trả lời chuỗi, cập nhật tin nhắn và kết quả cuối cùng. **Google Sheets:** thêm một hàng hoặc cập nhật hàng đã thay đổi. **Email:** gửi email từ tài khoản Gmail, hộp thư Outlook hoặc Microsoft 365, hoặc máy chủ SMTP. Kết nối **Email sending** liệt kê cả ba cùng nhau, và kết nối được chọn quyết định node nào gửi. |
 
 - **Câu trả lời tiếp tục lần chạy.** Phê duyệt, nút bấm hoặc biểu mẫu sẽ tạm dừng lần chạy cho đến khi ai đó trả lời trong Slack. Phê duyệt cũng chờ trong Hoạt động và quyết định ở một trong hai nơi sẽ xóa các nút khỏi tin nhắn Slack. Các bước Slack sau đó vẫn nằm trong chuỗi tin nhắn đầu tiên.
-- **Một thẻ Kết nối duy nhất.** Mỗi flow hiển thị không gian làm việc Slack, tài khoản Google Sheets và các hộp thư đến mà nó đọc và gửi qua đó. Chúng là thông tin đăng nhập của Heym: **Slack Bot** (mã thông báo bot, `xoxb-…`), **Google Sheets**, **IMAP** và **SMTP**; thông tin đăng nhập còn thiếu có thể được thêm trực tiếp từ chính flow.
+- **Một thẻ Kết nối duy nhất.** Mỗi flow hiển thị không gian làm việc Slack, tài khoản Google Sheets và các hộp thư đến mà nó đọc và gửi qua đó. Chúng là thông tin đăng nhập của Heym: **Slack Bot** (mã thông báo bot, `xoxb-…`), **Google Sheets**, **Gmail**, **Outlook**, **IMAP** và **SMTP**; thông tin đăng nhập còn thiếu có thể được thêm trực tiếp từ chính flow.
 - **Một ứng dụng Slack cho mỗi flow.** Trong ứng dụng Slack, hãy đặt URL yêu cầu tương tác thành `https://<Heym của bạn>/api/slack/interactions/<id thông tin đăng nhập>` và URL yêu cầu đăng ký sự kiện thành `https://<Heym của bạn>/api/slack/events/<id thông tin đăng nhập>`. Heym Work hiển thị cả hai cho kết nối đã chọn. Tất cả các flow trên thông tin đăng nhập đó đều chia sẻ chúng.
 - **Trigger Slack chọn những gì chúng lắng nghe:** tin nhắn trong các kênh và tin nhắn trực tiếp, tin nhắn trực tiếp tới bot, lượt nhắc đến bot hoặc tin nhắn trong một kênh duy nhất. Bài đăng của chính bot không bao giờ bắt đầu một flow.
 - **Yêu cầu.** Flows yêu cầu Heym 0.0.131 trở lên.
 
-Các bước mà flow xây dựng là các node tương tự mà bạn có thể sử dụng trên canvas: [Slack](../nodes/slack-node.md), [Slack Trigger](../nodes/slack-trigger-node.md), [Google Sheets](../nodes/google-sheets-node.md), [Google Sheets Trigger](../nodes/google-sheets-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Send Email](../nodes/send-email-node.md) và [Cron](../nodes/cron-node.md).
+Các bước mà flow xây dựng là các node tương tự mà bạn có thể sử dụng trên canvas: [Slack](../nodes/slack-node.md), [Slack Trigger](../nodes/slack-trigger-node.md), [Google Sheets](../nodes/google-sheets-node.md), [Google Sheets Trigger](../nodes/google-sheets-trigger-node.md), [Gmail Trigger](../nodes/gmail-trigger-node.md), [Outlook Trigger](../nodes/outlook-trigger-node.md), [IMAP Trigger](../nodes/imap-trigger-node.md), [Gmail Send](../nodes/gmail-send-node.md), [Outlook Send](../nodes/outlook-send-node.md), [Send Email](../nodes/send-email-node.md) và [Cron](../nodes/cron-node.md).
 
 ## Kết nối Heym Work
 
@@ -62,6 +62,16 @@ Tính năng **Đổi khóa** sẽ thay thế khóa tích hợp hiện tại. Hey
 ### Tắt kết nối
 
 Tắt công tắc **Bật Heym Work** để ngắt kết nối. Khi đó Heym Work sẽ yêu cầu nhập lại khóa của Heym. Trong mọi trường hợp, Heym vẫn tiếp tục thực thi mọi workflow, lịch trình và webhook như bình thường.
+
+## Chat và MCP
+
+[Tab Chat](../tabs/chat-tab.md#asking-about-heym-work) của Heym, [`heym_chat` qua MCP](../tabs/mcp-tab.md#heym-agent) và [agent A2A](./a2a.md) có thể trả lời các câu hỏi về Heym Work: thế giới, flow, skills, Discover và tài liệu Heym Work. Chat riêng của Heym Work chạy các lượt của nó trong Heym và nhận cùng câu trả lời.
+
+- **Heym hỏi Heym Work.** Ở mỗi lượt chat, Heym hỏi Heym Work những công cụ nào người đã đăng nhập được dùng, rồi chuyển tiếp từng lần gọi. Heym Work quyết định mỗi vai trò được thấy gì, như trên các màn hình của nó.
+- **Heym phải đến được địa chỉ của Heym Work.** Heym gọi **Địa chỉ Heym Work** từ Cài đặt → Heym Work. Khi Heym không đến được, chat báo Heym Work không phản hồi và tiếp tục mà không có nó.
+- **Mỗi lần gọi mang một token ngắn hạn.** Heym ký một token cho người dùng, gắn với khóa tích hợp, có hiệu lực năm phút (35 phút để bắt đầu tìm kiếm Discover), và gửi nó trong một header. Heym không lưu trữ nó, và nó không hoạt động nếu thiếu khóa tích hợp. Heym không theo chuyển hướng bằng nó.
+- **Skills của Heym Work có thể đọc Drive.** Một skill mà Heym Work gửi kèm tin nhắn Chat, hoặc đặt lên agent bằng **Use in Workflow**, được bật **Drive files**, nên Python của nó có thể đọc các tệp Drive của người dùng, chẳng hạn những tệp đính kèm trong Chat của Heym Work. Nó chỉ đọc những gì người đó có thể mở.
+- **Mọi lần gọi đều được kiểm toán.** Heym ghi một dòng `work.assistant_call` vào [nhật ký kiểm toán](./audit.md) cho mỗi lần gọi, và Heym Work ghi lại lần gọi trong nhật ký riêng của nó.
 
 ## Mô hình bảo mật
 

@@ -216,6 +216,7 @@ Create objects/dictionaries using curly brace syntax with any string keys:
 - `join(separator, list)` - Join list
 - `replace(text, old, new)` - Replace text
 - `regexReplace(text, pattern, replacement)` - Replace with regex pattern
+- `hash(text)` - MD5 hash of the text
 - `base64Encode(text)` - Encode UTF-8 text as standard Base64
 - `base64Decode(text)` - Decode standard Base64 into UTF-8 text
 - `toJson(text)` - Parse a JSON string into an object, array, or value
@@ -231,7 +232,7 @@ Create objects/dictionaries using curly brace syntax with any string keys:
 - `.contains(text)` - Check if contains substring
 - `.startswith(prefix)` / `.endswith(suffix)` - Check prefix/suffix
 - `.indexOf(text)` - Find position (returns -1 if not found)
-- `.replace(old, new)` - Replace first occurrence
+- `.replace(old, new)` - Replace every occurrence (the same as `.replaceAll`)
 - `.replaceAll(old, new)` - Replace all occurrences
 - `.regexReplace(pattern, replacement)` - Replace with regex pattern
 - `.hash()` - MD5 hash of the string

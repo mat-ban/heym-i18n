@@ -8,13 +8,24 @@ Węzeł **Slack Trigger** to punkt wejściowy bez danych wejściowych, który od
 |----------|-------|
 | Wejścia | 0 |
 | Wyjścia | 1 |
-| Wyjście | `$nodeLabel.event`, `$nodeLabel.headers`, `$nodeLabel.triggered_by`, `$nodeLabel.trigger_node_id` |
+| Wyjście | `$nodeLabel.event`, `$nodeLabel.headers` |
 
 ## Parametry
 
 | Parametr | Typ | Opis |
 |-----------|------|-------------|
-| `credentialId` | UUID | Dane logowania `slack_trigger` zawierające signing secret |
+| `credentialId` | UUID | Poświadczenie `slack_trigger` lub poświadczenie `slack_bot` z signing secret |
+| `slackEventScope` | string | Co uruchamia przebieg: `all` (domyślnie, każde zdarzenie), `messages` (wiadomość osoby w kanale lub DM), `directMessages` (DM do bota), `mentions` (bot jest wspomniany), `channel` (wiadomości w jednym kanale) |
+| `slackEventChannel` | string | ID kanału dla zakresu `channel`, np. `C0123ABCD` |
+| `slackEventFilesOnly` | boolean | **Tylko wiadomości z plikami**: przebieg uruchamia się tylko wtedy, gdy wiadomość zawiera pliki. Dodaj za triggerem węzeł [Slack](./slack-node.md) z **Download files**, aby zapisać je w Heym Drive. |
+
+## Jedna aplikacja Slack, wiele workflow
+
+Aplikacja Slack ma jeden adres Request URL w Event Subscriptions. Użyj adresu zdarzeń poświadczenia, `<Heym URL>/api/slack/events/<credential id>`, widocznego w panelu węzła i w oknie poświadczenia Slack Bot. Każdy Slack Trigger używający tego poświadczenia odbiera zdarzenia aplikacji, a każdy uruchamia się tylko dla własnego zakresu: jeden workflow może odpowiadać na DM, podczas gdy inny obserwuje `#support`. Własny adres webhook węzła nadal działa, gdy aplikację ma odbierać tylko ten jeden workflow.
+
+## Wiadomości bezpośrednie
+
+Aby uruchamiać się na DM, aplikacja potrzebuje zakresu `im:history`, zdarzenia bota `message.im` i włączonej karty **Messages Tab** z opcją „Allow users to send Slash commands and messages from the messages tab”. Manifest z poświadczenia Slack Bot ustawia wszystkie trzy. DM przychodzi z `$nodeLabel.event.channel_type` ustawionym na `im`, a odpowiedź na `$nodeLabel.event.channel` odpowiada w tej samej DM.
 
 ## Przewodnik konfiguracji
 
@@ -56,9 +67,8 @@ Po uruchomieniu węzła kolejne węzły mogą uzyskać dostęp do:
 | `$nodeLabel.event.user` | ID użytkownika Slack, który wywołał zdarzenie |
 | `$nodeLabel.event.channel` | ID kanału |
 | `$nodeLabel.event.ts` | Znacznik czasu zdarzenia |
+| `$nodeLabel.event.files` | Pliki udostępnione w wiadomości, jeśli są |
 | `$nodeLabel.headers` | Oczyszczone nagłówki HTTP ze Slacka |
-| `$nodeLabel.triggered_by` | Etykieta źródła triggera (`"Slack"`) |
-| `$nodeLabel.trigger_node_id` | ID węzła na canvas, który odebrał zdarzenie Slack |
 
 ## Przykładowy workflow
 
@@ -84,5 +94,3 @@ slackTrigger → llm → slack
 - Heym odpowiada natychmiast `200 OK` i uruchamia workflow w tle — spełnia to wymóg 3-sekundowej odpowiedzi Slacka
 - Webhook URL jest wyprowadzany z ID węzła i nigdy się nie zmienia, nawet po zmianie nazwy workflow
 - Wystarczy jeden węzeł `slackTrigger` na workflow; do routowania różnych typów zdarzeń należy użyć węzłów **Switch** lub **Condition** w dalszej części workflow
-
-When messages contain file attachments, attachment metadata is provided in the trigger payload for downstream nodes to download or analyze.

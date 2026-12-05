@@ -22,7 +22,7 @@
 Izolacija izvršavanja odabire se pomoću `HEYM_OPENCODE_CLI_COMMAND`, točno kao i kod Codex čvora:
 
 - **Lokalni razvoj (`run.sh`)** ostavlja ga na zadanoj vrijednosti `opencode`, tako da OpenCode radi kao podproces domaćina protiv kloniranog radnog prostora — bez Docker-a, bez dodatnih zastavica.
-- **Docker implementacije (`deploy.sh` i jedinstvena GHCR slika)** postavljaju ga na `/usr/local/bin/heym-opencode-docker`, omotač koji pokreće `opencode run` unutar **zaštićenog, jednokratnog bratskog kontejnera** koji dijeli OpenCode radni prostor nazvan volumen. On [Kubernetes](../getting-started/kubernetes.md) the same wrapper runs it as a restricted pod.
+- **Docker implementacije (`deploy.sh` i jedinstvena GHCR slika)** postavljaju ga na `/usr/local/bin/heym-opencode-docker`, omotač koji pokreće `opencode run` unutar **zaštićenog, jednokratnog bratskog kontejnera** koji dijeli OpenCode radni prostor nazvan volumen. Na [Kubernetes](../getting-started/kubernetes.md) isti wrapper pokreće ga kao ograničeni pod. Iz volumena radnog prostora OpenCode montiraju se samo radni prostor ovog izvršavanja i njegov direktorij `.oc-home`.
 
 Zaštićeni kontejner izvršitelja uklanja sve Linux mogućnosti, postavlja `no-new-privileges`, koristi samo za čitanje root s tmpfs `/tmp`, i primjenjuje ograničenja za pid/memoriju/CPU. Mrežni izlaz je dopušten (OpenCode mora doći do model gateway-a). **GitHub token nikada se ne stavlja unutar kontejnera** — sve git i GitHub operacije rade se na strani hosta, tako da su samo OpenCode API ključ i datoteke repozitorija unutar.
 
@@ -41,7 +41,7 @@ Popis modela OpenCode Go često se mijenja, tako da se **Model** polje popunjava
 | URL repozitorija | HTTPS GitHub URL repozitorija; podržava izraze |
 | Osnovna grana | Grana koja se klonira prije nego što OpenCode pokrene, zadano `main` |
 | Model | OpenCode Go model (uživo pretraživi padajući izbornik, `opencode-go/<model>`); prazno koristi zadanu vrijednost izvršitelja |
-| Varijanta razmišljanja | Opcionalno; mapira se na `opencode run --variant` za modele koji podržavaju napor razmišljanja |
+| Varijanta razmišljanja | Opcionalno; šalje se kao `--model provider/model#variant`. Model bez te varijante radi sa svojom zadanom vrijednošću |
 | Task Prompt | Zadatak kodiranja za OpenCode; podržava izraze kao što su `$input.text` |
 | Način objave | Kako se promjene isporučuju (vidi tablicu u nastavku) |
 | Ime grane | Radna grana za PR/commit načine, zadano `opencode/$executionId` |
@@ -77,7 +77,7 @@ Popis modela OpenCode Go često se mijenja, tako da se **Model** polje popunjava
 
 Za UI/frontend zadatke, OpenCode treba spremiti PNG snimke zaslona pod putanjom koja je ignorirana u git-u, poput `frontend/.e2e-artifacts/` (ne u izvoru). Ako nedostaju frontend ovisnosti, prompt izvršitelja omogućuje ciljanu instalaciju paketa (na primjer `bun install`) uz kratkotrajni pregled/`bun run dev` isključivo za snimanje UI-a. Heym učitava te slike u zajednički GitHub **prerelease** (`opencode-pr-assets`) kao resurse nazvane `<branch>-…`, a zatim ih ugrađuje u opis PR-a **prije otvaranja pull zahtjeva**, tako da se novi PR stvara već s uključenim snimkama zaslona (postojeći PR-ovi se ažuriraju na mjestu).
 
-OpenCode je također uputio da završi s linijom `PR_TITLE: …` kako bi Heym mogao otvoriti pull zahtjev s smislenim naslovom umjesto zamjenskih oznaka poput `Završeno.`
+OpenCode je također uputio da završi s linijom `PR_TITLE: …` kako bi Heym mogao otvoriti pull zahtjev s smislenim naslovom umjesto zamjenskih oznaka poput `Done.`
 
 OpenCode ponekad završi okret usred zadatka ("…Sada mi dopustite da napravim snimku zaslona"), što bi finaliziralo izvršenje prije nego što je snimka zaslona uhvaćena. Da bi se to spriječilo, prompt izvršitelja zahtijeva hvatanje snimaka zaslona **prije** konačne poruke, a ako izvršenje i dalje završi bez objavljivog sažetka ili s promjenom UI-a, ali bez snimke zaslona, Heym izvršava još jedan OpenCode prolaz u istom radnom prostoru kako bi završio. Ako promjena UI-a i dalje nema snimku zaslona nakon toga, vidljiva napomena dodaje se u tijelo PR-a kako bi razlika bila uvijek primjetna.
 
@@ -87,7 +87,7 @@ Vaš **Task Prompt** je privatni unos, a ne sadržaj PR-a. Objavljuju se samo dv
 
 Prompt izvršitelja navodi ovu politiku, a Heym je također provodi nakon izvršenja: prije nego što se bilo što potvrdi ili otvori kao pull zahtjev, uklanja dijelove koji ponavljaju prompt (`## Task`, `## Prompt`, `## Instructions`, `## Original Request`, …) i svaki odlomak kopiran doslovno iz zadatka iz sažetka, tijela PR-a i poruke potvrde.
 
-Heym čita odjeljak `## Change Summary` iz poruka agenta umjesto da uzima ono što je posljednje rečeno, jer OpenCode emitira poruku po koraku, a posljednja je često komentar usred izvršenja. Naracija koraka (`Oba prolaze. Dopustite mi da napravim konačni pregled:`) također se odbacuje kao naslov PR-a ili predmet potvrde. Ako izvršenje ne proizvede upotrebljiv sažetak promjene, pull zahtjev se vraća na popis promijenjenih datoteka umjesto objavljivanja komentara.
+Heym čita odjeljak `## Change Summary` iz poruka agenta umjesto da uzima ono što je posljednje rečeno, jer OpenCode emitira poruku po koraku, a posljednja je često komentar usred izvršenja. Naracija koraka (`Both pass. Let me do a final review:`) također se odbacuje kao naslov PR-a ili predmet potvrde. Ako izvršenje ne proizvede upotrebljiv sažetak promjene, pull zahtjev se vraća na popis promijenjenih datoteka umjesto objavljivanja komentara.
 
 ## Kao alat za agenta
 

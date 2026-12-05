@@ -15,7 +15,7 @@ Le nœud **Discord** envoie un message vers un canal Discord via un Incoming Web
 | Paramètre | Type | Description |
 |-----------|------|-------------|
 | `credentialId` | UUID | Identifiant `discord` contenant l'URL du webhook entrant |
-| `message` | expression | Texte du message sortant. Prend en charge les [expressions](../reference/expression-dsl.md). |
+| `message` | expression | Texte du message sortant. Prend en charge les [expressions](../reference/expression-dsl.md). Obligatoire : un message vide fait échouer le nœud. |
 | `username` | expression | Nom d'affichage facultatif à substituer pour ce message |
 | `avatarUrl` | expression | URL d'avatar facultative à substituer pour ce message |
 

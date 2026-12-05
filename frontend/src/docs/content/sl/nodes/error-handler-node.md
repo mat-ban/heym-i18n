@@ -1,21 +1,21 @@
 # Obvladovalec napak
 
-**Obvladovalec napak** je vozlišče, ki zajame napake iz kateregakoli vozlišča v workflowu. Ko je prisoten, se samodejno izvede, ko katero koli vozlišče ne uspe. Ni potrebnih vhodnih povezav—aktivira ga motor workflowa.
+Vozlišče **Obvladovalec napak** zajame napake iz katerega koli vozlišča v workflowu. Ko je prisotno, se samodejno izvede, ko katero koli vozlišče ne uspe. Vhodne povezave niso potrebne — aktivira ga motor workflowa.
 
 ## Pregled
 
 | Lastnost | Vrednost |
 |----------|-------|
-| Vhodi | 0 (aktivira se ob napaki) |
+| Vhodi | 0 (sproži se ob napaki) |
 | Izhodi | 1 |
-| Izhod | `$nodeLabel.error`, `$nodeLabel.errorNode`, `$nodeLabel.errorNodeType`, `$nodeLabel.timestamp` |
+| Izhod | `$nodeLabel.error.message`, `$nodeLabel.error.node_label`, `$nodeLabel.error.node_type`, `$nodeLabel.error.node_id` in `$nodeLabel.message`, ko je `message` nastavljen |
 
 ## Parametri
 
 | Parameter | Tip | Opis |
 |-----------|------|-------------|
 | `label` | niz | Identifikator vozlišča (camelCase) |
-| `message` | izraz | Neobvezno. Privzeto: `$error.message` |
+| `message` | izraz | Neobvezno. Privzeto (predizpolnjeno na platnu): `$error.message`. Njegovo besedilo se doda izhodu kot `message`. Znotraj njega `$error.message`, `$error.node_label`, `$error.node_type` in `$error.node_id` opisujejo napako |
 
 ## Kontekst napake
 
@@ -23,18 +23,18 @@ Ko se obvladovalec napak izvede, so na voljo naslednja polja:
 
 | Polje | Opis |
 |-------|-------------|
-| `$errorHandler.error` | Niz sporočila o napaki |
-| `$errorHandler.errorNode` | Oznaka vozlišča, ki je odpovedalo |
-| `$errorHandler.errorNodeType` | Tip odpovedanega vozlišča |
-| `$errorHandler.timestamp` | Čas, ko je prišlo do napake |
+| `$errorHandler.error.message` | Niz sporočila o napaki |
+| `$errorHandler.error.node_label` | Oznaka vozlišča, ki je odpovedalo |
+| `$errorHandler.error.node_type` | Tip odpovedanega vozlišča |
+| `$errorHandler.error.node_id` | ID vozlišča, ki je odpovedalo |
 
 ## Uporabniški primeri
 
-- Pošljite obvestila preko [Telegram](./telegram-node.md), [Slack](./slack-node.md) ali [Pošlji e-pošto](./send-email-node.md) ob neuspehu
-- Zabeležite napake v zunanje sisteme
-- Vrnite prilagojen odgovor o napaki preko [Izhoda](./output-node.md)
+- Pošljite obvestila prek [Telegram](./telegram-node.md), [Slack](./slack-node.md) ali [Pošlji e-pošto](./send-email-node.md) ob neuspehu
+- Beležite napake v zunanje sisteme
+- Vrnite prilagojen odgovor o napaki prek [Izhoda](./output-node.md)
 
-Na voljo je le en Obvladovalec napak na workflow.
+Na workflow je dovoljen samo en Obvladovalec napak.
 
 ## Primer
 
@@ -49,12 +49,12 @@ Na voljo je le en Obvladovalec napak na workflow.
 
 Povežite z Izhodom za prilagojen odgovor o napaki:
 ```json
-{"message": "Napaka: $errorHandler.error pri $errorHandler.errorNode"}
+{"message": "Error: $errorHandler.error.message at $errorHandler.error.node_label"}
 ```
 
 Ali povežite s Slackom za obvestila:
 ```json
-{"message": "Workflow je neuspešno deloval: $errorHandler.error v $errorHandler.errorNode"}
+{"message": "Workflow failed: $errorHandler.error.message in $errorHandler.error.node_label"}
 ```
 
 ## Sorodno

@@ -3,9 +3,6 @@
 Az **AI Agent** csomópont egy LLM csomópont tool-hívási képességgel. Képes Python toolokat futtatni, a csatlakoztatott vászon-csomópontokat toolként meghívni, MCP szerverekhez kapcsolódni, skilleket használni, opcionálisan orchestratorként működni, amely más agent csomópontoknak delegál, más workflow-kat toolként meghívni, valamint szüneteltetni [emberi felülvizsgálat](../reference/human-in-the-loop.md) céljából.
 
 
-> **Sandbox.** Python tools run as untrusted code in a hardened, isolated sandbox by default (a Docker container, or a restricted pod on Kubernetes) (no network, no Docker socket, read-only filesystem, non-root). Imports are limited to an allowlist of safe standard-library modules. See [Security → Python Tool Sandbox](../reference/security.md#python-tool-sandbox) for configuration (`HEYM_PYTHON_TOOL_SANDBOX`).
-
-
 ## Áttekintés
 
 | Tulajdonság | Érték |
@@ -25,7 +22,7 @@ Az **AI Agent** csomópont egy LLM csomópont tool-hívási képességgel. Képe
 | `fallbackCredentialId` | UUID (opcionális) | Tartalék hitelesítési adat, ha az elsődleges meghiúsul |
 | `fallbackModel` | string (opcionális) | Tartalék modell, ha az elsődleges meghiúsul |
 
-Adjon hozzá hitelesítési adatokat a [Hitelesítési adatok](../tabs/credentials-tab.md) lapon. A modellista a kiválasztott hitelesítési adatból töltődik be. Ha az elsődleges hitelesítési adat vagy modell hibát ad vissza, a csomópont automatikusan újrapróbálkozik a tartalék hitelesítési adattal és modellel, mielőtt meghiúsulna.
+Adjon hozzá hitelesítési adatokat a [Hitelesítési adatok](../tabs/credentials-tab.md) lapon. A modellista a kiválasztott hitelesítési adatból töltődik be. Ha az elsődleges hitelesítési adat vagy modell hibát ad vissza, a csomópont automatikusan újrapróbálkozik a tartalék hitelesítési adattal és modellel, mielőtt meghiúsulna. Ha a hiba akkor jelentkezik, miután az agent már meghívta az eszközöket, a tartalék modell ugyanazzal a beszélgetéssel onnan folytatja, így ezek az eszközök nem futnak le újra. Az eltérő API-formátumot használó tartalék (például Chat Completions és a Responses API) a prompttól indul újra.
 
 ### Promptok
 
@@ -257,6 +254,7 @@ Példa — Slack MCP:
 |-------|-------------|
 | `url` | SSE endpoint URL. Támogatja a kifejezéseket (pl. `$userInput.serverUrl`). |
 | `headers` | JSON objektum hitelesítési/egyedi fejlécekhez. Az értékek támogatják a kifejezéseket. |
+| OAuth Login | Konkrét `http` vagy `https` URL esetén a **Fetch tools** melletti **OAuth Login** bejelentkeztet. A Heym a tokent `{agent name} - {MCP name}` nevű hitelesítési adatként tárolja. A workflow csak a hitelesítési adat azonosítóját őrzi meg. |
 
 **Streamable HTTP** (távoli szerver):
 
@@ -264,6 +262,7 @@ Példa — Slack MCP:
 |-------|-------------|
 | `url` | MCP endpoint URL (pl. `https://example.com/mcp`). Támogatja a kifejezéseket. |
 | `headers` | JSON objektum hitelesítési/egyedi fejlécekhez. Az értékek támogatják a kifejezéseket. |
+| OAuth Login | Ugyanaz az **OAuth Login** gomb, mint az SSE-nél. A mentett hitelesítési adat megosztható egy másik felhasználóval vagy egy csapattal. |
 
 ## Skillek
 
@@ -280,6 +279,8 @@ A skillek SKILL.md utasításokból, valamint opcionális Python fájlokból és
 A skillek hozzáadhatók egy `.zip` vagy `.md` fájl a Skillek területre történő ejtésével.
 Egy skill kártyájának kibontása után ejtsen bármilyen fájlt arra a skillre egy csomagolt fájl csatolásához vagy cseréjéhez, beleértve a bináris erőforrásokat, például PDF-eket és képeket.
 Használja a skill kártyáján található letöltés gombot a skill `.zip` archívumként történő exportálásához biztonsági mentés vagy egy másik workflow-ban való újrafelhasználás céljából.
+
+A Python-fájlokat tartalmazó Skill egyetlen eszközt ad az agentnek: `skill_<name>`. Az agent a `script` (a Skill bármely `.py` fájlja, az elérési útja szerint), az `args` (parancssori argumentumok, külön karakterláncokként) és az `input` (a script szabványos bemenete) paraméterrel hívja meg. `script` nélkül az eszköz a `main.py` vagy a `run.py` fájlt futtatja, ha ilyen nincs, az első Python-fájlt. A sandboxban nincs shell, Node.js, npm vagy LibreOffice, ezért a shellhez írt Skill (`python scripts/fill.py form.pdf out/`) az eszközön keresztül fut: az agent átadja azt a scriptet és azokat az argumentumokat. A fájlok, amelyeket a script a `_OUTPUT_DIR` környezeti változó által megnevezett mappába, vagy az `args`-ban használt `{output_dir}` mappába ír, a Drive-ra mentődnek, mint a [File Generation](../reference/file-generation.md) oldalon. Egy Skill hívásai egy agentfuttatáson belül közös munkaterületet használnak: egy korábbi hívás által írt fájl a `{output_dir}` mappában marad a későbbi hívások számára, így a Skill létrehozhat egy dokumentumot, majd ellenőrizheti vagy konvertálhatja, és csak az új vagy megváltozott fájlok mentődnek ismét. A munkaterület az agent csomópont befejeződésekor törlődik. A nem nulla kóddal kilépő scriptet az agent hibaként kapja meg, a stderr végével együtt.
 
 Csak akkor engedélyezze a **Drive files** beállítást egy skillen, ha annak Python kódjának fájlokat kell olvasnia a Heym Drive-ról. Az engedélyezett skillek futásidőben egy generált `heym_drive.py` segédeszközt kapnak, és meghívhatják a `list_drive_files`, `get_drive_file`, `get_drive_file_path`, `read_drive_file`, `read_drive_text` vagy `read_drive_base64` függvényeket egy Drive fájl azonosítóval vagy pontos fájlnévvel. A fájlnévkeresés a legújabb elérhető egyezést használja. A letiltott skillek nem kapják meg a segédeszközt.
 
@@ -401,6 +402,8 @@ A tömörítés automatikus és mindig aktív az Agent csomópontok esetében. *
 - [Gyors kezdés](../getting-started/quick-start.md) – Alap workflow LLM-mel és kifejezésekkel
 - [Hitelesítési adatok fül](../tabs/credentials-tab.md) – API kulcsok hozzáadása az ügynökhöz
 - [MCP fül](../tabs/mcp-tab.md) – MCP konfigurálása workflow eszközökhöz
-## File analysis
+## Fájlelemzés
 
-File analysis turns on by itself. When the agent's input or its resolved message carries a file of the run (a PDF, spreadsheet, CSV, DOCX, JSON or text file uploaded through the workflow's File Upload trigger or written by one of its nodes), the agent opens it in an isolated Python sandbox with no network. It gets `list_files`, `inspect_file` and `run_python` tools to explore large files without loading entire documents into context. See [File Analysis](../reference/file-analysis.md).
+A fájlelemzés magától bekapcsol. Amikor az agent bemenete vagy feloldott üzenete a futás egy fájlját tartalmazza (egy PDF, táblázat, CSV, DOCX, JSON vagy szövegfájl, amelyet a workflow File upload triggerén keresztül töltöttek fel, vagy annak valamelyik csomópontja írt), az agent egy izolált, hálózat nélküli Python sandboxban nyitja meg. Ezekhez a fájlokhoz abban a futásban `list_files`, `inspect_file` és `run_python` eszközöket kap: először megvizsgálja a fájlt, majd csak azt olvassa el, amire a feladatnak szüksége van, ahelyett hogy a teljes fájlt megkapná. A `heym_files.out_dir()` mappába írt fájlok a Drive-ba kerülnek, és megjelennek az agent `_generated_files` listájában.
+
+Adja át a fájlt az üzenetben, például `Summarize the risks in $Upload.file.id`. Az agent csak a bemenete által hozott fájlokat nyitja meg; a többi Drive-fájl zárva marad előtte, függetlenül attól, milyen id szerepel egy üzenetben. Az eszközökért, korlátokért és biztonsági modellért lásd: [Fájlelemzés](../reference/file-analysis.md).

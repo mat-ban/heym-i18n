@@ -18,13 +18,13 @@
 | `credentialId` | UUID | ClickHouse akreditācijas dati no [Akreditācijas dati](../tabs/credentials-tab.md) |
 | `clickhouseOperation` | string | Operācija: `query`, `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove` vai `upsert` |
 | `clickhouseTable` | expression | Vienkāršs tabulas nosaukums. Nepieciešams katrai operācijai, izņemot `query`. |
-| `clickhouseQuery` | expression | Neapstrādāts SQL priekš `query`. `SELECT`/`SHOW`/`DESCRIBE` atgriež rindas; citi priekšraksti tiek izpildīti kā komandas. |
+| `clickhouseQuery` | expression | Neapstrādāts SQL vaicājumam `query`. `SELECT`/`WITH`/`SHOW`/`DESCRIBE`/`EXPLAIN` atgriež rindas, arī pēc sākuma komentāriem; citi priekšraksti tiek izpildīti kā komandas. |
 | `clickhouseFilter` | expression | JSON objekts ar vienādības filtriem, piem., `{"status":"active"}`. Izmanto `find`, `count`, `update` un `remove`. Vērtības tiek parametrizētas. |
 | `clickhouseLimit` | string | Maksimālais rindu skaits priekš `find` / `getAll` (`0` = neierobežots, bez LIMIT klauzulas). Noklusējums `100`. |
 | `clickhouseSort` | expression | Neobligāts `column` vai `column ASC\|DESC` priekš `find` |
 | `clickhouseRowId` | expression | Vērtība, kas tiek saskaņota ar tabulas `id` kolonnu priekš `getById` |
 | `clickhouseInputMode` | string | Priekš `insert`/`upsert`: `raw` JSON masīva režīms vai `selective` atslēgas/vērtības lauku režīms |
-| `clickhouseData` | expression | JSON masīvs ar rindas objektiem priekš `insert`/`upsert` vai JSON objekts ar kolonnu vērtībām priekš `update` |
+| `clickhouseData` | expression | JSON masīvs ar rindas objektiem `insert`/`upsert` (kolonna, kuru neviena rinda nenosauc, tiek izlaista no ievietošanas un iegūst noklusējuma vērtību; atslēga, kuru nosauc cita rinda, bet šī rinda to izlaiž, vai `null`, ir NULL, un non-Nullable kolonna to noraida un izpilde neizdodas), vai JSON objekts ar kolonnu vērtībām `update` (`null` iestata kolonnu uz NULL; non-Nullable kolonna to noraida un izpilde neizdodas) |
 | `clickhouseMappings` | array | `{key, value}` pāri, kas tiek izmantoti, kad `clickhouseInputMode` ir `selective` |
 
 ## Akreditācijas datu iestatīšana
@@ -55,7 +55,7 @@ Mezgls izveido savienojumu, izmantojot oficiālo `clickhouse-connect` HTTP klien
 
 ## Filtra sintakse
 
-`clickhouseFilter` ir plakans JSON objekts ar kolonnu vienādības pārbaudēm. Vērtības tiek nosūtītas kā piesaistīti vaicājuma parametri, tāpēc tās ir drošas pret injekcijām.
+`clickhouseFilter` ir plakans JSON objekts ar kolonnu vienādības pārbaudēm. Vērtības tiek sūtītas kā piesaistīti vaicājuma parametri, tāpēc tās ir drošas pret injection. Vērtība `null` atbilst rindām, kurās kolonna ir NULL (`{"note": null}` kompilējas uz `note IS NULL`). Filtru veidotājs atbalsta tikai vienādību — diapazoniem, savienojumiem vai agregācijām izmantojiet darbību `query` ar neapstrādātu SQL.
 
 ```json
 { "status": "active", "tenant_id": 42 }
@@ -65,8 +65,8 @@ Tas tiek kompilēts uz `WHERE status = {…:String} AND tenant_id = {…:Int64}`
 
 ## Ievades režīmi (insert / upsert)
 
-- **JSON masīvs** (`raw`): norādiet JSON masīvu ar rindas objektiem `clickhouseData`. Atslēgas, kas trūkst konkrētai rindai, tiek ievietotas kā `NULL`. Kolonnu kopa ir visu rindu atslēgu apvienojums.
-- **Atslēga-vērtība** (`selective`): pēc akreditācijas datu un tabulas izvēles redaktors atklāj tabulas kolonnas un izveido vienu vērtības lauku katrai kolonnai. Vienā izpildē tiek ievietota viena rinda; katra vērtība atbalsta izteiksmes.
+- **JSON masīvs** (`raw`): norādiet JSON masīvu ar rindas objektiem laukā `clickhouseData`. Kolonnu kopa ir visu rindu atslēgu apvienojums. Kolonna, kuru neviena rinda nenosauc, tiek izlaista no ievietošanas un iegūst noklusējuma vērtību. Atslēga, kuru nosauc cita rinda, bet konkrētā rinda to izlaiž, šajā rindā tiek ievietota kā `NULL`, tāpat kā vērtība `null`; non-Nullable kolonna to noraida un izpilde neizdodas, neievietojot nevienu partijas rindu, tāpat kā `update` gadījumā.
+- **Atslēga-vērtība** (`selective`): pēc credential un tabulas izvēles redaktors atklāj tabulas kolonnas un izveido vienu vērtības lauku katrai kolonnai. Uz vienu izpildi tiek ievietota viena rinda; katra vērtība atbalsta izteiksmes. Katra vērtība tiek nolasīta kā tās kolonnas tips: `true`/`false` Bool, skaitļi, Decimal, Date un DateTime no ISO teksta, un tukša vērtība ir NULL Nullable kolonnā. DateTime bez nobīdes tiek nolasīts kolonnas laika joslā (`DateTime('Asia/Tokyo')`), vai UTC, ja kolonna tādu nenorāda.
 
 ## Mutācijas un ClickHouse semantika
 

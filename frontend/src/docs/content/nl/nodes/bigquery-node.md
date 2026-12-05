@@ -9,7 +9,7 @@ De **BigQuery**-node voert SQL-query's uit en voegt rijen in Google BigQuery-dat
 | Invoer | 1 |
 | Uitvoer | 1 |
 | Referentie | BigQuery (OAuth2) |
-| Uitvoer | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.errors` |
+| Uitvoer | `$nodeLabel.rows`, `$nodeLabel.totalRows`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.success` |
 
 ## Parameters
 
@@ -53,10 +53,15 @@ Tokens worden automatisch op de achtergrond vernieuwd — handmatig tokenbeheer 
 | Bewerking | Uitvoerveld | Type | Beschrijving |
 |-----------|-------------|------|-------------|
 | `query` | `.rows` | array | Array met rij-objecten (kolomnaam → waarde) |
-| `query` | `.total` | number | Aantal geretourneerde rijen |
-| `query` | `.schema` | array | Velden van het tabelschema |
+| `query` | `.totalRows` | number | Aantal rijen van het volledige queryresultaat. Dit kan groter zijn dan `.rows` wanneer `bqMaxResults` het aantal geretourneerde rijen beperkt. Gebruik `.rows.length()` voor het aantal geretourneerde rijen. |
+| `query` | `.schema` | array | Schemavelden van de tabel (`name`, `type`) |
 | `insertRows` | `.insertedCount` | number | Aantal succesvol ingevoegde rijen |
-| `insertRows` | `.errors` | array | Invoegfouten per rij (leeg bij volledig succes) |
+
+Alle bewerkingen retourneren `success: true` bij succes.
+
+### Foutafhandeling
+
+BigQuery-insertfouten (zoals `insertErrors` die door de streaming-API worden geretourneerd) laten de uitvoering van de node mislukken in plaats van een foutarray in de uitvoer te retourneren. Wanneer een node mislukt, ontvangen downstream-nodes die via de fouthandle van de node zijn verbonden het foutbericht in `$nodeLabel.error`.
 
 ## Voorbeeld – Een query uitvoeren
 
@@ -74,7 +79,7 @@ Tokens worden automatisch op de achtergrond vernieuwd — handmatig tokenbeheer 
 }
 ```
 
-Toegang tot uitvoer: `$getUsers.rows` (array met rij-objecten), `$getUsers.rows[0].email`, `$getUsers.total`.
+Toegang tot uitvoer: `$getUsers.rows` (array van rijobjecten), `$getUsers.rows[0].email`, `$getUsers.totalRows` (totaal aantal queryrijen), `$getUsers.rows.length()` (aantal geretourneerde rijen).
 
 ## Voorbeeld – Een rij invoegen
 
@@ -97,6 +102,8 @@ Toegang tot uitvoer: `$getUsers.rows` (array met rij-objecten), `$getUsers.rows[
   }
 }
 ```
+
+Toegang tot uitvoer: `$logEvent.insertedCount` (aantal ingevoegde rijen), `$logEvent.success`.
 
 ## Gerelateerd
 

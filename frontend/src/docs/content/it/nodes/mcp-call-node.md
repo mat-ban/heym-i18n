@@ -32,6 +32,7 @@ Il nodo si connette a un singolo server MCP. Scegliere un transport e compilare 
 | `transport` | `sse` o `streamable_http` |
 | `url` | URL completo del server MCP (es. `https://mcp.example.com/sse`). Supporta espressioni DSL. |
 | `headers` | Oggetto JSON di header HTTP (es. `{"Authorization": "Bearer ..."}`) |
+| OAuth Login | **OAuth Login** accanto a **Fetch tools** effettua l'accesso quando l'URL è un indirizzo `http` o `https` concreto. La credenziale si chiama `{MCP name} - login`. Un URL con espressione deve essere risolto in un indirizzo reale prima dell'accesso. |
 | `timeoutSeconds` | Timeout per connessione in secondi (predefinito: 30) |
 
 ### stdio

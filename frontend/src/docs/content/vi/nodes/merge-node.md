@@ -35,7 +35,7 @@ Node **Merge** chờ nhiều đầu vào song song và kết hợp chúng thành
 }
 ```
 
-Kết nối nhiều nhánh vào node merge. Node sẽ chờ tất cả các đầu vào trước khi tạo đầu ra.
+Kết nối nhiều nhánh vào node merge. Node sẽ chờ tất cả các đầu vào trước khi tạo đầu ra. Khi Condition hoặc Switch bỏ qua nhánh phía sau một số đầu vào, node Merge chạy với các đầu vào đến, còn các đầu vào bị bỏ qua sẽ không có trong `merged`. Khi mọi đầu vào đều bị bỏ qua, Merge và các nút sau nó cũng bị bỏ qua.
 
 ## Liên quan
 

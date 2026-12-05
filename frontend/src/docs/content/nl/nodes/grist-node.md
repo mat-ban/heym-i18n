@@ -20,10 +20,10 @@ De **Grist**-node leest, schrijft en beheert gegevens in Grist-spreadsheets. Geb
 | `gristTableId` | expression | Tabel-ID |
 | `gristRecordId` | expression | Record-ID (operaties op één record) |
 | `gristRecordData` | JSON string | Veldwaarden voor aanmaken/bijwerken. Gebruik **kolom-ID's** (bijv. `User_Name`), niet labels. |
-| `gristRecordsData` | JSON string | Array van records voor batchoperaties |
+| `gristRecordsData` | JSON string | Array van records voor batchoperaties. Voor `updateRecords` is elk record `{"id": 1, "fields": {"Status": "Done"}}` of de platte vorm `{"id": 1, "Status": "Done"}`, waarbij elke sleutel behalve `id` een kolom is |
 | `gristFilter` | JSON string | Filter: `{"Column_ID": [values]}` |
 | `gristSort` | string | Sortering: `Column_ID` of `-Column_ID` (aflopend) |
-| `gristLimit` | number | Maximaal aantal records (standaard: 100) |
+| `gristLimit` | number | Maximaal aantal records. Een node die vanaf het canvas wordt toegevoegd, begint bij `100`; leeg retourneert elk record |
 
 ## Kolom-ID's versus labels
 

@@ -22,7 +22,15 @@ Lentos nustatymai taip pat leidžia dalintis lenta su **naudotojais** (pagal el.
 - **write** — visiškas lentos naudojimas: kortelės, judesiai, komentarai ir vykdymai.
 - Tik **savininkas** mato pavaros ir ištrynimo mygtukus, ir tik savininkas gali keisti lentos nustatymus, jos Agentinį Kanban Modelį arba dalijimosi nustatymus.
 
-Grandinės bendroje lentoje visada vykdomos su **savininko** kredencialais ir Agentiniu Kanban Modeliu, todėl bendradarbiams niekada nereikia savo.
+### Kieno prisijungimo duomenis naudoja vykdymas
+
+Grandinė vykdoma kaip vartotojas, kuris ją **paleido**: tas, kuris perkėlė kortelę, paspaudė **Run** arba atsakė į planavimo etape laukiančią kortelę. Jos workflow naudoja to vartotojo prisijungimo duomenis ir globaliuosius kintamuosius, kaip ir vykdymas, paleistas iš redaktoriaus, nepriklausomai nuo to, kam priklauso lenta ar kas pridėjo workflow prie stulpelio. Workflow įrašyti globalieji kintamieji taip pat išsaugomi tam vartotojui.
+
+- Automatinis perėjimas išlaiko tą patį vartotoją: vieno asmens perkelta kortelė vykdo kiekvieno vėlesnio stulpelio grandinę kaip tas asmuo.
+- Atsakius į [peržiūrą arba Codex klausimą](#human-in-the-loop-and-codex-questions), likusi grandinės dalis vis dar vykdoma kaip ją paleidęs vartotojas, o ne kaip atsakęs asmuo.
+- Grandinėje esantis workflow turi būti **bendrinamas su** vartotoju, kuris paleido vykdymą (arba priklausyti jam). Jei ne, tas veiksmas nevykdomas: kortelė rodo „*Workflow* did not run: it is not shared with the user who started the run”, tampa raudona, o likę veiksmai praleidžiami.
+- Workflow, kuris nuskaito `$credentials.<name>` arba naudoja mazge pasirinktus prisijungimo duomenis, veikia tik tiems bendradarbiams, kurie gali naudoti tuos duomenis: bendrinkite juos su jais arba kiekvienas bendradarbis prideda savo duomenis tuo pačiu pavadinimu.
+- Agentic Kanban Model išlieka lentos nustatymu: kortelių susiejimas ir išvesties suvestinės visiems naudoja savininko modelį.
 
 ## Kortelių priedai
 
@@ -129,6 +137,8 @@ yra praleidžiamos.
 ## Card details
 
 Card details open in a wide dialog on desktop and fit the viewport on phones.
+
+Atidarius kortelę, adresas atnaujinamas į `/b/<board-id>/cards/<card-id>`. Nukopijuokite šį URL, kad grįžtumėte prie kortelės arba bendrintumėte ją su asmeniu, turinčiu prieigą prie lentos. Paskutinis segmentas yra UUID, kurį [Heym mazgas](../nodes/heym-node.md#board-reads) naudoja veiksme **Get Board Card by ID**.
 Use **Preview** beside **Description** to view Markdown formatting, including unsaved
 edits. Choose **Edit** to return to the source text, then **Save description** to keep
 your changes. Label chips use brighter text in dark mode; hover over a shortened label

@@ -215,6 +215,7 @@ Kreirajte objekte/rječnike koristeći sintaksu s vitičastim zagradama s bilo k
 - `join(separator, list)` - Spojiti listu
 - `replace(text, old, new)` - Zamijeniti tekst
 - `regexReplace(text, pattern, replacement)` - Zamijeniti s regex obrascem
+- `hash(text)` - MD5 hash teksta
 - `base64Encode(text)` - Kodirati UTF-8 tekst kao standardni Base64
 - `base64Decode(text)` - Dekodirati standardni Base64 u UTF-8 tekst
 - `toJson(text)` - Parsirati JSON string u objekt, niz ili vrijednost
@@ -230,7 +231,7 @@ Kreirajte objekte/rječnike koristeći sintaksu s vitičastim zagradama s bilo k
 - `.contains(text)` - Provjeriti sadrži li podniz
 - `.startswith(prefix)` / `.endswith(suffix)` - Provjeriti prefiks/sufiks
 - `.indexOf(text)` - Pronaći poziciju (vraća -1 ako nije pronađeno)
-- `.replace(old, new)` - Zamijeniti prvo pojavljivanje
+- `.replace(old, new)` - Zamijeniti sva pojavljivanja (isto kao `.replaceAll`)
 - `.replaceAll(old, new)` - Zamijeniti sva pojavljivanja
 - `.regexReplace(pattern, replacement)` - Zamijeniti s regex obrascem
 - `.hash()` - MD5 hash niza

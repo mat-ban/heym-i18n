@@ -24,7 +24,7 @@ A **Heym Trigger** csomópont akkor indít el egy workflow-t, amikor maga a Heym
 | `heym.started` | A Heym platform elindul | Példány szintű: minden feliratkozó megkapja |
 | `workflow.created` | Létrejön egy workflow | Csak a workflow tulajdonosának feliratkozói |
 | `workflow.updated` | Mentésre kerül egy workflow | Csak a workflow tulajdonosának feliratkozói |
-| `workflow.deleted` | Törlésre kerül egy workflow | Csak a workflow tulajdonosának feliratkozói |
+| `workflow.deleted` | A workflow azonnal vagy az ütemezett törlése futásakor törlődik | Csak a workflow tulajdonosának feliratkozói |
 
 Az irányítópult-widgetek belsőleg workflow-ként tárolódnak, de soha nem hoznak létre `workflow.*` eseményeket.
 
@@ -82,7 +82,7 @@ Az eseményeket **7 napig** tárolják, majd törlik.
 { "version": "1.4.2", "started_at": "2026-08-11T09:30:00+00:00" }
 ```
 
-A `workflow.deleted` a törlés előtt rögzített nevet tartalmazza, mivel a workflow sor már nem létezik, mire Ön az eseményt olvassa.
+A `workflow.deleted` a törlés előtt rögzített nevet tartalmazza, mivel a workflow sor már nem létezik, mire Ön az eseményt olvassa. Ha a törlés ütemezett, és az éjszakai karbantartás végzi el személy helyett, az `actor_user_id` `null`; az `owner_id` megmutatja, kié volt a workflow.
 
 ## Példa workflow
 

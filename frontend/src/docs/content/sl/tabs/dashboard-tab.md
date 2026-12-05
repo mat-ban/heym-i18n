@@ -30,8 +30,7 @@ Pripomoček je en sam graf na mreži. Podprti tipi grafov:
 - **Entity relationships (DB)** (tabele, polja, ključi PK/FK in povezave)
 - **Stolpčni merilnik** (ena vodoravna merilna enota na vrstico z rdeče→zelena gradientom in vrednostjo, npr. prosti prostor na disku)
 - **Besedilo** (sporočilo v markdown formatu, npr. statusna opomba kot "Zadnje izvajanje ob 19:47"; podpira [interaktivne potrditvene okvirčke](../nodes/chart-output-node.md#interactive-task-lists), ko je markdown statičen, in [izrecne številčne sezname](../nodes/chart-output-node.md#numbered-lists) za prilagojeno ali padajoče številčenje)
-- **HTML** (your own HTML, CSS and JavaScript, filled in like the [HTML output mapper](../nodes/html-output-mapper-node.md) node. It runs in a sandboxed frame without network access or your Heym session; see [HTML widgets](#html-widgets))
-
+- **HTML** (lasten HTML, CSS in JavaScript v peskovniku. Uporabite [izhod Action](../nodes/chart-output-node.md#action-output) za pošiljanje klika gumba in podatkov JSON v workflow ter posodobitev kartice z rezultatom.)
 - **HITL** (vaši čakajoči človeški pregledi. Glava prikazuje `1/n čakajočih`. Ime workflow-a odpre to izvajanje na platnu. **Odobri**, **Zahtevaj spremembe** in **Zavrni** ga rešijo. Ikona zgodovine poleg naslova pripomočka odpre to izvajanje v pogovornem oknu zgodovine na tej strani. Pripomoček ne uporablja zgornjih vrstic, in vsakdo vidi svojo lastno vrsto. Namesto tega lahko prikazuje preglede enega samega Workflowa za vsakogar, ki lahko ta Workflow odpre; glejte [Gradniki HITL](#gradniki-hitl))
 
 Poleg grafikonov pripomoček **Run a workflow** zažene enega od vaših workflowov z nadzorne plošče: na odloženi datoteki, s svojimi vnosnimi polji ali z gumbom Run; glejte [Pripomočki za zagon](#run-widgets).
@@ -77,6 +76,7 @@ Na nadzorni plošči s podrobnostmi vsak workflow pripomočka prebere vrednost k
 - **Format zapisa.** Zapis izvira iz URL-ja, zato nadzorna plošča s podrobnostmi odloča, kaj sprejme. V njenih nastavitvah je **Detail page records** eno od naslednjega: ID-ji (črke, števke, `-`, `_` in `.`, do 128 znakov; privzeto), številke, UUID-ji ali e-poštni naslovi. Vsaka druga vrednost je zavrnjena, preden se pripomoček zažene, in pripomočki prikažejo "This page does not accept that record".
 - **Še vedno se izvaja kot lastnik.** Pripomočki se tudi na strani s podrobnostmi izvajajo kot lastnik nadzorne plošče. Ustvarjalci naj posredujejo `$page.record` samo tam, kjer ga vozlišče ustrezno ubeži (escape), nikoli neposredno v besedilo poizvedbe.
 - **Predpomnjenje.** Vsak pripomoček predpomni svoj grafikon glede na zapis, za enako časovno obdobje (TTL) kot pripomoček, in hrani 50 nazadnje uporabljenih zapisov.
+- **Kontrolni seznami.** Označevanje potrditvenega polja v besedilnem pripomočku na strani s podrobnostmi se shrani samo za ta zapis; drugi zapisi in nadzorna plošča brez zapisa obdržijo svojega (glejte [Interaktivni seznami opravil](../nodes/chart-output-node.md#interactive-task-lists)).
 
 ## Pripomočki za zagon
 

@@ -12,6 +12,8 @@ Heym udostępnia różnorodne typy węzłów do budowania workflow. W konfigurac
 | [Slack Trigger](../nodes/slack-trigger-node.md) | Wyzwalanie, gdy Slack wyśle webhook Events API | 1 |
 | [Discord Trigger](../nodes/discord-trigger-node.md) | Wyzwalanie, gdy Discord wyśle webhook interakcji aplikacji | 1 |
 | [IMAP Trigger](../nodes/imap-trigger-node.md) | Wyzwalanie po nadejściu nowej wiadomości e-mail do skrzynki IMAP | 1 |
+| [Gmail Trigger](../nodes/gmail-trigger-node.md) | Uruchamia się, gdy nowy e-mail dotrze do skrzynki, karty lub etykiety Gmaila; może oznaczyć go jako przeczytany, zarchiwizować lub przenieść do Kosza | 1 |
+| [Outlook Trigger](../nodes/outlook-trigger-node.md) | Uruchamia się, gdy nowy lub oflagowany e-mail dotrze do skrzynki Outlook lub Microsoft 365, Skrzynki priorytetowej lub folderu; może oznaczyć go jako przeczytany, zarchiwizować lub przenieść do Elementów usuniętych | 1 |
 | [Heym Trigger](../nodes/heym-trigger-node.md) | Wyzwalanie, gdy Heym opublikuje zdarzenie platformy (tablica wsadowa) | 1 |
 | [WebSocket Trigger](../nodes/websocket-trigger-node.md) | Wyzwalanie z połączenia wychodzącego do zewnętrznego serwera WebSocket | 1 |
 | [File Upload Trigger](../nodes/file-upload-trigger-node.md) | Wygenerowanie jednorazowego linku do przesyłania i uruchomienie po przesłaniu dużego pliku | 1 |
@@ -50,7 +52,7 @@ Wszystkie punkty wejścia opisano w sekcji [Triggers](./triggers.md).
 | [Code](../nodes/code-node.md) | Uruchomienie Pythona w jednorazowym, odizolowanym sieciowo sandboxie z własnym plikiem requirements.txt | 1 | 1 |
 | [Variable](../nodes/variable-node.md) | Ustawienie lub pobranie zmiennej (lokalnej dla workflow lub [globalnej](./global-variables.md)) | 1 | 1 |
 | [Execute](../nodes/execute-node.md) | Wywołanie innego workflow | 1 | 1 |
-| [Heym](../nodes/heym-node.md) | Odczyt workflow Heym oraz historii wykonań | 1 | 1 |
+| [Heym](../nodes/heym-node.md) | Odczytuje workflows, historię uruchomień i tablice kanban Heym lub wysyła wiadomość do Heym Chat | 1 | 1 (2 z Send Chat Message) |
 ## Węzły integracyjne
 
 | Węzeł | Opis | Wejścia | Wyjścia |
@@ -61,6 +63,8 @@ Wszystkie punkty wejścia opisano w sekcji [Triggers](./triggers.md).
 | [Slack](../nodes/slack-node.md) | Wysyłanie wiadomości Slack | 1 | 1 |
 | [Discord](../nodes/discord-node.md) | Wysyłanie wiadomości przez webhook Discord | 1 | 1 |
 | [Send Email](../nodes/send-email-node.md) | Wysyłanie wiadomości e-mail przez SMTP | 1 | 1 |
+| [Gmail Send](../nodes/gmail-send-node.md) | Wysyła e-maile z konta Gmail, opcjonalnie jako jeden z jego adresów Send mail as | 1 | 1 |
+| [Outlook Send](../nodes/outlook-send-node.md) | Wysyła e-maile ze skrzynki Outlook lub Microsoft 365, opcjonalnie jako alias lub skrzynka udostępniona | 1 | 1 |
 | [Redis](../nodes/redis-node.md) | Operacje Redis (set, get, hasKey, deleteKey) | 1 | 1 |
 | [Grist](../nodes/grist-node.md) | Odczyt i zapis arkuszy Grist | 1 | 1 |
 | [GitHub](../nodes/github-node.md) | Zarządzanie repozytoriami, użytkownikami, zgłoszeniami, pull requestami, recenzjami, wydaniami, workflow Actions oraz plikami przez GitHub REST API | 1 | 1 |
@@ -69,6 +73,7 @@ Wszystkie punkty wejścia opisano w sekcji [Triggers](./triggers.md).
 | [Google Sheets](../nodes/google-sheets-node.md) | Odczyt i zapis Google Sheets przez OAuth2 | 1 | 1 |
 | [Google Drive](../nodes/google-drive-node.md) | Wyświetlanie listy, pobieranie, aktualizacja i usuwanie plików Google Drive przez OAuth2 | 1 | 1 |
 | [Google Meet](../nodes/google-meet-node.md) | Odczyt dostępności oraz tworzenie, aktualizowanie i usuwanie zaproszeń Meet | 1 | 1 |
+| [Outlook Calendar](../nodes/outlook-calendar-node.md) | Odczytuje dostępność Outlook lub Microsoft 365 i tworzy, aktualizuje lub usuwa zaproszenia z linkami Teams | 1 | 1 |
 | [BigQuery](../nodes/bigquery-node.md) | Uruchamianie zapytań SQL i wstawianie wierszy w BigQuery | 1 | 1 |
 | [Supabase](../nodes/supabase-node.md) | Odpytywanie i modyfikowanie tabel Supabase przez PostgREST | 1 | 1 |
 | [ClickHouse](../nodes/clickhouse-node.md) | Uruchamianie operacji SQL, CRUD i zliczania w ClickHouse | 1 | 1 |

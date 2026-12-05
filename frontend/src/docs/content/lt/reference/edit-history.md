@@ -44,7 +44,7 @@ Norėdami atkurti ankstesnę versiją:
 3. Patvirtinkite veiksmą
 4. Dabartinis workflow pakeičiamas pasirinkta versija; puslapis perkraunamas
 
-Grąžinimas sukuria naują "dabartinę" būseną – galite grąžinti dar kartą, jei reikia.
+Grąžinimas yra išsaugojimas: pakeista būsena išsaugoma kaip naujausia versija, todėl galite grįžti prie jos ir atšaukti grąžinimą. Triggeriai sinchronizuojami iš naujo kaip ir bet kurio išsaugojimo atveju.
 
 ## Išvalyti Istoriją
 

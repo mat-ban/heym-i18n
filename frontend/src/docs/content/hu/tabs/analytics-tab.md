@@ -15,11 +15,13 @@ Az **Analytics** fül a workflow-k végrehajtási mutatóit és trendjeit jelen�
 
 ## Időtartomány
 
-- **1h**, **3h**, **6h** – Utolsó 1 óra, 3 óra vagy 6 óra. Az elemzések óránként kerülnek rögzítésre, így a kezdő órát egészében számolják: az Utolsó óra 15:20-kor a 14:00-tól mostanáig tartó időszakot fedi le
+- **1h**, **3h**, **6h** – Utolsó 1 óra, 3 óra vagy 6 óra
 - **24h** – Elmúlt 24 óra
 - **7d** – Elmúlt 7 nap
 - **30d** – Elmúlt 30 nap
 - **All** – A teljes elérhető előzmény
+
+Az elemzések óránként kerülnek rögzítésre, így minden időablak a kezdő óráját egészében számolja: az Utolsó óra 15:20-kor a 14:00-tól mostanáig tartó időszakot fedi le, a 24h pedig 15:20-kor az előző nap 15:00-tól mostanáig.
 
 ## Workflow szűrő
 

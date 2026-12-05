@@ -15,7 +15,8 @@
 | Παράμετρος | Τύπος | Περιγραφή |
 |-----------|------|-------------|
 | `credentialId` | UUID | Διαπιστευτήριο Slack (webhook URL) από [Διαπιστευτήρια](../tabs/credentials-tab.md) |
-| `message` | expression | Κείμενο μηνύματος. Υποστηρίζει [expressions](../reference/expression-dsl.md). |
+| `message` | expression | Κείμενο μηνύματος. Υποστηρίζει [expressions](../reference/expression-dsl.md). Με διαπιστευτήρια Webhook, ένα κενό μήνυμα προκαλεί αποτυχία του κόμβου, όπως και στις λειτουργίες Bot που απαιτούν μήνυμα. |
+| `slackAllowedUsers` | expression | Ποιος μπορεί να απαντήσει σε έγκριση, κουμπιά ή φόρμα: αναγνωριστικά χρήστη ή email (χωρισμένα με κόμμα, μια παράσταση ή μια λίστα). Κενό επιτρέπει σε οποιονδήποτε στο κανάλι να απαντήσει· μια παράσταση που δεν αντιστοιχεί σε κανέναν προκαλεί αποτυχία του βήματος. |
 
 ## Ρύθμιση
 
@@ -38,7 +39,7 @@
 
 Χρησιμοποιήστε το με τον [Error Handler](./error-handler-node.md) για ειδοποιήσεις αποτυχίας:
 ```json
-"message": "Error in $errorHandler.errorNode: $errorHandler.error"
+"message": "Error in $errorHandler.error.node_label: $errorHandler.error.message"
 ```
 
 ## Ασφάλεια εξερχόμενης κίνησης

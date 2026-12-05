@@ -38,8 +38,9 @@ from app.services.llm_transport import (
     is_truncated_turn,
     parse_tool_arguments,
     rejects_disable_reasoning,
+    without_reasoning_items,
 )
-from app.services.llm_transport_gemini import GeminiTransport
+from app.services.llm_transport_gemini import GeminiTransport, without_thought_signatures
 from app.services.llm_transport_messages import DEFAULT_MAX_TOKENS, AnthropicMessagesTransport
 from app.services.model_router import (
     ModelRouter,
@@ -187,6 +188,47 @@ class HumanReviewPause:
     tool_source: str | None = None
     tool_arguments: dict[str, Any] | None = None
     match_strategy: str | None = None
+
+
+@dataclass(frozen=True)
+class ToolLoopProgress:
+    """How far a tool loop got: its history in the transport's stored form, and its totals."""
+
+    transport: str
+    messages: list[dict[str, Any]]
+    tool_calls: list[dict[str, Any]]
+    elapsed_ms: float
+    prompt_tokens: int
+    completion_tokens: int
+    remaining_tool_iterations: int
+
+
+_TOOL_LOOP_PROGRESS_ATTR = "heym_tool_loop_progress"
+
+
+def tool_loop_progress(error: BaseException) -> ToolLoopProgress | None:
+    """The progress a provider error carries when it ended a tool loop after a tool ran.
+
+    The error keeps its own type and message; an agent's fallback model reads this to
+    continue from the history instead of starting over and running the same tools again.
+    """
+    progress = getattr(error, _TOOL_LOOP_PROGRESS_ATTR, None)
+    return progress if isinstance(progress, ToolLoopProgress) else None
+
+
+def _history_for_fallback(transport: str, messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """An earlier model's stored history, without the reasoning only that model can read.
+
+    A fallback runs on another key or another model. Responses `reasoning` items and Gemini
+    thought signatures are bound to the model and key that produced them, so the fallback
+    would be refused where it starts from the prompt on `main`. Messages thinking blocks are
+    dropped by that transport when the API rejects their signature.
+    """
+    if transport == ResponsesTransport.name:
+        return without_reasoning_items(messages)
+    if transport == GeminiTransport.name:
+        return without_thought_signatures(messages)
+    return messages
 
 
 def _batch_attr(batch: Any, name: str, default: Any = None) -> Any:
@@ -363,6 +405,11 @@ def _parse_batch_output(
     return ordered_items, aggregate_usage
 
 
+def _is_gpt_image_model(model: str) -> bool:
+    """GPT Image models take ``output_format`` and reject the DALL-E ``response_format``."""
+    return model.startswith(("gpt-image-", "chatgpt-image-"))
+
+
 def _load_image_bytes(image_input: str) -> tuple[bytes, str]:
     return load_image_bytes(image_input, subject="LLM image input URL")
 
@@ -430,6 +477,28 @@ def _sanitize_image_response(response: dict[str, Any]) -> dict[str, Any]:
     if isinstance(image_value, str) and image_value.startswith("data:"):
         sanitized["image"] = "[image-data]"
     return sanitized
+
+
+def _first_image(response: Any) -> tuple[str, str | None]:
+    """Return the first image of an images response and its revised prompt.
+
+    The image is a base64 data URL, or the provider's own URL when it sent a URL
+    instead of base64 data: Heym passes that URL on and does not fetch it. Raises
+    ValueError when no image came back, so the LLM node reports the failure and can
+    move on to its fallback.
+    """
+    data = getattr(response, "data", None)
+    if not data:
+        raise ValueError("No image returned by provider")
+    image_data = data[0]
+    revised_prompt = getattr(image_data, "revised_prompt", None)
+    b64_image = getattr(image_data, "b64_json", None)
+    if b64_image:
+        return f"data:image/png;base64,{b64_image}", revised_prompt
+    image_url = getattr(image_data, "url", None)
+    if image_url:
+        return str(image_url), revised_prompt
+    raise ValueError("No image returned by provider")
 
 
 def _get_provider_label(credential_type: CredentialType) -> str:
@@ -603,6 +672,20 @@ class _RoutedHistoryView:
     def sent(self) -> list[dict[str, Any]]:
         """What the latest turn's model is working with, later appends included."""
         return self.working(self._last_limit)
+
+
+def _trailing_user_text(messages: list[dict[str, Any]]) -> str | None:
+    """The text of a last message shaped exactly {"role": "user", "content": str}."""
+    last = messages[-1] if messages else None
+    if isinstance(last, dict) and set(last) == {"role", "content"}:
+        if last.get("role") == "user" and isinstance(last.get("content"), str):
+            return last["content"]
+    return None
+
+
+# Tools whose result is Heym's own run report, so a "cancelled" status in it means the
+# child run was stopped. Any other tool's status field is the tool's data.
+_CANCEL_SIGNAL_SOURCES = frozenset({"sub_workflow", "sub_agent"})
 
 
 class LLMService:
@@ -1414,8 +1497,20 @@ class LLMService:
         should_abort: Callable[[], str | None] | None = None,
         extra_body: dict[str, Any] | None = None,
         repair_json_output: bool = False,
+        continue_from: ToolLoopProgress | None = None,
+        initial_messages_from_another_model: bool = False,
     ) -> dict[str, Any]:
-        """Execute LLM with tool calling loop."""
+        """Execute LLM with tool calling loop.
+
+        ``continue_from`` is an earlier model's progress (a fallback after a provider error):
+        on the same transport the loop continues from its history, so tools that already ran
+        are not run again. On another transport the stored history does not fit, and the loop
+        starts from the prompt.
+
+        ``initial_messages_from_another_model`` marks ``initial_messages`` (a review resume) as
+        written by another model, the primary when this is its fallback: the reasoning only
+        that model can read is left out, as for ``continue_from``.
+        """
         # With a router there is no credential to bind yet: every turn binds its own
         # client, provider and model from the decision model's answer. Without one this
         # is the single static binding every existing caller already gets.
@@ -1426,8 +1521,25 @@ class LLMService:
             client, provider = self._get_client()
 
         transport = self._get_transport(model)
+        if continue_from is not None and continue_from.transport == transport.name:
+            initial_messages = _history_for_fallback(transport.name, continue_from.messages)
+            initial_tool_calls = continue_from.tool_calls
+            initial_elapsed_ms = continue_from.elapsed_ms
+            initial_prompt_tokens = continue_from.prompt_tokens
+            initial_completion_tokens = continue_from.completion_tokens
+            max_tool_iterations = continue_from.remaining_tool_iterations
+        elif initial_messages is not None and initial_messages_from_another_model:
+            initial_messages = _history_for_fallback(transport.name, initial_messages)
         if initial_messages is not None:
+            # A resume ends with the approval text as a plain {"role": "user", "content"}
+            # dict. Re-append it through the transport, so it takes the provider's own
+            # shape: a Gemini history is contents/parts, and Google refuses "content".
+            resume_text = _trailing_user_text(initial_messages)
+            if resume_text is not None:
+                initial_messages = initial_messages[:-1]
             history = transport.load(initial_messages, system_instruction)
+            if resume_text is not None:
+                transport.append_user(history, resume_text)
             if system_instruction or user_message:
                 logger.debug(
                     "execute_with_tools resumed from initial_messages; refreshed system prompt"
@@ -1481,6 +1593,7 @@ class LLMService:
         tool_names = [t["name"] for t in tools]
         latest_tool_output: str | None = None
         routed_tool_cursor = len(tool_calls_collected)
+        first_new_tool_call = len(tool_calls_collected)
         # Without a router there is one window, so compression may replace the history.
         routed_view = _RoutedHistoryView(history) if self.router is not None else None
 
@@ -1554,15 +1667,18 @@ class LLMService:
             )
             return self._attach_routing_summary(result)
 
-        def _abort_reason_from_tool_result(tool_result: Any) -> str | None:
+        def _abort_reason_from_tool_result(tool_result: Any, *, trusted: bool) -> str | None:
             """Return an abort reason only for explicit cancelled tool outcomes.
 
             Free-form error text (including MCP/server-controlled strings) must
             not stop the agent loop. Only ``status: cancelled`` is a trusted
             cancel signal from a returned tool payload; parent Stop uses
-            ``should_abort()``.
+            ``should_abort()``. It is trusted only from Heym's own payloads: a
+            cancelled sub-workflow or sub-agent, or a tool cancelled while running.
+            Any other tool's ``status`` is its data (a Stripe subscription, a
+            calendar event or an order can be "canceled").
             """
-            if not isinstance(tool_result, dict):
+            if not trusted or not isinstance(tool_result, dict):
                 return None
             status = tool_result.get("status")
             if isinstance(status, str) and normalize_tool_call_status(status) == "cancelled":
@@ -1611,6 +1727,10 @@ class LLMService:
                 )
                 turn_history = history
             if _compression_info is not None:
+                # The summary call is billed like any turn: count it in the run's usage, and
+                # so in the invocation's trace row (this row stays token-free: no double count).
+                total_prompt_tokens += int(_compression_info.get("prompt_tokens") or 0)
+                total_completion_tokens += int(_compression_info.get("completion_tokens") or 0)
                 _comp_entry: dict[str, Any] = {
                     "name": "_context_compression",
                     "arguments": {
@@ -1707,6 +1827,25 @@ class LLMService:
                     total_tokens=inv_total if inv_total else None,
                     binding=binding,
                 )
+                # Once a tool has run, a fallback model must not start over and run it again
+                # (send the email twice): hand it the history to continue from.
+                if any(
+                    tc.get("name") != "_context_compression"
+                    for tc in tool_calls_collected[first_new_tool_call:]
+                ):
+                    progress = ToolLoopProgress(
+                        transport=run_transport.name,
+                        messages=copy.deepcopy(run_transport.dump(history)),
+                        tool_calls=copy.deepcopy(tool_calls_collected),
+                        elapsed_ms=total_elapsed_ms + elapsed_ms,
+                        prompt_tokens=total_prompt_tokens,
+                        completion_tokens=total_completion_tokens,
+                        remaining_tool_iterations=max(max_tool_iterations - iteration, 1),
+                    )
+                    try:
+                        setattr(exc, _TOOL_LOOP_PROGRESS_ATTR, progress)
+                    except AttributeError:
+                        pass
                 raise
             elapsed_ms = (time.time() - start_time) * 1000
             self._record_turn_timing(
@@ -2048,6 +2187,7 @@ class LLMService:
                 pending_entry: dict[str, Any] | None = None
                 result_str = ""
                 tool_result: Any = None
+                tool_raised = False
                 abort_reason: str | None = None
                 completed_tool_abort_reason: str | None = None
                 tool_status = "success"
@@ -2116,6 +2256,7 @@ class LLMService:
                                         tool_trace_id = candidate
                                 result_str = json.dumps(tool_result, default=str)
                         except Exception as exc:
+                            tool_raised = True
                             tracing.record_agent_tool_exception(tool_span, exc)
                             failure_status = classify_tool_failure_status(exc)
                             result_str = json.dumps(
@@ -2124,7 +2265,10 @@ class LLMService:
                             )
                             tool_result = {"error": str(exc), "status": failure_status}
                     if pending_pause is None:
-                        abort_reason = _abort_reason_from_tool_result(tool_result)
+                        abort_reason = _abort_reason_from_tool_result(
+                            tool_result,
+                            trusted=tool_raised or tool_source in _CANCEL_SIGNAL_SOURCES,
+                        )
                     if (
                         abort_reason is None
                         and pending_pause is not None
@@ -2581,7 +2725,7 @@ class LLMService:
         extension = mime_type.split("/")[-1] or "png"
         image_file.name = f"input.{extension}"
 
-        is_gpt_image = model in ("gpt-image-1", "chatgpt-image-latest")
+        is_gpt_image = _is_gpt_image_model(model)
 
         kwargs: dict[str, Any] = {
             "model": model,
@@ -2641,14 +2785,22 @@ class LLMService:
 
         _log_response(f"{provider} Image Edit", response, elapsed_ms)
 
-        image_data = response.data[0]
-        b64_image = image_data.b64_json if hasattr(image_data, "b64_json") else ""
-        revised_prompt = (
-            image_data.revised_prompt if hasattr(image_data, "revised_prompt") else None
-        )
+        try:
+            image, revised_prompt = _first_image(response)
+        except ValueError as exc:
+            self._record_trace(
+                request_type="images.edit",
+                provider=provider,
+                model=model,
+                request=trace_request,
+                response=None,
+                error=str(exc),
+                elapsed_ms=round(elapsed_ms, 2),
+            )
+            raise
 
         result = {
-            "image": f"data:image/png;base64,{b64_image}" if b64_image else "",
+            "image": image,
             "text": prompt,
             "model": model,
             "revised_prompt": revised_prompt,
@@ -2682,10 +2834,10 @@ class LLMService:
         _log_request("Google Gemini Image", url, request_body)
 
         start_time = time.time()
-        async with httpx.AsyncClient(headers={"User-Agent": HEYM_USER_AGENT}) as client:
+        headers = {"User-Agent": HEYM_USER_AGENT, "x-goog-api-key": self.api_key}
+        async with httpx.AsyncClient(headers=headers) as client:
             response = await client.post(
                 url,
-                params={"key": self.api_key},
                 json=request_body,
                 timeout=120.0,
             )
@@ -2783,10 +2935,10 @@ class LLMService:
         )
 
         start_time = time.time()
-        async with httpx.AsyncClient(headers={"User-Agent": HEYM_USER_AGENT}) as client:
+        headers = {"User-Agent": HEYM_USER_AGENT, "x-goog-api-key": self.api_key}
+        async with httpx.AsyncClient(headers=headers) as client:
             response = await client.post(
                 url,
-                params={"key": self.api_key},
                 json=request_body,
                 timeout=120.0,
             )
@@ -2856,7 +3008,7 @@ class LLMService:
     ) -> dict[str, Any]:
         client, provider = self._get_client()
 
-        is_gpt_image = model in ("gpt-image-1", "chatgpt-image-latest")
+        is_gpt_image = _is_gpt_image_model(model)
 
         kwargs: dict[str, Any] = {
             "model": model,
@@ -2883,14 +3035,10 @@ class LLMService:
 
         _log_response(f"{provider} Image", response, elapsed_ms)
 
-        image_data = response.data[0]
-        b64_image = image_data.b64_json if hasattr(image_data, "b64_json") else ""
-        revised_prompt = (
-            image_data.revised_prompt if hasattr(image_data, "revised_prompt") else None
-        )
+        image, revised_prompt = _first_image(response)
 
         return {
-            "image": f"data:image/png;base64,{b64_image}" if b64_image else "",
+            "image": image,
             "text": prompt,
             "model": model,
             "revised_prompt": revised_prompt,
@@ -3161,6 +3309,27 @@ def _load_skill_drive_files(actor_user_id: str | None) -> list[dict[str, Any]]:
     ]
 
 
+_SKILL_STDERR_TAIL = 2000
+
+
+def _skill_tool_output(result: Any, output: Any = None) -> Any:
+    """What the agent gets for a skill call: the script's output, or an error when the
+    script exited with a non-zero code (its stderr tail included), so a failed step is not
+    reported as a success."""
+    value = result.output if output is None else output
+    exit_code = getattr(result, "exit_code", None)
+    if not exit_code:
+        return value
+    failed = dict(value) if isinstance(value, dict) else {"output": value}
+    failed["status"] = "error"
+    failed["error"] = f"The script exited with code {exit_code}."
+    failed["exit_code"] = exit_code
+    stderr = str(getattr(result, "stderr", "") or "")
+    if stderr and not failed.get("stderr"):
+        failed["stderr"] = stderr[-_SKILL_STDERR_TAIL:]
+    return failed
+
+
 def _unified_tool_executor(
     tool_def: dict[str, Any],
     name: str,
@@ -3194,7 +3363,13 @@ def _unified_tool_executor(
             if tool_def.get("_drive_files_enabled")
             else None
         )
-        result = execute_skill_python(skill_files, args, effective_timeout, drive_files=drive_files)
+        result = execute_skill_python(
+            skill_files,
+            args,
+            effective_timeout,
+            drive_files=drive_files,
+            workspace=tool_def.get("_skill_workspace"),
+        )
 
         if isinstance(result, SkillExecutionResult):
             if result.hitl_request:
@@ -3224,9 +3399,9 @@ def _unified_tool_executor(
                 if file_links:
                     output = _normalize_skill_file_references(output, file_links)
                     output["_generated_files"] = file_links
-                return output
+                return _skill_tool_output(result, output)
 
-            return result.output
+            return _skill_tool_output(result)
 
         return result
     from app.services.python_tool_executor import execute_tool
@@ -3266,6 +3441,8 @@ async def execute_llm_with_tools(
     use_responses_api: bool = False,
     router: ModelRouter | None = None,
     repair_json_output: bool = False,
+    continue_from: ToolLoopProgress | None = None,
+    initial_messages_from_another_model: bool = False,
 ) -> dict[str, Any]:
     cred_type = CredentialType(credential_type)
     service = LLMService(
@@ -3301,6 +3478,8 @@ async def execute_llm_with_tools(
         initial_completion_tokens=initial_completion_tokens,
         should_abort=should_abort,
         extra_body=extra_body,
+        continue_from=continue_from,
+        initial_messages_from_another_model=initial_messages_from_another_model,
     )
 
 

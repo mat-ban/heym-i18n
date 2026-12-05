@@ -15,7 +15,7 @@ import httpx
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from fastapi import APIRouter, HTTPException, Request, status
-from sqlalchemy import select, text
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.analytics import upsert_workflow_analytics_snapshot
@@ -28,6 +28,7 @@ from app.db.models import Credential, CredentialType, ExecutionHistory, Workflow
 from app.db.session import async_session_maker
 from app.services.background_tasks import spawn_background_task
 from app.services.cluster.dispatch import dispatch_workflow, log_offloaded_run
+from app.services.cluster.run_secrets import redact_values
 from app.services.encryption import decrypt_config
 from app.services.global_variables_service import get_global_variables_context
 from app.services.hitl_service import build_default_public_base_url
@@ -35,6 +36,7 @@ from app.services.pending_execution import (
     needs_local_pending_persist,
     persist_pending_execution,
 )
+from app.services.trigger_webhook_lookup import RequestVerifier, find_trigger_workflow
 
 logger = logging.getLogger("discord_webhook")
 
@@ -166,16 +168,10 @@ def _verify_discord_signature(
 async def _find_workflow_by_node_id(
     db: AsyncSession,
     node_id: str,
+    verifies: RequestVerifier,
 ) -> Workflow | None:
-    """Use JSONB containment to find the workflow containing this node_id."""
-    result = await db.execute(
-        select(Workflow).where(
-            text("nodes::jsonb @> (:node_filter)::jsonb").bindparams(
-                node_filter=json.dumps([{"id": node_id}])
-            )
-        )
-    )
-    return result.scalar_one_or_none()
+    """The workflow whose Discord Trigger has this node id (see find_trigger_workflow)."""
+    return await find_trigger_workflow(db, node_id, "discordTrigger", verifies)
 
 
 async def _get_public_key(db: AsyncSession, credential_id: str) -> str | None:
@@ -211,15 +207,15 @@ def _redact_interaction_token(value: object, raw_token: str) -> object:
 
     New containers are returned rather than mutating in place, because the
     follow-up sender still reads the raw interaction after the run completes.
+    A run that goes through the queue is sealed by the dispatcher instead (see
+    `_TOKEN_INPUT_PATH`), with the same redaction on every row it writes.
     """
-    if isinstance(value, dict):
-        return {k: _redact_interaction_token(v, raw_token) for k, v in value.items()}
-    if isinstance(value, list):
-        return [_redact_interaction_token(item, raw_token) for item in value]
-    if isinstance(value, str) and raw_token and raw_token in value:
-        # Also catches the token embedded in a rendered string, such as a URL.
-        return value.replace(raw_token, "[redacted]")
-    return value
+    # Also catches the token embedded in a rendered string, such as a URL.
+    return redact_values(value, (raw_token,))
+
+
+# Where the token sits in the run inputs, for the dispatcher to seal on the queue path.
+_TOKEN_INPUT_PATH = ("interaction", "token")
 
 
 async def _execute_workflow_background(
@@ -291,6 +287,8 @@ async def _execute_workflow_background(
                     cancel_event=cancel_event,
                     timeout_seconds=getattr(fresh_workflow, "workflow_timeout_seconds", None),
                     concurrency_limit=fresh_workflow.concurrency_limit,
+                    secret_input_paths=(_TOKEN_INPUT_PATH,),
+                    run_in_thread=True,
                 )
             finally:
                 clear_execution(
@@ -302,6 +300,11 @@ async def _execute_workflow_background(
             if getattr(result, "history_written", False):
                 log_offloaded_run(
                     logger, workflow_id=workflow.id, trigger="Discord trigger", result=result
+                )
+                # Queued, rejected (queue full) or run on another instance: the user still
+                # waits on the deferred interaction for this answer.
+                await _send_discord_followup_message(
+                    interaction_body, getattr(result, "outputs", None) or {}
                 )
                 return
 
@@ -414,8 +417,17 @@ async def discord_webhook(node_id: str, request: Request) -> dict[str, Any]:
     except (UnicodeDecodeError, json.JSONDecodeError):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid JSON body")
 
+    signature = request.headers.get("x-signature-ed25519", "")
+    timestamp = request.headers.get("x-signature-timestamp", "")
+
+    async def signature_matches(db: AsyncSession, credential_id: str) -> bool:
+        public_key = await _get_public_key(db, credential_id)
+        return bool(public_key) and _verify_discord_signature(
+            public_key, signature, timestamp, raw_body
+        )
+
     async with async_session_maker() as db:
-        workflow = await _find_workflow_by_node_id(db, node_id)
+        workflow = await _find_workflow_by_node_id(db, node_id, signature_matches)
 
     if not workflow:
         logger.warning("No workflow found for Discord trigger node_id=%s", node_id)
@@ -456,8 +468,6 @@ async def discord_webhook(node_id: str, request: Request) -> dict[str, Any]:
             detail="Discord trigger credential is invalid or missing a public key",
         )
 
-    signature = request.headers.get("x-signature-ed25519", "")
-    timestamp = request.headers.get("x-signature-timestamp", "")
     if not _verify_discord_signature(public_key, signature, timestamp, raw_body):
         logger.warning("Invalid Discord signature for node_id=%s", node_id)
         raise HTTPException(

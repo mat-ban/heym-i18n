@@ -36,6 +36,7 @@ Iga workflow'd saab eksponeerida MCP tööriistana:
 
 Workflow kaardid näitavad kirjeldust ja sisendväljade nimede eelvaadet, et näeksite, mida iga tööriist enne lubamist ootab.
 
+Workflow' tööriista nimi on selle nimi väiketähtedena, kus tühikud ja sidekriipsud muudetakse alakriipsudeks ning muu kirjavahemärk eemaldatakse: „Invoice sync“ muutub kujule `invoice_sync`. Kui kahel avaldatud workflow'l on lõpuks sama nimi, saab kumbki siiski oma tööriista: üks jätab endale lihtsa nime ja teised saavad `_2`, `_3` ja nii edasi. Sinu enda workflow'd on enne sinuga jagatud workflow'sid (nimega serveril serveri omaniku omad) ja igas rühmas tuleb vanim esimesena. Kõrgema järjestusega workflow võib siiski lihtsa nime üle võtta: vanem sinu workflow, mis on selle nime peale ümber nimetatud, või vanem jagatud workflow, kui lihtne nimi oli mõnel teisel jagatud workflow'l. Workflow, mille nimi muutub üheks Heymi enda tööriistaks, `heym_chat` või `heym_execution_status`, algab väärtusest `_2`. Anna avaldatud workflow'dele eristuvad nimed, kui kliendid kutsuvad neid nime järgi.
 
 ### Järjekorras käitused ja heym_execution_status
 
@@ -50,7 +51,7 @@ Workflow, millel on [paralleelsuse piirmäär](../reference/webhooks.md#concurre
 }
 ```
 
-Klient küsib tööriista `heym_execution_status` selle `execution_id`-ga. See tagastab sama keha nagu [oleku URL](../reference/webhooks.md#status-url): `queued` praeguse positsiooniga, `running`, seejärel `success` või `error` koos väljunditega. See leiab ainult nende workflows käitusi, mida sama server pakub. Tööriist kuvatakse vaikeserveris ja igas nimega serveris ainult seni, kuni vähemalt ühel selle workflow-l on paralleelsuse piirmäär. Kui järjekord on täis, tagastab kutse vea „Concurrency queue is full“.
+Klient küsib tööriista `heym_execution_status` selle `execution_id`-ga. See tagastab sama keha nagu [oleku URL](../reference/webhooks.md#status-url): `queued` praeguse positsiooniga, `running`, seejärel `success` või `error` koos väljunditega. Workflow'l, millel on [krüpteeritud käitushistoria](../reference/run-history-encryption.md), sisaldab järjekorras olev tulemus ka `run_token`'it; edasta see `heym_execution_status`'le `run_token`'ina, et saada väljundid, mis muidu tulevad tagasi `null`'ina ja `encrypted: true`. See leiab ainult nende workflows käitusi, mida sama server pakub. Tööriist kuvatakse vaikeserveris ja igas nimega serveris ainult seni, kuni vähemalt ühel selle workflow-l on paralleelsuse piirmäär. Kui järjekord on täis, tagastab kutse vea „Concurrency queue is full“.
 ## Heymi agent
 
 Jaotis **Heymi võimekused** muudab Chat vahekaardi mootori üheks MCP tööriistaks nimega `heym_chat`. Lubage see vaikeserveril, mis tahes nimega serveril või mõlemal — igal pinnal on oma lüliti ja mudeli valik.
@@ -63,12 +64,14 @@ Kui see on sisse lülitatud, kuvatakse `heym_chat` loendis `tools/list` koos tei
 - Selgitab, kus töövood ebaõnnestuvad ja miks need on aeglased: töövood, mida on kõige rohkem käivitatud, mis on kõige sagedamini ebaõnnestunud ja kõige aeglasemad, ning sõlmetüübid, millele kulub kõige rohkem aega, vigu ja väljakutseid viimase 1, 3 või 6 tunni, 24 tunni, 7 või 30 päeva või kogu ajaloo jooksul
 - Ühe workflow käivituste ajaloo raporteerimine: mitu korda see käivitus, olekute loendused, millal see käivitus, ja nõudmisel ühe käivituse sisendid, väljundid ja sõlmede kaupa vead
 - Praegu toimuvate asjade raporteerimine: mitu käivitust on aktiivsed, nende workflow nimed, kui kaua igaüks on töötanud, millisel sõlmel see parasjagu on, ja link reaalajas käivitusele
-- Tahvlite loetlemine, kaartide loomine ja kaardi detailide lugemine [Tahvli vahekaardil](./board-tab.md)
+- Lugege board'e, veerge ja kaartide üksikasju otse board-tööriistadega ning looge kaarte nõudmisel. Vaadake [Board vahekaarti](./board-tab.md).
 - Loetleb juhtpaneelid (Heym Worki lehed) ja nende vidinad, tuvastab, millisel juhtpaneelil töövoog asub, lisab uue vidina ja koostab selle töövoo, paigutab olemasoleva töövoo vidinana, nimetab ümber või kustutab vidinaid või korrastab paigutust (vt [Dashboard › Chatist ja MCP-st](./dashboard-tab.md#from-chat-and-mcp))
 - Uurib andmetabeleid ja ridu, loob tabeleid, lisab või eemaldab veerge, lisab, uuendab või kustutab ridu ning seob tabeleid töövoogudesse
+- Loetlege oma teadmistebaasid ([vector stores](./vectorstores-tab.md)) ja nendes olevad dokumendid ning vastake küsimustele nende sisu põhjal koos allikadokumentidega: kui teadmistebaasi nimi või kirjeldus sobib küsimusega, `heym_chat` otsib sealt enne workflow käivitamist
 - Loob, redigeerib ja käivitab viipade ja agentide hindamiskomplekte ([Eval suites](./evals-tab.md#from-chat-and-mcp)), sealhulgas agendi baastaset: raporteeritud, käivitustest koostatud või arvuliselt määratud. Tulemus loetleb iga salvestatud komplekti Evals-lingi.
 - Mandaatide loomine või värskendamine Heymi lehel (vt [Mandaadid](#mandaadid))
 - Meeskondade ja globaalsete muutujate lugemine ning dokumentatsioonis otsimine
+- Kui [Heym Work](../reference/heym-work.md) on ühendatud, vastake sealt nii nagu teie: teie maailma nurgad ja nende andmetabelid, kui palju flows teil on ja kuidas need viimati käitusid, teie skills'id arvude ja üksikasjadega, Discover otsingud ja nende tulemused, uue Discover otsingu käivitamine ja Heym Worki dokumentatsiooni otsimine (vt [Chat › Küsimused Heym Worki kohta](./chat-tab.md#küsimused-heym-worki-kohta))
 - Ootel inimkonna-tsüklis ülevaatuste kinnitamine, muutmine või tagasilükkamine
 
 Hiljem Chat vahekaardile lisatud võimekused muutuvad automaatselt kättesaadavaks ka `heym_chat` kaudu — ühtegi võimekuse kaupa lülitit pole vaja sünkroonida.
@@ -101,6 +104,19 @@ Mandaadi lisamiseks või oma mandaadi värskendamiseks avab assistent Heymi mand
 
 Leht avaneb ainult päringu algatanud Heymi konto jaoks, seega edastatud link on kõigile teistele kasutu. Vorm jääb avatuks 24 tunniks ja sellest saab lehel keelduda. Kui olete selle salvestanud või tagasi lükanud, kuvab Chati vahekaardi vestluse samm tulemuse.
 
+
+### Agendi mälu
+
+Paluu `heym_chat`'ilt, et lisada agendile teadmisi, näiteks: „Lisa need tooteandmed tugiagendi mällu: …“. Tekst lisatakse selle agendi [püsiva mälugraafi](../reference/agent-persistent-memory.md) agendi enda mandaadi ja mudeliga, samamoodi nagu **AI insert** graafiredaktoris, kõige rohkem 24 000 tähemärki lisamise kohta. Kui agendi püsiv mälu on väljas, lülitab sama samm selle sisse tavalise salvestusena, mis säilib workflow' Edit History's.
+
+Kui teie sõnum sisaldab teadmisi juba, lisatakse need kohe. Kui ei, näiteks „Lülita tugiagendi mälu sisse, tahan lisada mõned faktid“, küsib Heym, mida lisada:
+
+| Klient | Mis juhtub |
+|--------|--------------|
+| Toetab MCP vormi elicitation'it | Klient näitab vabateksti välja, mis nimetab workflow'd, agenti ja seda, kas mälu lülitatakse sisse. Kutse ootab kuni viis minutit; see, mida sisestate, lisatakse. Keeldumine või tühjaks jätmine ei muuda midagi. |
+| Kõik muu | Tulemus sisaldab küsimust. Vastake tekstiga ja sama `conversation_id`'ga ning assistent lisab selle. |
+
+Lisamine nõuab workflow'le kirjutamisõigust ning agent vajab mandaati ja mudelit.
 
 ### Mandaat ja mudel
 

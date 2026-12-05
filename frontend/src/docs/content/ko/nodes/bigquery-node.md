@@ -9,7 +9,7 @@
 | Inputs | 1 |
 | Outputs | 1 |
 | Credential | BigQuery (OAuth2) |
-| Output | `$nodeLabel.rows`, `$nodeLabel.total`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.errors` |
+| Output | `$nodeLabel.rows`, `$nodeLabel.totalRows`, `$nodeLabel.schema`, `$nodeLabel.insertedCount`, `$nodeLabel.success` |
 
 ## 파라미터
 
@@ -53,10 +53,15 @@ Token은 백그라운드에서 자동으로 갱신되므로 수동 Token 관리�
 | 작업 | 출력 필드 | 타입 | 설명 |
 |-----------|-------------|------|-------------|
 | `query` | `.rows` | array | 행 객체의 배열 (컬럼 이름 → 값) |
-| `query` | `.total` | number | 반환된 행 수 |
-| `query` | `.schema` | array | 테이블 스키마 필드 |
+| `query` | `.totalRows` | number | 전체 쿼리 결과의 행 수입니다. `bqMaxResults`가 반환 행 수를 제한하면 `.rows`보다 클 수 있습니다. 반환된 행 수에는 `.rows.length()`를 사용하세요. |
+| `query` | `.schema` | array | 테이블 스키마 필드(`name`, `type`) |
 | `insertRows` | `.insertedCount` | number | 성공적으로 삽입된 행 수 |
-| `insertRows` | `.errors` | array | 행별 삽입 오류 (전체 성공 시 비어 있음) |
+
+모든 작업은 성공 시 `success: true`를 반환합니다.
+
+### 오류 처리
+
+BigQuery 삽입 오류(예: 스트리밍 API가 반환하는 `insertErrors`)는 출력에 오류 배열을 반환하는 대신 노드 실행을 실패시킵니다. 노드가 실패하면 노드의 error handle을 통해 연결된 다운스트림 노드가 `$nodeLabel.error`에서 실패 메시지를 받습니다.
 
 ## 예제 – 쿼리 실행
 
@@ -74,7 +79,7 @@ Token은 백그라운드에서 자동으로 갱신되므로 수동 Token 관리�
 }
 ```
 
-출력 접근: `$getUsers.rows` (행 객체의 배열), `$getUsers.rows[0].email`, `$getUsers.total`.
+출력 접근: `$getUsers.rows`(행 객체 배열), `$getUsers.rows[0].email`, `$getUsers.totalRows`(쿼리 총 행 수), `$getUsers.rows.length()`(반환된 행 수).
 
 ## 예제 – 행 삽입
 
@@ -97,6 +102,8 @@ Token은 백그라운드에서 자동으로 갱신되므로 수동 Token 관리�
   }
 }
 ```
+
+출력 접근: `$logEvent.insertedCount`(삽입된 행 수), `$logEvent.success`.
 
 ## 관련 항목
 

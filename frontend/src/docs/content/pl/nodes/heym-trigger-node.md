@@ -24,7 +24,7 @@ Węzeł **Heym Trigger** uruchamia workflow, gdy sam Heym publikuje zdarzenie pl
 | `heym.started` | Platforma Heym zostaje uruchomiona | W całej instancji: każdy subskrybent je otrzymuje |
 | `workflow.created` | Zostaje utworzony workflow | Tylko subskrybenci właściciela workflow |
 | `workflow.updated` | Zostaje zapisany workflow | Tylko subskrybenci właściciela workflow |
-| `workflow.deleted` | Zostaje usunięty workflow | Tylko subskrybenci właściciela workflow |
+| `workflow.deleted` | Workflow zostaje usunięty od razu albo po uruchomieniu zaplanowanego usunięcia | Tylko subskrybenci właściciela workflow |
 
 Widgety pulpitu są wewnętrznie przechowywane jako workflows, ale nigdy nie generują zdarzeń `workflow.*`.
 
@@ -82,7 +82,7 @@ Zdarzenia są przechowywane przez **7 dni**, a następnie usuwane.
 { "version": "1.4.2", "started_at": "2026-08-11T09:30:00+00:00" }
 ```
 
-`workflow.deleted` zawiera nazwę przechwyconą tuż przed usunięciem, ponieważ wiersz workflow już nie istnieje w momencie odczytu zdarzenia.
+`workflow.deleted` zawiera nazwę przechwyconą tuż przed usunięciem, ponieważ wiersz workflow już nie istnieje w momencie odczytu zdarzenia. Gdy usunięcie jest zaplanowane i wykonuje je nocne czyszczenie, a nie osoba, `actor_user_id` ma wartość `null`; użyj `owner_id`, aby sprawdzić, czyj to był workflow.
 
 ## Przykładowy workflow
 

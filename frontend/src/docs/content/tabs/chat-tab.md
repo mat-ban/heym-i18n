@@ -27,11 +27,14 @@ You can also start a conversation from the chat box on the [Workflows tab](./wor
 - **Credentials** – When a workflow Chat creates or edits needs a credential, Chat asks which one to use, offers to create a new one in the conversation, or lets you continue without. You can also ask Chat to create a credential or to update one you own; it opens the credential form in the conversation. The model sees the credential's name and type, never its values, for credentials you own and ones shared with you. LLM and Agent nodes Chat adds run on the credential and model selected for the chat, shared credentials included; when Chat edits a workflow, its existing LLM and Agent nodes keep their credential and model. See [AI Assistant › Credentials](../reference/ai-assistant.md#credentials)
 - **Dashboards** – Ask which [dashboards](./dashboard-tab.md) you have, what is on one, or which dashboard a workflow is on, ask Chat to create a dashboard and build its widgets (several at once, in parallel), change several widgets in one message, add a new widget to a dashboard (it puts an empty widget there, then builds and tests its workflow), put an existing workflow on a dashboard as a widget, rename or delete a widget, or tidy a dashboard's layout. Heym Work shows these dashboards as its pages. See [Dashboard › From Chat and MCP](./dashboard-tab.md#from-chat-and-mcp)
 - **Data tables** – When a workflow Chat creates or edits stores records, Chat asks which [data table](./datatable-tab.md) to use or offers to create one with the columns the workflow needs. It can also inspect rows, add or remove columns, and insert, update or delete rows directly on tables you own or can write. Give it a table name or DataTable link. Column removal and clearing all rows ask for confirmation; adding columns preserves existing data. See [AI Assistant › Data tables](../reference/ai-assistant.md#data-tables)
+- **Agent memory** – Ask Chat to add notes, facts or a document to an agent's memory, such as "add these product facts to the support agent's memory". The agent's own model extracts entities and relationships into its [persistent memory graph](../reference/agent-persistent-memory.md#from-chat-and-mcp), at most 24,000 characters per insert. If you ask without giving the text, Chat asks for it in a free-text question. If the agent's persistent memory is off, the insert turns it on as a normal save
+- **Knowledge bases** – Ask a question your documents answer, such as "what does our refund policy say about digital goods?", and Chat searches the [vector stores](./vectorstores-tab.md) whose name or description fits before it runs a workflow, then answers from the matching passages and names the documents it used. It searches the stores you own and the ones shared with you directly or through a team, the same way the Vector Stores tab's search does. You can also ask which knowledge bases you have or which documents are in one. A good description on each store helps Chat pick the right one. See [Vector Stores › From Chat and MCP](./vectorstores-tab.md#from-chat-and-mcp)
 - **Streaming responses** – See the model's output as it streams. While the model writes a step, the turn says what it is preparing; while it writes a workflow, it names the workflow and the nodes written so far, for example `Writing "Lead intake" · 3 nodes (start, Qualify, Save lead)`
 - **Live step progress** – A step that runs a workflow shows the node that is running under its row, such as `Running node Qualify`, until the step finishes
 - **Stop response** – Interrupt the current streaming answer at any time; stopping also clears queued messages for that conversation
 - **Markdown rendering** – Responses support markdown formatting, including inline images
 - **Image display** – Images embedded in responses (e.g. from LLM image generation) appear inline; click any image to view it fullscreen. Press **Esc** or the back button (mobile) to close the fullscreen view
+- **Message times** – Under each message is the time you sent it or the answer arrived, in your browser's time zone and language, such as `14:32`, `Yesterday 14:32` or `Nov 27 14:32`. An answer also shows how long it took after your message, such as `14:33 · 48s`. Hover a time to see the full date with seconds and time zone. Heym Work's Chat shows the same times
 - **Copy messages** – Copy any message to the clipboard
 - **Edit and resend** – Hover one of your messages and click the pencil next to **Copy** to edit it in place. **Save and send** (or **Enter**) removes that message and every message after it, then sends the edited text with the model selected above, so the conversation continues as if the later turns never happened. Context chips and the attached files stay with the message. Press **Esc** or **Cancel** to keep the conversation as it is. Editing waits until a running reply finishes or is stopped. Anything the removed turns already did, such as a saved workflow, stays as it is
 - **Clear chat** – Start a new conversation
@@ -45,13 +48,17 @@ You can also start a conversation from the chat box on the [Workflows tab](./wor
 
 ## Using Chat from an MCP Client
 
-The Chat engine can also be reached from outside the browser. Turn on the **Heym Agent** in the [MCP / A2A tab](./mcp-tab.md) and MCP clients (Claude, Cursor, and anything else that speaks MCP) get a single `heym_chat` tool that runs this same engine with all of its capabilities. Tick **Enable A2A** as well and other agents can send it tasks over [A2A](../reference/a2a.md); those conversations show a network icon in the list.
+The Chat engine can also be reached from outside the browser. Turn on the **Heym Agent** in the [MCP / A2A tab](./mcp-tab.md) and MCP clients (Claude, Cursor, and anything else that speaks MCP) get a single `heym_chat` tool that runs this same engine with all of its capabilities. Tick **Enable A2A** as well and other agents can send it tasks over [A2A](../reference/a2a.md); those conversations show a network icon in the list. A workflow can send this engine a message too, through the [Heym node](../nodes/heym-node.md)'s **Send Chat Message** operation; those conversations show a workflow icon.
 
 Those conversations land in this tab's history, marked with a plug icon in the conversation list. Open one to read what the client asked, see the tool cards it triggered, and continue the thread yourself. Answering a clarification question works the same way whether the turn started here or from an MCP client.
 
 Over MCP, Chat asks which credential a workflow should use as a question in the result. To create or update a credential it opens Heym's credential form on a Heym page in your browser, so the value never passes through the MCP client. See [MCP tab › Credentials](./mcp-tab.md#credentials).
 
 Data tables work over MCP too: Chat can edit columns and rows directly, create tables and wire them into workflows. Table questions and deletion confirmations arrive as text in the result; answer with the same `conversation_id`.
+
+Knowledge bases work over MCP too: ask `heym_chat` a question your documents answer, and it searches the matching knowledge bases and replies with the answer and its source documents.
+
+Agent memory works over MCP too. When the text to insert is missing, a client that supports MCP form elicitation asks for it in a free-text field; other clients get the question in the result. See [MCP tab › Agent memory](./mcp-tab.md#agent-memory).
 
 ## Context Limit
 
@@ -81,7 +88,9 @@ This is best for requests where you want the work done as a reusable automation,
 
 Drop files on the composer, paste them (a screenshot, or files copied from your file manager), or pick several with the paperclip. One message carries up to 10 files, and each one shows as a chip while it uploads; remove one with its **×**.
 
-Documents (PDF, XLSX, XLS, CSV, TSV, DOCX, JSON, TXT, MD), images (PNG, JPG, GIF, WebP) and plain text files of any name go to your Drive with the source **Chat**, and the message carries only each file's name and id. A plain text file is anything that reads as UTF-8 text, such as `notes`, `Makefile` or `todo.list`. Code files (PY, TS, JS, HTML, XML, YAML, LOG) are read into the message. Chat reads an image's text with OCR in the sandbox. Skill zips are attached as before. A file that cannot be attached is listed by name, and the other files still go with the message.
+Documents (PDF, XLSX, XLS, CSV, TSV, DOCX, JSON, TXT, MD), images (PNG, JPG, GIF, WebP) and plain text files of any name go to your Drive with the source **Chat**, and the message carries only each file's name and id. A plain text file is anything that reads as UTF-8 text, such as `notes`, `Makefile` or `todo.list`. Code files (PY, TS, JS, HTML, XML, YAML, LOG) are read into the message. Chat reads an image's text with OCR in the sandbox. Skill zips are attached as before: a zip with a `SKILL.md` becomes a skill on an agent with every file in its folder, including Python, templates and images.
+
+When a message carries a skill and asks to use it, Chat runs that skill for the request: it puts the skill on a Request → Agent → Result workflow, runs it with your request and answers with what the skill produced, file links included. It does not build another workflow around the skill or instead of it, and it cannot add or remove steps in that turn; it may only change the skill workflow's settings. When you name something to read first, such as a website, Chat gets it with one of your workflows that loads web pages before the skill runs. A workflow made for another job, such as Skill Discover, does not count even if it reads pages. When you have no such workflow, Chat says so and asks you to paste the page text, attach it, or let it build a page loader; it does not stand in for the page with the documentation. A page loader only reads pages: Text Input, HTTP, Playwright steps (no custom code or AI step), Crawler, Set, Variable, Loop, Merge, Condition and Output nodes. These rules hold for the rest of that chat, not only the message that carried the skill: Chat builds no other workflow there and does not run its own Python (`run_python`), so the skill makes the files. To build something else, start a new chat. When the skill cannot run in Heym as written (it expects a shell, Node.js, npm or LibreOffice, or a library the sandbox lacks), Chat converts the skill itself and runs it again: it adds a Python `main.py` that writes nothing for an empty request, and rewrites `SKILL.md` without the steps Heym's sandbox cannot run. If it still fails, Chat says what failed. A file that cannot be attached is listed by name, and the other files still go with the message.
 
 Chat answers file questions with [File Analysis](../reference/file-analysis.md): it calls `inspect_file` for the type, structure and a short sample, then `run_python` for the specific operation, such as "take the Total field on the Summary sheet and add the value from the last page". Results come back as tables or short extracts, and files Chat creates (xlsx, csv, json) are saved to Drive with a link.
 
@@ -102,6 +111,28 @@ never approves a review by moving a card.
 If your workspace has several boards and you do not identify one, Chat pauses with a
 single-choice board picker. Select a board to finish creating the card. No slash command
 or special message format is required.
+
+## Asking About Heym Work
+
+When [Heym Work](../reference/heym-work.md) is connected, Chat can answer from it as you. Ask in
+ordinary language, for example “How many flows do I have, and how did they last run?”,
+“What is in my world's Orders corner?”, “How many skills do I have, and which are shared with
+me?”, “What did my last Discover search find?” or “Start a Discover search for a skill that
+reads invoices”.
+
+| You ask about | Chat answers with |
+|---------------|-------------------|
+| **World** | The corners of your industry world, with the data table or workflows behind each. For the rows in a corner's table, Chat reads that [data table](./datatable-tab.md) in Heym, so Heym checks your access to it again. |
+| **Flows** | How many flows you have (all of them count as active, since each one's trigger is live), each flow's trigger, steps and last run. For a flow running right now, Chat asks [what is running](#asking-what-is-running). |
+| **Skills** | How many skills you have, how many are yours and how many are shared with you, the count per folder, and one skill's details: its `SKILL.md`, its files and what Discover said about it. |
+| **Discover** | Your recent searches and what each found, and a new search from a link or a description. A search runs in the background in Heym Work; ask about it again to read its results, and import a result on Heym Work's Discover screen. |
+| **Documentation** | Heym Work's own articles, with links into Heym Work. |
+
+Heym Work applies your Heym Work role, the same as on its screens: a Viewer can ask about the
+world and the documentation, and Flows, Skills and Discover need an Editor or an Owner. Someone
+who is not a Heym Work member, or an install whose license is not active, can only search Heym
+Work's documentation. A deactivated Heym account gets nothing. If Heym Work does not answer,
+Chat says so instead of guessing.
 
 ## Asking What Is Running
 

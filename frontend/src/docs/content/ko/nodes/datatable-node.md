@@ -18,9 +18,9 @@
 | `dataTableOperation` | string | 작업: `find`, `getAll`, `count`, `getById`, `insert`, `update`, `remove`, `upsert` |
 | `dataTableRowId` | expression | 행 UUID (getById, update, remove에 사용) |
 | `dataTableData` | JSON string | 컬럼 값: `{"column_name": "value"}` |
-| `dataTableFilter` | JSON string | 필터 (find/upsert/count). `find`와 `count`는 연산자 `{"age": {"$gt": 18}}`를 지원하며, `upsert`는 정확히 일치하는 값 `{"column_name": "value"}`을 사용합니다 |
+| `dataTableFilter` | JSON string | 필터 (find/upsert/count). `find`와 `count`는 연산자 `{"age": {"$gt": 18}}`를 지원하며, `upsert`는 정확히 일치하는 값 `{"column_name": "value"}`을 사용합니다. 불리언 열은 따옴표 없는 JSON 값 `true`와 `false`를 사용합니다. |
 | `dataTableSort` | string | 정렬 기준 컬럼, 내림차순은 접두사 `-` 사용 |
-| `dataTableLimit` | number | 반환할 최대 행 수 (기본값: 100) |
+| `dataTableLimit` | number | 반환할 최대 행 수입니다. 캔버스에서 추가한 노드는 `100`에서 시작하며, 비워 두거나 `0`이면 일치하는 모든 행을 반환합니다 |
 
 ## 작업
 
@@ -34,6 +34,8 @@
 | `update` | dataTableId, dataTableRowId, dataTableData | 행을 업데이트합니다 (데이터를 병합합니다) |
 | `remove` | dataTableId, dataTableRowId | 행을 삭제합니다 |
 | `upsert` | dataTableId, dataTableFilter, dataTableData | 일치하는 항목이 있으면 업데이트하고, 없으면 삽입합니다 |
+
+`insert` 및 삽입을 수행하는 `upsert`는 데이터에 없는 열에 대해 테이블의 열 기본값을 채웁니다. 이는 DataTable 탭과 동일하게 동작합니다. 노드는 필수 열 누락, 다른 유형의 값 또는 알 수 없는 열 때문에 행을 거부하지 않으므로, 예를 들어 모델 출력을 숫자 열에 쓰는 Workflow는 계속 실행됩니다. 고유 열은 적용되며, `update`와 `upsert`는 변경하는 값만 확인합니다.
 
 ## 예제 - 행 찾기
 
@@ -95,7 +97,7 @@
 | `$contains` | 대소문자를 구분하지 않는 부분 문자열 일치 |
 | `$in` | 값이 주어진 배열에 포함됨 |
 
-여러 연산자를 조합한 예: `{"status": "active", "is_active": true, "age": {"$gte": 18}, "plan": {"$in": ["pro", "team"]}, "name": {"$contains": "jo"}}`. 알 수 없는 연산자는 무시됩니다. `upsert` 필터는 업데이트할 행을 찾기 위해 여전히 정확히 일치하는 값을 사용합니다.
+여러 연산자를 조합한 예: `{"status": "active", "is_active": true, "age": {"$gte": 18}, "plan": {"$in": ["pro", "team"]}, "name": {"$contains": "jo"}}`. `null` 값은 null이거나 없는 셀과 일치하고, `{"$ne": null}`은 값을 가진 셀과 일치합니다. Data Tables 그리드에서 지운 셀은 빈 문자열을 가지며 `null`은 이와 일치하지 않습니다. 해당 셀에는 `""`를 사용하십시오. `upsert` 필터에서 `{"email": null}`은 email이 null이거나 없는 행을 찾아 새 행을 삽입하는 대신 업데이트합니다. 알 수 없는 연산자는 무시됩니다. `upsert` 필터는 업데이트할 행을 찾기 위해 여전히 정확히 일치하는 값을 사용합니다. 불리언 열은 따옴표 없는 JSON 값 `true`와 `false`를 사용합니다.
 
 행 메타데이터인 `id`, `table_id`, `created_at`, `updated_at`, `created_by`, `updated_by`로도 필터링할 수 있으며, 이들은 데이터 내부가 아닌 실제 컬럼으로 저장됩니다. 날짜의 경우 범위 비교를 위해 전체 값을 전달하거나(예: `{"created_at": {"$gt": "2026-06-04"}}`), 부분 텍스트 일치를 위해 `$contains`를 사용하십시오(예: `{"created_at": {"$contains": "2026-06-04"}}`). 사용자 정의 컬럼 중 하나가 메타데이터 필드와 같은 이름인 경우, 데이터 컬럼이 우선합니다.
 

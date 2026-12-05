@@ -22,7 +22,7 @@ Solmu vaatii myös **GitHub** -tunnistetiedot yksityisten repositorioiden kloona
 Suorituksen eristys valitaan `HEYM_OPENCODE_CLI_COMMAND` -muuttujan avulla, kuten Codex-solussa:
 
 - **Paikallinen kehitys (`run.sh`)** jättää sen oletusarvoon `opencode`, jolloin OpenCode suoritetaan isäntäprosessina kloonatussa työtilassa — Dockeria ei tarvita, eikä lisälippuja.
-- **Docker-käyttöönotot (`deploy.sh` ja yksittäinen GHCR-kuva)** asettavat sen arvoon `/usr/local/bin/heym-opencode-docker`, joka on wrapperi OpenCode-säiliön sisällä suoritettavalle `opencode run` -komennolle **kovettetussa, kertakäyttöisessä sisarsäiliössä**, joka jakaa OpenCode-työtilan nimetyn volyymin. On [Kubernetes](../getting-started/kubernetes.md) the same wrapper runs it as a restricted pod.
+- **Docker-käyttöönotot (`deploy.sh` ja yksittäinen GHCR-kuva)** asettavat sen arvoon `/usr/local/bin/heym-opencode-docker`, joka on wrapperi OpenCode-säiliön sisällä suoritettavalle `opencode run` -komennolle **kovettetussa, kertakäyttöisessä sisarsäiliössä**, joka jakaa OpenCode-työtilan nimetyn volyymin. [Kubernetes](../getting-started/kubernetes.md)-ympäristössä sama wrapper suorittaa sen rajoitettuna podina. OpenCode-työtilan taltiosta liitetään vain tämän ajon työtila ja sen `.oc-home`-hakemisto.
 
 Kovennettu suoritussäiliö pudottaa kaikki Linux-käyttöoikeudet, asettaa `no-new-privileges` -lipun, käyttää vain luku -juurihakemistoa tmpfs-tyyppisellä `/tmp` -hakemistolla ja asettaa pid/muisti/CPU-rajoitukset. Verkosta poistuminen on sallittua (OpenCode-säiliön on päästävä malliyhdyskäytävään). **GitHub-tokenia ei koskaan sijoiteta säiliöön** — kaikki git- ja GitHub-toiminnot suoritetaan isännällä, joten vain OpenCode API-avain ja repositorion tiedostot ovat koskaan säiliön sisällä.
 
@@ -30,7 +30,7 @@ OpenCode muokkaa vain tiedostoja levyllä; Heym hallitsee kaikki git/GitHub-toim
 
 ## Mallit
 
-OpenCode Go:n malliluettelo muuttuu usein, joten **Malli** -kenttä täytetään live-tilassa yhdyskäytävän malliluettelosta (`GET https://opencode.ai/zen/go/v1/models`) ja näytetään haettavana pudotusvalikkona. Jos live-luetteloa ei ole saatavilla, käytetään sisäänrakennettua varaluetteloa. Mallitunnukset käyttävät muotoa `opencode-go/<malli>` (esimerkiksi `opencode-go/kimi-k3`, `opencode-go/deepseek-v4-pro`, `opencode-go/qwen3.7-max`) — `opencode-go` on OpenCode CLI:n palveluntarjoajatunnus Go-yhdyskäytävälle. Jätä kenttä tyhjäksi käyttääksesi suorittajan oletusarvoa (`opencode-go/kimi-k3`). Vanhemmassa `opencode/<malli>` -muodossa tallennetut mallitunnukset kirjoitetaan automaattisesti uudelleen suoritusaikana.
+OpenCode Go:n malliluettelo muuttuu usein, joten **Malli** -kenttä täytetään live-tilassa yhdyskäytävän malliluettelosta (`GET https://opencode.ai/zen/go/v1/models`) ja näytetään haettavana pudotusvalikkona. Jos live-luetteloa ei ole saatavilla, käytetään sisäänrakennettua varaluetteloa. Mallitunnukset käyttävät muotoa `opencode-go/<model>` (esimerkiksi `opencode-go/kimi-k3`, `opencode-go/deepseek-v4-pro`, `opencode-go/qwen3.7-max`) — `opencode-go` on OpenCode CLI:n palveluntarjoajatunnus Go-yhdyskäytävälle. Jätä kenttä tyhjäksi käyttääksesi suorittajan oletusarvoa (`opencode-go/kimi-k3`). Vanhemmassa `opencode/<model>` -muodossa tallennetut mallitunnukset kirjoitetaan automaattisesti uudelleen suoritusaikana.
 
 ## Kentät
 
@@ -40,8 +40,8 @@ OpenCode Go:n malliluettelo muuttuu usein, joten **Malli** -kenttä täytetään
 | GitHub-tunnistetiedot | GitHub PAT -tunnistetiedot repositorion käyttöä varten |
 | Repositorion URL | HTTPS-GitHub-repositorion URL; tukee lausekkeita |
 | Perushaara | Kloonattava haara ennen OpenCode-suoritusta, oletus `main` |
-| Malli | OpenCode Go -malli (live-haettava pudotusvalikko, `opencode-go/<malli>`); tyhjä käyttää suorittajan oletusarvoa |
-| Päättelyvariantti | Valinnainen; kuvautuu `opencode run --variant` -lipuksi malleille, jotka tukevat päättelyponnistusta |
+| Malli | OpenCode Go -malli (live-haettava pudotusvalikko, `opencode-go/<model>`); tyhjä käyttää suorittajan oletusarvoa |
+| Päättelyvariantti | Valinnainen; lähetetään muodossa `--model provider/model#variant`. Malli ilman kyseistä varianttia toimii oletusarvollaan |
 | Tehtävän kehote | OpenCodelle annettava koodaustehävä; tukee lausekkeita kuten `$input.text` |
 | Julkaisutapa | Miten muutokset toimitetaan (katso alla oleva taulukko) |
 | Haaran nimi | Työhaara PR/commit-tiloissa, oletus `opencode/$executionId` |
@@ -83,11 +83,11 @@ OpenCode voi joskus päättää vuoron kesken tehtävän ("…Nyt otan kuvankaap
 
 ## Mitä julkaistaan GitHubiin
 
-**Tehtäväkehote** on yksityistä syötettä, ei PR-sisältöä. Vain kaksi asiaa julkaistaan: `## Muutoksen yhteenveto`, joka kuvaa koodimuutoksen vaikutuksia, ja `## Kuvankaappaukset` -osio, kun kuvankaappaukset on tallennettu. PR-otsikko johdetaan pelkästään muutoksen yhteenvedosta.
+**Tehtäväkehote** on yksityistä syötettä, ei PR-sisältöä. Vain kaksi asiaa julkaistaan: `## Change Summary`, joka kuvaa koodimuutoksen vaikutuksia, ja `## Screenshots` -osio, kun kuvankaappaukset on tallennettu. PR-otsikko johdetaan pelkästään muutoksen yhteenvedosta.
 
-Suorittajan kehote ilmoittaa tämän käytännön, ja Heym myös valvoo sitä suorituksen jälkeen: ennen kuin mitään sitoutetaan tai avataan pull requestina, se poistaa kehotteen kaikuosuudet (`## Tehtävä`, `## Kehote`, `## Ohjeet`, `## Alkuperäinen pyyntö`, …) ja kaikki tehtäväkehotteen sanatarkasti kopioidut kappaleet yhteenvedosta, PR-rungosta ja commit-viestistä.
+Suorittajan kehote ilmoittaa tämän käytännön, ja Heym myös valvoo sitä suorituksen jälkeen: ennen kuin mitään sitoutetaan tai avataan pull requestina, se poistaa kehotteen kaikuosuudet (`## Task`, `## Prompt`, `## Instructions`, `## Original Request`, …) ja kaikki tehtäväkehotteen sanatarkasti kopioidut kappaleet yhteenvedosta, PR-rungosta ja commit-viestistä.
 
-Heym lukee `## Muutoksen yhteenveto` -osion agentin viesteistä sen sijaan, että se ottaisi viimeisimmän viestin, koska OpenCode lähettää viestin jokaisesta vaiheesta ja viimeinen on usein kesken suorituksen annettua kommenttia. Vaiheen kertomukset (`Molemmat läpäisevät. Teen lopullisen tarkistuksen:`) hylätään myös PR-otsikkoina tai commit-aiheina. Jos suoritus ei tuota käyttökelpoista muutosten yhteenvetoa, pull request luettelee muuttuneet tiedostot julkaisematta kommentteja.
+Heym lukee `## Change Summary` -osion agentin viesteistä sen sijaan, että se ottaisi viimeisimmän viestin, koska OpenCode lähettää viestin jokaisesta vaiheesta ja viimeinen on usein kesken suorituksen annettua kommenttia. Vaiheen kertomukset (`Both pass. Let me do a final review:`) hylätään myös PR-otsikkoina tai commit-aiheina. Jos suoritus ei tuota käyttökelpoista muutosten yhteenvetoa, pull request luettelee muuttuneet tiedostot julkaisematta kommentteja.
 
 ## Agenttityökaluna
 

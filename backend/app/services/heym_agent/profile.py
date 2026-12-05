@@ -14,7 +14,9 @@ AGENT_CAPABILITIES = (
     "list, inspect and run workflows; build a new workflow or change one it built earlier in "
     "the conversation, test-run it with sample inputs (at most 5 test runs per message) and "
     "fix it until a run passes; create, edit and run prompt and agent eval suites, including "
-    "an agent's baseline; report analytics, where workflows fail and why they are slow (by "
+    "an agent's baseline; insert knowledge into an agent's persistent memory graph, turning "
+    "the memory on when it is off and asking for the text when the request has none; report "
+    "analytics, where workflows fail and why they are slow (by "
     "workflow and by node type), recent executions, the run history of one "
     "workflow (how many times it ran, statuses, when, and the details of a single run), and "
     "which executions are running right now (with elapsed time, current node, and a link to "
@@ -29,6 +31,11 @@ AGENT_CAPABILITIES = (
     "rename or delete a widget and tidy a dashboard's layout; inspect data tables, add or "
     "remove columns, read, "
     "insert, update and delete rows on tables the user owns or has write access to; "
+    "list the user's knowledge bases and the documents in each, and search their content to "
+    "answer questions with the source documents; "
+    "when Heym Work is linked, answer from it for Work members: the world's corners and "
+    "their data tables, flows, skills with counts and details, Discover searches and "
+    "results, start a new Discover search, and search Work's documentation; "
     "read schedules, teams and global variables; search "
     "the Heym documentation; and create or update the user's credentials on a secure Heym "
     "page the user opens in their browser, so keys and tokens never pass through the client."
@@ -93,6 +100,14 @@ AGENT_SKILLS: tuple[AgentSkillInfo, ...] = (
         ("Create an eval suite for the support triage prompt.",),
     ),
     AgentSkillInfo(
+        "agent-memory",
+        "Agent memory",
+        "Insert knowledge into an agent's persistent memory graph, turning the memory on when "
+        "it is off and asking for the text when the request has none.",
+        ("memory", "knowledge-graph", "agents"),
+        ("Add these product facts to the support agent's memory.",),
+    ),
+    AgentSkillInfo(
         "observability",
         "Runs and analytics",
         "Report analytics, where workflows fail and why they are slow (by workflow and node "
@@ -136,6 +151,17 @@ AGENT_SKILLS: tuple[AgentSkillInfo, ...] = (
         "with the user's write access.",
         ("data-tables", "rows", "columns"),
         ("Add name and surname columns to my names table.",),
+    ),
+    AgentSkillInfo(
+        "knowledge-bases",
+        "Knowledge bases",
+        "List the user's knowledge bases and their documents, and answer questions from their "
+        "content, naming the source documents.",
+        ("knowledge-bases", "rag", "search"),
+        (
+            "What does our refund policy say about digital goods?",
+            "Which documents are in the HR knowledge base?",
+        ),
     ),
     AgentSkillInfo(
         "docs",

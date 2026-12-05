@@ -20,10 +20,10 @@
 | `gristTableId` | expression | Tabel-ID |
 | `gristRecordId` | expression | Post-ID (enkeltpost-operationer) |
 | `gristRecordData` | JSON-streng | Feltværdier til oprettelse/opdatering. Anvend **kolonne-ID'er** (f.eks. `User_Name`), ikke visningsetiketter. |
-| `gristRecordsData` | JSON-streng | Array af poster til batch-operationer |
+| `gristRecordsData` | JSON-streng | Array af poster til batchoperationer. For `updateRecords` er hver post `{"id": 1, "fields": {"Status": "Done"}}` eller den flade form `{"id": 1, "Status": "Done"}`, hvor hver nøgle undtagen `id` er en kolonne |
 | `gristFilter` | JSON-streng | Filter: `{"Column_ID": [values]}` |
 | `gristSort` | string | Sortering: `Column_ID` eller `-Column_ID` (faldende) |
-| `gristLimit` | number | Maksimalt antal poster (standard: 100) |
+| `gristLimit` | number | Maksimalt antal poster. En node tilføjet fra canvas starter ved `100`; tom returnerer hver post |
 
 ## Kolonne-ID'er vs. etiketter
 

@@ -43,7 +43,7 @@
 
 產生的報告依序涵蓋三個區段：**Improvement areas**（具體建議，只要 workflow 涉及 credentials、使用者輸入、外部請求或資料暴露，就會包含**安全性**角度）、workflow 的 **Purpose**，以及 **What it does**（逐步走訪各節點）。
 
-**Improvement areas** 區段一律執行四項明確檢查：
+**Improvement areas** 區段一律執行六項明確檢查：
 
 1. **Error coverage** — 若畫布上沒有 [Error Handler](../nodes/error-handler-node.md) 節點，且未設定 error workflow，報告會指出此點並建議加入錯誤處理。
 2. **Time saved** — 若未設定每次執行預估節省時間，報告會建議設定一個，以便 [Analytics](../tabs/analytics-tab.md) 的 **Time Saved** 指標能夠填入資料。
@@ -51,6 +51,7 @@
 4. **Alerts** — 當該 workflow 未設定任何 [alerts](../tabs/alerts-tab.md) 時，報告會建議在進入正式環境前先設定 alerts。
 
 5. **Evals**：當 Workflow 包含沒有 Agent 套件的 [Agent 節點](../nodes/agent-node.md)時，報告建議在 [Evals](../tabs/evals-tab.md#agent-suites) 中建立 **Agent Suite**（或 **Prompt Suite**）；當包含 [LLM](../nodes/llm-node.md) 節點時，建議使用 **Prompt Suite** 跨模型測試該 Prompt。
+6. **Run history encryption**：當 Workflow 似乎會處理個人資料，或與其他人員共用，且[執行歷史加密](./run-history-encryption.md)處於關閉狀態時，報告會建議啟用它，以便正式環境的執行以加密方式儲存，且僅透過經過稽核的解鎖來開啟。
 
 ### 從 Properties 執行 Analyzer
 

@@ -24,7 +24,7 @@ De **Heym Trigger**-node start een workflow wanneer Heym zelf een platformgebeur
 | `heym.started` | Het Heym-platform start | Instantiebreed: elke abonnee ontvangt deze |
 | `workflow.created` | Een workflow wordt aangemaakt | Alleen abonnees van de workflow-eigenaar |
 | `workflow.updated` | Een workflow wordt opgeslagen | Alleen abonnees van de workflow-eigenaar |
-| `workflow.deleted` | Een workflow wordt verwijderd | Alleen abonnees van de workflow-eigenaar |
+| `workflow.deleted` | Een workflow wordt verwijderd, meteen of wanneer de geplande verwijdering wordt uitgevoerd | Alleen abonnees van de workflow-eigenaar |
 
 Dashboardwidgets worden intern opgeslagen als workflows, maar produceren nooit `workflow.*`-gebeurtenissen.
 
@@ -82,7 +82,7 @@ Gebeurtenissen worden **7 dagen** bewaard en daarna verwijderd.
 { "version": "1.4.2", "started_at": "2026-08-11T09:30:00+00:00" }
 ```
 
-`workflow.deleted` bevat de naam die vlak vóór verwijdering is vastgelegd, aangezien de workflow-rij verdwenen is op het moment dat u de gebeurtenis leest.
+`workflow.deleted` bevat de naam die vlak vóór verwijdering is vastgelegd, aangezien de workflow-rij verdwenen is op het moment dat u de gebeurtenis leest. Wanneer de verwijdering gepland is en door de nachtelijke opschoning wordt uitgevoerd in plaats van door een persoon, is `actor_user_id` `null`; gebruik `owner_id` om te zien van wie de workflow was.
 
 ## Voorbeeldworkflow
 

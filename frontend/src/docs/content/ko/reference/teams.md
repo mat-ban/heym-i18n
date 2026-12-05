@@ -55,7 +55,7 @@ Drive 파일의 Team 공유는 Team 멤버에게 읽기 전용이며, 파일 소
 - `GET/POST/DELETE /api/workflows/{id}/team-shares` – POST body는 `permission`(`read` 또는 `write`, 기본값 `write`)을 허용하며, 기존 Team을 다시 POST하면 해당 권한이 업데이트됩니다
 - `GET/POST/DELETE /api/credentials/{id}/team-shares`
 - `GET/POST/DELETE /api/global-variables/{id}/team-shares`
-- `GET/POST/DELETE /api/vector-stores/{id}/team-shares`
+- `GET/POST/DELETE /api/vector-stores/{id}/team-shares` – POST 본문은 `permission`을 받습니다(`read` 또는 `write`, 기본값 `read`). 기존 팀을 다시 게시하면 권한이 업데이트됩니다
 - `PATCH /api/files/{id}/team-sharing`
 
 ## 관련 문서

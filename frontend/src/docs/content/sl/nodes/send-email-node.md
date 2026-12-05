@@ -1,6 +1,6 @@
 # Pošlji e-pošto
 
-Vozlišče **Pošlji e-pošto** pošilja e-pošto preko SMTP. Uporabite ga za obvestila, opozorila in transakcijske e-pošte.
+Vozlišče **Pošlji e-pošto** pošilja e-pošto preko SMTP. Uporabite ga za obvestila, opozorila in transakcijske e-pošte. Za pošiljanje iz računa Gmail ali nabiralnika Outlook ali Microsoft 365 brez gesla SMTP uporabite [Gmail Send](./gmail-send-node.md) ali [Outlook Send](./outlook-send-node.md): imata enaka polja.
 
 ## Pregled
 
@@ -30,8 +30,8 @@ Pripnite datoteke iz vašega [Drive](./drive-node.md) tako, da v polje `attachme
 
 Dodajte SMTP poverilnico z naslovom strežnika, pristaniščem, e-poštnim naslovom in geslom. Vidni pošiljatelj je izbirno polje **From** v poverilnici; če je From prazno, se pošlje kot uporabniško ime. Pogosti SMTP strežniki:
 
-- Gmail: `smtp.gmail.com`, pristanišče 587 (zahteva se aplikacijsko geslo)
-- Outlook: `smtp.office365.com`, pristanišče 587
+- Gmail: `smtp.gmail.com`, pristanišče 587 (zahteva se aplikacijsko geslo). [Gmail Send](./gmail-send-node.md) ne potrebuje nobenega.
+- Outlook: `smtp.office365.com`, pristanišče 587. [Outlook Send](./outlook-send-node.md) se namesto tega prijavi z OAuth.
 
 ## Primer
 
@@ -56,6 +56,8 @@ Vrednost `attachments` zgoraj se sklicuje na zgornje vozlišče [Drive](./drive-
 ## Sorodno
 
 - [Vrste vozlišč](../reference/node-types.md) – Pregled vseh vrst vozlišč
+- [Gmail Send](./gmail-send-node.md) – Pošiljanje iz računa Gmail
+- [Outlook Send](./outlook-send-node.md) – Pošiljanje iz nabiralnika Outlook ali Microsoft 365
 - [Obvladovalec napak](./error-handler-node.md) – Pošlji e-pošto ob napaki
 - [Zavihek Poverilnice](../tabs/credentials-tab.md) – Dodajanje SMTP poverilnic
 - [Integracije tretjih oseb](../reference/integrations.md#smtp-email) – Nastavitev SMTP ponudnika (Gmail, Outlook, Mailgun, SendGrid)
